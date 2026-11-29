@@ -1,0 +1,68 @@
+name: OCR Runtime Candidate Verification
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ocr-runtime-ci-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  verify-ocr-runtime:
+    name: Verify OCR Runtime Linux amd64 Container
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout repository without persisting credentials
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Verify checkout structure and SHA-256 manifest
+        id: source_integrity
+        run: bash ci/verify_source_integrity.sh
+
+      - name: Verify runner architecture, tooling and install pinned audit tools
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = "x86_64"
+          uname -a | tee ci_evidence/runner_uname.txt
+          docker --version | tee -a ci_evidence/runner_uname.txt
+          python3 --version | tee -a ci_evidence/runner_uname.txt
+          bash ci/install_pinned_audit_tools.sh
+
+      - name: Build candidate Docker image (linux/amd64)
+        run: |
+          set -euo pipefail
+          docker build --platform linux/amd64 --no-cache -t ocr-sandbox:ci-candidate deploy/ 2>&1 | tee ci_evidence/docker_build.log
+
+      - name: Record built image ID, digest and metadata
+        run: |
+          set -euo pipefail
+          docker image inspect ocr-sandbox:ci-candidate \
+            --format 'Id={{.Id}} Architecture={{.Architecture}} Os={{.Os}} SizeBytes={{.Size}} Created={{.Created}} User={{.Config.User}}' \
+            | tee ci_evidence/image_inspect.txt
+
+      - name: Generate SBOM and run Trivy OS/library/secret audit
+        run: bash ci/audit_and_sbom.sh ocr-sandbox:ci-candidate ci_evidence
+
+      - name: Verify non-root startup, native binaries, 46/46 security tests, synthetic HTTP and resource telemetry
+        run: bash ci/verify_container_runtime.sh ocr-sandbox:ci-candidate ci_evidence 18080
+
+      - name: Package evidence, generate hashes and enforce 10 MB artifact ceiling
+        id: package_evidence
+        if: ${{ !cancelled() && steps.source_integrity.outcome == 'success' }}
+        run: bash ci/package_evidence.sh ci_evidence ocr-sandbox:ci-candidate
+
+      - name: Upload verification evidence artifact (1-day retention)
+        if: ${{ !cancelled() && steps.package_evidence.outcome == 'success' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ocr-runtime-ci-evidence
+          path: ci_evidence/
+          retention-days: 1
+          if-no-files-found: error
