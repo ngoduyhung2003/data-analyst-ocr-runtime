@@ -1,10 +1,14 @@
-# DATA ANALYST — Bộ ứng viên CI OCR Runtime (M2 Handoff)
+# DATA ANALYST — Bộ ứng viên CI OCR Runtime (M3 Audit Remediation)
 
-Bản M2 đã được ChatGPT rà soát và sửa lớp CI; manifest này chỉ bao gồm 19 tệp upload ngoài chính manifest. Không đưa 2 báo cáo local lên repository. Giữ nguyên baseline runtime và lock.
+Bản vá M3 kế thừa trực tiếp từ `DATA_ANALYST_M2_CI_REVIEWED.zip` (commit `b2939ba17b5d04bad60f20a9ac718757defe2aad`, Run `46253943044`); manifest `SHA256SUMS.txt` chỉ bao gồm đúng 19 tệp upload ngoài chính manifest. Các tài liệu kiểm định local (`M3_ADVISORY_CLASSIFICATION.md`, `VEX_DRAFT_PROPOSAL.openvex.json`, `DIFF_FROM_M2_REVIEWED.patch`, `STATIC_REVIEW_REPORT_M3.md`, `HANDOFF_ALL_SHA256SUMS.txt`) không đưa lên repository.
 
-Bộ thư mục `B/ci_candidate/` chứa mã triển khai và GitHub Actions workflow ứng viên cho **Giai đoạn 3 — Luồng B (`EXTRACTION`)**, chuẩn bị cho phép kiểm chứng Linux `amd64` container trên GitHub Actions Free.
+Các thay đổi có mục tiêu trong `B/ci_candidate_m3_remediation/`:
+- Vá Debian DSA-6657-1 (`libzstd1=1.5.7+dfsg-1+deb13u1`) cho `CVE-2026-124851` với kiểm tra fail-closed và lưu `apt-cache policy`.
+- Xóa sạch toàn bộ mã, `_vendor`, `dist-info`, binary `pip*` và `ensurepip/_bundled` khỏi final runtime image; tách bước pre-provision `tests/requirements-test.lock` ra container helper bên ngoài final runtime image.
+- Giữ nguyên 100% `app.py`, `page_ocr.py`, `coordinate_binder.py`, 16 dependency runtime khóa hash, G0–G7, và cổng Trivy fail-closed (không `--ignore-unfixed`, không hạ severity, không tự áp dụng VEX chưa được phê duyệt).
+- Cho phép bước kiểm thử runtime cô lập chạy thu thập chứng cứ sau khi build thành công, nhưng bước cuối `Enforce mandatory audit and runtime gates` vẫn **fail-closed** nếu Trivy hoặc runtime thất bại.
 
-> **Cảnh báo:** Đây là gói chuẩn bị tĩnh M2 (`PASS_ISOLATED`). Không được tạo repository, push code hoặc chạy CI khi chưa có nghiệm thu của ChatGPT Master Supervisor và phê duyệt của Owner. `BLOCKED_IMAGE_RUNTIME` chưa được tháo gỡ trong M2.
+> **Cảnh báo:** Chỉ là gói chuẩn bị offline M3 remediation. Không push, không chạy CI, không tạo repo mới, không deploy Render khi chưa có kiểm định của ChatGPT Master Supervisor và phê duyệt của Owner.
 
 ---
 

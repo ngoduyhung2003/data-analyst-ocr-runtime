@@ -36,6 +36,7 @@ jobs:
           bash ci/install_pinned_audit_tools.sh
 
       - name: Build candidate Docker image (linux/amd64)
+        id: build_image
         run: |
           set -euo pipefail
           docker build --platform linux/amd64 --no-cache -t ocr-sandbox:ci-candidate deploy/ 2>&1 | tee ci_evidence/docker_build.log
@@ -48,10 +49,15 @@ jobs:
             | tee ci_evidence/image_inspect.txt
 
       - name: Generate SBOM and run Trivy OS/library/secret audit
+        id: audit_sbom
+        continue-on-error: true
         run: bash ci/audit_and_sbom.sh ocr-sandbox:ci-candidate ci_evidence
 
       - name: Verify non-root startup, native binaries, 46/46 security tests, synthetic HTTP and resource telemetry
-        run: bash ci/verify_container_runtime.sh ocr-sandbox:ci-candidate ci_evidence 18080
+        id: runtime_verify
+        if: ${{ !cancelled() && steps.build_image.outcome == 'success' }}
+        continue-on-error: true
+        run: bash ci/verify_container_runtime.sh ocr-sandbox:ci-candidate ci_evidence
 
       - name: Package evidence, generate hashes and enforce 10 MB artifact ceiling
         id: package_evidence
@@ -66,3 +72,14 @@ jobs:
           path: ci_evidence/
           retention-days: 1
           if-no-files-found: error
+
+      - name: Enforce mandatory audit and runtime gates (fail-closed)
+        if: ${{ !cancelled() && steps.source_integrity.outcome == 'success' }}
+        run: |
+          set -euo pipefail
+          echo "audit_sbom=${{ steps.audit_sbom.outcome }}"
+          echo "runtime_verify=${{ steps.runtime_verify.outcome }}"
+          echo "package_evidence=${{ steps.package_evidence.outcome }}"
+          test "${{ steps.audit_sbom.outcome }}" = "success"
+          test "${{ steps.runtime_verify.outcome }}" = "success"
+          test "${{ steps.package_evidence.outcome }}" = "success"

@@ -6,14 +6,13 @@ Does NOT contain or test real AAN financial PDFs; AAN OCR regression stays NOT_R
 import argparse
 import hashlib
 import hmac
-import http.client
+import base64
 import json
 import secrets
 import subprocess
 import sys
 import time
 from pathlib import Path
-from urllib.parse import urlparse
 
 VERSION = "ocr-sandbox-v0.1.2"
 ENG_SHA256 = "7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2"
@@ -64,26 +63,44 @@ def sign_headers(
     return headers
 
 
-def http_req(host: str, port: int, method: str, path: str, headers=None, body=None):
-    conn = http.client.HTTPConnection(host, port, timeout=60)
-    try:
-        conn.request(method, path, body=body, headers=headers or {})
-        resp = conn.getresponse()
-        raw = resp.read()
-        return resp.status, raw
-    finally:
-        conn.close()
+# The runner sends a framed request on stdin to a short-lived process inside
+# the container. No published port, no bridge network, no secret in exec argv.
+# HTTP is still real HTTP over the isolated container's loopback interface.
+_EXEC_HTTP = r"""
+import base64, http.client, json, sys
+q = json.load(sys.stdin)
+body = None if q['body'] is None else base64.b64decode(q['body'], validate=True)
+conn = http.client.HTTPConnection('127.0.0.1', q['port'], timeout=60)
+try:
+    conn.request(q['method'], q['path'], body=body, headers=q['headers'])
+    resp = conn.getresponse()
+    print(json.dumps({'status': resp.status, 'body': base64.b64encode(resp.read()).decode('ascii')}))
+finally:
+    conn.close()
+"""
 
 
-def wait_ready(host: str, port: int) -> dict:
+def http_req(container_name: str, port: int, method: str, path: str, headers=None, body=None):
+    request = json.dumps({"port": port, "method": method, "path": path,
+                          "headers": headers or {},
+                          "body": None if body is None else base64.b64encode(body).decode("ascii")}).encode("utf-8")
+    proc = subprocess.run(["docker", "exec", "-i", container_name,
+                           "/opt/venv/bin/python", "-c", _EXEC_HTTP],
+                          input=request, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                          timeout=70, check=True)
+    reply = json.loads(proc.stdout)
+    return int(reply["status"]), base64.b64decode(reply["body"], validate=True)
+
+
+def wait_ready(container_name: str, port: int) -> dict:
     for _ in range(120):
         try:
-            status, raw = http_req(host, port, "GET", "/healthz")
+            status, raw = http_req(container_name, port, "GET", "/healthz")
             if status == 200:
                 data = json.loads(raw.decode("utf-8"))
                 if data.get("status") == "ready":
                     return data
-        except (OSError, http.client.HTTPException, json.JSONDecodeError):
+        except (OSError, subprocess.CalledProcessError, subprocess.TimeoutExpired, ValueError, KeyError):
             pass
         time.sleep(0.25)
     raise RuntimeError("Container /healthz readiness timeout")
@@ -100,10 +117,7 @@ def assert_no_verified(obj) -> None:
             assert_no_verified(item)
 
 
-def run_http_tests(base_url: str, secret_hex: str, pdf_path: Path, container_name: str, out_dir: Path) -> None:
-    parsed = urlparse(base_url)
-    host = parsed.hostname or "127.0.0.1"
-    port = parsed.port or 80
+def run_http_tests(port: int, secret_hex: str, pdf_path: Path, container_name: str, out_dir: Path) -> None:
     out_dir.mkdir(parents=True, exist_ok=True)
 
     pdf_bytes = pdf_path.read_bytes()
@@ -121,18 +135,18 @@ def run_http_tests(base_url: str, secret_hex: str, pdf_path: Path, container_nam
         checks += 1
         print(f"PASS {label}", flush=True)
 
-    health = wait_ready(host, port)
+    health = wait_ready(container_name, port)
     boot_id = health["boot_id"]
     ck(health.get("version") == VERSION, "healthz ready and version matches")
 
     post_hdrs = sign_headers(secret_hex, boot_id, "POST", job_path, job_id, pages, pdf_sha, pdf_size)
-    st, raw = http_req(host, port, "POST", job_path, headers=post_hdrs, body=pdf_bytes)
+    st, raw = http_req(container_name, port, "POST", job_path, headers=post_hdrs, body=pdf_bytes)
     ck(st == 202, "synthetic image-only PDF upload admitted (202)")
 
     final_state = None
     for _ in range(240):
         get_hdrs = sign_headers(secret_hex, boot_id, "GET", job_path, job_id)
-        st, raw = http_req(host, port, "GET", job_path, headers=get_hdrs)
+        st, raw = http_req(container_name, port, "GET", job_path, headers=get_hdrs)
         ck(st == 200, "poll job status 200")
         state = json.loads(raw.decode("utf-8"))
         if state.get("status") != "RUNNING":
@@ -146,7 +160,7 @@ def run_http_tests(base_url: str, secret_hex: str, pdf_path: Path, container_nam
 
     page_path = f"{job_path}/pages/1"
     pg_hdrs = sign_headers(secret_hex, boot_id, "GET", page_path, job_id)
-    st, raw = http_req(host, port, "GET", page_path, headers=pg_hdrs)
+    st, raw = http_req(container_name, port, "GET", page_path, headers=pg_hdrs)
     ck(st == 200, "fetch synthetic page 1 evidence (200)")
     page_data = json.loads(raw.decode("utf-8"))
 
@@ -187,22 +201,22 @@ def run_http_tests(base_url: str, secret_hex: str, pdf_path: Path, container_nam
     old_get = sign_headers(secret_hex, boot_id, "GET", job_path, job_id)
     old_del = sign_headers(secret_hex, boot_id, "DELETE", job_path, job_id)
     ack_hdrs = sign_headers(secret_hex, boot_id, "DELETE", job_path, job_id)
-    st, raw = http_req(host, port, "DELETE", job_path, headers=ack_hdrs)
+    st, raw = http_req(container_name, port, "DELETE", job_path, headers=ack_hdrs)
     ck(st == 200 and json.loads(raw.decode("utf-8")).get("status") == "ACKNOWLEDGED", "ACK after readback")
 
     subprocess.run(["docker", "restart", container_name], check=True)
-    health2 = wait_ready(host, port)
+    health2 = wait_ready(container_name, port)
     boot_id2 = health2["boot_id"]
     ck(boot_id2 != boot_id, "container restart changed boot_id")
 
-    st, _ = http_req(host, port, "GET", job_path, headers=old_get)
+    st, _ = http_req(container_name, port, "GET", job_path, headers=old_get)
     ck(st == 401, "old GET rejected after container restart")
-    st, _ = http_req(host, port, "DELETE", job_path, headers=old_del)
+    st, _ = http_req(container_name, port, "DELETE", job_path, headers=old_del)
     ck(st == 401, "old DELETE rejected after container restart")
-    st, _ = http_req(host, port, "POST", job_path, headers=post_hdrs, body=pdf_bytes)
+    st, _ = http_req(container_name, port, "POST", job_path, headers=post_hdrs, body=pdf_bytes)
     ck(st == 401, "old POST rejected after container restart")
     fresh_get = sign_headers(secret_hex, boot_id2, "GET", job_path, job_id)
-    st, _ = http_req(host, port, "GET", job_path, headers=fresh_get)
+    st, _ = http_req(container_name, port, "GET", job_path, headers=fresh_get)
     ck(st == 404, "fresh GET returns 404 UNKNOWN_JOB after restart")
 
     print("SYNTHETIC_FIXTURE_ONLY: DOES_NOT_PROVE_AAN_OCR_PASS", flush=True)
@@ -213,7 +227,7 @@ def run_http_tests(base_url: str, secret_hex: str, pdf_path: Path, container_nam
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--generate-synthetic-pdf", type=Path)
-    ap.add_argument("--base-url")
+    ap.add_argument("--container-port", type=int, default=10000)
     ap.add_argument("--secret")
     ap.add_argument("--pdf", type=Path)
     ap.add_argument("--container-name")
@@ -224,10 +238,12 @@ def main() -> int:
         generate_synthetic_pdf(args.generate_synthetic_pdf)
         return 0
 
-    if not all([args.base_url, args.secret, args.pdf, args.container_name, args.out_dir]):
-        ap.error("HTTP test mode requires --base-url, --secret, --pdf, --container-name, --out-dir")
+    if not all([args.secret, args.pdf, args.container_name, args.out_dir]):
+        ap.error("HTTP test mode requires --secret, --pdf, --container-name, --out-dir")
+    if not 1 <= args.container_port <= 65535:
+        ap.error("invalid container port")
 
-    run_http_tests(args.base_url, args.secret, args.pdf, args.container_name, args.out_dir)
+    run_http_tests(args.container_port, args.secret, args.pdf, args.container_name, args.out_dir)
     return 0
 
 

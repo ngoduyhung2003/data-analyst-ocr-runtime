@@ -1,6 +1,7 @@
 # syntax=docker/dockerfile:1
-# OCR Sandbox Runtime v0.1.2 — Candidate Image (Linux amd64, CPython 3.13, Tesseract 5.5.5, PDFium 5.15.2)
-# Only for CI verification; NOT approved for production deployment until M3 gates pass.
+# OCR Sandbox Runtime v0.1.2 — M3 Remediation Candidate (Linux amd64, CPython 3.13, Tesseract 5.5.5, PDFium 5.15.2)
+# Remediations: Debian DSA-6657-1 (libzstd1=1.5.7+dfsg-1+deb13u1) and full removal of unused pip/ensurepip from final runtime.
+# Only for CI verification; NOT approved for production deployment until all gates pass.
 
 FROM --platform=linux/amd64 python:3.13-slim-trixie@sha256:e123d49d13f666b842ae2b925bf30703910481c67c89edc0a6b42e09d2b2168d AS tesseract-builder
 
@@ -58,14 +59,27 @@ COPY requirements-linux-x86_64-cp313.lock /tmp/requirements-linux-x86_64-cp313.l
 RUN /opt/venv/bin/pip install --no-cache-dir --no-deps --only-binary=:all: --require-hashes \
         -r /tmp/requirements-linux-x86_64-cp313.lock \
     && /opt/venv/bin/pip check \
-    && /opt/venv/bin/python -c "import importlib.util, pypdfium2 as p; from importlib.metadata import distribution; assert str(p.PYPDFIUM_INFO) == '5.15.2'; assert str(p.PDFIUM_INFO) == '159.0.8149.0@sourcebuild-toolchained'; assert any('/licenses/' in str(f) for f in distribution('pypdfium2').files); assert importlib.util.find_spec('fitz') is None and importlib.util.find_spec('pymupdf') is None; print(p.PYPDFIUM_INFO, p.PDFIUM_INFO)"
+    && /opt/venv/bin/python -c "import importlib.util, pypdfium2 as p; from importlib.metadata import distribution; assert str(p.PYPDFIUM_INFO) == '5.15.2'; assert str(p.PDFIUM_INFO) == '159.0.8149.0@sourcebuild-toolchained'; assert any('/licenses/' in str(f) for f in distribution('pypdfium2').files); assert importlib.util.find_spec('fitz') is None and importlib.util.find_spec('pymupdf') is None; print(p.PYPDFIUM_INFO, p.PDFIUM_INFO)" \
+    && rm -rf /opt/venv/lib/python3.13/site-packages/pip \
+              /opt/venv/lib/python3.13/site-packages/pip-*.dist-info \
+              /opt/venv/bin/pip /opt/venv/bin/pip3 /opt/venv/bin/pip3.13
 
 FROM --platform=linux/amd64 python:3.13-slim-trixie@sha256:e123d49d13f666b842ae2b925bf30703910481c67c89edc0a6b42e09d2b2168d AS runtime
+
+ARG LIBZSTD1_VERSION=1.5.7+dfsg-1+deb13u1
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
         libgomp1 \
         libleptonica6 \
-    && rm -rf /var/lib/apt/lists/*
+        "libzstd1=${LIBZSTD1_VERSION}" \
+    && mkdir -p /usr/share/licenses \
+    && apt-cache policy libzstd1 > /usr/share/licenses/libzstd1-policy.txt \
+    && test "$(dpkg-query -W -f='${Version}' libzstd1)" = "${LIBZSTD1_VERSION}" \
+    && rm -rf /var/lib/apt/lists/* \
+    && rm -rf /usr/local/lib/python3.13/site-packages/pip \
+              /usr/local/lib/python3.13/site-packages/pip-*.dist-info \
+              /usr/local/bin/pip /usr/local/bin/pip3 /usr/local/bin/pip3.13 \
+              /usr/local/lib/python3.13/ensurepip/_bundled
 
 COPY --from=tesseract-builder /stage/usr/local/ /usr/local/
 COPY --from=tesseract-builder /stage/usr/share/tesseract-ocr/5/tessdata/ /usr/share/tesseract-ocr/5/tessdata/
@@ -89,8 +103,8 @@ RUN tesseract --version | grep -q '^tesseract 5\.5\.5' \
     && tesseract --list-langs | grep -qx 'eng' \
     && tesseract --list-langs | grep -qx 'vie' \
     && test -f /usr/share/tesseract-ocr/5/tessdata/configs/tsv \
-    && /opt/venv/bin/pip check \
-    && /opt/venv/bin/python -c "import importlib.util, pypdfium2 as p; from importlib.metadata import distribution; assert str(p.PYPDFIUM_INFO) == '5.15.2'; assert str(p.PDFIUM_INFO) == '159.0.8149.0@sourcebuild-toolchained'; assert any('/licenses/' in str(f) for f in distribution('pypdfium2').files); assert importlib.util.find_spec('fitz') is None and importlib.util.find_spec('pymupdf') is None" \
+    && test -z "$(find /usr/local/lib/python3.13/ensurepip -name '*.whl' 2>/dev/null || true)" \
+    && /opt/venv/bin/python -c "import importlib.util, pypdfium2 as p; from importlib.metadata import distribution, distributions; assert str(p.PYPDFIUM_INFO) == '5.15.2'; assert str(p.PDFIUM_INFO) == '159.0.8149.0@sourcebuild-toolchained'; assert any('/licenses/' in str(f) for f in distribution('pypdfium2').files); forbidden = ('pip', 'msgpack', 'setuptools', 'urllib3', 'fitz', 'pymupdf'); assert all(importlib.util.find_spec(m) is None for m in forbidden); pkgs = sorted(d.metadata['Name'].lower().replace('-', '_') for d in distributions()); expected = ['annotated_doc','annotated_types','anyio','click','fastapi','h11','idna','opentelemetry_api','pillow','pydantic','pydantic_core','pypdfium2','starlette','typing_extensions','typing_inspection','uvicorn']; assert pkgs == expected, f'Unexpected pkgs: {pkgs}'" \
     && dpkg-query -W -f='${Package}=${Version}\n' > /usr/share/licenses/dpkg-manifest.txt
 
 USER 10001

@@ -70,6 +70,13 @@ Mọi thông số dưới đây được ghi nhận từ chứng cứ bàn giao 
   - **SHA-256 asset:** `bc0fc726e017b8927a62b2d3531d7a84ee01769daf5c99ed866dced54089fdbf`
   - **Thời điểm xác minh:** `2026-11-29T16:38:32+07:00`
 
-## 7. Gói Debian OS tại runtime (`libleptonica6`, `libgomp1`)
-- **Nguồn chính thức:** Debian Trixie (`deb.debian.org`) trong base image `python:3.13-slim-trixie@sha256:e123d49d13f666b842ae2b925bf30703910481c67c89edc0a6b42e09d2b2168d`.
-- **Trạng thái xác minh hiện tại:** `PARTIAL` — chưa thể chốt chính xác chuỗi patch version của `libleptonica6` và `libgomp1` tại thời điểm `apt-get install` khi chưa chạy build thật trong M3. Dockerfile ghi lại toàn bộ `dpkg-query -W` vào `/usr/share/licenses/dpkg-manifest.txt` và bước CI bắt buộc chạy Trivy `--pkg-types os,library --severity HIGH,CRITICAL --exit-code 1` để kiểm định thực tế trước khi nghiệm thu M3.
+## 7. Gói Debian OS tại runtime (`libleptonica6`, `libgomp1`, `libzstd1`) và loại bỏ `pip`
+- **Bản vá bảo mật `libzstd1` (Debian DSA-6657-1 / `CVE-2026-124851`):**
+  - **Nguồn chính thức:** Debian 13 `trixie-security` (`https://security-tracker.debian.org/tracker/CVE-2026-124851`).
+  - **Phiên bản khóa trong `deploy/Dockerfile`:** `libzstd1=1.5.7+dfsg-1+deb13u1` (tăng từ `1.5.7+dfsg-1` trong base image). Dockerfile lưu `apt-cache policy libzstd1` vào `/usr/share/licenses/libzstd1-policy.txt` và assert fail-closed `dpkg-query -W` khớp chính xác `1.5.7+dfsg-1+deb13u1`. Không dùng `unstable` và không chạy `apt-get dist-upgrade` mù quáng.
+- **Loại bỏ `pip` & `ensurepip/_bundled` khỏi final runtime:**
+  - 5 cảnh báo Python trong Run `46253943044` (`msgpack 1.1.2`, `setuptools 70.3.0`, `urllib3 2.7.0`) xuất phát từ mã nhúng của `pip 26.2.2` và `ensurepip/_bundled`. Dockerfile xóa sạch toàn bộ mã nguồn, `_vendor`, `dist-info`, binary `pip*` và `ensurepip/_bundled` khỏi cả `/opt/venv` lẫn `/usr/local` sau khi cài đặt 16 gói khóa hash xong; chỉ giữ nguyên 16 gói runtime + giấy phép.
+  - Test-only dependencies (`tests/requirements-test.lock`) được pre-provision bên ngoài final runtime image trong `ci/verify_container_runtime.sh` bằng container helper tạm `python:3.13-slim-trixie@sha256:e123...`, sau đó mount `:ro` vào final runtime image với `--network none`.
+- **Gói `libleptonica6`, `libgomp1` & 15 advisory Debian OS chưa có bản vá:**
+  - Dockerfile ghi toàn bộ `dpkg-query -W` vào `/usr/share/licenses/dpkg-manifest.txt`. Không dùng `--ignore-unfixed`, không hạ severity, và không tự áp dụng VEX khi chưa có phê duyệt của Master Supervisor.
+
