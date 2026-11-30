@@ -52,10 +52,23 @@ docker run --rm --network none \
   echo "=== TESSERACT LANGS ==="
   tesseract --list-langs
   echo "=== LDD TESSERACT ==="
-  ldd /usr/local/bin/tesseract
+  LDD_OUTPUT="$(ldd /usr/local/bin/tesseract)"
+  printf "%s\n" "$LDD_OUTPUT"
+  if printf "%s\n" "$LDD_OUTPUT" | grep -Eq "=>[[:space:]]+not found([[:space:]]|$)"; then
+    echo "ERROR: Tesseract has unresolved dynamic dependencies" >&2
+    exit 1
+  fi
+  # Run 46377044063 built and installed libtesseract.a, not a shared library.
+  # Require the observed static archive; never silently skip native evidence.
+  TESS_ARCHIVE=/usr/local/lib/libtesseract.a
+  if [ ! -f "$TESS_ARCHIVE" ] || [ ! -s "$TESS_ARCHIVE" ] || [ ! -r "$TESS_ARCHIVE" ]; then
+    echo "ERROR: Expected Tesseract static archive missing, empty or unreadable: $TESS_ARCHIVE" >&2
+    exit 1
+  fi
+  echo "TESSERACT_LIBRARY_LAYOUT=STATIC_ARCHIVE"
   echo "=== NATIVE BINARIES & TESSDATA SHA256 ==="
   sha256sum /usr/local/bin/tesseract \
-    /usr/local/lib/libtesseract.so* \
+    "$TESS_ARCHIVE" \
     /opt/venv/lib/python3.13/site-packages/pypdfium2_raw/libpdfium.so \
     /usr/share/tesseract-ocr/5/tessdata/eng.traineddata \
     /usr/share/tesseract-ocr/5/tessdata/vie.traineddata \
