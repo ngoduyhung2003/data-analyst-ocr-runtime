@@ -18,3 +18,4 @@ ci/package_evidence.sh
 tests/requirements-test.lock
 tests/test_security.py
 tests/test_container_http_synthetic.py
+tests/m4_runtime_probe.py

@@ -107,6 +107,14 @@ RUN tesseract --version | grep -q '^tesseract 5\.5\.5' \
     && /opt/venv/bin/python -c "import importlib.util, pypdfium2 as p; from importlib.metadata import distribution, distributions; assert str(p.PYPDFIUM_INFO) == '5.15.2'; assert str(p.PDFIUM_INFO) == '159.0.8149.0@sourcebuild-toolchained'; assert any('/licenses/' in str(f) for f in distribution('pypdfium2').files); forbidden = ('pip', 'msgpack', 'setuptools', 'urllib3', 'fitz', 'pymupdf'); assert all(importlib.util.find_spec(m) is None for m in forbidden); pkgs = sorted(d.metadata['Name'].lower().replace('-', '_') for d in distributions()); expected = ['annotated_doc','annotated_types','anyio','click','fastapi','h11','idna','opentelemetry_api','pillow','pydantic','pydantic_core','pypdfium2','starlette','typing_extensions','typing_inspection','uvicorn']; assert pkgs == expected, f'Unexpected pkgs: {pkgs}'" \
     && dpkg-query -W -f='${Package}=${Version}\n' > /usr/share/licenses/dpkg-manifest.txt
 
+# M4: remove set-ID executable privilege on the final runtime root filesystem.
+# The verification uses a separate command substitution whose exit is checked;
+# a failed find must not be mistaken for an empty result.
+RUN find / -xdev -type f -perm /6000 -exec chmod a-s {} + \
+    && remaining="$(find / -xdev -type f -perm /6000 -print)" \
+    && test -z "$remaining" \
+    && printf '%s\n' 'BUILD_ROOTFS_SETID_REGULAR_FILES=0' > /usr/share/licenses/m4-setid-check.txt
+
 USER 10001
 
 CMD ["sh", "-c", "exec uvicorn app:app --host 0.0.0.0 --port ${PORT:-10000} --workers 1 --no-access-log --limit-concurrency 8"]

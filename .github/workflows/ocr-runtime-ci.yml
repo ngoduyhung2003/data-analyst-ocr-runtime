@@ -53,6 +53,23 @@ jobs:
         continue-on-error: true
         run: bash ci/audit_and_sbom.sh ocr-sandbox:ci-candidate ci_evidence
 
+      # Test only: isolate the app's NNP transition without Docker's NNP flag.
+      # No real credentials, no external inputs, no network, no published ports.
+      # Keep the full R2 runtime verification unchanged and after this probe so
+      # its existing secret-scan receipt covers the new evidence too.
+      - name: M4 isolated app privilege and native inventory probe
+        id: m4_probe
+        if: ${{ !cancelled() && steps.build_image.outcome == 'success' }}
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          docker run --rm --network none --read-only --cap-drop=ALL \
+            --tmpfs /tmp:rw,noexec,nosuid,size=128m \
+            --memory=512m --memory-swap=512m --cpus=1 \
+            -v "${PWD}/tests:/tests:ro" \
+            --entrypoint /opt/venv/bin/python ocr-sandbox:ci-candidate \
+            /tests/m4_runtime_probe.py > ci_evidence/m4_runtime_probe.json
+
       - name: Verify non-root startup, native binaries, 46/46 security tests, synthetic HTTP and resource telemetry
         id: runtime_verify
         if: ${{ !cancelled() && steps.build_image.outcome == 'success' }}
@@ -78,8 +95,10 @@ jobs:
         run: |
           set -euo pipefail
           echo "audit_sbom=${{ steps.audit_sbom.outcome }}"
+          echo "m4_probe=${{ steps.m4_probe.outcome }}"
           echo "runtime_verify=${{ steps.runtime_verify.outcome }}"
           echo "package_evidence=${{ steps.package_evidence.outcome }}"
+          test "${{ steps.m4_probe.outcome }}" = "success"
           test "${{ steps.audit_sbom.outcome }}" = "success"
           test "${{ steps.runtime_verify.outcome }}" = "success"
           test "${{ steps.package_evidence.outcome }}" = "success"
