@@ -6,22 +6,296 @@ EVIDENCE_DIR="${2:-ci_evidence}"
 CONTAINER_PORT=10000
 BASE_PYTHON_IMAGE="python:3.13-slim-trixie@sha256:e123d49d13f666b842ae2b925bf30703910481c67c89edc0a6b42e09d2b2168d"
 CONTAINER_NAME="ocr-ci-verify-$$"
+SCAN_RECEIPT="${EVIDENCE_DIR}/SECRET_SCAN_RECEIPT.json"
+SCAN_MANIFEST="${EVIDENCE_DIR}/SCANNED_FILES_SHA256SUMS.txt"
+
+if [ -L "${EVIDENCE_DIR}" ]; then
+  echo "ERROR: Evidence path ${EVIDENCE_DIR} must not be a symlink" >&2
+  exit 1
+fi
+mkdir -p "${EVIDENCE_DIR}"
+rm -f "${SCAN_RECEIPT}" "${SCAN_MANIFEST}" \
+      "${EVIDENCE_DIR}/EVIDENCE_SUMMARY.md" \
+      "${EVIDENCE_DIR}/EVIDENCE_SHA256SUMS.txt"
+
 WORK_TMP="$(mktemp -d)"
 TESTDEPS_DIR="${WORK_TMP}/testdeps"
-mkdir -p "${EVIDENCE_DIR}" "${TESTDEPS_DIR}"
+mkdir -p "${TESTDEPS_DIR}"
+EPHEMERAL_SECRET=""
+CONTAINER_START_ATTEMPTED=0
+CONTAINER_STARTED=0
 
 cleanup() {
-  rc=$?
-  docker rm -f "${CONTAINER_NAME}" >/dev/null 2>&1 || true
-  rm -rf "${WORK_TMP}"
-  if [ -n "${EPHEMERAL_SECRET:-}" ] && grep -rFq -- "${EPHEMERAL_SECRET}" "${EVIDENCE_DIR}"; then
-    echo "ERROR: Ephemeral secret found in evidence; upload prohibited" >&2
-    touch "${EVIDENCE_DIR}/UPLOAD_BLOCKED"
-    rc=1
+  local exit_rc=$?
+  set +e
+
+  local container_cleanup_failed=0
+  # Before the named run there is no container of ours to remove. After an
+  # attempted run (including ambiguous failure), removal failure is not PASS.
+  if [ "${CONTAINER_START_ATTEMPTED}" -eq 1 ]; then
+    docker rm -f "${CONTAINER_NAME}" >/dev/null 2>&1
+    local docker_rm_rc=$?
+    if [ "${docker_rm_rc}" -ne 0 ]; then
+      echo "ERROR: Named container cleanup failed (started=${CONTAINER_STARTED}, rc=${docker_rm_rc})" >&2
+      container_cleanup_failed=1
+      exit_rc=1
+    fi
   fi
-  exit "$rc"
+
+  if [ -n "${WORK_TMP:-}" ]; then
+    rm -rf "${WORK_TMP}"
+    local rm_rc=$?
+    if [ "${rm_rc}" -ne 0 ] || [ -e "${WORK_TMP}" ] || [ -L "${WORK_TMP}" ]; then
+      echo "ERROR: Failed to remove temporary work directory ${WORK_TMP} (rc=${rm_rc})" >&2
+      exit_rc=1
+    fi
+  else
+    echo "ERROR: Temporary work directory path was empty during cleanup" >&2
+    exit_rc=1
+  fi
+
+  rm -f "${SCAN_RECEIPT}" "${SCAN_MANIFEST}"
+  local block_upload=0
+
+  if [ -e "${EVIDENCE_DIR}/UPLOAD_BLOCKED" ] || [ -L "${EVIDENCE_DIR}/UPLOAD_BLOCKED" ]; then
+    block_upload=1
+  fi
+
+  if [ ! -d "${EVIDENCE_DIR}" ] || [ -L "${EVIDENCE_DIR}" ]; then
+    echo "ERROR: Evidence directory ${EVIDENCE_DIR} is missing or is a symlink" >&2
+    block_upload=1
+  elif ! printf '%s' "${EPHEMERAL_SECRET:-}" | LC_ALL=C grep -Eq '^[0-9a-f]{64}$'; then
+    echo "ERROR: Ephemeral secret missing or invalid during cleanup; upload prohibited" >&2
+    block_upload=1
+  else
+    local struct_ok=1
+    if ! python3 - "${EVIDENCE_DIR}" <<'PY_STRUCT_PRECHECK'
+import os
+import re
+import stat
+import sys
+from pathlib import Path
+
+def redact(s: str) -> str:
+    return re.sub(r"[0-9A-Fa-f]{16,}", "<REDACTED_HEX>", s)
+
+root = Path(sys.argv[1])
+st_root = os.lstat(root)
+if stat.S_ISLNK(st_root.st_mode) or not stat.S_ISDIR(st_root.st_mode):
+    print("ERROR: Evidence root is not a regular directory", file=sys.stderr)
+    sys.exit(1)
+
+def walk_check(cur: Path, prefix: str) -> None:
+    with os.scandir(cur) as it:
+        entries = sorted(it, key=lambda e: e.name)
+    for entry in entries:
+        rel = f"{prefix}/{entry.name}" if prefix else entry.name
+        st = os.lstat(entry.path)
+        is_junc = hasattr(entry, "is_junction") and entry.is_junction()
+        if entry.is_symlink() or is_junc or stat.S_ISLNK(st.st_mode):
+            print(f"ERROR: Symlink or junction prohibited in evidence: {redact(rel)}", file=sys.stderr)
+            sys.exit(1)
+        if stat.S_ISDIR(st.st_mode):
+            walk_check(Path(entry.path), rel)
+        elif not stat.S_ISREG(st.st_mode):
+            print(f"ERROR: Non-regular file prohibited in evidence: {redact(rel)}", file=sys.stderr)
+            sys.exit(1)
+
+walk_check(root, "")
+PY_STRUCT_PRECHECK
+    then
+      struct_ok=0
+      block_upload=1
+    fi
+
+    if [ "${struct_ok}" -eq 1 ]; then
+      LC_ALL=C grep -raFq -- "${EPHEMERAL_SECRET}" "${EVIDENCE_DIR}" >/dev/null 2>&1
+      local grep_rc=$?
+      if [ "${grep_rc}" -eq 0 ]; then
+        echo "ERROR: Ephemeral secret found in evidence; upload prohibited" >&2
+        block_upload=1
+      elif [ "${grep_rc}" -eq 1 ]; then
+        :
+      else
+        echo "ERROR: Secret scanner failed (exit ${grep_rc}); upload prohibited" >&2
+        block_upload=1
+      fi
+    fi
+  fi
+
+  if [ "${block_upload}" -eq 0 ]; then
+    M3_EPHEMERAL_SECRET="${EPHEMERAL_SECRET}" python3 - "${EVIDENCE_DIR}" "${IMAGE_TAG}" <<'PY_SCAN_RECEIPT'
+import hashlib
+import json
+import os
+import re
+import stat
+import sys
+from pathlib import Path
+
+evidence_arg, image_tag = sys.argv[1], sys.argv[2]
+secret = os.environ.get("M3_EPHEMERAL_SECRET", "")
+MAX_BYTES = 10_000_000
+RESERVED_POST_SCAN = {"EVIDENCE_SUMMARY.md", "EVIDENCE_SHA256SUMS.txt"}
+RECEIPT_FILES = {"SECRET_SCAN_RECEIPT.json", "SCANNED_FILES_SHA256SUMS.txt"}
+FORBIDDEN_SUFFIXES = (".pdf", ".tar", ".tar.gz", ".tgz", ".zip", ".env", ".key", ".pem")
+NAMED_SECRET_RE = re.compile(
+    rb"(?:OCR_SANDBOX_SECRET\s*[:=]\s*[0-9A-Fa-f]{16,}"
+    rb"|-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----"
+    rb"|gh[pousr]_[A-Za-z0-9_]{20,}"
+    rb"|github_pat_[A-Za-z0-9_]{20,})"
+)
+
+def redact(s: str) -> str:
+    return re.sub(r"[0-9A-Fa-f]{16,}", "<REDACTED_HEX>", s)
+
+if not re.fullmatch(r"[0-9a-f]{64}", secret):
+    print("ERROR: Invalid ephemeral secret in receipt generator", file=sys.stderr)
+    sys.exit(1)
+
+secret_patterns = (
+    secret.encode("ascii"),
+    secret.upper().encode("ascii"),
+    secret.encode("utf-16-le"),
+    secret.encode("utf-16-be"),
+)
+
+root = Path(evidence_arg)
+root_st = os.lstat(root)
+if stat.S_ISLNK(root_st.st_mode) or not stat.S_ISDIR(root_st.st_mode):
+    print("ERROR: Evidence root is not a regular directory", file=sys.stderr)
+    sys.exit(1)
+
+records = {}
+total_bytes = 0
+
+def scan_dir(cur: Path, rel_prefix: str) -> None:
+    global total_bytes
+    with os.scandir(cur) as it:
+        entries = sorted(it, key=lambda e: e.name)
+    if rel_prefix and not entries:
+        print(f"ERROR: Empty subdirectory prohibited in evidence: {redact(rel_prefix)}", file=sys.stderr)
+        sys.exit(1)
+    for entry in entries:
+        name = entry.name
+        rel = f"{rel_prefix}/{name}" if rel_prefix else name
+        rel_bytes = rel.encode("utf-8")
+        for pat in secret_patterns:
+            if pat in rel_bytes:
+                print("ERROR: Ephemeral secret detected in evidence filename", file=sys.stderr)
+                sys.exit(1)
+        if NAMED_SECRET_RE.search(rel_bytes):
+            print("ERROR: Secret pattern detected in evidence filename", file=sys.stderr)
+            sys.exit(1)
+        if name.startswith("."):
+            print(f"ERROR: Hidden entry prohibited in evidence: {redact(rel)}", file=sys.stderr)
+            sys.exit(1)
+        if not re.fullmatch(r"[A-Za-z0-9_.-]+", name) or name in (".", ".."):
+            print(f"ERROR: Unsafe filename in evidence: {redact(rel)}", file=sys.stderr)
+            sys.exit(1)
+        st = os.lstat(entry.path)
+        is_junc = hasattr(entry, "is_junction") and entry.is_junction()
+        if entry.is_symlink() or is_junc or stat.S_ISLNK(st.st_mode):
+            print(f"ERROR: Symlink or junction prohibited in evidence: {redact(rel)}", file=sys.stderr)
+            sys.exit(1)
+        if stat.S_ISDIR(st.st_mode):
+            scan_dir(Path(entry.path), rel)
+            continue
+        if not stat.S_ISREG(st.st_mode):
+            print(f"ERROR: Non-regular file prohibited in evidence: {redact(rel)}", file=sys.stderr)
+            sys.exit(1)
+        if st.st_nlink > 1:
+            print(f"ERROR: Hardlinked file prohibited in evidence: {redact(rel)}", file=sys.stderr)
+            sys.exit(1)
+        low = name.lower()
+        if (
+            rel == "UPLOAD_BLOCKED"
+            or name == "UPLOAD_BLOCKED"
+            or rel in RESERVED_POST_SCAN
+            or rel in RECEIPT_FILES
+            or low.endswith(FORBIDDEN_SUFFIXES)
+            or low.startswith(".env.")
+        ):
+            print(f"ERROR: Forbidden or unexpected file in evidence: {redact(rel)}", file=sys.stderr)
+            sys.exit(1)
+        data = Path(entry.path).read_bytes()
+        st_after = os.lstat(entry.path)
+        if (
+            stat.S_ISLNK(st_after.st_mode)
+            or not stat.S_ISREG(st_after.st_mode)
+            or st_after.st_ino != st.st_ino
+            or st_after.st_size != len(data)
+        ):
+            print(f"ERROR: Concurrent file mutation detected during scan: {redact(rel)}", file=sys.stderr)
+            sys.exit(1)
+        for pat in secret_patterns:
+            if pat in data:
+                print(f"ERROR: Ephemeral secret byte sequence found in {redact(rel)}", file=sys.stderr)
+                sys.exit(1)
+        if NAMED_SECRET_RE.search(data):
+            print(f"ERROR: Secret pattern found in {redact(rel)}", file=sys.stderr)
+            sys.exit(1)
+        total_bytes += len(data)
+        if total_bytes > MAX_BYTES:
+            print(f"ERROR: Evidence size exceeds {MAX_BYTES} bytes during scan", file=sys.stderr)
+            sys.exit(1)
+        records[rel] = hashlib.sha256(data).hexdigest()
+
+scan_dir(root, "")
+
+manifest_lines = "".join(f"{digest}  {rel}\n" for rel, digest in sorted(records.items()))
+manifest_bytes = manifest_lines.encode("utf-8")
+manifest_sha256 = hashlib.sha256(manifest_bytes).hexdigest()
+
+receipt_obj = {
+    "schema": "m3-evidence-scan-receipt-v1",
+    "scan_status": "CLEAN",
+    "exact_token_scan": "CLEAN",
+    "binary_safe_scan": True,
+    "image_tag": image_tag,
+    "scanned_file_count": len(records),
+    "scanned_total_bytes": total_bytes,
+    "scanned_manifest_sha256": manifest_sha256,
+}
+receipt_bytes = (json.dumps(receipt_obj, indent=2, sort_keys=True) + "\n").encode("utf-8")
+
+if total_bytes + len(manifest_bytes) + len(receipt_bytes) > MAX_BYTES:
+    print(f"ERROR: Evidence + scan receipt exceeds {MAX_BYTES} bytes", file=sys.stderr)
+    sys.exit(1)
+
+(root / "SCANNED_FILES_SHA256SUMS.txt").write_bytes(manifest_bytes)
+(root / "SECRET_SCAN_RECEIPT.json").write_bytes(receipt_bytes)
+PY_SCAN_RECEIPT
+    local receipt_rc=$?
+    if [ "${receipt_rc}" -ne 0 ]; then
+      echo "ERROR: Evidence integrity scan or receipt generation failed (rc=${receipt_rc})" >&2
+      block_upload=1
+    fi
+  fi
+
+  # Complete the scan even if removal failed, but do not publish evidence
+  # while a named container may remain active.
+  if [ "${container_cleanup_failed}" -ne 0 ]; then
+    block_upload=1
+  fi
+
+  if [ "${block_upload}" -ne 0 ]; then
+    rm -f "${SCAN_RECEIPT}" "${SCAN_MANIFEST}"
+    if [ -d "${EVIDENCE_DIR}" ] && [ ! -L "${EVIDENCE_DIR}" ]; then
+      touch "${EVIDENCE_DIR}/UPLOAD_BLOCKED" 2>/dev/null || true
+    fi
+    exit_rc=1
+  fi
+
+  exit "${exit_rc}"
 }
 trap cleanup EXIT
+
+EPHEMERAL_SECRET="$(python3 -c 'import secrets; print(secrets.token_hex(32))')"
+if ! printf '%s' "${EPHEMERAL_SECRET}" | LC_ALL=C grep -Eq '^[0-9a-f]{64}$'; then
+  echo "ERROR: Failed to generate valid 64-hex ephemeral secret" >&2
+  exit 1
+fi
 
 # 1. Verify non-root user and fail-closed startup without secret
 RUNTIME_UID="$(docker run --rm --network none --read-only --cap-drop=ALL --security-opt=no-new-privileges:true --entrypoint id "${IMAGE_TAG}" -u)"
@@ -89,14 +363,18 @@ docker run --rm --network none \
   cat /usr/share/licenses/dpkg-manifest.txt
 ' > "${EVIDENCE_DIR}/container_inventory.log"
 
-# 3. Pre-provision hashed test-only dependencies OUTSIDE final runtime image, then test ACTUAL final image offline
+# 3. Pre-provision hashed test-only dependencies OUTSIDE final runtime image as host runner UID:GID (prevents root-owned cleanup failure)
 docker run --rm \
+  --user "$(id -u):$(id -g)" \
+  -e HOME=/tmp \
+  -e PIP_DISABLE_PIP_VERSION_CHECK=1 \
   -v "${PWD}/tests:/tests:ro" \
   -v "${TESTDEPS_DIR}:/testdeps" \
   "${BASE_PYTHON_IMAGE}" \
   pip install --no-cache-dir --no-deps --only-binary=:all: --require-hashes \
     --target /testdeps -r /tests/requirements-test.lock \
   > "${EVIDENCE_DIR}/test_deps_install.log" 2>&1
+chmod -R u+rwX,go+rX "${TESTDEPS_DIR}"
 
 docker run --rm \
   --network none \
@@ -126,9 +404,9 @@ docker run --rm --network none --read-only \
 test -s "${WORK_TMP}/synthetic.pdf"
 
 SYNTH_SHA="$(sha256sum "${WORK_TMP}/synthetic.pdf" | awk '{print $1}')"
-EPHEMERAL_SECRET="$(python3 -c 'import secrets; print(secrets.token_hex(32))')"
 
 # 5. Start hardened candidate container and run synthetic HTTP + restart verification
+CONTAINER_START_ATTEMPTED=1
 docker run -d --network none \
   --name "${CONTAINER_NAME}" \
   --read-only \
@@ -141,6 +419,7 @@ docker run -d --network none \
   -e "OCR_SANDBOX_PDF_SHA256=${SYNTH_SHA}" \
   -e "OCR_SANDBOX_PAGES=1" \
   "${IMAGE_TAG}" >/dev/null
+CONTAINER_STARTED=1
 
 python3 tests/test_container_http_synthetic.py \
   --container-port "${CONTAINER_PORT}" \

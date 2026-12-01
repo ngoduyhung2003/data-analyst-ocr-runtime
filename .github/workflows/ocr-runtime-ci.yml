@@ -62,14 +62,14 @@ jobs:
       - name: Package evidence, generate hashes and enforce 10 MB artifact ceiling
         id: package_evidence
         if: ${{ !cancelled() && steps.source_integrity.outcome == 'success' }}
-        run: bash ci/package_evidence.sh ci_evidence ocr-sandbox:ci-candidate
+        run: bash ci/package_evidence.sh ci_evidence ocr-sandbox:ci-candidate ci_evidence.zip
 
       - name: Upload verification evidence artifact (1-day retention)
         if: ${{ !cancelled() && steps.package_evidence.outcome == 'success' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ocr-runtime-ci-evidence
-          path: ci_evidence/
+          path: ci_evidence.zip
           retention-days: 1
           if-no-files-found: error
 
