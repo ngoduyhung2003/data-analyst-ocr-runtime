@@ -175,13 +175,65 @@ def observe_page(app, fixture, out):
 
 def sqlite_compile_probe():
     # Separate exec so intentionally loading libsqlite3 cannot contaminate app/page observations.
-    code = '''import ctypes,json
+    # Also serves as positive mapping control proving sqlite_maps() detects libsqlite3 when loaded.
+    code = '''import ctypes,json,re
+from pathlib import Path
 lib=ctypes.CDLL('libsqlite3.so.0')
 lib.sqlite3_compileoption_used.argtypes=[ctypes.c_char_p]
 lib.sqlite3_compileoption_used.restype=ctypes.c_int
 lib.sqlite3_libversion.restype=ctypes.c_char_p
-print(json.dumps({'version':lib.sqlite3_libversion().decode('ascii'),**{k:bool(lib.sqlite3_compileoption_used(k.encode())) for k in ('ENABLE_FTS5','ENABLE_SESSION')}}))'''
+rx=re.compile(r'(?:libsqlite3[^/\\s]*\\.so(?:\\.[^/\\s]+)?|_sqlite3[^/\\s]*\\.so(?:\\.[^/\\s]+)?)',re.I)
+maps_txt=Path('/proc/self/maps').read_text()
+paths=[ln.split(None,5)[5] for ln in maps_txt.splitlines() if len(ln.split(None,5))==6]
+mapped=sorted({Path(p.removesuffix(' (deleted)')).name for p in paths if rx.search(p)})
+print(json.dumps({'version':lib.sqlite3_libversion().decode('ascii'),'positive_control_sqlite_mapped':mapped,**{k:bool(lib.sqlite3_compileoption_used(k.encode())) for k in ('ENABLE_FTS5','ENABLE_SESSION')}}))'''
     return json.loads(subprocess.check_output([sys.executable, '-c', code], timeout=10, text=True))
+
+
+def nnp_child_exec_probe():
+    # Verify NoNewPrivs=1, UID=10001 and zero effective/permitted capabilities persist across execve().
+    code = '''import ctypes,json
+from pathlib import Path
+fields=dict(l.split(':',1) for l in Path('/proc/self/status').read_text().splitlines() if ':' in l)
+libc=ctypes.CDLL(None,use_errno=True)
+libc.prctl.argtypes=[ctypes.c_int]+[ctypes.c_ulong]*4
+libc.prctl.restype=ctypes.c_int
+print(json.dumps({
+    'uid':[int(x) for x in fields['Uid'].split()],
+    'nnp':int(fields['NoNewPrivs'].strip()),
+    'prctl_nnp':libc.prctl(39,0,0,0,0),
+    'cap_eff':fields.get('CapEff','').strip(),
+    'cap_prm':fields.get('CapPrm','').strip(),
+}))'''
+    return json.loads(subprocess.check_output([sys.executable, '-c', code], timeout=10, text=True))
+
+
+def pdfium_dist_provenance(pdfium_sha256):
+    # Record installed wheel metadata and verify RECORD SHA-256 entry against libpdfium.so bytes on disk.
+    import base64
+    out = {'note': 'Wheel RECORD matches installed file bytes; version.json hash=null still does not prove Chromium source-to-binary identity.'}
+    for pkg in ('pypdfium2', 'pypdfium2_raw'):
+        try:
+            dist = distribution(pkg)
+        except Exception:
+            out[pkg] = {'present': False}
+            continue
+        rec_match = None
+        rec_path = None
+        for f in (dist.files or []):
+            if f.as_posix().endswith('libpdfium.so') and f.hash and f.hash.mode == 'sha256':
+                pad = '=' * (-len(f.hash.value) % 4)
+                rec_hex = base64.urlsafe_b64decode(f.hash.value + pad).hex()
+                rec_match = (rec_hex == pdfium_sha256)
+                rec_path = f.as_posix()
+                break
+        out[pkg] = {
+            'present': True,
+            'version': dist.version,
+            'record_libpdfium_path': rec_path,
+            'record_libpdfium_sha256_matches_disk': rec_match,
+        }
+    return out
 
 
 def main():
@@ -203,6 +255,15 @@ def main():
         report['dumpable_after'] = prctl_get(3)
         if report['after'] != {'uid': [10001]*4, 'nnp': 1} or prctl_get(39) != 1 or report['dumpable_after'] != 0:
             raise RuntimeError('app protection check failed')
+        report['nnp_child_exec'] = nnp_child_exec_probe()
+        if (
+            report['nnp_child_exec'].get('uid') != [10001]*4
+            or report['nnp_child_exec'].get('nnp') != 1
+            or report['nnp_child_exec'].get('prctl_nnp') != 1
+            or report['nnp_child_exec'].get('cap_eff') != '0000000000000000'
+            or report['nnp_child_exec'].get('cap_prm') != '0000000000000000'
+        ):
+            raise RuntimeError('child exec NNP or capability boundary failed')
         report['app_function_sqlite_mapped'] = sqlite_maps(Path('/proc/self/maps').read_text())
         # This is a build-time check of regular files in the final rootfs, not a full live mount scan.
         report['stage'] = 'rootfs_record_fstab'
@@ -220,6 +281,7 @@ def main():
         pdfium = site/'pypdfium2_raw'
         report['pdfium_binary'] = {'sha256': file_hash(pdfium/'libpdfium.so'), 'bytes': (pdfium/'libpdfium.so').stat().st_size}
         report['pdfium_version_metadata'] = json.loads((pdfium/'version.json').read_text())
+        report['pdfium_dist_provenance'] = pdfium_dist_provenance(report['pdfium_binary']['sha256'])
         report['stage'] = 'static_review'
         report['static_app'] = static_review(Path('/app'))
         report['static_site_packages'] = static_review(site)
@@ -236,6 +298,8 @@ def main():
             raise RuntimeError('unexpected fstab or Ghostscript')
         if report['app_function_sqlite_mapped'] or any(e['status'] != 'OBSERVED' or not e['uid_nnp_ok'] or e['sqlite_mapped'] for e in report['page_processes'].values()):
             raise RuntimeError('missing process observation or SQLite mapping needs review')
+        if not report['sqlite_compile_options_separate_process'].get('positive_control_sqlite_mapped'):
+            raise RuntimeError('SQLite positive mapping control failed to detect libsqlite3 in separate process')
         report['status'] = 'PASS_PROBE_SCOPE_ONLY'
         report['stage'] = 'complete'
     except Exception as exc:
