@@ -260,7 +260,9 @@ if cdx_obj is not None:
     cdx_diff_ids = [p.get("value") for p in props if isinstance(p, dict) and p.get("name") == "aquasecurity:trivy:DiffID"]
     if cdx_img_ids != [exp_image_id]:
         failures.append(f"IMAGE_ID_MISMATCH_IN_TRIVY_CDX:{cdx_img_ids}")
-    if cdx_diff_ids != exp_diff_ids:
+    # Trivy 0.76.2 CycloneDX serializes properties sorted by (name, value).
+    # Compare the canonical list, preserving multiplicity; keep Docker order for image scan.
+    if cdx_diff_ids != sorted(exp_diff_ids):
         failures.append("DIFF_IDS_MISMATCH_IN_TRIVY_CDX")
 
 if sbom_obj is not None:
@@ -269,7 +271,8 @@ if sbom_obj is not None:
     smeta = sbom_obj.get("Metadata") or {}
     if smeta.get("ImageID") != exp_image_id:
         failures.append(f"IMAGE_ID_MISMATCH_IN_SBOM_SCAN:{smeta.get('ImageID')}!={exp_image_id}")
-    if smeta.get("DiffIDs") != exp_diff_ids:
+    # SBOM scan round-trips the sorted CycloneDX properties, not layer order.
+    if smeta.get("DiffIDs") != sorted(exp_diff_ids):
         failures.append("DIFF_IDS_MISMATCH_IN_SBOM_SCAN")
     sbom_set = extract_identity_set(sbom_obj, "trivy_native_sbom.json")
 

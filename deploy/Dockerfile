@@ -67,12 +67,23 @@ RUN /opt/venv/bin/pip install --no-cache-dir --no-deps --only-binary=:all: --req
 FROM --platform=linux/amd64 python:3.13-slim-trixie@sha256:e123d49d13f666b842ae2b925bf30703910481c67c89edc0a6b42e09d2b2168d AS runtime
 
 ARG LIBZSTD1_VERSION=1.5.7+dfsg-1+deb13u1
+# DSA-6682-1: upgrade the three binary packages together, not the whole OS.
+ARG OPENSSL_DEB_VERSION=3.5.10-1~deb13u1
 
-RUN apt-get update && apt-get install -y --no-install-recommends \
+RUN apt-get -o APT::Update::Error-Mode=any update && apt-get install -y --no-install-recommends --no-remove \
         libgomp1 \
         libleptonica6 \
         "libzstd1=${LIBZSTD1_VERSION}" \
+    && apt-get install -y --no-install-recommends --no-remove --only-upgrade \
+        "libssl3t64=${OPENSSL_DEB_VERSION}" \
+        "openssl=${OPENSSL_DEB_VERSION}" \
+        "openssl-provider-legacy=${OPENSSL_DEB_VERSION}" \
+    && for pkg in libssl3t64 openssl openssl-provider-legacy; do \
+        actual="$(dpkg-query -W -f='${Version}' "$pkg")" || exit 1; \
+        test "$actual" = "${OPENSSL_DEB_VERSION}" || exit 1; \
+    done \
     && mkdir -p /usr/share/licenses \
+    && apt-cache policy libssl3t64 openssl openssl-provider-legacy > /usr/share/licenses/openssl-policy.txt \
     && apt-cache policy libzstd1 > /usr/share/licenses/libzstd1-policy.txt \
     && test "$(dpkg-query -W -f='${Version}' libzstd1)" = "${LIBZSTD1_VERSION}" \
     && rm -rf /var/lib/apt/lists/* \
@@ -105,6 +116,7 @@ RUN tesseract --version | grep -q '^tesseract 5\.5\.5' \
     && test -f /usr/share/tesseract-ocr/5/tessdata/configs/tsv \
     && test -z "$(find /usr/local/lib/python3.13/ensurepip -name '*.whl' 2>/dev/null || true)" \
     && /opt/venv/bin/python -c "import importlib.util, pypdfium2 as p; from importlib.metadata import distribution, distributions; assert str(p.PYPDFIUM_INFO) == '5.15.2'; assert str(p.PDFIUM_INFO) == '159.0.8149.0@sourcebuild-toolchained'; assert any('/licenses/' in str(f) for f in distribution('pypdfium2').files); forbidden = ('pip', 'msgpack', 'setuptools', 'urllib3', 'fitz', 'pymupdf'); assert all(importlib.util.find_spec(m) is None for m in forbidden); pkgs = sorted(d.metadata['Name'].lower().replace('-', '_') for d in distributions()); expected = ['annotated_doc','annotated_types','anyio','click','fastapi','h11','idna','opentelemetry_api','pillow','pydantic','pydantic_core','pypdfium2','starlette','typing_extensions','typing_inspection','uvicorn']; assert pkgs == expected, f'Unexpected pkgs: {pkgs}'" \
+    && /opt/venv/bin/python -c "import ssl; print(ssl.OPENSSL_VERSION); assert ssl.OPENSSL_VERSION_INFO[:3] == (3, 5, 10), ssl.OPENSSL_VERSION; ssl.create_default_context()" \
     && dpkg-query -W -f='${Package}=${Version}\n' > /usr/share/licenses/dpkg-manifest.txt
 
 # M4: remove set-ID executable privilege on the final runtime root filesystem.
