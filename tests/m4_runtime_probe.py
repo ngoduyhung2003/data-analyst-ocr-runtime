@@ -270,7 +270,15 @@ def main():
         report['setid_build_record'] = Path('/usr/share/licenses/m4-setid-check.txt').read_text().strip()
         if report['setid_build_record'] != 'BUILD_ROOTFS_SETID_REGULAR_FILES=0':
             raise RuntimeError('missing build rootfs check')
-        report['fstab'] = fstab_review(Path('/etc/fstab').read_text())
+        fstab_path = Path('/etc/fstab')
+        if fstab_path.is_file() and not fstab_path.is_symlink():
+            report['fstab_present'] = True
+            report['fstab'] = fstab_review(fstab_path.read_text())
+        elif not fstab_path.exists() and not fstab_path.is_symlink():
+            report['fstab_present'] = False
+            report['fstab'] = {'risky_entries': 0, 'malformed_entries': 0}
+        else:
+            raise RuntimeError('unexpected /etc/fstab symlink or non-regular file')
         report['ghostscript_present'] = shutil.which('gs') is not None
         report['stage'] = 'native_inventory'
         site = Path(distribution('Pillow').locate_file('')).resolve()

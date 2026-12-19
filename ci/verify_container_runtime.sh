@@ -4,7 +4,8 @@ set -euo pipefail
 IMAGE_TAG="${1:?Usage: verify_container_runtime.sh <image-tag>}"
 EVIDENCE_DIR="${2:-ci_evidence}"
 CONTAINER_PORT=10000
-BASE_PYTHON_IMAGE="python:3.13-slim-trixie@sha256:e123d49d13f666b842ae2b925bf30703910481c67c89edc0a6b42e09d2b2168d"
+# Disposable host-side helper ONLY to download hashed pure-Python test-only wheels into host temp dir as host UID:GID; never enters runtime image.
+TESTDEPS_HELPER_IMAGE="python:3.13-slim-trixie@sha256:e123d49d13f666b842ae2b925bf30703910481c67c89edc0a6b42e09d2b2168d"
 CONTAINER_NAME="ocr-ci-verify-$$"
 SCAN_RECEIPT="${EVIDENCE_DIR}/SECRET_SCAN_RECEIPT.json"
 SCAN_MANIFEST="${EVIDENCE_DIR}/SCANNED_FILES_SHA256SUMS.txt"
@@ -347,9 +348,9 @@ docker run --rm --network none \
     /usr/share/tesseract-ocr/5/tessdata/eng.traineddata \
     /usr/share/tesseract-ocr/5/tessdata/vie.traineddata \
     /usr/share/tesseract-ocr/5/tessdata/configs/tsv
-  echo "=== LIBZSTD1 POLICY & VERSION (DSA-6657-1) ==="
-  dpkg-query -W -f="\${Package}=\${Version}\n" libzstd1
-  cat /usr/share/licenses/libzstd1-policy.txt
+  echo "=== WOLFI OS & CRYPTO/ZSTD VERSIONS ==="
+  cat /etc/os-release
+  apk info -v libzstd1 openssl-4.0-libssl openssl-4.0-libcrypto python-3.13 glibc-2.44
   echo "=== PYTHON RUNTIME DISTRIBUTIONS (NO PIP) ==="
   /opt/venv/bin/python -c "import importlib.util; from importlib.metadata import distributions; forbidden = (\"pip\",\"msgpack\",\"setuptools\",\"urllib3\",\"fitz\",\"pymupdf\"); assert all(importlib.util.find_spec(m) is None for m in forbidden); print(\"\n\".join(sorted(f\"{d.metadata[chr(78)+chr(97)+chr(109)+chr(101)]}=={d.version}\" for d in distributions())))"
   echo "=== ABSENCE CHECKS (UNUSED BINARIES/MODULES) ==="
@@ -359,8 +360,8 @@ docker run --rm --network none \
   test ! -e /usr/share/perl5/Archive/Tar.pm && echo "ABSENT:Archive/Tar.pm"
   echo "=== PROCESS PRIVILEGE BOUNDARY ==="
   grep -E "^(Uid|Gid|NoNewPrivs|CapEff|CapPrm):" /proc/self/status
-  echo "=== DPKG MANIFEST ==="
-  cat /usr/share/licenses/dpkg-manifest.txt
+  echo "=== APK MANIFEST ==="
+  cat /usr/share/licenses/apk-manifest.txt
 ' > "${EVIDENCE_DIR}/container_inventory.log"
 
 # 3. Pre-provision hashed test-only dependencies OUTSIDE final runtime image as host runner UID:GID (prevents root-owned cleanup failure)
@@ -370,7 +371,7 @@ docker run --rm \
   -e PIP_DISABLE_PIP_VERSION_CHECK=1 \
   -v "${PWD}/tests:/tests:ro" \
   -v "${TESTDEPS_DIR}:/testdeps" \
-  "${BASE_PYTHON_IMAGE}" \
+  "${TESTDEPS_HELPER_IMAGE}" \
   pip install --no-cache-dir --no-deps --only-binary=:all: --require-hashes \
     --target /testdeps -r /tests/requirements-test.lock \
   > "${EVIDENCE_DIR}/test_deps_install.log" 2>&1

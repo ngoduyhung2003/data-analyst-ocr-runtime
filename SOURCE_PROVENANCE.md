@@ -80,3 +80,18 @@ Mọi thông số dưới đây được ghi nhận từ chứng cứ bàn giao 
 - **Gói `libleptonica6`, `libgomp1` & 15 advisory Debian OS chưa có bản vá:**
   - Dockerfile ghi toàn bộ `dpkg-query -W` vào `/usr/share/licenses/dpkg-manifest.txt`. Không dùng `--ignore-unfixed`, không hạ severity, và không tự áp dụng VEX khi chưa có phê duyệt của Master Supervisor.
 
+---
+
+## 8. Chuyển đổi Base Image sang Chainguard Wolfi (R05 Recovery — 2026-12-19)
+- **Lý do chuyển đổi:** Checkpoint R04 (`e088397597e6f316a4142fa8e84483b9429c065c`, CI `47498076183`) vẫn còn `48 HIGH / 12 CVE / 0 CRITICAL` thuộc các gói OS Debian 13 (Trixie), với đánh giá Debian stable delta ngày 16/12 kết luận `NO_ACTIONABLE_DELTA`. Không hạ Security Gate và không dùng VEX.
+- **Base image được chọn (Phương án 1):** `docker.io/chainguard/wolfi-base` (nhà phát hành chính thức `chainguardian` trên Docker Hub, cập nhật `2026-12-19T05:12:26Z`).
+  - **Multi-arch Index Digest:** `sha256:08fde33c72c0d405d41a7176291e445d12572ce9adc8fe494aa0be6e92f826a5`
+  - **`linux/amd64` Manifest Digest (ghim trong `deploy/Dockerfile`):** `sha256:1b4dfd90f611a62cff61d230aa6d9ced17626bae9f3364ea9eacd68768cd5ec6` (8.18 MB compressed, 24 gói Wolfi).
+  - **Kết quả quét Trivy `0.76.2` thực tế (DB `2026-12-19`):**
+    - Base image từ xa (`--image-src remote`): **`0 HIGH / 0 CRITICAL`** (`wolfi 20230201`, 24 gói).
+    - Mô phỏng SBOM đầy đủ 50 gói APK runtime Wolfi + 16 gói Python khóa hash: **`0 HIGH / 0 CRITICAL`** (và `0 MEDIUM / 0 LOW`).
+  - **ABI & tương thích:** Sử dụng `glibc-2.44` (`ld-linux-x86-64.so.2`) tương thích nguyên bản với các wheel `manylinux_2_17_x86_64` (`pypdfium2==5.15.2`, `pillow==13.0.0`, `pydantic_core==2.50.5`). Cung cấp sẵn `python-3.13>=3.13.18_git20261215-r0` (tái sử dụng 16/16 hash trong `deploy/requirements-linux-x86_64-cp313.lock`), `openssl-4.0-libssl>=4.0.4-r6`, và `leptonica-dev==1.87.0-r3` (`libleptonica.a` tĩnh + codec runtime `giflib`, `libjpeg-turbo`, `openjpeg`, `libpng16-16`, `libwebp`, `tiff>=4.7.2-r6`) để build nguyên vẹn Tesseract `5.5.5` tĩnh (`libtesseract.a`).
+- **Phương án 2 bị loại:** Microsoft Azure Linux 3.0 (`mcr.microsoft.com/azurelinux/base/core@sha256:ca46b51e02ec0740196a3caeb5c0682dba51fd3c329a2e2d1f70963abeae187e` & `python:3.12@sha256:8c6133f05d3247d5a6ae893737dc5a442c56c8315d5e6bdc2a05882696ef7545`).
+  - **Căn cứ loại (xác minh trực tiếp từ MCR, `packages.microsoft.com/azurelinux/3.0/`, và Trivy `0.76.2`):** (1) Không có `python3.13` trong cả `azl3-base` lẫn `azl3-extended` (chỉ có `python3 3.12.16-2.azl3`, image `python:3.13` HTTP 404, image `python:3.12` dừng ở `2026-03-04`), làm vỡ lockfile `cp313`; (2) Không có `leptonica` và không có `tesseract` trong kho chính thức; (3) Quét Trivy `0.76.2` trên base image gốc đã báo `9 HIGH / 0 CRITICAL` (`expat`, `pcre2` x6, `zstd-libs`).
+- **Giới hạn bằng chứng hiện tại:** Môi trường local Windows không có Docker daemon để build/chạy container Linux; trạng thái Security Gate thực tế chỉ được xác nhận sau 1 lượt CI tích hợp trên `ubuntu-24.04`.
+
