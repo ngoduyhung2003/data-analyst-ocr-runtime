@@ -24,11 +24,14 @@
 !ci/audit_and_sbom.sh
 !ci/verify_container_runtime.sh
 !ci/package_evidence.sh
+!ci/run_real_doc_sandbox_r01.sh
 
 !tests/
 !tests/requirements-test.lock
 !tests/test_security.py
 !tests/test_container_http_synthetic.py
+!tests/m4_runtime_probe.py
+!tests/real_doc_sandbox_adapter.py
 
 # Explicit defense-in-depth exclusions
 *.pdf

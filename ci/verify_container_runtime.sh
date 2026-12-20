@@ -436,3 +436,25 @@ docker inspect --format 'Image={{.Image}} User={{.Config.User}} ReadOnlyRootfs={
   > "${EVIDENCE_DIR}/container_inspect_safe.txt"
 
 rm -f "${WORK_TMP}/synthetic.pdf"
+
+# 6. Real Document Sandbox R01 (CEO PDF, <=9 pages, 3 batches, strictly gated on Security Gate PASS & VEX_APPLIED=0)
+if [ -f "${EVIDENCE_DIR}/audit_gate_status.txt" ] \
+  && grep -Fxq "TRIVY_TABLE_RC=0" "${EVIDENCE_DIR}/audit_gate_status.txt" \
+  && grep -Fxq "TRIVY_IMAGE_GATE_RC=0" "${EVIDENCE_DIR}/audit_gate_status.txt" \
+  && grep -Fxq "TRIVY_SBOM_GATE_RC=0" "${EVIDENCE_DIR}/audit_gate_status.txt" \
+  && grep -Fxq "TRIVY_CDX_GEN_RC=0" "${EVIDENCE_DIR}/audit_gate_status.txt" \
+  && grep -Fxq "TRIVY_NATIVE_SBOM_RC=0" "${EVIDENCE_DIR}/audit_gate_status.txt" \
+  && grep -Fxq "TRIVY_META_RC=0" "${EVIDENCE_DIR}/audit_gate_status.txt" \
+  && grep -Fxq "SBOM_PARITY_RC=0" "${EVIDENCE_DIR}/audit_gate_status.txt" \
+  && grep -Fxq "ROOTFS_INVENTORY_RC=0" "${EVIDENCE_DIR}/audit_gate_status.txt" \
+  && grep -Fxq "TRIVY_SECRET_GATE_RC=0" "${EVIDENCE_DIR}/audit_gate_status.txt" \
+  && grep -Fxq "VEX_APPLIED=0" "${EVIDENCE_DIR}/audit_gate_status.txt"; then
+  set +e
+  bash ci/run_real_doc_sandbox_r01.sh "${IMAGE_TAG}" "${EVIDENCE_DIR}" \
+    "https://owa.hnx.vn/ftp///cims/2026/10_W5/000000017000816_BCTC_cong_ty_me_Q3.2026_VI_signed.pdf"
+  RDS_R01_RC=$?
+  set -e
+  echo "REAL_DOC_SANDBOX_R01_RC=${RDS_R01_RC}" > "${EVIDENCE_DIR}/real_doc_sandbox_r01_status.txt"
+else
+  echo "REAL_DOC_SANDBOX_R01_RC=SKIPPED_SECURITY_GATE_NOT_PASS" > "${EVIDENCE_DIR}/real_doc_sandbox_r01_status.txt"
+fi
