@@ -55,6 +55,18 @@ if ! printf '%s' "${NEW_IMAGE_ID}" | LC_ALL=C grep -Eq '^sha256:[0-9a-f]{64}$'; 
 fi
 echo "LOCKED_R05_WOLFI_IMAGE_ID=${NEW_IMAGE_ID}" > "${ACC_OUT}/locked_r05_image_id.txt"
 
+# 2b. Verify REAL pypdfium2 0/90/180/270 rotation contract inside hardened R05 Wolfi container
+docker run --rm --pull never \
+  --network none --read-only --cap-drop ALL \
+  --security-opt no-new-privileges:true --user 10001:10001 \
+  --tmpfs /tmp:rw,noexec,nosuid,nodev,size=64m \
+  --memory 256m --memory-swap 256m --cpus 1 --pids-limit 32 \
+  -v "${PWD}/tests:/work/tests:ro" \
+  -v "${PWD}/r03_r16:/work/r03_r16:ro" \
+  --entrypoint /opt/venv/bin/python "${NEW_IMAGE_ID}" \
+  -I -B -m unittest discover -s /work/tests -p test_integrated_r03_r16.py -k test_09_live_pdfium_real_pdf_rotations_0_90_180_270 -v \
+  > "${ACC_OUT}/live_pdfium_rotation_contract.log" 2>&1 || write_blocked "LIVE_PDFIUM_ROTATION_CONTRACT_FAILED"
+
 # 3. Validate URL and perform exactly ONE pinned HTTPS GET (0 retry)
 if [ -z "${FPT_PDF_URL}" ] || ! printf '%s' "${FPT_PDF_URL}" | LC_ALL=C grep -Eq '^https://'; then
   write_blocked "INVALID_OR_MISSING_FPT_PDF_URL"

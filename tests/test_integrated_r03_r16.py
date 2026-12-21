@@ -11,8 +11,17 @@ Covers:
 """
 from __future__ import annotations
 
+import hashlib
+import io
+import json
+import math
+import struct
 import sys
+import tempfile
+import types
 import unittest
+import zlib
+from contextlib import redirect_stdout
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -252,6 +261,165 @@ class IntegratedR03R16Tests(unittest.TestCase):
         self.assertEqual(plan_fb["strategy"], "SEQUENTIAL_FALLBACK")
         self.assertEqual(plan_fb["next_pages"], [3, 4, 5, 6, 7, 8, 9])
         self.assertEqual(plan_fb["total_planned_pages"], 9)
+
+    @staticmethod
+    def _make_minimal_png(width: int, height: int) -> bytes:
+        def chunk(kind: bytes, payload: bytes) -> bytes:
+            body = kind + payload
+            return struct.pack(">I", len(payload)) + body + struct.pack(">I", zlib.crc32(body) & 0xFFFFFFFF)
+        ihdr = struct.pack(">IIBBBBB", width, height, 8, 0, 0, 0, 0)
+        idat = zlib.compress(b"\x00")
+        return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", ihdr) + chunk(b"IDAT", idat) + chunk(b"IEND", b"")
+
+    @staticmethod
+    def _make_minimal_rotated_pdf(unrot_w: float, unrot_h: float, rotations: tuple[int, ...]) -> bytes:
+        """Build a valid minimal PDF 1.4 with pages having /MediaBox [0 0 unrot_w unrot_h] and /Rotate."""
+        objs: list[bytes] = []
+        n = len(rotations)
+        kids = " ".join(f"{3 + i} 0 R" for i in range(n))
+        objs.append(b"<< /Type /Catalog /Pages 2 0 R >>")
+        objs.append(f"<< /Type /Pages /Kids [{kids}] /Count {n} >>".encode("ascii"))
+        for rot in rotations:
+            objs.append(
+                f"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 {unrot_w:.2f} {unrot_h:.2f}] /Rotate {rot} >>".encode("ascii")
+            )
+        buf = bytearray(b"%PDF-1.4\n")
+        offsets = [0]
+        for idx, body in enumerate(objs, 1):
+            offsets.append(len(buf))
+            buf.extend(f"{idx} 0 obj\n".encode("ascii"))
+            buf.extend(body)
+            buf.extend(b"\nendobj\n")
+        xref_off = len(buf)
+        buf.extend(f"xref\n0 {len(objs) + 1}\n0000000000 65535 f \n".encode("ascii"))
+        for off in offsets[1:]:
+            buf.extend(f"{off:010d} 00000 n \n".encode("ascii"))
+        buf.extend(f"trailer\n<< /Size {len(objs) + 1} /Root 1 0 R >>\nstartxref\n{xref_off}\n%%EOF\n".encode("ascii"))
+        return bytes(buf)
+
+    def _run_rotation_validation(self, preflight_obj: dict, unrot_w: float, unrot_h: float, rotations: tuple[int, ...], pdf_sha: str, *, check_source_box: bool = True) -> None:
+        rt_policy = ocr_evidence.policy()
+        self.assertEqual(len(preflight_obj["pages"]), len(rotations))
+        for idx, rot in enumerate(rotations):
+            sp = preflight_obj["pages"][idx]
+            self.assertEqual(sp["rotation"], rot)
+            if check_source_box:
+                self.assertEqual(sp["page_rect_pt"], [0.0, 0.0, unrot_w, unrot_h])
+            eff_w, eff_h = (unrot_h, unrot_w) if rot in (90, 270) else (unrot_w, unrot_h)
+            rw, rh = math.ceil(eff_w * 300 / 72), math.ceil(eff_h * 300 / 72)
+            png_bytes = self._make_minimal_png(rw, rh)
+            tsv_bytes = (
+                "level\tpage_num\tblock_num\tpar_num\tline_num\tword_num\tleft\ttop\twidth\theight\tconf\ttext\n"
+                f"1\t1\t0\t0\t0\t0\t0\t0\t{rw}\t{rh}\t-1\t\n"
+                "5\t1\t1\t1\t1\t1\t10\t10\t40\t20\t95\tFPT\n"
+            ).encode("utf-8")
+            meta = {
+                "page": idx + 1,
+                "pdf_sha256": pdf_sha,
+                "page_count": len(rotations),
+                "status": "RAW_OCR_COMPLETE",
+                "verification": "NOT_PERFORMED",
+                **rt_policy["ocr"],
+                "pdf_rotate_deg": rot,
+                "pixel_orientation_correction_ccw_deg": 0,
+                "pdfium_applied_pdf_rotate": True,
+                "binder_coordinate_rotation_deg": 0,
+                "page_rect_pt": [0.0, 0.0, eff_w, eff_h],
+                "render_dimensions": [rw, rh],
+                "tsv_sha256": hashlib.sha256(tsv_bytes).hexdigest(),
+                "render_sha256": hashlib.sha256(png_bytes).hexdigest(),
+            }
+            # Must pass real ocr_evidence.validate_page() for 0, 90, 180, 270!
+            ocr_evidence.validate_page(meta, tsv_bytes, png_bytes, sp, pdf_sha, len(rotations), rt_policy, historical=False)
+
+    def test_08_r01b_collect_ocr_and_validate_page_rotation_contract(self):
+        """Exercise actual collect_ocr.preflight_pdfium() -> ocr_evidence.validate_page() on FPT [842.04, 595.44] for 0/90/180/270."""
+        bridge_dir = REPO_ROOT / "r03_r16" / "bridge_runtime"
+        if str(bridge_dir) not in sys.path:
+            sys.path.insert(0, str(bridge_dir))
+        import collect_ocr
+
+        unrot_w, unrot_h = 842.04, 595.44
+        rotations = (0, 90, 180, 270)
+
+        class _FakePage:
+            def __init__(self, rot: int):
+                self._rot = rot
+            def get_size(self):
+                # Real PDFium get_size() returns post-rotation dimensions!
+                return (unrot_h, unrot_w) if self._rot in (90, 270) else (unrot_w, unrot_h)
+            def get_rotation(self):
+                return self._rot
+            def close(self):
+                pass
+
+        class _FakeDoc:
+            def __init__(self, _path: str):
+                self._pages = [_FakePage(r) for r in rotations]
+            def __enter__(self):
+                return self
+            def __exit__(self, *a):
+                return False
+            def __len__(self):
+                return len(self._pages)
+            def __getitem__(self, i: int):
+                return self._pages[i]
+
+        fake_mod = types.ModuleType("pypdfium2")
+        fake_mod.PdfDocument = _FakeDoc
+        orig_mod = sys.modules.get("pypdfium2")
+        sys.modules["pypdfium2"] = fake_mod
+        try:
+            with tempfile.TemporaryDirectory() as td:
+                pdf_p = Path(td) / "fpt_geom.pdf"
+                pdf_bytes = b"%PDF-1.4\n%synthetic-contract-check\n"
+                pdf_p.write_bytes(pdf_bytes)
+                pdf_sha = hashlib.sha256(pdf_bytes).hexdigest()
+                buf = io.StringIO()
+                with redirect_stdout(buf):
+                    collect_ocr.preflight_pdfium(pdf_p, {"pdf_sha256": pdf_sha, "pdf_bytes": len(pdf_bytes)})
+                preflight_obj = json.loads(buf.getvalue().strip())
+        finally:
+            if orig_mod is None:
+                sys.modules.pop("pypdfium2", None)
+            else:
+                sys.modules["pypdfium2"] = orig_mod
+
+        self._run_rotation_validation(preflight_obj, unrot_w, unrot_h, rotations, pdf_sha)
+
+        # Negative control: mismatched post-rotation page_rect_pt MUST still fail-closed in validate_page()!
+        bad_sp = dict(preflight_obj["pages"][3], page_rect_pt=[0.0, 0.0, unrot_h, unrot_w])
+        with self.assertRaises(ValueError) as ctx:
+            self._run_rotation_validation(
+                {**preflight_obj, "pages": [preflight_obj["pages"][0], preflight_obj["pages"][1], preflight_obj["pages"][2], bad_sp]},
+                unrot_w, unrot_h, rotations, pdf_sha, check_source_box=False,
+            )
+        self.assertIn("PDFIUM_PREFLIGHT_PAGE_RECT_MISMATCH", str(ctx.exception))
+
+    def test_09_live_pdfium_real_pdf_rotations_0_90_180_270(self):
+        """Real pypdfium2 test (executed automatically inside R05 Wolfi container in CI; skipped only if pypdfium2 absent)."""
+        try:
+            import pypdfium2  # noqa: F401
+        except ImportError:
+            self.skipTest("pypdfium2 not installed on offline Windows host; runs live inside R05 Wolfi container in CI")
+
+        bridge_dir = REPO_ROOT / "r03_r16" / "bridge_runtime"
+        if str(bridge_dir) not in sys.path:
+            sys.path.insert(0, str(bridge_dir))
+        import collect_ocr
+
+        unrot_w, unrot_h = 842.04, 595.44
+        rotations = (0, 90, 180, 270)
+        pdf_bytes = self._make_minimal_rotated_pdf(unrot_w, unrot_h, rotations)
+        pdf_sha = hashlib.sha256(pdf_bytes).hexdigest()
+        with tempfile.TemporaryDirectory() as td:
+            pdf_p = Path(td) / "live_rot.pdf"
+            pdf_p.write_bytes(pdf_bytes)
+            buf = io.StringIO()
+            with redirect_stdout(buf):
+                collect_ocr.preflight_pdfium(pdf_p, {"pdf_sha256": pdf_sha, "pdf_bytes": len(pdf_bytes)})
+            preflight_obj = json.loads(buf.getvalue().strip())
+        self._run_rotation_validation(preflight_obj, unrot_w, unrot_h, rotations, pdf_sha)
 
 
 if __name__ == "__main__":

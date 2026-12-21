@@ -106,9 +106,10 @@ def preflight_pdfium(pdf, request):
             try:
                 w, h = pg.get_size()
                 rot = int(pg.get_rotation()) % 360
+                source_w, source_h = (h, w) if rot in (90, 270) else (w, h)
                 pages.append({
                     "page_number": idx + 1,
-                    "page_rect_pt": [0.0, 0.0, float(w), float(h)],
+                    "page_rect_pt": [0.0, 0.0, float(source_w), float(source_h)],
                     "rotation": rot,
                     "classification": "IMAGE_SCAN",
                 })
