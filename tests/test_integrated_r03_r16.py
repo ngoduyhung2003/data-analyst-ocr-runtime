@@ -11,6 +11,7 @@ Covers:
 """
 from __future__ import annotations
 
+import base64
 import hashlib
 import io
 import json
@@ -32,7 +33,7 @@ if str(R03_SRC) not in sys.path:
 from deploy import coordinate_binder as b
 import ocr_evidence
 from real_doc_sandbox_adapter import assert_no_verified, parse_tsv_words
-from run_integrated_acceptance_r01 import run_r16_pipeline_on_pages
+from run_integrated_acceptance_r01 import parse_and_validate_ndjson, run_r16_pipeline_on_pages
 from toc_selector import parse_toc_page_plan
 
 
@@ -304,7 +305,10 @@ class IntegratedR03R16Tests(unittest.TestCase):
             sp = preflight_obj["pages"][idx]
             self.assertEqual(sp["rotation"], rot)
             if check_source_box:
-                self.assertEqual(sp["page_rect_pt"], [0.0, 0.0, unrot_w, unrot_h])
+                # Match ocr_evidence.validate_page() 0.05 pt tolerance (PDFium stores dimensions in C float32!)
+                self.assertEqual(len(sp["page_rect_pt"]), 4)
+                for got_v, exp_v in zip(sp["page_rect_pt"], [0.0, 0.0, unrot_w, unrot_h]):
+                    self.assertAlmostEqual(got_v, exp_v, delta=0.05)
             eff_w, eff_h = (unrot_h, unrot_w) if rot in (90, 270) else (unrot_w, unrot_h)
             rw, rh = math.ceil(eff_w * 300 / 72), math.ceil(eff_h * 300 / 72)
             png_bytes = self._make_minimal_png(rw, rh)
@@ -346,8 +350,10 @@ class IntegratedR03R16Tests(unittest.TestCase):
             def __init__(self, rot: int):
                 self._rot = rot
             def get_size(self):
-                # Real PDFium get_size() returns post-rotation dimensions!
-                return (unrot_h, unrot_w) if self._rot in (90, 270) else (unrot_w, unrot_h)
+                # Real PDFium get_size() returns post-rotation dimensions in C float32 precision!
+                f32_w = struct.unpack("<f", struct.pack("<f", unrot_w))[0]
+                f32_h = struct.unpack("<f", struct.pack("<f", unrot_h))[0]
+                return (f32_h, f32_w) if self._rot in (90, 270) else (f32_w, f32_h)
             def get_rotation(self):
                 return self._rot
             def close(self):
@@ -387,7 +393,7 @@ class IntegratedR03R16Tests(unittest.TestCase):
 
         self._run_rotation_validation(preflight_obj, unrot_w, unrot_h, rotations, pdf_sha)
 
-        # Negative control: mismatched post-rotation page_rect_pt MUST still fail-closed in validate_page()!
+        # Negative control 1: swapped post-rotation page_rect_pt MUST fail-closed in validate_page()!
         bad_sp = dict(preflight_obj["pages"][3], page_rect_pt=[0.0, 0.0, unrot_h, unrot_w])
         with self.assertRaises(ValueError) as ctx:
             self._run_rotation_validation(
@@ -395,6 +401,15 @@ class IntegratedR03R16Tests(unittest.TestCase):
                 unrot_w, unrot_h, rotations, pdf_sha, check_source_box=False,
             )
         self.assertIn("PDFIUM_PREFLIGHT_PAGE_RECT_MISMATCH", str(ctx.exception))
+
+        # Negative control 2: slight geometry drift exceeding validator 0.05 pt tolerance (+0.06 pt) MUST fail-closed!
+        drift_sp = dict(preflight_obj["pages"][3], page_rect_pt=[0.0, 0.0, unrot_w + 0.06, unrot_h])
+        with self.assertRaises(ValueError) as ctx2:
+            self._run_rotation_validation(
+                {**preflight_obj, "pages": [preflight_obj["pages"][0], preflight_obj["pages"][1], preflight_obj["pages"][2], drift_sp]},
+                unrot_w, unrot_h, rotations, pdf_sha, check_source_box=False,
+            )
+        self.assertIn("PDFIUM_PREFLIGHT_PAGE_RECT_MISMATCH", str(ctx2.exception))
 
     def test_09_live_pdfium_real_pdf_rotations_0_90_180_270(self):
         """Real pypdfium2 test (executed automatically inside R05 Wolfi container in CI; skipped only if pypdfium2 absent)."""
@@ -420,6 +435,142 @@ class IntegratedR03R16Tests(unittest.TestCase):
                 collect_ocr.preflight_pdfium(pdf_p, {"pdf_sha256": pdf_sha, "pdf_bytes": len(pdf_bytes)})
             preflight_obj = json.loads(buf.getvalue().strip())
         self._run_rotation_validation(preflight_obj, unrot_w, unrot_h, rotations, pdf_sha)
+
+    @staticmethod
+    def _words_to_tsv(words: list[dict], width: int, height: int) -> bytes:
+        lines = [
+            "level\tpage_num\tblock_num\tpar_num\tline_num\tword_num\tleft\ttop\twidth\theight\tconf\ttext",
+            f"1\t1\t0\t0\t0\t0\t0\t0\t{width}\t{height}\t-1\t",
+        ]
+        for idx, w in enumerate(words, 1):
+            lines.append(
+                f"5\t1\t1\t1\t{idx}\t1\t{w['x']}\t{w['y']}\t{w['w']}\t{w['h']}\t{w['conf']}\t{w['text']}"
+            )
+        return ("\n".join(lines) + "\n").encode("utf-8")
+
+    def test_10_full_chain_collector_validator_toc_r16_financial_candidates(self):
+        """Exercise the ENTIRE host chain offline: preflight (float32 FPT geometry /Rotate 270 & 0) ->
+        Phase 1 NDJSON -> parse_and_validate_ndjson -> ocr_evidence.validate_page -> toc_selector ->
+        Phase 2 NDJSON (including unclosed '"' TSV token + Notes regime/FY) -> run_r16_pipeline_on_pages -> 6/6 PENDING."""
+        rt_policy = ocr_evidence.policy()
+        pdf_sha = "f" * 64
+        pdf_bytes = 3_210_883
+        page_count = 54
+        unrot_w = struct.unpack("<f", struct.pack("<f", 842.04))[0]
+        unrot_h = struct.unpack("<f", struct.pack("<f", 595.44))[0]
+        # Mirror FPT's real rotation pattern: pages 1..6 & 10..54 rot=270 (portrait), pages 7..9 rot=0 (landscape)
+        preflight = {
+            "kind": "preflight",
+            "status": "OK",
+            "file_info": {"sha256": pdf_sha, "size_bytes": pdf_bytes, "page_count": page_count},
+            "pages": [
+                {
+                    "page_number": n,
+                    "page_rect_pt": [0.0, 0.0, float(unrot_w), float(unrot_h)],
+                    "rotation": 0 if n in (7, 8, 9) else 270,
+                    "classification": "IMAGE_SCAN",
+                }
+                for n in range(1, page_count + 1)
+            ],
+        }
+        src_hashes = {name: "a" * 64 for name in ocr_evidence.RUNTIME_FILES}
+
+        # Synthetic Vietnamese BCTC words for pages 1, 2 (TOC), 4 (BS), 7 (IS w/ unclosed '"'), 8 (CF), 9 (Notes)
+        p1_words = mk_words(line_tokens("BÁO CÁO TÀI CHÍNH HỢP NHẤT QUÝ 3 NĂM 2026", 120, 120))
+        p2_words = mk_words(
+            line_tokens("MỤC LỤC", 500, 100)
+            + line_tokens("1. Báo cáo tình hình tài chính hợp nhất  4 - 5", 100, 220)
+            + line_tokens("2. Báo cáo kết quả hoạt động kinh doanh hợp nhất  7", 100, 280)
+            + line_tokens("3. Báo cáo lưu chuyển tiền tệ hợp nhất  8", 100, 340)
+            + line_tokens("4. Thuyết minh báo cáo tài chính hợp nhất  9 - 54", 100, 400)
+        )
+        p4_words = make_bs_page(4, pdf_sha, form="B01a-DN/HN", code="280")["words"]
+        p5_words = mk_words(line_tokens("BÁO CÁO TÌNH HÌNH TÀI CHÍNH HỢP NHẤT (tiếp theo)", 100, 100))
+        # Page 7 landscape Income Statement with an unclosed '"' OCR noise token before Row 60!
+        p7_s = []
+        p7_s += line_tokens("BÁO CÁO KẾT QUẢ HOẠT ĐỘNG KINH DOANH HỢP NHẤT", 80, 50)
+        p7_s += line_tokens("Quý 3 năm 2026", 80, 100)
+        p7_s += line_tokens("Đơn vị tính: VND", 80, 140)
+        p7_s += line_tokens("Lũy kế từ đầu năm đến cuối kỳ này", 1600, 200, char_w=8)
+        p7_s += [("Mã", 1180, 250, 35, 24, 95), ("số", 1222, 250, 30, 24, 95)]
+        p7_s += [("Năm", 1620, 250, 50, 24, 95), ("nay", 1678, 250, 45, 24, 95)]
+        p7_s += [("Năm", 2000, 250, 50, 24, 95), ("trước", 2058, 250, 65, 24, 95)]
+        p7_s += line_tokens("Doanh thu thuần về bán hàng và cung cấp dịch vụ", 80, 340, char_w=9)
+        p7_s += [("10", 1195, 340, 36, 22, 95), right_tok("50.000.000.000", 1740, 340), right_tok("45.000.000.000", 2125, 340)]
+        p7_s += [('"', 100, 390, 12, 18, 45.0)]
+        p7_s += line_tokens("Lợi nhuận sau thuế thu nhập doanh nghiệp", 80, 430, char_w=9)
+        p7_s += [("60", 1195, 430, 36, 22, 95), right_tok("7.500.000.000", 1740, 430), right_tok("6.800.000.000", 2125, 430)]
+        p7_words = mk_words(p7_s)
+        p8_words = make_cf_quarter_only_page(8, pdf_sha)["words"]
+        p9_words = make_notes_page(9, pdf_sha, [
+            ("Kỳ kế toán năm của Tập đoàn bắt đầu từ ngày 01 tháng 01 và kết thúc vào ngày 31 tháng 12 hàng năm.", 95.0),
+            ("BCTC hợp nhất được lập tuân thủ Thông tư số 99/2025/TT-BTC thay thế Thông tư số 200/2014/TT-BTC.", 95.0),
+        ])["words"]
+        p10_words = make_notes_page(10, pdf_sha, [("3. Chính sách kế toán chủ yếu.", 95.0)])["words"]
+        words_by_page = {1: p1_words, 2: p2_words, 4: p4_words, 5: p5_words, 7: p7_words, 8: p8_words, 9: p9_words, 10: p10_words}
+
+        def build_ndjson(pages_list: list[int], out_path: Path) -> dict:
+            req = {
+                "pdf_sha256": pdf_sha, "pdf_bytes": pdf_bytes, "page_count": page_count,
+                "pages": pages_list, "max_pages": 9, "source_sha256": src_hashes, "image_id": rt_policy["image_id"],
+            }
+            rt_hdr = {
+                "packages": rt_policy["packages"], "python": [3, 13],
+                "platform": "linux", "uid": rt_policy["uid"], "source_sha256": src_hashes,
+            }
+            frames = [{"kind": "header", "schema": "b-r05-raw-ocr-v1", "request": req, "runtime": rt_hdr}]
+            for n in pages_list:
+                rot = 0 if n in (7, 8, 9) else 270
+                eff_w, eff_h = (unrot_h, unrot_w) if rot in (90, 270) else (unrot_w, unrot_h)
+                rw, rh = math.ceil(eff_w * 300 / 72), math.ceil(eff_h * 300 / 72)
+                png = self._make_minimal_png(rw, rh)
+                tsv = self._words_to_tsv(words_by_page[n], rw, rh)
+                meta = {
+                    "page": n, "pdf_sha256": pdf_sha, "page_count": page_count,
+                    "status": "RAW_OCR_COMPLETE", "verification": "NOT_PERFORMED",
+                    **rt_policy["ocr"],
+                    "pdf_rotate_deg": rot, "pixel_orientation_correction_ccw_deg": 0,
+                    "pdfium_applied_pdf_rotate": True, "binder_coordinate_rotation_deg": 0,
+                    "page_rect_pt": [0.0, 0.0, float(eff_w), float(eff_h)],
+                    "render_dimensions": [rw, rh],
+                    "tsv_sha256": hashlib.sha256(tsv).hexdigest(),
+                    "render_sha256": hashlib.sha256(png).hexdigest(),
+                }
+                frames.append({
+                    "kind": "page", "metadata": meta,
+                    "render_base64": base64.b64encode(png).decode("ascii"),
+                    "tsv_base64": base64.b64encode(tsv).decode("ascii"),
+                })
+            frames.append({"kind": "complete", "pages": pages_list, "ocr_calls": len(pages_list), "elapsed_seconds": 1.2})
+            out_path.write_text("\n".join(json.dumps(f) for f in frames) + "\n", encoding="utf-8")
+            return req
+
+        with tempfile.TemporaryDirectory() as td:
+            p1_path, p2_path = Path(td) / "p1.ndjson", Path(td) / "p2.ndjson"
+            req1 = build_ndjson([1, 2], p1_path)
+            _, p1_pages = parse_and_validate_ndjson(p1_path, req1, preflight, rt_policy)
+            toc_plan = parse_toc_page_plan(p1_pages, page_count, max_total_pages=9)
+            self.assertEqual(toc_plan["strategy"], "TOC_GUIDED")
+            self.assertEqual(toc_plan["next_pages"], [4, 5, 7, 8, 9, 10])
+            self.assertLessEqual(toc_plan["total_planned_pages"], 9)
+
+            req2 = build_ndjson(toc_plan["next_pages"], p2_path)
+            _, p2_pages = parse_and_validate_ndjson(p2_path, req2, preflight, rt_policy)
+
+        result = run_r16_pipeline_on_pages(
+            p1_pages + p2_pages, pdf_sha, issuer="FPT_SYNTH_CHAIN",
+            source_url="https://example.org/fpt.pdf",
+            requested_period_end="2026-09-30", requested_scope="CONSOLIDATED",
+            ocr_mode="NEW_OCR_EXECUTION", new_ocr_calls=len(p1_pages) + len(p2_pages),
+            toc_plan=toc_plan,
+        )
+        assert_no_verified(result)
+        self.assertEqual(result["pending_count"], 6, result["six_indicators"])
+        self.assertEqual(result["verified_count"], 0)
+        self.assertEqual(result["six_indicators"]["TOTAL_ASSETS"]["normalized_value_vnd"], 12_000_000_000)
+        self.assertEqual(result["six_indicators"]["NET_PROFIT_AFTER_TAX"]["normalized_value_vnd"], 7_500_000_000)
+        self.assertEqual(result["six_indicators"]["OPERATING_CASH_FLOW"]["normalized_value_vnd"], 1_500_000_000)
+        self.assertEqual(result["six_indicators"]["OPERATING_CASH_FLOW"]["period_start"], "2026-01-01")
 
 
 if __name__ == "__main__":
