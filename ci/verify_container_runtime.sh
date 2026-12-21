@@ -436,3 +436,26 @@ docker inspect --format 'Image={{.Image}} User={{.Config.User}} ReadOnlyRootfs={
   > "${EVIDENCE_DIR}/container_inspect_safe.txt"
 
 rm -f "${WORK_TMP}/synthetic.pdf"
+
+# 6. Integrated Real Document Acceptance R01 (R05 Wolfi -> R03 -> R16 on FPT Q3/2026 Consolidated,
+# <= 9 TOC-guided pages, strictly gated on Security Gate PASS & VEX_APPLIED=0)
+if [ -f "${EVIDENCE_DIR}/audit_gate_status.txt" ] \
+  && grep -Fxq "TRIVY_TABLE_RC=0" "${EVIDENCE_DIR}/audit_gate_status.txt" \
+  && grep -Fxq "TRIVY_IMAGE_GATE_RC=0" "${EVIDENCE_DIR}/audit_gate_status.txt" \
+  && grep -Fxq "TRIVY_SBOM_GATE_RC=0" "${EVIDENCE_DIR}/audit_gate_status.txt" \
+  && grep -Fxq "TRIVY_CDX_GEN_RC=0" "${EVIDENCE_DIR}/audit_gate_status.txt" \
+  && grep -Fxq "TRIVY_NATIVE_SBOM_RC=0" "${EVIDENCE_DIR}/audit_gate_status.txt" \
+  && grep -Fxq "TRIVY_META_RC=0" "${EVIDENCE_DIR}/audit_gate_status.txt" \
+  && grep -Fxq "SBOM_PARITY_RC=0" "${EVIDENCE_DIR}/audit_gate_status.txt" \
+  && grep -Fxq "ROOTFS_INVENTORY_RC=0" "${EVIDENCE_DIR}/audit_gate_status.txt" \
+  && grep -Fxq "TRIVY_SECRET_GATE_RC=0" "${EVIDENCE_DIR}/audit_gate_status.txt" \
+  && grep -Fxq "VEX_APPLIED=0" "${EVIDENCE_DIR}/audit_gate_status.txt"; then
+  set +e
+  bash ci/run_integrated_acceptance_r01.sh "${IMAGE_TAG}" "${EVIDENCE_DIR}" \
+    "https://fpt.com/api/media/20261028_FPT_BCTC_hop_nhat_Quy_3_nam_2026_5cc2369cdd.pdf"
+  INT_ACC_R01_RC=$?
+  set -e
+  echo "INTEGRATED_ACCEPTANCE_R01_RC=${INT_ACC_R01_RC}" > "${EVIDENCE_DIR}/integrated_acceptance_r01_status.txt"
+else
+  echo "INTEGRATED_ACCEPTANCE_R01_RC=SKIPPED_SECURITY_GATE_NOT_PASS" > "${EVIDENCE_DIR}/integrated_acceptance_r01_status.txt"
+fi

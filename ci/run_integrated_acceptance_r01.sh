@@ -1,0 +1,98 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Host-side CI runner for INTEGRATED REAL DOCUMENT ACCEPTANCE R01 (R05 Wolfi -> R03 -> R16).
+# - Runs ONLY after R05 Wolfi rebuild & Security Gate PASS (0 HIGH/CRITICAL, VEX_APPLIED=0).
+# - Locks the newly built R05 Wolfi ImageID from local Docker daemon.
+# - Performs exactly ONE pinned HTTPS GET (0 retry) of FPT Q3/2026 Consolidated PDF into RUNNER_TEMP.
+# - Verifies exact size (3210883 bytes) and SHA-256 (e32a7edba4e40fd08af58587abaf8b95c9c7b70cd120c14e5f33b6153b1c9e14).
+# - Runs R03+R16 offline unit tests + live two-phase TOC-guided R05 Wolfi OCR (<= 9 pages) + R16 extraction.
+# - Unconditionally deletes temp PDF in EXIT trap BEFORE secret-scan receipt and packaging.
+
+IMAGE_TAG="${1:?Usage: run_integrated_acceptance_r01.sh <image-tag> <evidence-dir> <fpt-pdf-url>}"
+EVIDENCE_DIR="${2:-ci_evidence}"
+FPT_PDF_URL="${3:-}"
+EXPECTED_BYTES="3210883"
+EXPECTED_SHA256="e32a7edba4e40fd08af58587abaf8b95c9c7b70cd120c14e5f33b6153b1c9e14"
+
+ACC_OUT="${EVIDENCE_DIR}/integrated_acceptance_r01"
+mkdir -p "${ACC_OUT}"
+
+PDF_TMP_DIR="$(mktemp -d "${RUNNER_TEMP:-/tmp}/fpt-pdf-r01-XXXXXX")"
+PDF_FILE="${PDF_TMP_DIR}/fpt.pdf"
+
+cleanup() {
+  set +e
+  rm -rf "${PDF_TMP_DIR}"
+}
+trap cleanup EXIT
+
+write_blocked() {
+  local reason="$1"
+  python3 - "${ACC_OUT}/integrated_acceptance_r01_result.json" "${reason}" <<'PY_BLK'
+import json, pathlib, sys
+out_p, reason = pathlib.Path(sys.argv[1]), sys.argv[2]
+out_p.write_text(json.dumps({
+    "schema": "b-integrated-acceptance-r01-v1",
+    "status": "BLOCKED",
+    "verification": "NOT_PERFORMED",
+    "verified_count": 0,
+    "reason": reason,
+}, indent=2) + "\n", encoding="utf-8")
+PY_BLK
+  echo "ERROR: Integrated Real Document Acceptance R01 BLOCKED: ${reason}" >&2
+  exit 1
+}
+
+# 1. Run host-side R03+R16 unit tests first (zero PDF, zero network)
+python3 -m unittest discover -s tests -p "test_integrated_r03_r16.py" -v \
+  > "${ACC_OUT}/host_r03_r16_unit_tests.log" 2>&1 || write_blocked "HOST_R03_R16_UNIT_TESTS_FAILED"
+
+# 2. Lock newly built R05 Wolfi ImageID
+NEW_IMAGE_ID="$(docker image inspect "${IMAGE_TAG}" --format '{{.Id}}')"
+if ! printf '%s' "${NEW_IMAGE_ID}" | LC_ALL=C grep -Eq '^sha256:[0-9a-f]{64}$'; then
+  write_blocked "INVALID_BUILT_IMAGE_ID"
+fi
+echo "LOCKED_R05_WOLFI_IMAGE_ID=${NEW_IMAGE_ID}" > "${ACC_OUT}/locked_r05_image_id.txt"
+
+# 3. Validate URL and perform exactly ONE pinned HTTPS GET (0 retry)
+if [ -z "${FPT_PDF_URL}" ] || ! printf '%s' "${FPT_PDF_URL}" | LC_ALL=C grep -Eq '^https://'; then
+  write_blocked "INVALID_OR_MISSING_FPT_PDF_URL"
+fi
+
+if ! curl -fsSL --retry 0 --connect-timeout 20 --max-time 90 --max-filesize 12000000 \
+  -o "${PDF_FILE}" "${FPT_PDF_URL}"; then
+  write_blocked "FPT_PDF_TRANSPORT_ERROR"
+fi
+
+ACTUAL_BYTES="$(wc -c < "${PDF_FILE}" | tr -d '[:space:]')"
+ACTUAL_SHA256="$(sha256sum "${PDF_FILE}" | awk '{print $1}')"
+if [ "${ACTUAL_BYTES}" != "${EXPECTED_BYTES}" ] || [ "${ACTUAL_SHA256}" != "${EXPECTED_SHA256}" ]; then
+  rm -f "${PDF_FILE}"
+  write_blocked "FPT_PDF_HASH_OR_SIZE_MISMATCH:bytes=${ACTUAL_BYTES},sha256=${ACTUAL_SHA256}"
+fi
+
+# 4. Run host-side R05 Wolfi -> R03 -> R16 orchestrator (max 9 TOC-guided pages)
+if ! python3 r03_r16/src/run_integrated_acceptance_r01.py \
+  --pdf "${PDF_FILE}" \
+  --sha256 "${EXPECTED_SHA256}" \
+  --expected-bytes "${EXPECTED_BYTES}" \
+  --image-id "${NEW_IMAGE_ID}" \
+  --issuer "FPT" \
+  --source-url "${FPT_PDF_URL}" \
+  --expected-scope "CONSOLIDATED" \
+  --expected-period-end "2026-09-30" \
+  --max-pages 9 \
+  --out-dir "${ACC_OUT}" \
+  > "${ACC_OUT}/orchestrator_stdout.json" 2> "${ACC_OUT}/orchestrator_stderr.log"; then
+  rm -rf "${PDF_TMP_DIR}"
+  write_blocked "INTEGRATED_ACCEPTANCE_ORCHESTRATOR_FAILED"
+fi
+
+# 5. Delete temporary PDF immediately BEFORE returning to secret-scan & packaging
+rm -rf "${PDF_TMP_DIR}"
+if [ -e "${PDF_FILE}" ] || [ -d "${PDF_TMP_DIR}" ]; then
+  write_blocked "TEMP_PDF_CLEANUP_FAILED"
+fi
+
+echo "INTEGRATED_ACCEPTANCE_R01=COMPLETE"
