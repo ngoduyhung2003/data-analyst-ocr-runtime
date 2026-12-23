@@ -452,7 +452,8 @@ if [ -f "${EVIDENCE_DIR}/audit_gate_status.txt" ] \
   && grep -Fxq "VEX_APPLIED=0" "${EVIDENCE_DIR}/audit_gate_status.txt"; then
   set +e
   bash ci/run_integrated_acceptance_r01.sh "${IMAGE_TAG}" "${EVIDENCE_DIR}" \
-    "https://fpt.com/api/media/20261028_FPT_BCTC_hop_nhat_Quy_3_nam_2026_5cc2369cdd.pdf"
+    "https://fpt.com/api/media/20261028_FPT_BCTC_hop_nhat_Quy_3_nam_2026_5cc2369cdd.pdf" \
+    "3,4,5,6,7,10,15"
   INT_ACC_R01_RC=$?
   set -e
   echo "INTEGRATED_ACCEPTANCE_R01_RC=${INT_ACC_R01_RC}" > "${EVIDENCE_DIR}/integrated_acceptance_r01_status.txt"

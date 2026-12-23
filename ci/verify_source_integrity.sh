@@ -6,7 +6,7 @@ from pathlib import Path
 root=Path('.')
 allow=root/'UPLOAD_ALLOWLIST.txt'; manifest=root/'SHA256SUMS.txt'
 paths=allow.read_text().splitlines()
-assert len(paths)==40 and len(set(paths))==40, 'allowlist count or duplicate'
+assert len(paths)==45 and len(set(paths))==45, 'allowlist count or duplicate'
 assert {'UPLOAD_ALLOWLIST.txt','SHA256SUMS.txt'} <= set(paths)
 for f in paths:
     assert re.fullmatch(r'[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)*',f) and not any(x in ('.','..','.git') for x in f.split('/')),f
@@ -27,6 +27,6 @@ for f,digest in entries.items():
     assert hashlib.sha256((root/f).read_bytes()).hexdigest()==digest,f'hash mismatch: {f}'
 out=root/'ci_evidence';out.mkdir()
 (out/'checked_source_hashes.txt').write_bytes(manifest.read_bytes())
-(out/'source_integrity.log').write_text('SOURCE_INTEGRITY: PASS (40 allowlisted files; 39 file hashes; manifest self excluded)\n')
+(out/'source_integrity.log').write_text('SOURCE_INTEGRITY: PASS (45 allowlisted files; 44 file hashes; manifest self excluded)\n')
 print((out/'source_integrity.log').read_text(),end='')
 PYVERIFY

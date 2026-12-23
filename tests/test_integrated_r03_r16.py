@@ -33,7 +33,12 @@ if str(R03_SRC) not in sys.path:
 from deploy import coordinate_binder as b
 import ocr_evidence
 from real_doc_sandbox_adapter import assert_no_verified, parse_tsv_words
-from run_integrated_acceptance_r01 import parse_and_validate_ndjson, run_r16_pipeline_on_pages
+from run_integrated_acceptance_r01 import (
+    parse_and_validate_ndjson,
+    parse_pages_arg,
+    run_r16_pipeline_on_pages,
+    verify_and_save_regional_artifacts,
+)
 from toc_selector import parse_toc_page_plan
 
 
@@ -571,6 +576,66 @@ class IntegratedR03R16Tests(unittest.TestCase):
         self.assertEqual(result["six_indicators"]["NET_PROFIT_AFTER_TAX"]["normalized_value_vnd"], 7_500_000_000)
         self.assertEqual(result["six_indicators"]["OPERATING_CASH_FLOW"]["normalized_value_vnd"], 1_500_000_000)
         self.assertEqual(result["six_indicators"]["OPERATING_CASH_FLOW"]["period_start"], "2026-01-01")
+
+    def test_11_parse_pages_arg_validation_and_bounds(self):
+        self.assertIsNone(parse_pages_arg(None, 54, 9))
+        self.assertIsNone(parse_pages_arg("   ", 54, 9))
+        self.assertEqual(parse_pages_arg("15,3,4,5,6,7,10", 54, 9), [3, 4, 5, 6, 7, 10, 15])
+        # Negative controls: >9 pages, duplicates, out-of-range, non-numeric injection
+        for bad in ("1,2,3,4,5,6,7,8,9,10", "3,3,4", "0,1", "55", "3;rm -rf /", "3,a"):
+            with self.assertRaises(ValueError):
+                parse_pages_arg(bad, 54, 9)
+
+    def test_12_host_regional_artifact_verification_fail_closed(self):
+        crop_bytes = self._make_minimal_png(120, 40)
+        tsv_bytes = b"level\tpage_num\tblock_num\tpar_num\tline_num\tword_num\tleft\ttop\twidth\theight\tconf\ttext\n"
+        crop_sha = hashlib.sha256(crop_bytes).hexdigest()
+        tsv_sha = hashlib.sha256(tsv_bytes).hexdigest()
+        good_receipt = {
+            "schema": "b-bounded-regional-ocr-r17-v1",
+            "min_conf": 70.0,
+            "regional_ocr_calls_used": 2,
+            "regions_attempted": 1,
+            "verified_count": 0,
+            "records": [{
+                "region_id": 1,
+                "crop_sha256": crop_sha,
+                "attempts": [{"image_sha256": crop_sha, "tsv_sha256": tsv_sha}],
+            }],
+        }
+        good_artifacts = {
+            "region_01_numeric_cell_p04/crop.png": base64.b64encode(crop_bytes).decode("ascii"),
+            "region_01_numeric_cell_p04/up2.tsv": base64.b64encode(tsv_bytes).decode("ascii"),
+        }
+        with tempfile.TemporaryDirectory() as td:
+            saved = verify_and_save_regional_artifacts(
+                {"receipt": good_receipt, "artifacts": good_artifacts}, Path(td)
+            )
+            self.assertEqual(saved["artifact_count"], 3)
+            self.assertTrue((Path(td) / "regional_ocr" / "regional_ocr_receipt.json").is_file())
+
+            # Negative control 1: tampered crop hash -> MUST FAIL-CLOSED
+            bad_hash_art = dict(good_artifacts)
+            bad_hash_art["region_01_numeric_cell_p04/crop.png"] = base64.b64encode(b"tampered").decode("ascii")
+            with self.assertRaises(ValueError):
+                verify_and_save_regional_artifacts({"receipt": good_receipt, "artifacts": bad_hash_art}, Path(td))
+
+            # Negative control 2: path traversal -> MUST FAIL-CLOSED
+            with self.assertRaises(ValueError):
+                verify_and_save_regional_artifacts(
+                    {"receipt": good_receipt, "artifacts": {"../escape.png": base64.b64encode(crop_bytes).decode("ascii")}},
+                    Path(td),
+                )
+
+            # Negative control 3: min_conf lowered below 70 or verified_count != 0 -> MUST FAIL-CLOSED
+            with self.assertRaises(ValueError):
+                verify_and_save_regional_artifacts(
+                    {"receipt": {**good_receipt, "min_conf": 65.0}, "artifacts": good_artifacts}, Path(td)
+                )
+            with self.assertRaises(ValueError):
+                verify_and_save_regional_artifacts(
+                    {"receipt": {**good_receipt, "verified_count": 1}, "artifacts": good_artifacts}, Path(td)
+                )
 
 
 if __name__ == "__main__":

@@ -20,6 +20,7 @@ import base64
 import hashlib
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -43,6 +44,7 @@ from ocr_evidence import (
     sha,
     validate_page,
 )
+import page_discovery
 from real_doc_sandbox_adapter import assert_no_verified, parse_tsv_words
 from toc_selector import parse_toc_page_plan
 from deploy import cash_flow_source_conflict as cfo
@@ -52,6 +54,164 @@ from deploy import merge_extraction as mx
 
 SCHEMA = "b-integrated-acceptance-r01-v1"
 DOCKER_SECONDS = 720
+MAX_REGIONAL_CALLS = 12
+MAX_REGIONAL_ARTIFACT_BYTES = 2_000_000
+
+
+def parse_pages_arg(spec: str | None, page_count: int, max_pages: int) -> list[int] | None:
+    """Strictly validate optional comma-separated explicit bounded page list (<= max_pages <= 9)."""
+    if spec is None or not spec.strip():
+        return None
+    raw = spec.strip()
+    check(re.fullmatch(r"\d+(?:,\d+)*", raw) is not None, "INVALID_PAGES_SPEC")
+    pages = [int(tok) for tok in raw.split(",")]
+    check(len(pages) == len(set(pages)), "DUPLICATE_PAGES_IN_SPEC")
+    check(1 <= len(pages) <= max_pages <= MAX_PAGES, "PAGES_SPEC_OVER_BUDGET")
+    check(all(1 <= p <= page_count for p in pages), "PAGES_SPEC_OUT_OF_RANGE")
+    return sorted(pages)
+
+
+def verify_and_save_regional_artifacts(
+    payload: dict[str, Any],
+    out_dir: Path,
+    *,
+    max_bytes: int = MAX_REGIONAL_ARTIFACT_BYTES,
+) -> dict[str, Any]:
+    """Fail-closed host verification of bounded regional OCR output from hardened R05 container."""
+    receipt = payload.get("receipt")
+    check(isinstance(receipt, dict), "REGIONAL_RECEIPT_MISSING")
+    check(receipt.get("schema") == "b-bounded-regional-ocr-r17-v1", "REGIONAL_RECEIPT_SCHEMA_MISMATCH")
+    check(receipt.get("verified_count") == 0, "REGIONAL_RECEIPT_VERIFIED_FORBIDDEN")
+    check(float(receipt.get("min_conf", 0.0)) >= 70.0, "REGIONAL_MIN_CONF_BELOW_POLICY")
+    calls_used = int(receipt.get("regional_ocr_calls_used", -1))
+    check(0 <= calls_used <= MAX_REGIONAL_CALLS, "REGIONAL_CALLS_OVER_CAP")
+
+    raw_artifacts = payload.get("artifacts")
+    check(isinstance(raw_artifacts, dict), "REGIONAL_ARTIFACTS_MISSING")
+
+    decoded: dict[str, bytes] = {}
+    total_bytes = 0
+    for rel, b64_val in sorted(raw_artifacts.items()):
+        check(isinstance(rel, str) and isinstance(b64_val, str), "REGIONAL_ARTIFACT_TYPE_INVALID")
+        check(re.fullmatch(r"[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)?", rel) is not None, f"REGIONAL_UNSAFE_PATH:{rel}")
+        parts = rel.split("/")
+        check(all(p not in (".", "..") and not p.startswith(".") for p in parts), f"REGIONAL_HIDDEN_PATH:{rel}")
+        check(rel.lower().endswith((".png", ".tsv", ".json")), f"REGIONAL_FORBIDDEN_SUFFIX:{rel}")
+        data = base64.b64decode(b64_val.encode("ascii"), validate=True)
+        total_bytes += len(data)
+        check(total_bytes <= max_bytes, "REGIONAL_ARTIFACTS_OVER_SIZE_LIMIT")
+        decoded[rel] = data
+
+    # Verify every crop/image/TSV SHA-256 recorded in receipt against actual decoded bytes!
+    by_sha = {sha(v): k for k, v in decoded.items()}
+    for rec in receipt.get("records", []):
+        if not isinstance(rec, dict):
+            continue
+        crop_h = rec.get("crop_sha256")
+        if crop_h is not None:
+            check(crop_h in by_sha, f"REGIONAL_CROP_HASH_MISSING:{crop_h}")
+        for att in rec.get("attempts", []):
+            if att.get("image_sha256") is not None:
+                check(att["image_sha256"] in by_sha, f"REGIONAL_IMAGE_HASH_MISSING:{att['image_sha256']}")
+            if att.get("tsv_sha256") is not None:
+                check(att["tsv_sha256"] in by_sha, f"REGIONAL_TSV_HASH_MISSING:{att['tsv_sha256']}")
+
+    reg_root = out_dir / "regional_ocr"
+    reg_root.mkdir(parents=True, exist_ok=True)
+    saved_manifest: dict[str, str] = {}
+    for rel, data in sorted(decoded.items()):
+        dst = reg_root / rel
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        dst.write_bytes(data)
+        saved_manifest[rel] = sha(data)
+    if "regional_ocr_receipt.json" not in saved_manifest:
+        rcpt_bytes = (json.dumps(receipt, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
+        (reg_root / "regional_ocr_receipt.json").write_bytes(rcpt_bytes)
+        saved_manifest["regional_ocr_receipt.json"] = sha(rcpt_bytes)
+
+    return {
+        "receipt": receipt,
+        "artifact_count": len(saved_manifest),
+        "artifact_total_bytes": total_bytes,
+        "artifact_hashes": saved_manifest,
+    }
+
+
+def run_container_regional_ocr(
+    image_id: str,
+    inputs: Path,
+    pdf_sha: str,
+    validated_pages: list[dict[str, Any]],
+    max_regional_calls: int,
+    stderr_path: Path,
+) -> dict[str, Any]:
+    """Execute R17.1 bounded_regional_ocr.recover_regions_bounded() inside the SAME hardened R05 Wolfi container."""
+    check(1 <= max_regional_calls <= MAX_REGIONAL_CALLS, "REGIONAL_BUDGET_OVER_CAP")
+    pages_payload = []
+    meta_by_no: dict[str, dict[str, Any]] = {}
+    for p in sorted(validated_pages, key=lambda x: x["page"]):
+        meta = p["metadata"]
+        pages_payload.append({
+            "page": p["page"],
+            "words": p["words"],
+            "rotation": meta.get("binder_coordinate_rotation_deg", 0),
+            "page_size": meta["render_dimensions"],
+            "source_document_sha256": pdf_sha,
+        })
+        meta_by_no[str(p["page"])] = meta
+
+    req_p = inputs / "regional_request.json"
+    if req_p.exists():
+        os.chmod(req_p, 0o644)
+    write_json(req_p, {
+        "pdf_sha256": pdf_sha,
+        "max_regional_calls": max_regional_calls,
+        "pages": pages_payload,
+        "page_meta_by_no": meta_by_no,
+    })
+    os.chmod(req_p, 0o444)
+
+    container_script = (
+        "import base64, json, subprocess, sys; from pathlib import Path; "
+        "sys.path.insert(0, '/r17src'); "
+        "from deploy import bounded_regional_ocr as bro; "
+        "req = json.loads(Path('/input/regional_request.json').read_text(encoding='utf-8')); "
+        "meta_map = {int(k): v for k, v in req['page_meta_by_no'].items()}; "
+        "out_dir = Path('/tmp/regional_out'); "
+        "receipt, working, _ = bro.recover_regions_bounded("
+        "Path('/input/document.pdf'), req['pages'], meta_map, req['pdf_sha256'], out_dir, "
+        "tesseract_exe='/usr/local/bin/tesseract', "
+        "tessdata_dir=Path('/usr/share/tesseract-ocr/5/tessdata'), "
+        "max_regional_calls=int(req['max_regional_calls'])); "
+        "tv = subprocess.run(['/usr/local/bin/tesseract', '--version'], check=True, capture_output=True, text=True).stdout.splitlines()[0]; "
+        "arts = {}; "
+        "for fp in sorted(out_dir.rglob('*')): "
+        "    if fp.is_file(): arts[fp.relative_to(out_dir).as_posix()] = base64.b64encode(fp.read_bytes()).decode('ascii'); "
+        "print(json.dumps({'tesseract_version': tv, 'receipt': receipt, 'working_pages': working, 'artifacts': arts}, ensure_ascii=False))"
+    )
+    name = "r05-reg-" + uuid.uuid4().hex[:12]
+    cmd = [
+        "docker", "run", "--rm", "--name", name, "--pull", "never",
+        "--network", "none", "--read-only", "--cap-drop", "ALL",
+        "--security-opt", "no-new-privileges:true", "--user", "10001:10001",
+        "--tmpfs", "/tmp:rw,noexec,nosuid,nodev,size=128m",
+        "--memory", "512m", "--memory-swap", "512m", "--cpus", "1", "--pids-limit", "64",
+        "--mount", f"type=bind,source={inputs},target=/input,readonly",
+        "--mount", f"type=bind,source={SRC_DIR},target=/r17src,readonly",
+        "--entrypoint", "/opt/venv/bin/python", image_id,
+        "-I", "-B", "-c", container_script,
+    ]
+    try:
+        proc = subprocess.run(cmd, check=True, capture_output=True, text=True, timeout=DOCKER_SECONDS)
+    except subprocess.TimeoutExpired:
+        subprocess.run(["docker", "rm", "-f", name], timeout=15, check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        raise
+    stderr_path.write_text(proc.stderr, encoding="utf-8")
+    lines = [ln for ln in proc.stdout.splitlines() if ln.strip()]
+    check(len(lines) == 1, "REGIONAL_OCR_INVALID_STDOUT")
+    obj = json.loads(lines[0])
+    check(str(obj.get("tesseract_version", "")).startswith("tesseract 5.5.5"), "REGIONAL_TESSERACT_VERSION_MISMATCH")
+    return obj
 
 
 def write_json(path: Path, value: Any) -> None:
@@ -305,6 +465,7 @@ def run_r16_pipeline_on_pages(
         "toc_plan": toc_plan,
         "r05_runtime_provenance": runtime_provenance,
         "notes_accounting_evidence": merged.get("notes_accounting_evidence"),
+        "document_structure": doc.get("document_structure"),
         "period_link_receipt": merged.get("period_link_receipt"),
         "generalized_fallback_decisions": merged.get("generalized_fallback_decisions"),
         "generalized_table_scans": [
@@ -341,12 +502,15 @@ def main() -> int:
     ap.add_argument("--expected-scope", choices=("SEPARATE", "CONSOLIDATED"), default=None)
     ap.add_argument("--expected-period-end", default=None)
     ap.add_argument("--max-pages", type=int, default=9)
+    ap.add_argument("--pages", default=None, help="Optional comma-separated bounded page list (<= max-pages <= 9)")
+    ap.add_argument("--max-regional-calls", type=int, default=MAX_REGIONAL_CALLS)
     ap.add_argument("--out-dir", type=Path, required=True)
     args = ap.parse_args()
 
     t0 = time.monotonic()
     check(1 <= args.expected_bytes <= MAX_PDF_BYTES, "PDF_SIZE_OVER_BUDGET")
     check(1 <= args.max_pages <= MAX_PAGES, "PAGE_BUDGET_OVER_LIMIT")
+    check(0 <= args.max_regional_calls <= MAX_REGIONAL_CALLS, "REGIONAL_BUDGET_OVER_LIMIT")
     raw_pdf = args.pdf.read_bytes()
     check(len(raw_pdf) == args.expected_bytes and sha(raw_pdf) == args.sha256.lower(), "PDF_HASH_OR_SIZE_MISMATCH")
 
@@ -383,43 +547,99 @@ def main() -> int:
         preflight = run_container_preflight(args.image_id, inputs, runtime, args.sha256.lower(), args.expected_bytes)
         page_count = preflight["file_info"]["page_count"]
 
-        # Phase 1: TOC probe pages [1, 2] (capped by page_count & max_pages)
-        probe_nums = [p for p in (1, 2) if p <= min(page_count, args.max_pages)]
-        req1 = {
-            "pdf_sha256": args.sha256.lower(),
-            "pdf_bytes": args.expected_bytes,
-            "page_count": page_count,
-            "pages": probe_nums,
-            "max_pages": args.max_pages,
-            "source_sha256": source_hashes,
-            "image_id": args.image_id,
-        }
-        s1_out, s1_err = logs / "phase1_stdout.ndjson", logs / "phase1_stderr.log"
-        run_container_ocr_batch(args.image_id, inputs, runtime, req1, s1_out, s1_err)
-        p1_prov, p1_pages = parse_and_validate_ndjson(s1_out, req1, preflight, rt_policy)
+        explicit_pages = parse_pages_arg(args.pages, page_count, args.max_pages)
+        all_pages: list[dict[str, Any]] = []
+        batch_provenance: list[dict[str, Any]] = []
+        discovery_report: dict[str, Any] | None = None
 
-        # TOC-guided selection of remaining <= 7 pages (strictly total <= 9!)
-        toc_plan = parse_toc_page_plan(p1_pages, page_count, max_total_pages=args.max_pages)
-        next_nums = toc_plan["next_pages"]
-        check(len(probe_nums) + len(next_nums) <= args.max_pages, "TOTAL_PAGES_EXCEEDS_MAX")
-
-        all_pages = list(p1_pages)
-        batch_provenance = [{"phase": 1, "pages": probe_nums, "stdout_sha256": sha(s1_out.read_bytes()), **p1_prov}]
-        if next_nums:
-            req2 = {
+        def _exec_r05_batch(phase_label: str, page_nums: list[int]) -> list[dict[str, Any]]:
+            req = {
                 "pdf_sha256": args.sha256.lower(),
                 "pdf_bytes": args.expected_bytes,
                 "page_count": page_count,
-                "pages": next_nums,
+                "pages": page_nums,
                 "max_pages": args.max_pages,
                 "source_sha256": source_hashes,
                 "image_id": args.image_id,
             }
-            s2_out, s2_err = logs / "phase2_stdout.ndjson", logs / "phase2_stderr.log"
-            run_container_ocr_batch(args.image_id, inputs, runtime, req2, s2_out, s2_err)
-            p2_prov, p2_pages = parse_and_validate_ndjson(s2_out, req2, preflight, rt_policy)
-            all_pages.extend(p2_pages)
-            batch_provenance.append({"phase": 2, "pages": next_nums, "stdout_sha256": sha(s2_out.read_bytes()), **p2_prov})
+            out_p = logs / f"batch_{phase_label}_stdout.ndjson"
+            err_p = logs / f"batch_{phase_label}_stderr.log"
+            run_container_ocr_batch(args.image_id, inputs, runtime, req, out_p, err_p)
+            prov, pages_batch = parse_and_validate_ndjson(out_p, req, preflight, rt_policy)
+            batch_provenance.append({
+                "phase": phase_label,
+                "pages": page_nums,
+                "stdout_sha256": sha(out_p.read_bytes()),
+                **prov,
+            })
+            return pages_batch
+
+        if explicit_pages is not None:
+            toc_plan = {
+                "strategy": "BOUNDED_DISCOVERY_GUIDED_PAGES",
+                "probe_pages": [],
+                "next_pages": explicit_pages,
+                "total_planned_pages": len(explicit_pages),
+            }
+            all_pages.extend(_exec_r05_batch("targeted_1", explicit_pages))
+        else:
+            # Phase 1: TOC probe pages [1, 2] (capped by page_count & max_pages)
+            probe_nums = [p for p in (1, 2) if p <= min(page_count, args.max_pages)]
+            p1_pages = _exec_r05_batch("1", probe_nums)
+            all_pages.extend(p1_pages)
+
+            toc_plan = parse_toc_page_plan(p1_pages, page_count, max_total_pages=args.max_pages)
+            if toc_plan["strategy"] == "TOC_GUIDED":
+                next_nums = toc_plan["next_pages"]
+                check(len(probe_nums) + len(next_nums) <= args.max_pages, "TOTAL_PAGES_EXCEEDS_MAX")
+                if next_nums:
+                    all_pages.extend(_exec_r05_batch("2", next_nums))
+            else:
+                # Dynamic R17.1 boundary discovery strictly within remaining <= 9 full-page budget
+                remaining = args.max_pages - len(all_pages)
+                by_pno = {p["page"]: p for p in all_pages}
+                step_counter = [0]
+
+                def _discover_ocr_page(pno: int) -> dict[str, Any]:
+                    check(len(by_pno) < args.max_pages, "DISCOVERY_PAGE_BUDGET_EXCEEDED")
+                    step_counter[0] += 1
+                    got = _exec_r05_batch(f"disc_{step_counter[0]:02d}_p{pno:02d}", [pno])
+                    p_obj = got[0]
+                    by_pno[pno] = p_obj
+                    return {
+                        "page": p_obj["page"],
+                        "words": p_obj["words"],
+                        "rotation": p_obj["metadata"].get("binder_coordinate_rotation_deg", 0),
+                        "page_size": p_obj["metadata"]["render_dimensions"],
+                        "source_document_sha256": args.sha256.lower(),
+                    }
+
+                seed_records = {
+                    p["page"]: {
+                        "page": p["page"],
+                        "words": p["words"],
+                        "rotation": p["metadata"].get("binder_coordinate_rotation_deg", 0),
+                        "page_size": p["metadata"]["render_dimensions"],
+                        "source_document_sha256": args.sha256.lower(),
+                    }
+                    for p in all_pages
+                }
+                _, discovery_report = page_discovery.discover_document_pages(
+                    seed_records,
+                    page_count,
+                    _discover_ocr_page,
+                    document_sha256=args.sha256.lower(),
+                    max_new_full_pages=remaining,
+                )
+                all_pages = [by_pno[k] for k in sorted(by_pno)]
+                toc_plan = {
+                    "strategy": "DYNAMIC_BOUNDARY_DISCOVERY",
+                    "probe_pages": probe_nums,
+                    "next_pages": [p["page"] for p in all_pages if p["page"] not in probe_nums],
+                    "total_planned_pages": len(all_pages),
+                }
+
+        check(len(all_pages) <= args.max_pages, "FINAL_FULL_PAGE_BUDGET_EXCEEDED")
 
         runtime_prov = {
             "locked_image": img_info,
@@ -428,7 +648,9 @@ def main() -> int:
             "batches": batch_provenance,
             "total_wall_seconds": round(time.monotonic() - t0, 3),
         }
-        result = run_r16_pipeline_on_pages(
+
+        # Pass A: Pure raw full-page R05 Wolfi Tesseract 5.5.5 extraction (fixed before any regional OCR!)
+        raw_result = run_r16_pipeline_on_pages(
             all_pages,
             args.sha256.lower(),
             issuer=args.issuer,
@@ -441,7 +663,87 @@ def main() -> int:
             toc_plan=toc_plan,
         )
 
-        # Save compact, verifiable evidence (raw TSVs + per-page metadata + JSON reports; NO PDF, NO PNGs!)
+        # Pass B: Bounded regional OCR inside SAME locked hardened R05 Wolfi container (only if < 6 PENDING)
+        final_result = raw_result
+        regional_summary: dict[str, Any] = {
+            "executed": False,
+            "reason": "ALL_6_PENDING_ON_RAW_FULLPAGE" if raw_result["pending_count"] == 6 else "DISABLED_BY_BUDGET",
+            "regional_ocr_calls_used": 0,
+        }
+        if args.max_regional_calls > 0 and raw_result["pending_count"] < 6:
+            reg_payload = run_container_regional_ocr(
+                args.image_id,
+                inputs,
+                args.sha256.lower(),
+                all_pages,
+                args.max_regional_calls,
+                logs / "regional_ocr_stderr.log",
+            )
+            saved_reg = verify_and_save_regional_artifacts(reg_payload, args.out_dir)
+            working_by_page = {int(p["page"]): p["words"] for p in reg_payload["working_pages"]}
+            updated_pages = []
+            for p in sorted(all_pages, key=lambda x: x["page"]):
+                updated_pages.append({
+                    **p,
+                    "words": working_by_page.get(p["page"], p["words"]),
+                })
+            runtime_prov["regional_ocr_tesseract_version"] = reg_payload["tesseract_version"]
+            runtime_prov["regional_ocr_calls_used"] = saved_reg["receipt"]["regional_ocr_calls_used"]
+            runtime_prov["total_wall_seconds"] = round(time.monotonic() - t0, 3)
+
+            candidate_result = run_r16_pipeline_on_pages(
+                updated_pages,
+                args.sha256.lower(),
+                issuer=args.issuer,
+                source_url=args.source_url,
+                requested_period_end=args.expected_period_end,
+                requested_scope=args.expected_scope,
+                ocr_mode="NEW_OCR_EXECUTION",
+                new_ocr_calls=len(all_pages),
+                runtime_provenance=runtime_prov,
+                toc_plan=toc_plan,
+            )
+            # Fail-closed non-regression guard: regional OCR must NEVER regress a raw full-page PENDING indicator!
+            for k_raw, v_raw in raw_result["six_indicators"].items():
+                if v_raw.get("status") == "PENDING":
+                    v_new = candidate_result["six_indicators"][k_raw]
+                    check(
+                        v_new.get("status") == "PENDING"
+                        and v_new.get("normalized_value_vnd") == v_raw.get("normalized_value_vnd"),
+                        f"REGIONAL_OCR_REGRESSED_RAW_PENDING:{k_raw}",
+                    )
+            # Attach regional OCR provenance receipts to recovered indicators
+            for rec in saved_reg["receipt"].get("records", []):
+                if rec.get("status") == "RECOVERED":
+                    ind_k = rec.get("indicator")
+                    if ind_k in candidate_result["six_indicators"]:
+                        candidate_result["six_indicators"][ind_k].setdefault("regional_ocr_receipts", []).append({
+                            "region_id": rec.get("region_id"),
+                            "kind": rec.get("kind"),
+                            "page": rec.get("page"),
+                            "crop_bbox": rec.get("crop_bbox"),
+                            "crop_sha256": rec.get("crop_sha256"),
+                            "consensus_rule": rec.get("consensus_rule"),
+                        })
+            final_result = candidate_result
+            regional_summary = {
+                "executed": True,
+                "tesseract_version": reg_payload["tesseract_version"],
+                "regional_ocr_calls_used": saved_reg["receipt"]["regional_ocr_calls_used"],
+                "regions_attempted": saved_reg["receipt"]["regions_attempted"],
+                "before_pending_count": raw_result["pending_count"],
+                "after_pending_count": final_result["pending_count"],
+                "artifact_count": saved_reg["artifact_count"],
+                "artifact_total_bytes": saved_reg["artifact_total_bytes"],
+            }
+
+        final_result["discovery_report"] = discovery_report
+        final_result["raw_fullpage_pending_count"] = raw_result["pending_count"]
+        final_result["raw_fullpage_pending_indicators"] = raw_result["pending_indicators"]
+        final_result["regional_ocr_summary"] = regional_summary
+        assert_no_verified(final_result)
+
+        # Save compact, verifiable evidence (raw TSVs + per-page metadata + JSON reports; NO PDF, NO full-page PNGs!)
         manifest_pages = []
         for p in sorted(all_pages, key=lambda x: x["page"]):
             pno = p["page"]
@@ -464,22 +766,26 @@ def main() -> int:
             "page_count": page_count,
             "ocr_mode": "NEW_OCR_EXECUTION",
             "new_ocr_calls": len(all_pages),
+            "regional_ocr_calls_used": regional_summary.get("regional_ocr_calls_used", 0),
             "locked_image_id": args.image_id,
             "pages": manifest_pages,
         })
         write_json(args.out_dir / "toc_selection_plan.json", toc_plan)
-        write_json(args.out_dir / "integrated_acceptance_r01_result.json", result)
-        write_json(args.out_dir / "six_indicators_report.json", result["six_indicators"])
+        write_json(args.out_dir / "raw_fullpage_six_indicators_report.json", raw_result["six_indicators"])
+        write_json(args.out_dir / "integrated_acceptance_r01_result.json", final_result)
+        write_json(args.out_dir / "six_indicators_report.json", final_result["six_indicators"])
         print(json.dumps({
             "issuer": args.issuer,
-            "ocr_mode": result["ocr_mode"],
-            "new_ocr_calls": result["new_ocr_calls"],
+            "ocr_mode": final_result["ocr_mode"],
+            "new_ocr_calls": final_result["new_ocr_calls"],
+            "regional_ocr_calls_used": regional_summary.get("regional_ocr_calls_used", 0),
             "locked_image_id": args.image_id,
             "toc_strategy": toc_plan["strategy"],
             "pages_ocred": [p["page"] for p in sorted(all_pages, key=lambda x: x["page"])],
-            "pending_count": result["pending_count"],
-            "verified_count": result["verified_count"],
-            "indicators": {k: [v["status"], v.get("normalized_value_vnd"), v.get("reasons")] for k, v in result["six_indicators"].items()},
+            "raw_fullpage_pending_count": raw_result["pending_count"],
+            "pending_count": final_result["pending_count"],
+            "verified_count": final_result["verified_count"],
+            "indicators": {k: [v["status"], v.get("normalized_value_vnd"), v.get("reasons")] for k, v in final_result["six_indicators"].items()},
         }, ensure_ascii=False))
     return 0
 

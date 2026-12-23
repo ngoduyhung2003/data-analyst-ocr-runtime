@@ -31,7 +31,12 @@ from pathlib import Path
 from statistics import median
 from typing import Any
 
-BINDER_SCHEMA_VERSION = "b-financial-table-binder-r16-da03-v1"
+try:
+    from . import document_structure as doc_struct
+except ImportError:
+    import document_structure as doc_struct
+
+BINDER_SCHEMA_VERSION = "b-financial-table-binder-r17-da03-v1"
 
 # Strict integer token parser: plain digits, Vietnamese dot thousands, or comma thousands,
 # optionally signed with leading '-' or accounting parentheses '(...)'.
@@ -434,17 +439,25 @@ def _is_notes_page(lines: list[list[dict[str, Any]]], page: int | None) -> tuple
 
 
 def extract_page_metadata(words: list[dict[str, Any]], page: int | None = None, *, min_conf: float = 70.0) -> dict[str, Any]:
-    """Extract statement type, reporting scope, currency unit, and period cues from page text.
+    """Extract page role, statement type, reporting scope, currency unit, and period cues.
 
-    Cleanly separates Notes pages (Thuyết minh BCTC / B09a-DN) from primary financial statements
-    so commentary prose inside Notes never pollutes statement type, scope, or currency unit.
+    Uses generalized multi-signal page-role classification (R17) so DISCLOSURE_LETTER,
+    EXPLANATORY_REPORT, and FINANCIAL_NOTES pages are cleanly separated from primary
+    financial statements and never pollute primary statement scope or currency unit.
     """
     skew = _estimate_page_skew_slope(words)
     lines = _group_lines(words, skew_slope=skew)
+    role_info = doc_struct.classify_page_role(lines, page=page)
+    page_role = role_info["role"]
 
     is_notes, notes_hits = _is_notes_page(lines, page)
-    if is_notes:
+    if is_notes or page_role == doc_struct.ROLE_FINANCIAL_NOTES:
+        if not notes_hits:
+            notes_hits = role_info.get("evidence") or []
         return {
+            "page_role": doc_struct.ROLE_FINANCIAL_NOTES,
+            "page_role_info": role_info,
+            "exclude_from_primary_metadata": True,
             "statement_type": "NOTES",
             "statement_status": "DECLARED_NOTES",
             "statement_evidence": notes_hits,
@@ -651,6 +664,13 @@ def extract_page_metadata(words: list[dict[str, Any]], page: int | None = None, 
         period_type = None
 
     return {
+        "page_role": page_role,
+        "page_role_info": role_info,
+        "exclude_from_primary_metadata": page_role in (
+            doc_struct.ROLE_DISCLOSURE_LETTER,
+            doc_struct.ROLE_EXPLANATORY_REPORT,
+            doc_struct.ROLE_FINANCIAL_NOTES,
+        ),
         "statement_type": stmt_type,
         "statement_status": stmt_status,
         "statement_evidence": stmt_hits,
@@ -705,22 +725,51 @@ def _context_evidence(words, page, limit, min_conf, *, skew_slope: float = 0.0):
     Segments two-column Vietnamese header lines by wide horizontal gaps (> 3.5 * h_med)
     so left-column company name/address does not mask right-column 'Mẫu số B 01a - DN'
     or '(Kèm theo Thông tư số 99/2025/TT-BTC)' blocks, and stray border '|' artifacts
-    do not pollute min_conf. Preserves all RES-DA03 DA03-F01 and DA03-F02 strictness.
+    do not pollute min_conf. Supports both single-line and 2-line wrapped Vietnamese
+    date-range declarations ('Cho kỳ hoạt động từ ngày ... / đến ngày ...') while
+    requiring strict token-level confidence >= min_conf on every matched date token.
+    Preserves all RES-DA03 DA03-F01 and DA03-F02 strictness.
     """
     forms, regimes, points, ranges, quarters, evidence, bad = set(), set(), set(), set(), set(), [], set()
     top_words = [t for t in words if t["y"] + t["h"] <= limit]
-    for ln in _group_lines(top_words, skew_slope=skew_slope):
+    grouped_lines = _group_lines(top_words, skew_slope=skew_slope)
+    line_segments: list[list[list[dict[str, Any]]]] = [
+        _split_horizontal_segments(ln, gap_factor=3.5) for ln in grouped_lines
+    ]
+
+    _RANGE_PHRASE_RE = re.compile(r"\btu ngay\s+" + _DATE_TEXT + r"\s+den ngay\s+" + _DATE_TEXT + r"\b")
+    _OPEN_START_RE = re.compile(r"\btu ngay\s+" + _DATE_TEXT + r"\s*$")
+    _CONT_END_RE = re.compile(r"\bden ngay\s+" + _DATE_TEXT + r"\s*$")
+
+    for ln_idx, segs in enumerate(line_segments):
+        # Skip comparative multi-column table header rows (e.g., 'Từ ngày 01/01/2026 | Từ ngày 01/01/2025'
+        # or 'đến ngày 30/09/2026 | đến ngày 30/09/2025') so comparative column headers are never
+        # misread as conflicting document-level period ranges.
+        full_ln_f = re.sub(r"\s+", " ", fold(" ".join(t["text"] for s in segs for t in s))).strip()
+        is_comparative_col_date_row = (
+            len(re.findall(r"\b\d{1,2}[./-]\d{1,2}[./-]\d{4}\b", full_ln_f)) >= 2
+            and not re.search(r"\btu\s+ngay\s+\d{1,2}[./-]\d{1,2}[./-]\d{4}\s+den\s+ngay\s+\d{1,2}[./-]\d{1,2}[./-]\d{4}\b", full_ln_f)
+        )
         # Evaluate each horizontally separated header block (e.g., left issuer vs right Mẫu số/Thông tư)
-        for seg in _split_horizontal_segments(ln, gap_factor=3.5):
+        for seg in segs:
             raw = " ".join(t["text"] for t in seg)
             f = re.sub(r"\s+", " ", fold(raw)).strip()
             if not f or f in ("|", "-", "_", "="):
                 continue
+            if is_comparative_col_date_row and re.match(r"^(?:tu|tir|den)\s+ngay\b", f):
+                continue
             hits = []
+            span_toks_override: list[dict[str, Any]] | None = None
             if re.match(r"^mau so\b", f):
-                m = re.match(r"^mau so\s*:?\s*(b\s*0?1a?\s*-\s*dn(?:\s*/\s*hn)?)\s*$", f)
-                forms.add(re.sub(r"\s+", "", m[1]) if m else "UNSUPPORTED")
-                hits.append("FORM")
+                m = re.match(r"^mau so\s*:?\s*(b\s*0?[123]a?\s*-\s*dn(?:\s*/\s*hn)?)\s*$", f)
+                if m:
+                    f_norm = re.sub(r"\s+", "", m[1])
+                    if f_norm.startswith("b01") or f_norm.startswith("b1"):
+                        forms.add(f_norm)
+                        hits.append("FORM")
+                else:
+                    forms.add("UNSUPPORTED")
+                    hits.append("FORM")
             elif re.fullmatch(r"b\s*0?1a?\s*-\s*dn(?:\s*/\s*hn)?", f):
                 forms.add(re.sub(r"\s+", "", f))
                 hits.append("FORM")
@@ -736,18 +785,51 @@ def _context_evidence(words, page, limit, min_conf, *, skew_slope: float = 0.0):
                 m = re.fullmatch(r"(?:ky ke toan\s+)?tu ngay\s+" + _DATE_TEXT + r"\s+den ngay\s+" + _DATE_TEXT, f)
                 ranges.add((_strict_date(m.groups()[:3]), _strict_date(m.groups()[3:])) if m else (None, None))
                 hits.append("RANGE")
+            else:
+                # General Vietnamese single-line range header ('Cho kỳ hoạt động từ ngày ... đến ngày ...')
+                m_rng = _RANGE_PHRASE_RE.search(f)
+                if m_rng:
+                    ranges.add((_strict_date(m_rng.groups()[:3]), _strict_date(m_rng.groups()[3:])))
+                    hits.append("RANGE")
+                    stoks = _tokens_for_folded_span(seg, m_rng.start(), m_rng.end())
+                    if stoks:
+                        span_toks_override = stoks
+                else:
+                    # Two-line wrapped range header: 'Cho kỳ hoạt động từ ngày DD/MM/YYYY' + next line 'đến ngày DD/MM/YYYY'
+                    m_st = _OPEN_START_RE.search(f)
+                    if m_st and ln_idx + 1 < len(line_segments):
+                        seg_x0 = min(t["x"] for t in seg)
+                        seg_x1 = max(t["x"] + t["w"] for t in seg)
+                        for nxt_seg in line_segments[ln_idx + 1]:
+                            nxt_x0 = min(t["x"] for t in nxt_seg)
+                            nxt_x1 = max(t["x"] + t["w"] for t in nxt_seg)
+                            # Must overlap horizontally (same header column, e.g. right-side block)
+                            if min(seg_x1, nxt_x1) < max(seg_x0, nxt_x0):
+                                continue
+                            nxt_f = re.sub(r"\s+", " ", fold(" ".join(t["text"] for t in nxt_seg))).strip()
+                            m_en = _CONT_END_RE.search(nxt_f)
+                            if m_en:
+                                st_toks = _tokens_for_folded_span(seg, m_st.start(), m_st.end())
+                                en_toks = _tokens_for_folded_span(nxt_seg, m_en.start(), m_en.end())
+                                comb_toks = st_toks + en_toks
+                                if comb_toks:
+                                    ranges.add((_strict_date(m_st.groups()), _strict_date(m_en.groups())))
+                                    hits.append("RANGE")
+                                    span_toks_override = comb_toks
+                                break
             m = re.fullmatch(r"quy\s*(i|ii|iii|iv|[1-4])\s+nam\s+(\d{4})", f)
             if m:
                 q = {"i": 1, "ii": 2, "iii": 3, "iv": 4}.get(m[1], int(m[1]) if m[1].isdigit() else 0)
                 quarters.add((q, int(m[2])))
                 hits.append("QUARTER")
             if hits:
-                seg_min_conf = min(t["conf"] for t in seg)
+                eval_toks = span_toks_override if (span_toks_override and hits == ["RANGE"]) else seg
+                seg_min_conf = min(t["conf"] for t in eval_toks)
                 evidence.append({
                     "kinds": hits,
                     "page": page,
-                    "text": raw,
-                    "token_ids": [t["id"] for t in seg],
+                    "text": " ".join(t["text"] for t in eval_toks),
+                    "token_ids": [t["id"] for t in eval_toks],
                     "min_conf": seg_min_conf,
                 })
                 if seg_min_conf < min_conf:
@@ -896,6 +978,8 @@ def _resolve_indicator_period(role, cell, ec):
             return result, "PERIOD_RANGE_MISSING"
     if cell.get("period_date") and cell["period_date"] != end:
         return result, "PERIOD_DATE_CONFLICT"
+    if cell.get("column_year") is not None and int(end[:4]) != cell["column_year"]:
+        return result, "PERIOD_YEAR_CONFLICT"
     if role not in ("CURRENT", "YTD_CURRENT", "QUARTER_CURRENT", "SEMI_ANNUAL_CURRENT"):
         return result, "PERIOD_ROLE_UNSUPPORTED"
     d0, d1 = _dt.date.fromisoformat(start), _dt.date.fromisoformat(end)
@@ -904,15 +988,29 @@ def _resolve_indicator_period(role, cell, ec):
         expect = 3 if role == "QUARTER_CURRENT" else 6
         if months != expect or d0.day != 1 or d1.day != calendar.monthrange(d1.year, d1.month)[1]:
             return result, "PERIOD_RANGE_ROLE_CONFLICT"
-    # YTD requires explicit source range + existing parent header ('luy ke tu dau nam'), not just a quarter title.
+    # YTD requires explicit source range + either explicit 'luy ke tu dau nam' parent header,
+    # OR concise 'luy ke' paired with a sibling QUARTER tier on a 4-column table AND corroborated
+    # by same-document Notes fiscal-year start matching d0 (never defaulting 01/01!).
     parent_check_text = cell.get("period_parent_normalized_label") or cell.get("period_parent_label") or ""
+    has_explicit_ytd_phrase = bool(re.search(r"\bluy ke tu dau nam\b", fold(parent_check_text)))
+    notes_fy_info = ec.get("notes_fiscal_year_info") or {}
+    has_attested_paired_ytd = (
+        bool(re.search(r"\bluy ke\b", fold(parent_check_text)))
+        and bool(cell.get("has_sibling_quarter_tier"))
+        and notes_fy_info.get("status") == "DECLARED"
+        and (notes_fy_info.get("start_month"), notes_fy_info.get("start_day")) == (d0.month, d0.day)
+    )
     if role == "YTD_CURRENT" and (
         cell.get("parent_tier") != "YTD"
         or months > 12
         or not parents
-        or not re.search(r"\bluy ke tu dau nam\b", fold(parent_check_text))
+        or not (has_explicit_ytd_phrase or has_attested_paired_ytd)
     ):
         return result, "PERIOD_RANGE_ROLE_CONFLICT"
+    if role == "YTD_CURRENT" and has_attested_paired_ytd and not has_explicit_ytd_phrase:
+        result["period_evidence"] = result["period_evidence"] + [
+            {"kind": "NOTES_FISCAL_YEAR_CORROBORATED_YTD", "notes_fiscal_year": notes_fy_info}
+        ]
     return {
         **result,
         "period_date": end,
@@ -926,19 +1024,24 @@ def _resolve_indicator_period(role, cell, ec):
     }, None
 
 
-def _exact_target_label(row, key):
-    lbl = re.sub(r"\s+", " ", fold(row.get("label", ""))).strip()
+def _exact_target_label(row, key, *, label_override: str | None = None):
+    lbl = re.sub(r"\s+", " ", fold(label_override if label_override is not None else row.get("label", ""))).strip()
     # Permit only the exact observed total label and its matching simple identity suffix (DA03-F01 / DA03-F03).
     if key == "TOTAL_ASSETS":
         return bool(
             re.fullmatch(
-                r"tong (?:cong )?tai san(?:\s*\(\s*" + re.escape(row["code"]) + r"\s*=\s*100\s*\+\s*200\s*\))?",
+                r"tong (?:cong )?tai san(?:\s*[\(\{]\s*" + re.escape(row["code"]) + r"\s*=\s*100\s*\+\s*200\s*[\)\}])?",
                 lbl,
             )
         )
     if key == "OPERATING_CASH_FLOW":
         lbl = re.sub(r"^(?:[ivx]+\.|[0-9]+[.)])\s*", "", lbl)
-        return lbl == "luu chuyen tien thuan tu hoat dong kinh doanh"
+        return bool(
+            re.fullmatch(
+                r"luu chuyen tien thuan tu(?:\s*/\s*[\(\{]\s*su dung vao\s*[\)\}])?\s+hoat dong kinh doanh",
+                lbl,
+            )
+        )
     return True
 
 
@@ -1417,27 +1520,74 @@ def _detect_leaf_columns(
                 )
                 i += len(seg)
             else:
-                dt = _parse_date_token(ln[i]["text"])
-                if dt is not None:
-                    t = ln[i]
-                    used_ids.add(t["id"])
-                    cols.append(
-                        {
-                            "base_role": "DATE",
-                            "role": "DATE",
-                            "family": "DATE",
-                            "tokens": [t],
-                            "core_tokens": [t],
-                            "label": t["text"],
-                            "x0": t["x"],
-                            "x1": t["x"] + t["w"],
-                            "y0": t["y"],
-                            "y1": t["y"] + t["h"],
-                            "period_date": dt,
-                            "used_normalization": False,
-                        }
-                    )
-                i += 1
+                # Explicit comparative year leaf column: "Năm YYYY" (e.g., Năm 2026 | Năm 2025).
+                # Exclude wrapped 3-line full-date cells where "ngày DD tháng MM" sits directly above "năm YYYY"
+                # (those multi-line bordered date headers are handled by the bordered grid engine).
+                yr_matched = False
+                if i + 2 <= n and ln[i]["id"] not in used_ids and ln[i + 1]["id"] not in used_ids:
+                    if _clean_tok(ln[i]["text"]) == "nam" and re.fullmatch(r"20\d{2}", _clean_tok(ln[i + 1]["text"])):
+                        seg = ln[i:i + 2]
+                        h_ref = median(t["h"] for t in seg)
+                        sx0 = min(t["x"] for t in seg)
+                        sx1 = max(t["x"] + t["w"] for t in seg)
+                        sy0 = min(t["y"] for t in seg)
+                        above_date_frag = any(
+                            sy0 - 2.4 * h_ref <= cy(w) < sy0
+                            and w["x"] + w["w"] >= sx0 - 1.5 * h_ref
+                            and w["x"] <= sx1 + 1.5 * h_ref
+                            and _clean_tok(w["text"]) in ("thang", "ngay")
+                            for w in words
+                        )
+                        same_line_date_prefix = (
+                            i >= 2
+                            and _clean_tok(ln[i - 2]["text"]) == "thang"
+                            and re.fullmatch(r"\d{1,2}", _clean_tok(ln[i - 1]["text"]))
+                        )
+                        if not above_date_frag and not same_line_date_prefix and seg[1]["x"] - (seg[0]["x"] + seg[0]["w"]) <= 2.2 * h_ref:
+                            yr_val = int(_clean_tok(seg[1]["text"]))
+                            for t in seg:
+                                used_ids.add(t["id"])
+                            cols.append(
+                                {
+                                    "base_role": "YEAR",
+                                    "role": "YEAR",
+                                    "family": "YEAR",
+                                    "tokens": seg,
+                                    "core_tokens": seg,
+                                    "label": " ".join(t["text"] for t in seg),
+                                    "x0": sx0,
+                                    "x1": sx1,
+                                    "y0": sy0,
+                                    "y1": max(t["y"] + t["h"] for t in seg),
+                                    "period_date": None,
+                                    "column_year": yr_val,
+                                    "used_normalization": False,
+                                }
+                            )
+                            i += 2
+                            yr_matched = True
+                if not yr_matched:
+                    dt = _parse_date_token(ln[i]["text"])
+                    if dt is not None:
+                        t = ln[i]
+                        used_ids.add(t["id"])
+                        cols.append(
+                            {
+                                "base_role": "DATE",
+                                "role": "DATE",
+                                "family": "DATE",
+                                "tokens": [t],
+                                "core_tokens": [t],
+                                "label": t["text"],
+                                "x0": t["x"],
+                                "x1": t["x"] + t["w"],
+                                "y0": t["y"],
+                                "y1": t["y"] + t["h"],
+                                "period_date": dt,
+                                "used_normalization": False,
+                            }
+                        )
+                    i += 1
 
         if len(cols) >= 2:
             # A cumulative parent label contains "dau nam" / "cuoi quy" (or OCR "lay/livy ke tu dau nam")
@@ -1466,7 +1616,15 @@ def _detect_leaf_columns(
 
             exact_phrase_cnt = sum(1 for c in cols if c["family"] != "DATE" and not c.get("used_normalization"))
             phrase_cnt = sum(1 for c in cols if c["family"] != "DATE")
-            score = exact_phrase_cnt * 15 + phrase_cnt * 10 + len(cols)
+            # For 2-line comparative flow date-range headers ('Từ ngày 01/01/YYYY' above 'đến ngày 30/09/YYYY'),
+            # prefer the closing/end-date row ('đến ngày') over the opening/start-date row ('từ ngày').
+            end_date_bonus = 0
+            if all(c["family"] == "DATE" for c in cols):
+                if re.search(r"\bden\b(?:\s+\S+){0,2}\s+\bngay\b", line_fold):
+                    end_date_bonus = 5
+                elif re.search(r"\bt[ui]r?\s+ngay\b", line_fold):
+                    end_date_bonus = -1
+            score = exact_phrase_cnt * 15 + phrase_cnt * 10 + len(cols) + end_date_bonus
             if score > best_score:
                 best_score = score
                 best_cols = cols
@@ -1477,20 +1635,71 @@ def _detect_leaf_columns(
 
     best_cols.sort(key=lambda c: c["x0"])
 
-    # If date-based columns (exact 2 distinct dates): later date = CLOSE, earlier = OPEN
+    # If date-based columns (exact 2 distinct dates):
+    # Distinguish flow-period range columns ('Từ ngày ... / đến ngày DD/MM/YYYY') from
+    # balance-sheet point-in-time columns ('30/09/2026 | 31/12/2025').
     if all(c["family"] == "DATE" for c in best_cols):
         if len(best_cols) != 2:
             return [], "HEADER_AMBIGUOUS_DATE_COLUMNS", []
         d0, d1 = best_cols[0]["period_date"], best_cols[1]["period_date"]
         if d0 == d1:
             return [], "HEADER_AMBIGUOUS_DUPLICATE_PERIOD", []
-        if d0 > d1:
-            best_cols[0]["base_role"] = best_cols[0]["role"] = "CLOSE"
-            best_cols[1]["base_role"] = best_cols[1]["role"] = "OPEN"
+        # Check if the date header line itself (or line directly above) declares 'đến ngày' / 'từ ngày'
+        h_ref_dt = median(t["h"] for c in best_cols for t in c["tokens"])
+        dt_y0 = min(c["y0"] for c in best_cols)
+        dt_y1 = max(c["y1"] for c in best_cols)
+        dt_x0 = best_cols[0]["x0"] - 8.0 * h_ref_dt
+        near_range_toks = sorted(
+            (
+                w for w in words
+                if dt_y0 - 2.6 * h_ref_dt <= cy(w) <= dt_y1 + 2.6 * h_ref_dt
+                and w["x"] >= dt_x0
+            ),
+            key=lambda w: (w["y"], w["x"]),
+        )
+        near_joined = " ".join(_clean_tok(w["text"]) for w in near_range_toks)
+        is_flow_date_range_cols = bool(re.search(r"\bden\b(?:\s+\S+){0,2}\s+\bngay\b", near_joined))
+        if is_flow_date_range_cols:
+            if d0 > d1:
+                best_cols[0]["base_role"] = best_cols[0]["role"] = "CURRENT"
+                best_cols[1]["base_role"] = best_cols[1]["role"] = "PRIOR"
+            else:
+                best_cols[0]["base_role"] = best_cols[0]["role"] = "PRIOR"
+                best_cols[1]["base_role"] = best_cols[1]["role"] = "CURRENT"
+            best_cols[0]["family"] = best_cols[1]["family"] = "FLOW"
+            best_cols[0]["column_year"] = d0.year
+            best_cols[1]["column_year"] = d1.year
         else:
-            best_cols[0]["base_role"] = best_cols[0]["role"] = "OPEN"
-            best_cols[1]["base_role"] = best_cols[1]["role"] = "CLOSE"
-        best_cols[0]["family"] = best_cols[1]["family"] = "BALANCE_SHEET"
+            if d0 > d1:
+                best_cols[0]["base_role"] = best_cols[0]["role"] = "CLOSE"
+                best_cols[1]["base_role"] = best_cols[1]["role"] = "OPEN"
+            else:
+                best_cols[0]["base_role"] = best_cols[0]["role"] = "OPEN"
+                best_cols[1]["base_role"] = best_cols[1]["role"] = "CLOSE"
+            best_cols[0]["family"] = best_cols[1]["family"] = "BALANCE_SHEET"
+
+    # If explicit comparative year columns (2 or 4 columns of 'Năm YYYY'):
+    # Every adjacent pair must be consecutive years (|y0 - y1| == 1); higher year = CURRENT, lower = PRIOR.
+    if all(c["family"] == "YEAR" for c in best_cols):
+        if len(best_cols) not in (2, 4):
+            return [], "HEADER_UNSUPPORTED_COLUMN_COUNT", []
+        pair_years: list[tuple[int, int]] = []
+        for idx in range(0, len(best_cols), 2):
+            c0, c1 = best_cols[idx], best_cols[idx + 1]
+            y0, y1 = c0["column_year"], c1["column_year"]
+            if abs(y0 - y1) != 1:
+                return [], "HEADER_AMBIGUOUS_DUPLICATE_PERIOD", []
+            if y0 > y1:
+                c0["base_role"] = c0["role"] = "CURRENT"
+                c1["base_role"] = c1["role"] = "PRIOR"
+                pair_years.append((y0, y1))
+            else:
+                c0["base_role"] = c0["role"] = "PRIOR"
+                c1["base_role"] = c1["role"] = "CURRENT"
+                pair_years.append((y1, y0))
+            c0["family"] = c1["family"] = "FLOW"
+        if len(pair_years) == 2 and pair_years[0] != pair_years[1]:
+            return [], "HEADER_AMBIGUOUS_PERIOD_TIERS", []
 
     # Filter out mixed stray date tokens if phrase columns exist
     if any(c["family"] != "DATE" for c in best_cols):
@@ -1517,7 +1726,7 @@ def _detect_leaf_columns(
         for pln in parent_lines:
             segs: list[list[dict[str, Any]]] = []
             for t in pln:
-                if not segs or (t["x"] - (segs[-1][-1]["x"] + segs[-1][-1]["w"])) > 3.0 * h_med:
+                if not segs or (t["x"] - (segs[-1][-1]["x"] + segs[-1][-1]["w"])) > 2.2 * h_med:
                     segs.append([t])
                 else:
                     segs[-1].append(t)
@@ -1612,6 +1821,10 @@ def _detect_leaf_columns(
                 c["label"] = f"{pg['label']} - {c['label']}"
         if len(set(assigned_tiers)) != 2:
             return [], "HEADER_AMBIGUOUS_DUPLICATE_PERIOD", []
+        if set(assigned_tiers) == {"QUARTER", "YTD"}:
+            for c in best_cols:
+                if c.get("parent_tier") == "YTD":
+                    c["has_sibling_quarter_tier"] = True
     else:
         return [], "HEADER_UNSUPPORTED_COLUMN_COUNT", []
 
@@ -1831,7 +2044,9 @@ def _detect_header_with_reason(
                 "parent_label": c.get("parent_label"),
                 "parent_normalized_label": c.get("parent_normalized_label"),
                 "parent_tokens": c.get("parent_tokens", []),
+                "has_sibling_quarter_tier": bool(c.get("has_sibling_quarter_tier", False)),
                 "period_date": c["period_date"].isoformat() if c.get("period_date") else None,
+                "column_year": c.get("column_year"),
                 "left": c_left,
                 "right": c_right,
                 "center": col_centers[idx],
@@ -1910,6 +2125,21 @@ def _bind_rows_with_header(
             and abs((cy(t) - cy(code)) - skew_slope * (cx(t) - cx(code))) <= 0.6 * max(code["h"], t["h"])
         ]
         raw_labels = sorted((t for t in row if t["x"] + t["w"] <= label_right_limit), key=lambda t: t["x"])
+        # If a multi-line wrapped row has its VAS code vertically centered between line 1 (slightly above)
+        # and line 2 (slightly below), strict >= 0.55 overlap can miss line 1. Capture line 1 strictly
+        # within |dy| <= 0.95 * max(code.h, t.h) and non-overlapping any other coded row.
+        if not raw_labels:
+            centered_above = sorted(
+                (
+                    t for t in words
+                    if t["x"] + t["w"] <= label_right_limit
+                    and 0.0 <= (cy(code) - cy(t)) + skew_slope * (cx(t) - cx(code)) <= 0.95 * max(code["h"], t["h"])
+                    and not any(a["id"] != code["id"] and _overlap_deskewed(a, t, skew_slope) >= 0.50 for a in codes)
+                ),
+                key=lambda t: t["x"],
+            )
+            if centered_above:
+                raw_labels = centered_above
         # Exclude ONLY outer-edge pure non-alphanumeric border/scan glyphs (e.g., '|', '—', '_')
         # while retaining raw tokens in excluded_border_tokens. Never strips any word/digit/qualifier.
         excluded_border: list[dict[str, Any]] = []
@@ -1930,15 +2160,35 @@ def _bind_rows_with_header(
             r["excluded_border_tokens"] = excluded_border
         if code["text"] in {"270", "280", "20", "020"}:
             # Nearby uncoded label-line fragments cannot be discarded as harmless (DA03-F03).
-            fragments = [
-                t for t in words
-                if t["x"] + t["w"] <= label_right_limit
-                and 0.6 * code["h"] < abs((cy(t) - cy(code)) - skew_slope * (cx(t) - cx(code))) <= 1.8 * code["h"]
-                and not any(_overlap_deskewed(a, t, skew_slope) >= 0.55 for a in codes)
-                and re.search(r"[a-z]", fold(t["text"]))
-            ]
+            # Exclude tokens already assigned to this row's own `labels` so centered-code line 1
+            # tokens are never double-counted as conflicting adjacent fragments.
+            label_ids = {t["id"] for t in labels}
+            fragments = sorted(
+                (
+                    t for t in words
+                    if t["id"] not in label_ids
+                    and t["x"] + t["w"] <= label_right_limit
+                    and 0.6 * code["h"] < abs((cy(t) - cy(code)) - skew_slope * (cx(t) - cx(code))) <= 1.8 * code["h"]
+                    and not any(_overlap_deskewed(a, t, skew_slope) >= 0.55 for a in codes)
+                    and re.search(r"[a-z]", fold(t["text"]))
+                ),
+                key=lambda t: (t["y"], t["x"]),
+            )
             if fragments:
                 r["adjacent_label_tokens"] = fragments
+            # Also capture all same-band label-column words left of code_box (including fractured
+            # OCR tokens whose vertical boxes slightly drifted) for diagnostic region-OCR geometry.
+            row_band_all = sorted(
+                (
+                    t for t in words
+                    if t["x"] + t["w"] <= label_right_limit
+                    and abs((cy(t) - cy(code)) - skew_slope * (cx(t) - cx(code))) <= 1.15 * max(code["h"], 24)
+                    and not any(a["id"] != code["id"] and _overlap_deskewed(a, t, skew_slope) >= 0.55 for a in codes)
+                ),
+                key=lambda t: (t["y"], t["x"]),
+            )
+            if len(row_band_all) > len(labels):
+                r["row_band_label_tokens"] = row_band_all
         peers = [t for t in codes if t["id"] != code["id"] and _overlap_deskewed(t, code, skew_slope) >= 0.5]
         if peers or not labels or code["conf"] < min_conf:
             r["reason"] = "ROW_ANCHOR_AMBIGUOUS_OR_LOW_CONF"
@@ -1955,6 +2205,8 @@ def _bind_rows_with_header(
                     "tokens": ts,
                     "column_header": col["label"],
                     "period_date": col.get("period_date"),
+                    "column_year": col.get("column_year"),
+                    "has_sibling_quarter_tier": bool(col.get("has_sibling_quarter_tier", False)),
                     "period_header_tokens": col.get("tokens", []),
                     "period_core_header_tokens": col.get("core_tokens", col.get("tokens", [])),
                     "period_parent_tokens": col.get("parent_tokens", []),
@@ -1975,6 +2227,8 @@ def _bind_rows_with_header(
                     "tokens": ts,
                     "column_header": col["label"],
                     "period_date": col.get("period_date"),
+                    "column_year": col.get("column_year"),
+                    "has_sibling_quarter_tier": bool(col.get("has_sibling_quarter_tier", False)),
                     "period_header_tokens": col.get("tokens", []),
                     "period_core_header_tokens": col.get("core_tokens", col.get("tokens", [])),
                     "period_parent_tokens": col.get("parent_tokens", []),
@@ -1993,6 +2247,8 @@ def _bind_rows_with_header(
                 "y_overlap": _overlap_deskewed(code, t, skew_slope),
                 "column_header": col["label"],
                 "period_date": col.get("period_date"),
+                "column_year": col.get("column_year"),
+                "has_sibling_quarter_tier": bool(col.get("has_sibling_quarter_tier", False)),
                 "period_header_tokens": col.get("tokens", []),
                 "period_core_header_tokens": col.get("core_tokens", col.get("tokens", [])),
                 "period_parent_tokens": col.get("parent_tokens", []),
@@ -2045,13 +2301,25 @@ def bind(
     rot_meta["estimated_skew_slope"] = round(skew, 6)
     meta = extract_page_metadata(norm_words, page=page_number, min_conf=min_conf)
 
-    # Notes pages (Thuyết minh BCTC / B09a-DN) are never primary financial tables.
+    # Non-primary pages (Notes, Disclosure Letter, Explanatory Report) are never primary financial tables.
     if meta.get("is_notes_page"):
         return {
             "schema": BINDER_SCHEMA_VERSION,
             "status": "NEEDS_REVIEW",
             "verification": "NOT_PERFORMED",
             "reason": "NOTES_PAGE_NON_PRIMARY_STATEMENT",
+            "page": page_number,
+            "rotation": rot_meta,
+            "metadata": meta,
+            "continuation": False,
+            "rows": [],
+        }
+    if meta.get("page_role") in (doc_struct.ROLE_DISCLOSURE_LETTER, doc_struct.ROLE_EXPLANATORY_REPORT):
+        return {
+            "schema": BINDER_SCHEMA_VERSION,
+            "status": "NEEDS_REVIEW",
+            "verification": "NOT_PERFORMED",
+            "reason": f"{meta['page_role']}_NON_PRIMARY_STATEMENT",
             "page": page_number,
             "rotation": rot_meta,
             "metadata": meta,
@@ -2392,9 +2660,17 @@ _REGIME_ASSET_CODE = {
     "99/2025/tt-btc": "280",
 }
 
+# Companion Ministry of Finance circulars governing Consolidated Financial Statement presentation
+# (Circular 202/2014/TT-BTC and its amendment Circular 43/2026/TT-BTC). They complement — rather than
+# conflict with — the enterprise accounting regime circular (200/2014/TT-BTC or 99/2025/TT-BTC).
+_CONSOLIDATION_COMPANION_CIRCULARS = frozenset({
+    "202/2014/tt-btc",
+    "43/2026/tt-btc",
+})
+
 _NOTES_FY_RE = re.compile(
-    r"(?:ky\s+ke\s+toan(?:\s+nam)?|nam\s+tai\s+chinh)[^.]{0,120}?"
-    r"(?:bat\s+dau\s+)?tu\s+ngay\s+(\d{1,2})\s*(?:thang|[./-])\s*(\d{1,2})"
+    r"(?:ky\s+ke\s+toan(?:\s+nam)?|nam\s+tai\s+chinh)[^.]{0,140}?"
+    r"(?:bat\s+dau\s+)?(?:tu|vao)\s+ngay\s+(\d{1,2})\s*(?:thang|[./-])\s*(\d{1,2})"
     r"(?:\s+hang\s+nam)?[^.]{0,60}?"
     r"(?:den|ket\s+thuc(?:\s+vao)?)\s+ngay\s+(\d{1,2})\s*(?:thang|[./-])\s*(\d{1,2})"
 )
@@ -2454,6 +2730,7 @@ def _extract_notes_accounting_evidence(
     active_regimes: set[str] = set()
     low_conf_regime = False
     regime_ev: list[dict[str, Any]] = []
+    companion_ev: list[dict[str, Any]] = []
     superseded_ev: list[dict[str, Any]] = []
 
     fy_pairs: set[tuple[int, int, int, int]] = set()
@@ -2498,6 +2775,9 @@ def _extract_notes_accounting_evidence(
                     }
                     if is_superseded:
                         superseded_ev.append(ev_item)
+                    elif reg in _CONSOLIDATION_COMPANION_CIRCULARS:
+                        ev_item["companion_consolidation_circular"] = True
+                        companion_ev.append(ev_item)
                     else:
                         regime_ev.append(ev_item)
                         active_regimes.add(reg)
@@ -2537,7 +2817,11 @@ def _extract_notes_accounting_evidence(
 
     # Resolve regime fail-closed
     if not active_regimes:
-        reg_res = {**empty_regime, "superseded_references": superseded_ev}
+        reg_res = {
+            **empty_regime,
+            "companion_consolidation_circulars": companion_ev,
+            "superseded_references": superseded_ev,
+        }
     elif len(active_regimes) == 1 and not low_conf_regime:
         only_reg = next(iter(active_regimes))
         ac = _REGIME_ASSET_CODE.get(only_reg)
@@ -2548,6 +2832,7 @@ def _extract_notes_accounting_evidence(
             "document_sha256": document_sha256,
             "rule": "SAME_DOCUMENT_NOTES_ACCOUNTING_REGIME_V1",
             "evidence": regime_ev,
+            "companion_consolidation_circulars": companion_ev,
             "superseded_references": superseded_ev,
         }
     else:
@@ -2559,6 +2844,7 @@ def _extract_notes_accounting_evidence(
             "reason": "NOTES_REGIME_CONFLICT_OR_LOW_CONF",
             "observed_regimes": sorted(active_regimes),
             "evidence": regime_ev,
+            "companion_consolidation_circulars": companion_ev,
             "superseded_references": superseded_ev,
         }
 
@@ -2670,6 +2956,9 @@ def _apply_notes_accounting_evidence(
         ec = pr.get("effective_context")
         if not ec or ec.get("statement_type") not in {"INCOME_STATEMENT", "CASH_FLOW"}:
             continue
+        # Always attach attested same-document Notes fiscal year info so paired 4-col YTD columns
+        # can corroborate fiscal-year start date without ever assuming 01/01.
+        ec["notes_fiscal_year_info"] = fy_info
         sp = ec.get("source_period") or {}
         if sp.get("status") != "DECLARED" or sp.get("start") or sp.get("end"):
             continue
@@ -2730,17 +3019,35 @@ def bind_document(pages: list[dict[str, Any]], min_conf: float = 70, *,
             page_number=pno,
         )
         m = res.get("metadata") or {}
-        if not m.get("is_notes_page"):
-            if m.get("scope"):
-                doc_scopes.add(m["scope"])
-                doc_scope_evidence.extend(m.get("scope_evidence") or [])
-            elif m.get("scope_reason") == "CONFLICTING_SCOPE":
-                for h_sc in m.get("scope_evidence") or []:
-                    doc_scopes.add(h_sc["value"])
-                    doc_scope_evidence.append(h_sc)
-            elif m.get("scope_reason") == "SCOPE_LOW_CONFIDENCE":
-                doc_scope_low_conf = True
-            if (m.get("unit") or {}).get("unit_code"):
+        p_role = m.get("page_role") or doc_struct.ROLE_UNKNOWN
+        is_excluded_non_primary = bool(m.get("exclude_from_primary_metadata")) or bool(m.get("is_notes_page"))
+        # R17 Metadata Isolation: DISCLOSURE_LETTER, EXPLANATORY_REPORT, and FINANCIAL_NOTES
+        # NEVER pollute primary statement scope or currency unit.
+        # COVER participates in scope (inheritance & cover-vs-primary conflict check), NOT unit.
+        # All PRIMARY_STATEMENT_ROLES (and any actually bound financial table) participate in BOTH,
+        # so real conflicts between primary statements are NEVER ignored.
+        if not is_excluded_non_primary:
+            scope_eligible = (
+                p_role in doc_struct.PRIMARY_STATEMENT_ROLES
+                or p_role == doc_struct.ROLE_COVER
+                or res["status"] == "PENDING"
+                or p_role == doc_struct.ROLE_UNKNOWN
+            )
+            unit_eligible = (
+                p_role in doc_struct.PRIMARY_STATEMENT_ROLES
+                or res["status"] == "PENDING"
+            )
+            if scope_eligible:
+                if m.get("scope"):
+                    doc_scopes.add(m["scope"])
+                    doc_scope_evidence.extend(m.get("scope_evidence") or [])
+                elif m.get("scope_reason") == "CONFLICTING_SCOPE":
+                    for h_sc in m.get("scope_evidence") or []:
+                        doc_scopes.add(h_sc["value"])
+                        doc_scope_evidence.append(h_sc)
+                elif m.get("scope_reason") == "SCOPE_LOW_CONFIDENCE":
+                    doc_scope_low_conf = True
+            if unit_eligible and (m.get("unit") or {}).get("unit_code"):
                 doc_units.add(m["unit"]["unit_code"])
 
         if res["status"] == "PENDING":
@@ -2854,6 +3161,7 @@ def bind_document(pages: list[dict[str, Any]], min_conf: float = 70, *,
         "schema": BINDER_SCHEMA_VERSION,
         "status": doc_status,
         "verification": "NOT_PERFORMED",
+        "document_structure": doc_struct.summarize_document_structure(page_results),
         "document_scopes_observed": sorted(doc_scopes),
         "document_scope_evidence": doc_scope_evidence,
         "notes_accounting_evidence": notes_accounting_evidence,
@@ -2892,12 +3200,25 @@ def extract_six_indicators(doc_result: dict[str, Any]) -> dict[str, dict[str, An
                 lbl_fold = re.sub(r"\s+", " ", fold(row.get("label", ""))).strip()
                 if all(req in lbl_fold for req in spec["label_required_all"]):
                     matches.append((pr, row))
+                elif key == "OPERATING_CASH_FLOW" and row.get("adjacent_label_tokens"):
+                    # Support genuine 2-line wrapped VAS B03a-DN/HN Operating Cash Flow label
+                    # ('Lưu chuyển tiền thuần từ/(sử dụng vào) hoạt động' + below-line 'kinh doanh')
+                    # ONLY when the exact combined text matches _exact_target_label (strictly rejects
+                    # any qualifier such as 'trước thay đổi vốn lưu động' — preserving DA03-F03!).
+                    anc = row.get("anchor") or {}
+                    below_adj = [t for t in row["adjacent_label_tokens"] if t["y"] > anc.get("y", 0)]
+                    above_adj = [t for t in row["adjacent_label_tokens"] if t["y"] <= anc.get("y", 0)]
+                    if below_adj and not above_adj:
+                        comb_raw = (row.get("label", "") + " " + " ".join(t["text"] for t in below_adj)).strip()
+                        if _exact_target_label(row, key, label_override=comb_raw):
+                            matches.append((pr, row))
 
         if len(matches) == 0:
-            # Non-authoritative diagnostic: detect coded row whose OCR label only matches after
-            # double-vowel collapse (e.g., 'PHẢÁI' -> 'phai') so bounded re-OCR target is recorded
-            # without ever promoting a corrupted/low-confidence label to PENDING.
+            # Non-authoritative diagnostics (NEVER promotes to PENDING):
+            # (1) Coded row matching spec["codes"] whose label failed exact match due to OCR noise/gluing
+            # (2) Label-matched row whose code column contains a conflicting code (flags high-conf conflicts!)
             cand_label_diags: list[dict[str, Any]] = []
+            code_conflict_diags: list[dict[str, Any]] = []
             for pr in pages:
                 if pr.get("status") != "PENDING":
                     continue
@@ -2905,26 +3226,60 @@ def extract_six_indicators(doc_result: dict[str, Any]) -> dict[str, dict[str, An
                 if ec.get("statement_type") != spec["statement_type"]:
                     continue
                 for row in pr.get("rows", []):
-                    if row.get("code") not in spec["codes"]:
-                        continue
-                    lbl_dedup = _collapse_ocr_double_vowels(re.sub(r"\s+", " ", fold(row.get("label", ""))).strip())
-                    if all(req in lbl_dedup for req in spec["label_required_all"]):
-                        ltoks = row.get("label_tokens") or []
-                        cand_label_diags.append({
+                    ltoks = row.get("label_tokens") or []
+                    # For diagnostic regional OCR geometry on fractured/wrapped rows, include
+                    # same-band label tokens + below-line wrapped fragments strictly inside label column.
+                    anc_y = (row.get("anchor") or {}).get("y", 0)
+                    diag_toks_map = {t["id"]: t for t in ltoks}
+                    for t in row.get("row_band_label_tokens") or []:
+                        diag_toks_map[t["id"]] = t
+                    for t in row.get("adjacent_label_tokens") or []:
+                        if t["y"] > anc_y:
+                            diag_toks_map[t["id"]] = t
+                    diag_toks = sorted(diag_toks_map.values(), key=lambda t: (t["y"], t["x"]))
+                    lbl_bbox = (
+                        [
+                            min(t["x"] for t in diag_toks),
+                            min(t["y"] for t in diag_toks),
+                            max(t["x"] + t["w"] for t in diag_toks) - min(t["x"] for t in diag_toks),
+                            max(t["y"] + t["h"] for t in diag_toks) - min(t["y"] for t in diag_toks),
+                        ]
+                        if diag_toks else None
+                    )
+                    lbl_fold = re.sub(r"\s+", " ", fold(row.get("label", ""))).strip()
+                    lbl_nospace = re.sub(r"[^a-z0-9]", "", lbl_fold)
+                    if row.get("code") in spec["codes"]:
+                        lbl_dedup = _collapse_ocr_double_vowels(lbl_fold)
+                        nospace_match = all(re.sub(r"[^a-z0-9]", "", req) in lbl_nospace for req in spec["label_required_all"])
+                        lmin_c = min((t.get("conf", -1) for t in diag_toks), default=-1)
+                        if all(req in lbl_dedup for req in spec["label_required_all"]) or nospace_match or (diag_toks and lmin_c < 70.0):
+                            cand_label_diags.append({
+                                "page": pr.get("page"),
+                                "row_code": row.get("code"),
+                                "code_conf": (row.get("anchor") or {}).get("conf"),
+                                "raw_label": row.get("label"),
+                                "label_min_conf": lmin_c,
+                                "label_bbox_xywh": lbl_bbox,
+                                "label_tokens": diag_toks,
+                                "diagnostic_note": "OCR_CORRUPTED_OR_GLUED_LABEL_REQUIRES_REGION_OCR",
+                            })
+                    elif all(req in lbl_fold for req in spec["label_required_all"]):
+                        anc = row.get("anchor") or {}
+                        anc_conf = anc.get("conf", -1)
+                        code_conflict_diags.append({
                             "page": pr.get("page"),
-                            "row_code": row.get("code"),
+                            "expected_codes": sorted(spec["codes"]),
+                            "observed_raw_code": row.get("code"),
+                            "observed_code_conf": anc_conf,
+                            "high_conf_code_conflict": anc_conf >= 70.0,
+                            "anchor_bbox_xywh": [anc["x"], anc["y"], anc["w"], anc["h"]] if anc else None,
                             "raw_label": row.get("label"),
                             "label_min_conf": min((t.get("conf", -1) for t in ltoks), default=-1),
-                            "label_bbox": (
-                                [
-                                    min(t["x"] for t in ltoks),
-                                    min(t["y"] for t in ltoks),
-                                    max(t["x"] + t["w"] for t in ltoks),
-                                    max(t["y"] + t["h"] for t in ltoks),
-                                ]
-                                if ltoks else None
+                            "diagnostic_note": (
+                                "HIGH_CONF_CODE_CONFLICT_NO_SPECULATIVE_REWRITE"
+                                if anc_conf >= 70.0
+                                else "LOW_CONF_CODE_ANCHOR_REQUIRES_REGION_OCR"
                             ),
-                            "diagnostic_note": "OCR_CORRUPTED_OR_LOW_CONF_LABEL_REQUIRES_REGION_OCR",
                         })
             entry: dict[str, Any] = {
                 "indicator_key": key,
@@ -2937,6 +3292,10 @@ def extract_six_indicators(doc_result: dict[str, Any]) -> dict[str, dict[str, An
             }
             if cand_label_diags:
                 entry["candidate_label_diagnostics"] = cand_label_diags
+            if code_conflict_diags:
+                entry["code_conflict_diagnostics"] = code_conflict_diags
+                if any(d.get("high_conf_code_conflict") for d in code_conflict_diags):
+                    entry["reasons"].append("OBSERVED_ROW_CODE_CONFLICT")
             out[key] = entry
             continue
 
@@ -2984,9 +3343,20 @@ def extract_six_indicators(doc_result: dict[str, Any]) -> dict[str, dict[str, An
             if profile.get("status") != "DECLARED" or profile.get("asset_code") != row.get("code"):
                 reasons.append("ASSET_FORM_CODE_UNRESOLVED")
         if key in {"TOTAL_ASSETS", "OPERATING_CASH_FLOW"}:
-            if not _exact_target_label(row, key) or row.get("adjacent_label_tokens"):
+            wrapped_cfo_ok = False
+            eval_label_tokens = list(row.get("label_tokens", []))
+            if key == "OPERATING_CASH_FLOW" and row.get("adjacent_label_tokens"):
+                anc_y = (row.get("anchor") or {}).get("y", 0)
+                below_adj = [t for t in row["adjacent_label_tokens"] if t["y"] > anc_y]
+                above_adj = [t for t in row["adjacent_label_tokens"] if t["y"] <= anc_y]
+                if below_adj and not above_adj:
+                    comb_raw = (row.get("label", "") + " " + " ".join(t["text"] for t in below_adj)).strip()
+                    if _exact_target_label(row, key, label_override=comb_raw):
+                        wrapped_cfo_ok = True
+                        eval_label_tokens = eval_label_tokens + below_adj
+            if not wrapped_cfo_ok and (not _exact_target_label(row, key) or row.get("adjacent_label_tokens")):
                 reasons.append("SEMANTIC_LABEL_REVIEW_REQUIRED")
-            if any(t.get("conf", 0) < cell.get("min_conf", 70) for t in row.get("label_tokens", [])):
+            if any(t.get("conf", 0) < cell.get("min_conf", 70) for t in eval_label_tokens):
                 reasons.append("LABEL_LOW_CONFIDENCE")
 
         resolved_period, period_reason = _resolve_indicator_period(chosen_role, cell, ec)
@@ -3023,6 +3393,28 @@ def extract_six_indicators(doc_result: dict[str, Any]) -> dict[str, dict[str, An
             for rname, cobj in cells.items()
             if rname != chosen_role
         }
+        alternate_period_cells = {
+            rname: {
+                "status": cobj.get("status"),
+                "raw_value": cobj.get("raw"),
+                "parsed_value": cobj.get("value"),
+                "confidence": (cobj.get("token") or {}).get("conf"),
+                "column_header": cobj.get("column_header"),
+                "parent_tier": cobj.get("parent_tier"),
+                "column_year": cobj.get("column_year"),
+            }
+            for rname, cobj in cells.items()
+            if rname != chosen_role and cobj.get("status") == "PENDING"
+        }
+        row_anchor_diag = None
+        if row_structural_reason == "ROW_ANCHOR_AMBIGUOUS_OR_LOW_CONF":
+            anc = row.get("anchor") or {}
+            row_anchor_diag = {
+                "raw_code": anc.get("text"),
+                "confidence": anc.get("conf"),
+                "bbox_raw": anc.get("raw_bbox") or ([anc["x"], anc["y"], anc["w"], anc["h"]] if anc else None),
+                "token_id": anc.get("id"),
+            }
 
         out[key] = {
             "indicator_key": key,
@@ -3040,7 +3432,9 @@ def extract_six_indicators(doc_result: dict[str, Any]) -> dict[str, dict[str, An
             **resolved_period,
             "asset_profile": ec.get("asset_profile") if key == "TOTAL_ASSETS" else None,
             "row_status": row.get("status"),
+            "row_anchor_diagnostic": row_anchor_diag,
             "sibling_cells_status": sibling_status,
+            "alternate_period_cells": alternate_period_cells,
             "row_label_tokens": row.get("label_tokens", []),
             "adjacent_label_tokens": row.get("adjacent_label_tokens", []),
             "page": pr.get("page"),

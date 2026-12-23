@@ -9,9 +9,10 @@ set -euo pipefail
 # - Runs R03+R16 offline unit tests + live two-phase TOC-guided R05 Wolfi OCR (<= 9 pages) + R16 extraction.
 # - Unconditionally deletes temp PDF in EXIT trap BEFORE secret-scan receipt and packaging.
 
-IMAGE_TAG="${1:?Usage: run_integrated_acceptance_r01.sh <image-tag> <evidence-dir> <fpt-pdf-url>}"
+IMAGE_TAG="${1:?Usage: run_integrated_acceptance_r01.sh <image-tag> <evidence-dir> <fpt-pdf-url> [target-pages]}"
 EVIDENCE_DIR="${2:-ci_evidence}"
 FPT_PDF_URL="${3:-}"
+TARGET_PAGES="${4:-${INTEGRATED_ACCEPTANCE_PAGES:-}}"
 EXPECTED_BYTES="3210883"
 EXPECTED_SHA256="e32a7edba4e40fd08af58587abaf8b95c9c7b70cd120c14e5f33b6153b1c9e14"
 
@@ -44,8 +45,8 @@ PY_BLK
   exit 1
 }
 
-# 1. Run host-side R03+R16 unit tests first (zero PDF, zero network)
-python3 -m unittest discover -s tests -p "test_integrated_r03_r16.py" -v \
+# 1. Run host-side R03+R16 and R17.1 unit tests first (zero PDF, zero network)
+python3 -m unittest tests/test_integrated_r03_r16.py tests/test_r17_generalized_doc_understanding.py -v \
   > "${ACC_OUT}/host_r03_r16_unit_tests.log" 2>&1 || write_blocked "HOST_R03_R16_UNIT_TESTS_FAILED"
 
 # 2. Lock newly built R05 Wolfi ImageID
@@ -55,7 +56,21 @@ if ! printf '%s' "${NEW_IMAGE_ID}" | LC_ALL=C grep -Eq '^sha256:[0-9a-f]{64}$'; 
 fi
 echo "LOCKED_R05_WOLFI_IMAGE_ID=${NEW_IMAGE_ID}" > "${ACC_OUT}/locked_r05_image_id.txt"
 
-# 2b. Verify REAL pypdfium2 0/90/180/270 rotation contract inside hardened R05 Wolfi container
+# 2b. Attest R05 Wolfi Tesseract 5.5.5 + pypdfium2 + REAL 0/90/180/270 rotation contract inside hardened container
+docker run --rm --pull never \
+  --network none --read-only --cap-drop ALL \
+  --security-opt no-new-privileges:true --user 10001:10001 \
+  --tmpfs /tmp:rw,noexec,nosuid,nodev,size=64m \
+  --memory 256m --memory-swap 256m --cpus 1 --pids-limit 32 \
+  --entrypoint /bin/sh "${NEW_IMAGE_ID}" -c '
+    set -eu
+    tesseract --version
+    /opt/venv/bin/python -c "import pypdfium2, PIL; print(\"pypdfium2==\" + str(pypdfium2.__version__)); print(\"Pillow==\" + str(PIL.__version__))"
+  ' > "${ACC_OUT}/r05_runtime_versions.txt" 2>&1 || write_blocked "R05_RUNTIME_VERSION_CHECK_FAILED"
+if ! head -n 1 "${ACC_OUT}/r05_runtime_versions.txt" | LC_ALL=C grep -Eq '^tesseract 5\.5\.5'; then
+  write_blocked "R05_TESSERACT_VERSION_NOT_5_5_5"
+fi
+
 docker run --rm --pull never \
   --network none --read-only --cap-drop ALL \
   --security-opt no-new-privileges:true --user 10001:10001 \
@@ -84,7 +99,16 @@ if [ "${ACTUAL_BYTES}" != "${EXPECTED_BYTES}" ] || [ "${ACTUAL_SHA256}" != "${EX
   write_blocked "FPT_PDF_HASH_OR_SIZE_MISMATCH:bytes=${ACTUAL_BYTES},sha256=${ACTUAL_SHA256}"
 fi
 
-# 4. Run host-side R05 Wolfi -> R03 -> R16 orchestrator (max 9 TOC-guided pages)
+# 4. Run host-side R05 Wolfi -> R03 -> R17.1 orchestrator (max 9 full pages + <= 12 bounded regional crops)
+ORCH_EXTRA_ARGS=()
+if [ -n "${TARGET_PAGES}" ]; then
+  if ! printf '%s' "${TARGET_PAGES}" | LC_ALL=C grep -Eq '^[0-9]+(,[0-9]+)*$'; then
+    rm -rf "${PDF_TMP_DIR}"
+    write_blocked "INVALID_TARGET_PAGES_FORMAT"
+  fi
+  ORCH_EXTRA_ARGS+=(--pages "${TARGET_PAGES}")
+fi
+
 if ! python3 r03_r16/src/run_integrated_acceptance_r01.py \
   --pdf "${PDF_FILE}" \
   --sha256 "${EXPECTED_SHA256}" \
@@ -95,6 +119,8 @@ if ! python3 r03_r16/src/run_integrated_acceptance_r01.py \
   --expected-scope "CONSOLIDATED" \
   --expected-period-end "2026-09-30" \
   --max-pages 9 \
+  --max-regional-calls 12 \
+  ${ORCH_EXTRA_ARGS[@]+"${ORCH_EXTRA_ARGS[@]}"} \
   --out-dir "${ACC_OUT}" \
   > "${ACC_OUT}/orchestrator_stdout.json" 2> "${ACC_OUT}/orchestrator_stderr.log"; then
   rm -rf "${PDF_TMP_DIR}"
