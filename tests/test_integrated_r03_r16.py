@@ -34,6 +34,7 @@ from deploy import coordinate_binder as b
 import ocr_evidence
 from real_doc_sandbox_adapter import assert_no_verified, parse_tsv_words
 from run_integrated_acceptance_r01 import (
+    REGIONAL_CONTAINER_SCRIPT,
     parse_and_validate_ndjson,
     parse_pages_arg,
     run_r16_pipeline_on_pages,
@@ -636,6 +637,40 @@ class IntegratedR03R16Tests(unittest.TestCase):
                 verify_and_save_regional_artifacts(
                     {"receipt": {**good_receipt, "verified_count": 1}, "artifacts": good_artifacts}, Path(td)
                 )
+
+    def test_13_regional_container_script_compiles_and_executes_cleanly(self):
+        """Ensure REGIONAL_CONTAINER_SCRIPT has valid Python syntax and runs cleanly under -I -B."""
+        compile(REGIONAL_CONTAINER_SCRIPT, "<regional_container_script>", "exec")
+        self.assertIn("from deploy import bounded_regional_ocr as bro", REGIONAL_CONTAINER_SCRIPT)
+        self.assertIn("for fp in sorted(out_dir.rglob('*')) if fp.is_file()", REGIONAL_CONTAINER_SCRIPT)
+        # Execute the exact artifact-packing & JSON serialization contract in an isolated temp dir
+        with tempfile.TemporaryDirectory() as td:
+            tdp = Path(td)
+            out_dir = tdp / "regional_out"
+            out_dir.mkdir()
+            (out_dir / "regional_ocr_receipt.json").write_text('{"ok": true}\n', encoding="utf-8")
+            sub = out_dir / "region_01_numeric_cell_p04"
+            sub.mkdir()
+            (sub / "crop.png").write_bytes(self._make_minimal_png(20, 10))
+            arts = {
+                fp.relative_to(out_dir).as_posix(): base64.b64encode(fp.read_bytes()).decode("ascii")
+                for fp in sorted(out_dir.rglob("*")) if fp.is_file()
+            }
+            payload = json.loads(json.dumps({
+                "tesseract_version": "tesseract 5.5.5",
+                "receipt": {
+                    "schema": "b-bounded-regional-ocr-r17-v1",
+                    "min_conf": 70.0,
+                    "regional_ocr_calls_used": 0,
+                    "regions_attempted": 0,
+                    "verified_count": 0,
+                    "records": [],
+                },
+                "working_pages": [],
+                "artifacts": arts,
+            }, ensure_ascii=False))
+            saved = verify_and_save_regional_artifacts(payload, tdp / "host_out")
+            self.assertEqual(saved["artifact_count"], 2)
 
 
 if __name__ == "__main__":

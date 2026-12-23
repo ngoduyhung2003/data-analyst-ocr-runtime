@@ -65,7 +65,7 @@ docker run --rm --pull never \
   --entrypoint /bin/sh "${NEW_IMAGE_ID}" -c '
     set -eu
     tesseract --version
-    /opt/venv/bin/python -c "import pypdfium2, PIL; print(\"pypdfium2==\" + str(pypdfium2.__version__)); print(\"Pillow==\" + str(PIL.__version__))"
+    /opt/venv/bin/python -I -B -c "from importlib.metadata import version; import pypdfium2, PIL; print(\"pypdfium2==\" + version(\"pypdfium2\")); print(\"Pillow==\" + version(\"Pillow\"))"
   ' > "${ACC_OUT}/r05_runtime_versions.txt" 2>&1 || write_blocked "R05_RUNTIME_VERSION_CHECK_FAILED"
 if ! head -n 1 "${ACC_OUT}/r05_runtime_versions.txt" | LC_ALL=C grep -Eq '^tesseract 5\.5\.5'; then
   write_blocked "R05_TESSERACT_VERSION_NOT_5_5_5"

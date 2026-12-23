@@ -137,6 +137,29 @@ def verify_and_save_regional_artifacts(
     }
 
 
+REGIONAL_CONTAINER_SCRIPT = "\n".join([
+    "import base64, json, subprocess, sys",
+    "from pathlib import Path",
+    "sys.path.insert(0, '/r17src')",
+    "from deploy import bounded_regional_ocr as bro",
+    "req = json.loads(Path('/input/regional_request.json').read_text(encoding='utf-8'))",
+    "meta_map = {int(k): v for k, v in req['page_meta_by_no'].items()}",
+    "out_dir = Path('/tmp/regional_out')",
+    "receipt, working, _ = bro.recover_regions_bounded(",
+    "    Path('/input/document.pdf'), req['pages'], meta_map, req['pdf_sha256'], out_dir,",
+    "    tesseract_exe='/usr/local/bin/tesseract',",
+    "    tessdata_dir=Path('/usr/share/tesseract-ocr/5/tessdata'),",
+    "    max_regional_calls=int(req['max_regional_calls']),",
+    ")",
+    "tv = subprocess.run(['/usr/local/bin/tesseract', '--version'], check=True, capture_output=True, text=True).stdout.splitlines()[0]",
+    "arts = {",
+    "    fp.relative_to(out_dir).as_posix(): base64.b64encode(fp.read_bytes()).decode('ascii')",
+    "    for fp in sorted(out_dir.rglob('*')) if fp.is_file()",
+    "}",
+    "print(json.dumps({'tesseract_version': tv, 'receipt': receipt, 'working_pages': working, 'artifacts': arts}, ensure_ascii=False))",
+])
+
+
 def run_container_regional_ocr(
     image_id: str,
     inputs: Path,
@@ -171,24 +194,6 @@ def run_container_regional_ocr(
     })
     os.chmod(req_p, 0o444)
 
-    container_script = (
-        "import base64, json, subprocess, sys; from pathlib import Path; "
-        "sys.path.insert(0, '/r17src'); "
-        "from deploy import bounded_regional_ocr as bro; "
-        "req = json.loads(Path('/input/regional_request.json').read_text(encoding='utf-8')); "
-        "meta_map = {int(k): v for k, v in req['page_meta_by_no'].items()}; "
-        "out_dir = Path('/tmp/regional_out'); "
-        "receipt, working, _ = bro.recover_regions_bounded("
-        "Path('/input/document.pdf'), req['pages'], meta_map, req['pdf_sha256'], out_dir, "
-        "tesseract_exe='/usr/local/bin/tesseract', "
-        "tessdata_dir=Path('/usr/share/tesseract-ocr/5/tessdata'), "
-        "max_regional_calls=int(req['max_regional_calls'])); "
-        "tv = subprocess.run(['/usr/local/bin/tesseract', '--version'], check=True, capture_output=True, text=True).stdout.splitlines()[0]; "
-        "arts = {}; "
-        "for fp in sorted(out_dir.rglob('*')): "
-        "    if fp.is_file(): arts[fp.relative_to(out_dir).as_posix()] = base64.b64encode(fp.read_bytes()).decode('ascii'); "
-        "print(json.dumps({'tesseract_version': tv, 'receipt': receipt, 'working_pages': working, 'artifacts': arts}, ensure_ascii=False))"
-    )
     name = "r05-reg-" + uuid.uuid4().hex[:12]
     cmd = [
         "docker", "run", "--rm", "--name", name, "--pull", "never",
@@ -199,7 +204,7 @@ def run_container_regional_ocr(
         "--mount", f"type=bind,source={inputs},target=/input,readonly",
         "--mount", f"type=bind,source={SRC_DIR},target=/r17src,readonly",
         "--entrypoint", "/opt/venv/bin/python", image_id,
-        "-I", "-B", "-c", container_script,
+        "-I", "-B", "-c", REGIONAL_CONTAINER_SCRIPT,
     ]
     try:
         proc = subprocess.run(cmd, check=True, capture_output=True, text=True, timeout=DOCKER_SECONDS)
