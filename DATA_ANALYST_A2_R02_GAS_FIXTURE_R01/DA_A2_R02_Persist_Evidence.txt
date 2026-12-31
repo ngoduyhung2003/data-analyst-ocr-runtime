@@ -1,0 +1,51 @@
+
+Trình biên tập
+appsscript.json
+BIntegrationSandbox.gs
+Chưa có tên.gs
+ColdFinanceSandbox.gs
+DanhMucLiveSandbox.gs
+DanhMucSandbox.gs
+EodBulkSandbox.gs
+Mã.gs
+OhlcAcceptanceNov27.gs
+OhlcBatchSandbox.gs
+OhlcContinuationNov27.gs
+OhlcRecoveryCore.v32.gs
+SessionPlan.gs
+SessionInit.gs
+SessionBatchStore.gs
+SessionInputs.gs
+SessionDirectoryAcquisition.gs
+SessionSsiTransport.gs
+SessionCaptureGate.gs
+SessionV07Preflight.gs
+DA_A2_R02_GasFixture.gs
+DA_A2_R02_Launcher.gs
+Drive
+.
+
+1415161718192021222324
+Name(),s.getMaxRows(),s.getMaxColumns()]);
+  return {occupied:occupied, rangeHashes:data.map(A2_hash), baseHash:A2_hash(base.map(k => [k,p[k]])), allHash:A2_hash(keys.map(k => [k,p[k]])), metaHash:A2_hash(meta), nsCount:keys.length-base.length, inventory:inventory};
+}
+function A2_Preflight() { const before=A2_snapshot(); Logger.log("A2_G0 "+JSON.stringify(before)); if (before.occupied.some(n => n !== 0) || before.nsCount !== 0) throw new Error("SCRATCH_OR_NAMESPACE_NOT_EMPTY"); const r=daA2R02FixturePreflight(A2_CFG); const after=A2_snapshot(); Logger.log("A2_G0_AFTER "+JSON.stringify(after)); if (before.allHash !== after.allHash || before.metaHash !== after.metaHash || JSON.stringify(before.rangeHashes) !== JSON.stringify(after.rangeHashes)) throw new Error("PREFLIGHT_CHANGED_STATE"); return r; }
+const A2_BASE = "4817fba411f6b36a192cfcebb47ab4a8ac9f4a4f211c3e051db826c7fadef9a3";
+const A2_META = "76f7132e4fc1c0b34ba473c39c2609656fffe9a4d0c834884eb066981a7a4881";
+function A2_Persist() { const before=A2_snapshot(); Logger.log("A2_PERSIST_BEFORE "+JSON.stringify(before)); if (before.baseHash !== A2_BASE || before.allHash !== A2_BASE || before.metaHash !== A2_META || before.nsCount !== 0 || before.occupied.some(n => n !== 0)) throw new Error("PRE_PERSIST_STATE_CHANGED"); const r=daA2R02FixturePersist(A2_CFG); const after=A2_snapshot(); Logger.log("A2_PERSIST_AFTER "+JSON.stringify(after)); if (after.baseHash !== A2_BASE || after.metaHash !== A2_META) throw new Error("POST_PERSIST_FOREIGN_STATE_CHANGED"); return r; }
+Nhật ký thực thi
+17:09:26	Chú ý	Đã bắt đầu quá trình thực thi
+17:09:27	Thông tin	A2_PERSIST_BEFORE {"occupied":[0,0],"rangeHashes":["95f9fd4fc0528eddf6bb417b7a85611a2c6741db8929bb591d02b32082dd7853","78299859fe3f7cda678c92fff332ad8a9f1712a8174aed6ffc83c91b38bd3bb0"],"baseHash":"4817fba411f6b36a192cfcebb47ab4a8ac9f4a4f211c3e051db826c7fadef9a3","allHash":"4817fba411f6b36a192cfcebb47ab4a8ac9f4a4f211c3e051db826c7fadef9a3","metaHash":"76f7132e4fc1c0b34ba473c39c2609656fffe9a4d0c834884eb066981a7a4881","nsCount":0,"inventory":[["B45:B45:TCB:AR2025:HANDOFF",916],["B45:B45:TCB:CREATING:TEST01",5538],["B45:B45:TCB:FY2025",5517],["B45:B45:TCB:FY2025:RECOVERY_TEST",5531],["B4_HTML_NOV25",33],["COLD_DRIVE_1NUmB8KriCW6H6GazOdrdRankjupfkbpm",5848],["OHLC_BATCH_2026-11-25",1113],["OHLC_BATCH_2026-11-26",5651],["OHLC_V32_ACTIVE",2131],["OHLC_V32_DAY_2026-11-30",573],["OHLC_V32_DAY_2026-12-01",217],["OHLC_V32_SESSION_2026-11-27",969],["SSI_API_KEY",32],["SSI_API_SECRET",32],["SSI_BULK_20261125_RESULT",2962],["SSI_LIVE_20261125",972]]}
+17:09:29	Thông tin	V621_SELECTED {"day":"2026-12-24","run":"a2-r02-fixture-run-r01","selected":[{"symbol":"Z03","board":"HOSE","prior":false},{"symbol":"Z01","board":"HNX","prior":false},{"symbol":"Z05","board":"UPCOM","prior":false},{"symbol":"Z00","board":"HOSE","prior":false},{"symbol":"Z04","board":"HNX","prior":false},{"symbol":"Z02","board":"UPCOM","prior":false},{"symbol":"Z06","board":"HOSE","prior":false},{"symbol":"Z07","board":"HNX","prior":false}],"requested":[],"received":[],"responses":[],"saved":[]}
+17:09:29	Thông tin	REQUEST_ATTEMPTED {"run":"a2-r02-fixture-run-r01","day":"2026-12-24","symbol":"Z03","board":"HOSE","page":1,"http":null}
+17:09:29	Thông tin	HTTP_RESPONSE {"run":"a2-r02-fixture-run-r01","day":"2026-12-24","symbol":"Z03","board":"HOSE","page":1,"http":200}
+17:09:29	Thông tin	RECEIVED {"run":"a2-r02-fixture-run-r01","symbol":"Z03","returned":["Z03"],"bars":1,"match":true}
+17:09:30	Thông tin	REQUEST_ATTEMPTED {"run":"a2-r02-fixture-run-r01","day":"2026-12-24","symbol":"Z01","board":"HNX","page":1,"http":null}
+17:09:30	Thông tin	HTTP_RESPONSE {"run":"a2-r02-fixture-run-r01","day":"2026-12-24","symbol":"Z01","board":"HNX","page":1,"http":503}
+17:09:30	Thông tin	DA5_CANDIDATE_OHLC_UNAVAILABLE Z01 HTTP_503
+17:09:30	Thông tin	V621_TRACE {"day":"2026-12-24","run":"a2-r02-fixture-run-r01","selected":[{"symbol":"Z03","board":"HOSE","prior":false},{"symbol":"Z01","board":"HNX","prior":false},{"symbol":"Z05","board":"UPCOM","prior":false},{"symbol":"Z00","board":"HOSE","prior":false},{"symbol":"Z04","board":"HNX","prior":false},{"symbol":"Z02","board":"UPCOM","prior":false},{"symbol":"Z06","board":"HOSE","prior":false},{"symbol":"Z07","board":"HNX","prior":false}],"requested":[{"symbol":"Z03","board":"HOSE","page":1},{"symbol":"Z01","board":"HNX","page":1}],"received":[{"symbol":"Z03","count":1}],"responses":[{"symbol":"Z03","board":"HOSE","http":200,"quotaLimit":120,"quotaRemaining":100,"quotaResetRaw":"1798111200","stopReason":"NONE"},{"symbol":"Z01","board":"HNX","http":503,"quotaLimit":120,"quotaRemaining":100,"quotaResetRaw":"1798111200","stopReason":"HTTP_503"}],"saved":[{"symbol":"Z03","board":"HOSE","stage":"INSUFFICIENT_HISTORY","asOf":"2026-12-24","medianVolume":null,"verification":"PENDING","url":"https://example.invalid"}]}
+17:09:30	Thông tin	DA5_OHLC_SESSION_R02 {"version":1,"day":"2026-12-24","run":"a2-r02-fixture-run-r01","runOrdinal":1,"requestAttempts":2,"planned":8,"finished":1,"fresh":1,"stale":0,"missing":0,"legacyOrUnclassifiedFinished":0,"invocation":{"requests":2,"attempted":2,"updated":1,"stopReason":"HTTP_503","rateLimitObservations":[{"symbol":"Z03","board":"HOSE","http":200,"quotaLimit":120,"quotaRemaining":100,"quotaResetRaw":"1798111200","stopReason":"NONE"},{"symbol":"Z01","board":"HNX","http":503,"quotaLimit":120,"quotaRemaining":100,"quotaResetRaw":"1798111200","stopReason":"HTTP_503"}]},"dailyQuotaStatus":"DAILY_QUOTA_UNVERIFIED","scope":"READBACK_CONFIRMED_CANDIDATE_PLAN_ONLY"}
+17:09:31	Thông tin	PREFILTER {"run":"a2-r02-fixture-run-r01","id":"SCAN:2026-12-24:PREFILTER:Z03","status":"INSUFFICIENT_HISTORY"}
+17:09:31	Thông tin	DA_A2_R02_PERSIST_OK {"phase":"PERSIST","directory":{"covered":2269,"readbackRecords":2269,"chunks":5,"bytes":29679,"sha256":"4e7b6d2898a4f4148c8172d082ac9c680f6cfd79a6bf0e5669b42c430bc6417b"},"checkpoint":{"runs":1,"used":2,"done":false,"planned":8,"finished":1,"bytes":1311,"stopReason":"HTTP_503"},"sheets":{"cacheRows":2,"scanRows":9},"transport":{"invocationDirCalls":1,"invocationAuthCalls":1,"invocationOhlcCalls":2,"cumulativeOhlcCalls":2,"unexpectedNetworkCalls":0,"blockedGeminiCalls":0}}
+17:09:32	Thông tin	A2_PERSIST_AFTER {"occupied":[12,76],"rangeHashes":["7f610d0b5f040f639a4a69b9a850e341f499951d84893714d73b6e765305c611","c8f170577b41a7a944ff8156b9dc7e433bb2d6870e591787805d70ac6256f139"],"baseHash":"4817fba411f6b36a192cfcebb47ab4a8ac9f4a4f211c3e051db826c7fadef9a3","allHash":"d438681978d6090f4597b7ee925db524f19a77f779bd6f9f7139fa8197f0287f","metaHash":"76f7132e4fc1c0b34ba473c39c2609656fffe9a4d0c834884eb066981a7a4881","nsCount":10,"inventory":[["B45:B45:TCB:AR2025:HANDOFF",916],["B45:B45:TCB:CREATING:TEST01",5538],["B45:B45:TCB:FY2025",5517],["B45:B45:TCB:FY2025:RECOVERY_TEST",5531],["B4_HTML_NOV25",33],["COLD_DRIVE_1NUmB8KriCW6H6GazOdrdRankjupfkbpm",5848],["DA_A2_R02_FIXTURE_R01_DA5_SCAN_CHECKPOINT",1311],["DA_A2_R02_FIXTURE_R01_DA5_SCAN_DIRECTORY_R02_0",6000],["DA_A2_R02_FIXTURE_R01_DA5_SCAN_DIRECTORY_R02_1",6000],["DA_A2_R02_FIXTURE_R01_DA5_SCAN_DIRECTORY_R02_2",6000],["DA_A2_R02_FIXTURE_R01_DA5_SCAN_DIRECTORY_R02_3",6000],["DA_A2_R02_FIXTURE_R01_DA5_SCAN_DIRECTORY_R02_4",5679],["DA_A2_R02_FIXTURE_R01_DA5_SCAN_DIRECTORY_R02_META",121],["DA_A2_R02_FIXTURE_R01_DA5_SSI_SCAN_DAY",10],["DA_A2_R02_FIXTURE_R01_FIXTURE_OWNERSHIP",430],["DA_A2_R02_FIXTURE_R01_FIXTURE_TRANSPORT_STATE",57],["OHLC_BATCH_2026-11-25",1113],["OHLC_BATCH_2026-11-26",5651],["OHLC_V32_ACTIVE",2131],["OHLC_V32_DAY_2026-11-30",573],["OHLC_V32_DAY_2026-12-01",217],["OHLC_V32_SESSION_2026-11-27",969],["SSI_API_KEY",32],["SSI_API_SECRET",32],["SSI_BULK_20261125_RESULT",2962],["SSI_LIVE_20261125",972]]}
+17:09:33	Chú ý	Đã hoàn tất quá trình thực thi

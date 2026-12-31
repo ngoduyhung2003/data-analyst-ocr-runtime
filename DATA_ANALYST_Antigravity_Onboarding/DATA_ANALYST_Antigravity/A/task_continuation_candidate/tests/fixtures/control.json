@@ -1,0 +1,55 @@
+{
+  "schema": 2,
+  "taskId": "OHLC_V32_20261127",
+  "taskHash": "37b7394bd7581374fb4fd898005bdf29df9377e985dc0317fac83e4b9b5df03c",
+  "targetSession": "2026-11-27",
+  "previousSession": "2026-11-26",
+  "limits": {
+    "executions": 2,
+    "auth": 2,
+    "ohlc": 200,
+    "directory": 3
+  },
+  "used": {
+    "executions": 2,
+    "auth": 1,
+    "ohlc": 164,
+    "directory": 3
+  },
+  "status": "RUNNING",
+  "phase": "ACTIVE",
+  "inflight": {
+    "seq": 162,
+    "symbol": "APG",
+    "attempt": 1,
+    "page": 1
+  },
+  "planCount": 192,
+  "planHash": "26720ca747283aa083db4e3befeaf82378204a0a591dc0857adec47bb3902bc7",
+  "coverage": [
+    {
+      "board": "HOSE",
+      "status": "RECEIVED",
+      "http": 200,
+      "remaining": "19",
+      "rawCount": 947,
+      "count": 946
+    },
+    {
+      "board": "HNX",
+      "status": "RECEIVED",
+      "http": 200,
+      "remaining": "19",
+      "rawCount": 422,
+      "count": 408
+    },
+    {
+      "board": "UPCOM",
+      "status": "RECEIVED",
+      "http": 200,
+      "remaining": "19",
+      "rawCount": 845,
+      "count": 845
+    }
+  ]
+}

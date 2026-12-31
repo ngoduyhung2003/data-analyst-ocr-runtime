@@ -1,0 +1,460 @@
+{
+  "schema_version": 1,
+  "task_id": "DA-A2-R02-GAS-FIXTURE-R01",
+  "r02_source_provenance": {
+    "normalized_ma_sha256": "0d6bcf7abe307c264634bc4e6163918a502e728c36ebcd2f5c968cfeef6425f0",
+    "r02_normalized_sangloc_sha256": "08477bffaa47ba5d4cd0580140436a1539306076dfe7765d06087725bb8fb6ba",
+    "fixture_file": "DA_A2_R02_GasFixture.gs",
+    "fixture_sha256": "b11f967bd6ea8d70617c39bc7f87b7c8aa4aa7d71e4c922ba91ce3396bc3f34e"
+  },
+  "entrypoints": [
+    "daA2R02FixtureDefaultConfig",
+    "daA2R02FixturePreflight",
+    "daA2R02FixturePersist",
+    "daA2R02FixtureResume",
+    "daA2R02FixtureRollback"
+  ],
+  "closure_summary": {
+    "core_symbol_count": 21,
+    "adapter_override_count": 16,
+    "unresolved_dependencies": [],
+    "top_level_symbol_collisions_with_r02": 0
+  },
+  "security_boundaries": {
+    "B01_properties_isolation": {
+      "mechanism": "createIsolatedPropertiesAdapter_",
+      "namespace_pattern": "^DA_A2_R02_FIXTURE_[A-Z0-9_]{1,32}_$",
+      "allowed_logical_keys": [
+        "DA5_SCAN_CHECKPOINT",
+        "DA5_SSI_SCAN_DAY",
+        "DA5_SCAN_DIRECTORY_R02_META",
+        "DA5_SCAN_DIRECTORY_R02_0..11"
+      ],
+      "fixture_meta_keys": [
+        "FIXTURE_OWNERSHIP",
+        "FIXTURE_TRANSPORT_STATE"
+      ],
+      "guards": [
+        "namespace_collision_fail_closed",
+        "utf8_per_value_9000_bytes",
+        "utf8_total_store_500000_bytes_minus_safety_margin",
+        "forbidden_key_fail_closed"
+      ]
+    },
+    "B02_network_auth_ai_blocking": {
+      "blocked_services": [
+        "UrlFetchApp.fetch",
+        "UrlFetchApp.fetchAll",
+        "UrlFetchApp.getRequest",
+        "MailApp",
+        "ScriptApp.newTrigger",
+        "ScriptApp.getOAuthToken",
+        "Drive.Files.create"
+      ],
+      "blocked_functions": [
+        "da5GeminiReview_",
+        "daAiRequest_"
+      ],
+      "synthetic_substitutes": [
+        "ssiGetToken_",
+        "da5Directory_",
+        "ssiGetOhlc_",
+        "ssiDateWindow_",
+        "ssiRows_",
+        "da5GeminiQuota_"
+      ]
+    },
+    "B03_sheets_scratch_confinement": {
+      "mechanism": "createBoundedScratchSheetAdapter_",
+      "blocked_operations": [
+        "insertSheet",
+        "insertRowsAfter",
+        "insertRowsBefore",
+        "insertRowAfter",
+        "insertRowBefore",
+        "insertRows",
+        "insertColumnsAfter",
+        "deleteRow",
+        "deleteRows",
+        "clear",
+        "out_of_bounds_getRange"
+      ],
+      "guards": [
+        "preexisting_sheet_required",
+        "non_overlapping_cache_and_scan_ranges",
+        "bounds_within_physical_max_rows_and_cols",
+        "empty_range_collision_check_on_persist",
+        "rollback_bounded_clear_plus_readback"
+      ]
+    }
+  },
+  "core_closure": [
+    {
+      "symbol": "DA",
+      "source_file": "Ma.gs",
+      "source_lines": "9-14",
+      "source_excerpt_sha256": "24c8e88c09be28c471638dd72e551b1d86b855e4d8be258b019b38279c2105b3",
+      "code_dependencies": [],
+      "gas_service_dependencies": [],
+      "fixture_binding": "SCOPED_TIMEZONE_ONLY_NO_PRODUCTION_SPREADSHEET_ID"
+    },
+    {
+      "symbol": "daAiDate_",
+      "source_file": "Ma.gs",
+      "source_lines": "806-813",
+      "source_excerpt_sha256": "f3db67f9daeda936fcd1b0b468be71ae2ebd7b3a3276fef198257ae62179ac58",
+      "code_dependencies": [
+        "DA"
+      ],
+      "gas_service_dependencies": [
+        "Utilities"
+      ],
+      "fixture_binding": "VERBATIM_R02_LOGIC"
+    },
+    {
+      "symbol": "daAiNumber_",
+      "source_file": "Ma.gs",
+      "source_lines": "815-821",
+      "source_excerpt_sha256": "d63febadc7079e5372baaee7ffc675f514115acbebdc6c6621b25984d3959f84",
+      "code_dependencies": [],
+      "gas_service_dependencies": [],
+      "fixture_binding": "VERBATIM_R02_LOGIC"
+    },
+    {
+      "symbol": "DA5",
+      "source_file": "SangLocThiTruong.gs",
+      "source_lines": "102-115",
+      "source_excerpt_sha256": "69e3530cf0c86732afb51035e2cc3ef5a0b62b858fc83e40ea216274ac4b1c51",
+      "code_dependencies": [],
+      "gas_service_dependencies": [],
+      "fixture_binding": "VERBATIM_R02_LOGIC"
+    },
+    {
+      "symbol": "DA5_PRICE_COLUMNS",
+      "source_file": "SangLocThiTruong.gs",
+      "source_lines": "326-326",
+      "source_excerpt_sha256": "7f60d3db4545dfa3218d44a7a81fb6e8b3b18276cfeb15b467b3dc98e9279ddd",
+      "code_dependencies": [],
+      "gas_service_dependencies": [],
+      "fixture_binding": "VERBATIM_R02_LOGIC"
+    },
+    {
+      "symbol": "DA5_DIR_R02",
+      "source_file": "SangLocThiTruong.gs",
+      "source_lines": "700-700",
+      "source_excerpt_sha256": "e14bae6171525179b086ee49d05d683006c12e8a8de0a6970e4c7d00ac590d5b",
+      "code_dependencies": [],
+      "gas_service_dependencies": [],
+      "fixture_binding": "VERBATIM_R02_LOGIC"
+    },
+    {
+      "symbol": "da5Price_",
+      "source_file": "SangLocThiTruong.gs",
+      "source_lines": "217-240",
+      "source_excerpt_sha256": "05be83f86298013f38f7919a4b8b396638202e3243bc74f9c0f5a1db90691da9",
+      "code_dependencies": [
+        "DA5"
+      ],
+      "gas_service_dependencies": [],
+      "fixture_binding": "VERBATIM_R02_LOGIC"
+    },
+    {
+      "symbol": "da5Rank_",
+      "source_file": "SangLocThiTruong.gs",
+      "source_lines": "242-258",
+      "source_excerpt_sha256": "8ec23c8d3b46ecf1407e82a8f09aa50b32cfb87e514abbb3b8515684164dfab4",
+      "code_dependencies": [
+        "DA5",
+        "da5Price_"
+      ],
+      "gas_service_dependencies": [],
+      "fixture_binding": "VERBATIM_R02_LOGIC"
+    },
+    {
+      "symbol": "da5MergeMarketQuotes_",
+      "source_file": "SangLocThiTruong.gs",
+      "source_lines": "360-367",
+      "source_excerpt_sha256": "93322d4d639c29bc5919f2841a02ce6d0d11b7cf5b241fe1b2fb8428a6577b5e",
+      "code_dependencies": [
+        "da5Price_"
+      ],
+      "gas_service_dependencies": [],
+      "fixture_binding": "VERBATIM_R02_LOGIC"
+    },
+    {
+      "symbol": "da5OpenPriceCache_",
+      "source_file": "SangLocThiTruong.gs",
+      "source_lines": "343-358",
+      "source_excerpt_sha256": "e2658ca93940c30f93ae5ef6dfd13b4d4b447a245a3e4fa1cf4e3c2313fd0069",
+      "code_dependencies": [
+        "DA5_PRICE_COLUMNS",
+        "da5DataSheet_",
+        "da5MergeMarketQuotes_",
+        "daAiDate_"
+      ],
+      "gas_service_dependencies": [],
+      "fixture_binding": "VERBATIM_R02_LOGIC"
+    },
+    {
+      "symbol": "da5SelectMarketSymbols_",
+      "source_file": "SangLocThiTruong.gs",
+      "source_lines": "369-407",
+      "source_excerpt_sha256": "141600c46b1e3d83a979cef6a856d640e7615d45cd65ef368db12fe617c860b0",
+      "code_dependencies": [
+        "DA5",
+        "da5Price_"
+      ],
+      "gas_service_dependencies": [],
+      "fixture_binding": "VERBATIM_R02_LOGIC"
+    },
+    {
+      "symbol": "da5DirectoryDigest_",
+      "source_file": "SangLocThiTruong.gs",
+      "source_lines": "702-705",
+      "source_excerpt_sha256": "0a4eb8fc294d079c531859501871adebcc5cd22ecf4483b3768a719e002ab4a6",
+      "code_dependencies": [],
+      "gas_service_dependencies": [
+        "Utilities"
+      ],
+      "fixture_binding": "VERBATIM_R02_LOGIC"
+    },
+    {
+      "symbol": "da5PersistDirectoryR02_",
+      "source_file": "SangLocThiTruong.gs",
+      "source_lines": "707-720",
+      "source_excerpt_sha256": "0fba22ba092475f702b96105ac3535946b9d67f8e54adc9f83134d42951b746c",
+      "code_dependencies": [
+        "DA5",
+        "DA5_DIR_R02",
+        "da5DirectoryDigest_"
+      ],
+      "gas_service_dependencies": [],
+      "fixture_binding": "VERBATIM_R02_LOGIC"
+    },
+    {
+      "symbol": "da5LoadDirectoryR02_",
+      "source_file": "SangLocThiTruong.gs",
+      "source_lines": "722-750",
+      "source_excerpt_sha256": "c74e7147df9da4df35e6ea3076d0c772844970066c744a0af48c23cd5e493294",
+      "code_dependencies": [
+        "DA5",
+        "DA5_DIR_R02",
+        "da5DirectoryDigest_"
+      ],
+      "gas_service_dependencies": [],
+      "fixture_binding": "VERBATIM_R02_LOGIC"
+    },
+    {
+      "symbol": "da5SessionReceiptR02_",
+      "source_file": "SangLocThiTruong.gs",
+      "source_lines": "752-763",
+      "source_excerpt_sha256": "02c62297bec01e919b56ae2220251c66e9968a2d216c6f68d2b543a8c348a2d9",
+      "code_dependencies": [],
+      "gas_service_dependencies": [],
+      "fixture_binding": "VERBATIM_R02_LOGIC"
+    },
+    {
+      "symbol": "daScanState_",
+      "source_file": "SangLocThiTruong.gs",
+      "source_lines": "1142-1146",
+      "source_excerpt_sha256": "ff806c7ddf591d32ff04f0cf12b0a89bdfdf11250d357516a77a8b5da6d6ffc2",
+      "code_dependencies": [],
+      "gas_service_dependencies": [],
+      "fixture_binding": "VERBATIM_R02_LOGIC"
+    },
+    {
+      "symbol": "daScanPersist_",
+      "source_file": "SangLocThiTruong.gs",
+      "source_lines": "1147-1149",
+      "source_excerpt_sha256": "fbd1f195ff3149206fa9ce250c0e7836b59d6f9c67a249e6c5e98ed25f88a9ca",
+      "code_dependencies": [],
+      "gas_service_dependencies": [
+        "PropertiesService"
+      ],
+      "fixture_binding": "VERBATIM_R02_LOGIC"
+    },
+    {
+      "symbol": "daScanCanResume_",
+      "source_file": "SangLocThiTruong.gs",
+      "source_lines": "1150-1152",
+      "source_excerpt_sha256": "c29b0919e2c31f41511617889e4e544a7921159902ccba555abd0cd9499d330b",
+      "code_dependencies": [
+        "DA5"
+      ],
+      "gas_service_dependencies": [],
+      "fixture_binding": "VERBATIM_R02_LOGIC"
+    },
+    {
+      "symbol": "da5CollectCandidates_",
+      "source_file": "SangLocThiTruong.gs",
+      "source_lines": "409-553",
+      "source_excerpt_sha256": "18180a64f1d8b5569ae5dfa7b724f192cbb48c13f8e6c108aff7d294a59e7532",
+      "code_dependencies": [
+        "DA5",
+        "da5MergeMarketQuotes_",
+        "da5Price_",
+        "da5SelectMarketSymbols_",
+        "da5SessionReceiptR02_",
+        "daAiDate_",
+        "daAiNumber_",
+        "daNow_",
+        "daScanPersist_",
+        "ssiDateWindow_",
+        "ssiGetOhlc_",
+        "ssiRows_"
+      ],
+      "gas_service_dependencies": [
+        "Logger",
+        "SpreadsheetApp",
+        "Utilities"
+      ],
+      "fixture_binding": "VERBATIM_R02_LOGIC_PLUS_RETHROW_DA_FIXTURE_FAIL_CLOSED_ERRORS"
+    },
+    {
+      "symbol": "da5StoreScan_",
+      "source_file": "SangLocThiTruong.gs",
+      "source_lines": "622-696",
+      "source_excerpt_sha256": "a3f42d09cca386b5ca21c2802b6d4bf8ddf24523a1663bbd7b18810cd40f78a2",
+      "code_dependencies": [
+        "DA5",
+        "daAiDate_",
+        "daNow_"
+      ],
+      "gas_service_dependencies": [
+        "Logger",
+        "SpreadsheetApp"
+      ],
+      "fixture_binding": "VERBATIM_R02_LOGIC"
+    },
+    {
+      "symbol": "da5Snapshot_",
+      "source_file": "SangLocThiTruong.gs",
+      "source_lines": "765-869",
+      "source_excerpt_sha256": "ad2bf0b63752e403e42f8595ab63053104a71bb92af34c2e17c2d52639ee6d47",
+      "code_dependencies": [
+        "DA5",
+        "da5CollectCandidates_",
+        "da5Directory_",
+        "da5EvidenceTtm_",
+        "da5Finance_",
+        "da5GeminiQuota_",
+        "da5GeminiReview_",
+        "da5LoadDirectoryR02_",
+        "da5MarketRows_",
+        "da5OpenPriceCache_",
+        "da5PersistDirectoryR02_",
+        "da5Rank_",
+        "da5WatchSnapshot_",
+        "da5Watchlist_",
+        "daIndexReadForDay_",
+        "daScanCanResume_",
+        "daScanPersist_",
+        "daScanState_",
+        "ssiGetToken_"
+      ],
+      "gas_service_dependencies": [
+        "Logger",
+        "PropertiesService"
+      ],
+      "fixture_binding": "VERBATIM_R02_LOGIC_PLUS_RETHROW_DA_FIXTURE_FAIL_CLOSED_ERRORS"
+    }
+  ],
+  "overridden_adapters": [
+    {
+      "symbol": "daNow_",
+      "original_source_file": "Ma.gs",
+      "original_source_lines": "40-42",
+      "fixture_override_reason": "Synthetic fixed clock (reused from test_r02.cjs)"
+    },
+    {
+      "symbol": "da5Watchlist_",
+      "original_source_file": "SangLocThiTruong.gs",
+      "original_source_lines": "117-132",
+      "fixture_override_reason": "Synthetic empty watchlist (reused from test_r02.cjs; avoids production Watchlist sheet)"
+    },
+    {
+      "symbol": "da5MarketRows_",
+      "original_source_file": "SangLocThiTruong.gs",
+      "original_source_lines": "260-274",
+      "fixture_override_reason": "Synthetic empty Market_Data map (reused from test_r02.cjs; avoids production Market_Data sheet)"
+    },
+    {
+      "symbol": "da5WatchSnapshot_",
+      "original_source_file": "SangLocThiTruong.gs",
+      "original_source_lines": "611-620",
+      "fixture_override_reason": "Synthetic empty watch snapshot (reused from test_r02.cjs)"
+    },
+    {
+      "symbol": "da5Finance_",
+      "original_source_file": "SangLocThiTruong.gs",
+      "original_source_lines": "186-215",
+      "fixture_override_reason": "Synthetic empty Finance_Data map (reused from test_r02.cjs)"
+    },
+    {
+      "symbol": "da5EvidenceTtm_",
+      "original_source_file": "SangLocThiTruong.gs",
+      "original_source_lines": "604-609",
+      "fixture_override_reason": "Synthetic empty Finance_Evidence map (reused from test_r02.cjs)"
+    },
+    {
+      "symbol": "daIndexReadForDay_",
+      "original_source_file": "Ma.gs",
+      "original_source_lines": "1436-1459",
+      "fixture_override_reason": "Synthetic same-day VNINDEX record (reused from test_r02.cjs)"
+    },
+    {
+      "symbol": "da5GeminiQuota_",
+      "original_source_file": "SangLocThiTruong.gs",
+      "original_source_lines": "287-294",
+      "fixture_override_reason": "B02 hard block: returns 0 without reading Gemini Script Properties"
+    },
+    {
+      "symbol": "da5GeminiReview_",
+      "original_source_file": "SangLocThiTruong.gs",
+      "original_source_lines": "296-324",
+      "fixture_override_reason": "B02 hard block: throws DA_FIXTURE_GEMINI_BLOCKED"
+    },
+    {
+      "symbol": "daAiRequest_",
+      "original_source_file": "Ma.gs",
+      "original_source_lines": "1044-1097",
+      "fixture_override_reason": "B02 hard block: throws DA_FIXTURE_GEMINI_BLOCKED"
+    },
+    {
+      "symbol": "da5Directory_",
+      "original_source_file": "SangLocThiTruong.gs",
+      "original_source_lines": "141-184",
+      "fixture_override_reason": "B02 synthetic 2,269-record directory generator (reused from test_r02.cjs; zero UrlFetchApp)"
+    },
+    {
+      "symbol": "ssiGetToken_",
+      "original_source_file": "Ma.gs",
+      "original_source_lines": "432-450",
+      "fixture_override_reason": "B02 synthetic token stub (zero SSI_API_KEY/SSI_API_SECRET access, zero UrlFetchApp)"
+    },
+    {
+      "symbol": "da5DataSheet_",
+      "original_source_file": "SangLocThiTruong.gs",
+      "original_source_lines": "330-341",
+      "fixture_override_reason": "B03 bounded scratch sheet router (returns cacheAdapter; forbids insertSheet)"
+    },
+    {
+      "symbol": "ssiDateWindow_",
+      "original_source_file": "Ma.gs",
+      "original_source_lines": "467-481",
+      "fixture_override_reason": "Synthetic date window {cutoffDate: day} (reused from test_r02.cjs)"
+    },
+    {
+      "symbol": "ssiRows_",
+      "original_source_file": "Ma.gs",
+      "original_source_lines": "595-617",
+      "fixture_override_reason": "Synthetic OHLC row normalizer (reused from test_r02.cjs)"
+    },
+    {
+      "symbol": "ssiGetOhlc_",
+      "original_source_file": "Ma.gs",
+      "original_source_lines": "483-525",
+      "fixture_override_reason": "B02 deterministic synthetic OHLC transport (reused from test_r02.cjs; persists cross-invocation call counter)"
+    }
+  ]
+}

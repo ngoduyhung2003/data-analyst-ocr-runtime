@@ -1,0 +1,603 @@
+--- V1/unified_live_candidate.py
++++ V2/unified_live_candidate.py
+@@ -41,7 +41,9 @@
+ from live_plan_proposal import validate_proposal, SOURCE_HASHES, LIMITS
+ from live_boundary_contract import AttemptJournal, ScriptedWire, route, CAPS
+ from admitted_loopback_wire import AdmittedLoopbackWire
+-from operational_https_transport import OperationalHTTPSWire, ProductionActivationGate
++from operational_https_transport import OperationalHTTPSWire
++from operational_authority import OperationalAuthorityBundle, verify_operational_authority_bundle
++from operational_dispatch import OperationalDispatchAdapter
+ from live_read_preflight import BASE, LOGIN, MAX_BYTES, strict_json
+ from github_publisher import Publisher
+ from owner_review import check_inventory
+@@ -854,17 +856,22 @@
+         with self.tx() as c:
+             return copy.deepcopy(self._read(c)['leases'].get(role))
+ 
+-    def activate_permit(self, permit, now, *, allow_rehearsal=False, live_activation_gate=None):
++    def activate_permit(self, permit, now, *, allow_rehearsal=False, authority_bundle=None):
+         fields(permit, PERMIT_REQUIRED_FIELDS)
+         if allow_rehearsal:
+             need(permit['mode'] == REHEARSAL_BOUNDED_MODE and permit['live_authorized'] is False, 'REHEARSAL_PERMIT_MODE_REQUIRED')
+         else:
+             need(permit['mode'] == LIVE_BOUNDED_MODE and permit['live_authorized'] is True, 'LIVE_PERMIT_MODE_REQUIRED')
+             need(self.anchor is not None, 'LIVE_ANCHOR_REQUIRED')
+-            if live_activation_gate is None:
++            if authority_bundle is None:
+                 raise Invalid('LIVE_PERMIT_ISSUANCE_DISABLED')
+-            need(isinstance(live_activation_gate, ProductionActivationGate), 'ACTIVATION_GATE_INVALID')
+-            live_activation_gate.verify_all_satisfied()
++            verify_operational_authority_bundle(
++                authority_bundle,
++                manifest=self.manifest,
++                plan=self.plan,
++                permit=permit,
++                now=now,
++            )
+         need(isinstance(permit['permit_id'], str) and re.fullmatch(r'PRM-[A-Z0-9]{12,32}', permit['permit_id']), 'PERMIT_ID_INVALID')
+         need(match(permit['consent_proof_sha256'], r'[a-f0-9]{64}'), 'CONSENT_PROOF_INVALID')
+         need(permit['repository'] == REPO and permit['repository_id'] == REPO_ID, 'PERMIT_REPO_MISMATCH')
+@@ -1618,8 +1625,10 @@
+         self.lease.verify(expected_role='watcher', expected_store=self.store)
+         self.state = 'READY_NO_DISPATCH'
+ 
+-    def dispatch_step(self, step, *, dispatch_adapter=None, fault_hook=None):
++    def dispatch_step(self, step, *, dispatch_adapter=None, fault_hook=None, operational_mode=False):
+         need(dispatch_adapter is not None and callable(dispatch_adapter), 'REAL_ADAPTER_DISABLED')
++        if operational_mode:
++            need(isinstance(dispatch_adapter, OperationalDispatchAdapter), 'OPERATIONAL_DISPATCH_BYPASS_FORBIDDEN')
+         self.lease.verify(expected_role='watcher', expected_store=self.store)
+         now = self.clock()
+         snap = self.store.check_in_session_gate(now)
+
+--- V1/operational_https_transport.py
++++ V2/operational_https_transport.py
+@@ -1,15 +1,9 @@
+-"""AB84D D3.6c3b — Operational HTTPS Transport Integration.
++"""AB84D D3.6c3b — Operational HTTPS Transport Integration (OP-E01 Corrected).
+ 
+ Single operational HTTPS adapter for the pinned GitHub repository, integrated
+ exclusively through `UnifiedMeteredTransport`.
+-Reuses TLS validation, exact route allowlist (`live_boundary_contract.route`),
+-durable `AttemptJournal`, once-only POST reservation, mandatory receipt and
+-readback, `LiveRoleLease`, expiry/revocation/anchor, and HALT semantics.
+-
+-Production activation remains DISABLED until:
+-1. Platform Host Attestation is verified.
+-2. Runtime Cutover is verified.
+-3. Independent Owner LIVE Approval is verified.
++Replaces caller-supplied Boolean ProductionActivationGate with evidence-bound
++`OperationalAuthorityBundle` verified via `verify_operational_authority_bundle`.
+ """
+ 
+ from __future__ import annotations
+@@ -17,43 +11,18 @@
+ import http.client
+ import re
+ import ssl
+-from dataclasses import dataclass
+ from urllib.parse import urlsplit
+ 
+ from live_boundary_contract import CAPS, route
+ from live_read_preflight import BASE, MAX_BYTES, strict_json
+ from loopback_https_wire import SYNTHETIC_PAT
++from operational_authority import OperationalAuthorityBundle, verify_operational_authority_bundle
+ from plan_protocol import Invalid, digest, need, timestamp
+ 
+ PINNED_HOST = 'api.github.com'
+ PINNED_PORT = 443
+ PINNED_SCHEME = 'https'
+ LIVE_BOUNDED_MODE = 'LIVE_BOUNDED'
+-
+-
+-@dataclass(frozen=True)
+-class ProductionActivationGate:
+-    """Explicit prerequisite gate for LIVE operational activation.
+-    All three prerequisites must be True; otherwise fail-closed with
+-    PRODUCTION_ACTIVATION_DISABLED.
+-    """
+-    platform_host_attestation_verified: bool = False
+-    runtime_cutover_verified: bool = False
+-    owner_live_approval_verified: bool = False
+-
+-    def verify_all_satisfied(self) -> None:
+-        need(
+-            self.platform_host_attestation_verified is True,
+-            'PRODUCTION_ACTIVATION_DISABLED:PLATFORM_HOST_ATTESTATION_UNVERIFIED',
+-        )
+-        need(
+-            self.runtime_cutover_verified is True,
+-            'PRODUCTION_ACTIVATION_DISABLED:RUNTIME_CUTOVER_UNVERIFIED',
+-        )
+-        need(
+-            self.owner_live_approval_verified is True,
+-            'PRODUCTION_ACTIVATION_DISABLED:OWNER_LIVE_APPROVAL_REQUIRED',
+-        )
+ 
+ 
+ def validate_operational_route(req) -> tuple[str, str]:
+@@ -91,21 +60,22 @@
+     """Operational HTTPS adapter for api.github.com (pinned repository only).
+     Cannot change host, port, repository, or endpoint.
+     Cannot accept synthetic rehearsal PAT or rehearsal permit.
+-    Cannot open any network socket unless ProductionActivationGate is satisfied.
++    Cannot accept caller-supplied Booleans (OP-E01): requires a verified
++    evidence-bound `OperationalAuthorityBundle` before durable claim or socket.
+     """
+ 
+     def __init__(
+         self,
+         *,
+         timeout: float = 10.0,
+-        activation_gate: ProductionActivationGate | None = None,
++        authority_bundle: OperationalAuthorityBundle | None = None,
+         cafile: str | None = None,
+     ):
+         need(type(timeout) in (int, float) and 0 < timeout <= 30.0, 'OPERATIONAL_TIMEOUT_INVALID')
+-        if activation_gate is not None:
+-            need(isinstance(activation_gate, ProductionActivationGate), 'ACTIVATION_GATE_INVALID')
++        if authority_bundle is not None:
++            need(isinstance(authority_bundle, OperationalAuthorityBundle), 'OP_E01_EVIDENCE_BOUND_AUTHORITY_REQUIRED')
+         self._timeout = float(timeout)
+-        self._activation_gate = activation_gate or ProductionActivationGate()
++        self._authority_bundle = authority_bundle
+         self._context = ssl.create_default_context(cafile=cafile)
+         self._context.minimum_version = ssl.TLSVersion.TLSv1_2
+         self._context.verify_mode = ssl.CERT_REQUIRED
+@@ -165,9 +135,19 @@
+                 need(step != 'B' or s['steps'][0]['phase'] == 'RELEASED', 'STEP_A_NOT_RELEASED')
+             else:
+                 bucket = 'GET'
++            permit_snap = dict(p)
+             store._save(c, s)
+ 
+-        # Verify durable AttemptJournal state, budget, and activation gate BEFORE socket send.
++        # OP-E01: Verify evidence-bound OperationalAuthorityBundle BEFORE durable socket claim or connect.
++        verify_operational_authority_bundle(
++            self._authority_bundle,
++            manifest=store.manifest,
++            plan=store.plan,
++            permit=permit_snap,
++            now=now,
++        )
++
++        # Verify durable AttemptJournal state, budget, and once-only claim BEFORE socket send.
+         h = digest({'method': method, 'url': req.full_url, 'body': req.data.hex() if req.data else None})
+         with journal.tx() as c:
+             _, _, halted, clock = journal._check(c)
+@@ -178,9 +158,6 @@
+             need(pending == [(seq, bucket, h, 'RESERVED', None)], 'WIRE_JOURNAL_ATTEMPT_MISMATCH')
+             need(c.execute('SELECT count(*) FROM attempts WHERE bucket=?', (bucket,)).fetchone()[0] <= CAPS[bucket], 'WIRE_BUDGET')
+ 
+-            # Production activation gate MUST be satisfied before durable socket claim or connect.
+-            self._activation_gate.verify_all_satisfied()
+-
+             c.execute('CREATE TABLE IF NOT EXISTS operational_wire_claims (seq INTEGER PRIMARY KEY)')
+             need(
+                 c.execute('SELECT count(*) FROM operational_wire_claims WHERE seq=?', (seq,)).fetchone()[0] == 0,
+@@ -191,9 +168,7 @@
+         return self._send_https(method, target, req)
+ 
+     def _send_https(self, method: str, target: str, req):
+-        """Real TLS 1.2+ HTTPS exchange to pinned api.github.com:443.
+-        Never follows redirects; enforces strict response size and status bounds.
+-        """
++        """Real TLS 1.2+ HTTPS exchange to pinned api.github.com:443."""
+         data = req.data
+         need(
+             (method == 'GET' and data is None)
+
+--- V1/owner_permit_issuer.py
++++ V2/owner_permit_issuer.py
+@@ -1,38 +1,40 @@
+-"""AB84D D3.6c3b — Independent Owner Permit Issuance (Windows Foreground Console).
+-
+-Issues LIVE_BOUNDED permits exclusively through a verified Windows foreground
+-interactive console, bound to:
+-- Approved Plan
+-- Candidate manifest
+-- Authority DB identity
+-- Session identity
+-- Active Controller and Watcher leases
+-- Pinned Repository identity
+-- Expiry and budget ceilings
+-- Independent Anchor
+-- Fresh Owner consent typed interactively
+-
+-Rejects synthetic consent, rehearsal receipts, injected account verifiers,
+-and auto-approve environment variables.
+-Keeps production activation DISABLED until ProductionActivationGate prerequisites
+-(Platform Host Attestation, Runtime Cutover, Owner LIVE Approval) are satisfied.
++"""AB84D D3.6c3b — Independent Owner Permit Issuance (OP-E01 & OP-E02 Corrected).
++
++- OP-E01: Produces sealed consent issuance records bound to exact session,
++  manifest, DB, plan, platform evidence, cutover evidence, and Owner consent.
++  Rejects caller-supplied Booleans, synthetic consent, and imported receipts.
++- OP-E02: Verifies Watcher lease from Controller via multi-process evidence
++  (separate PID != os.getpid(), Authority DB record, live OS process identity,
++  physical watch.lock BUSY state, and freshness <= 15s) without transferring or
++  faking a live lock handle. Pins Owner account identity independently rather
++  than treating GetUserNameW presence as same_account. Re-verifies console,
++  expiry, and watcher lease immediately before activation.
+ """
+ 
+ from __future__ import annotations
+ 
+ import ctypes
++import datetime as dt
+ import os
+ import sys
+ from ctypes import wintypes
++from pathlib import Path
++from typing import Any
+ 
+ from https_rehearsal import utc_text
+-from operational_https_transport import ProductionActivationGate
+-from plan_protocol import Invalid, need
++from operational_authority import (
++    OperationalAuthorityBundle,
++    RuntimeCutoverEvidence,
++    seal_owner_consent_issuance,
++)
++from plan_protocol import Invalid, digest, need, timestamp
++from platform_host_attestation import PlatformHostEvidence
+ from unified_live_candidate import (
+     AuthorityStore,
+     LIVE_BOUNDED_MODE,
+     LiveRoleLease,
+     build_live_bounded_challenge,
++    canonical_role_lock_path,
+     verify_live_bounded_consent,
+ )
+ 
+@@ -42,18 +44,177 @@
+     'AB84D_PERMIT_IMPORT',
+     'AB84D_SYNTHETIC_CONSENT',
+ )
+-
+-
+-def verify_windows_foreground_owner_console(*, stdin=None, stdout=None) -> dict:
+-    """Native Windows foreground interactive console check.
+-    Does NOT accept an injected account_checker callback.
+-    Verifies:
+-    1. Windows OS (nt)
+-    2. Real TTY stdin/stdout and Win32 GetConsoleMode on STD_INPUT/STD_OUTPUT
+-    3. Interactive session ID > 0 (not Session 0 service)
+-    4. Active foreground console window (GetForegroundWindow == GetConsoleWindow)
+-    5. Native Windows interactive username via GetUserNameW
++MAX_WATCHER_LEASE_EVIDENCE_AGE_SECONDS = 15.0
++
++
++def _inspect_windows_process(pid: int) -> dict[str, Any]:
++    """Read-only Win32 OS process inspection (alive, creation_time_100ns, executable_path)."""
++    need(os.name == 'nt', 'WINDOWS_REQUIRED')
++    need(type(pid) is int and pid > 0, 'INVALID_WATCHER_PID')
++    PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
++    STILL_ACTIVE = 259
++
++    k = ctypes.WinDLL('kernel32', use_last_error=True)
++    k.OpenProcess.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]
++    k.OpenProcess.restype = wintypes.HANDLE
++    k.GetExitCodeProcess.argtypes = [wintypes.HANDLE, ctypes.POINTER(wintypes.DWORD)]
++    k.GetExitCodeProcess.restype = wintypes.BOOL
++    k.GetProcessTimes.argtypes = [
++        wintypes.HANDLE,
++        ctypes.POINTER(wintypes.FILETIME),
++        ctypes.POINTER(wintypes.FILETIME),
++        ctypes.POINTER(wintypes.FILETIME),
++        ctypes.POINTER(wintypes.FILETIME),
++    ]
++    k.GetProcessTimes.restype = wintypes.BOOL
++    k.QueryFullProcessImageNameW.argtypes = [
++        wintypes.HANDLE,
++        wintypes.DWORD,
++        wintypes.LPWSTR,
++        ctypes.POINTER(wintypes.DWORD),
++    ]
++    k.QueryFullProcessImageNameW.restype = wintypes.BOOL
++    k.CloseHandle.argtypes = [wintypes.HANDLE]
++    k.CloseHandle.restype = wintypes.BOOL
++
++    handle = k.OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, False, pid)
++    if not handle:
++        return {'inspection_verified': False, 'alive': False, 'creation_time_100ns': None, 'executable_path': None}
++    try:
++        code = wintypes.DWORD()
++        if not k.GetExitCodeProcess(handle, ctypes.byref(code)) or code.value != STILL_ACTIVE:
++            return {'inspection_verified': True, 'alive': False, 'creation_time_100ns': None, 'executable_path': None}
++        c_ft, e_ft, k_ft, u_ft = wintypes.FILETIME(), wintypes.FILETIME(), wintypes.FILETIME(), wintypes.FILETIME()
++        if not k.GetProcessTimes(handle, ctypes.byref(c_ft), ctypes.byref(e_ft), ctypes.byref(k_ft), ctypes.byref(u_ft)):
++            return {'inspection_verified': False, 'alive': True, 'creation_time_100ns': None, 'executable_path': None}
++        ctime = (c_ft.dwHighDateTime << 32) | c_ft.dwLowDateTime
++        sz = wintypes.DWORD(1024)
++        buf = ctypes.create_unicode_buffer(1024)
++        if not k.QueryFullProcessImageNameW(handle, 0, buf, ctypes.byref(sz)):
++            return {'inspection_verified': False, 'alive': True, 'creation_time_100ns': ctime, 'executable_path': None}
++        return {
++            'inspection_verified': True,
++            'alive': True,
++            'creation_time_100ns': int(ctime),
++            'executable_path': str(buf.value),
++        }
++    finally:
++        k.CloseHandle(handle)
++
++
++def _probe_physical_lock_busy(lock_path: Path) -> str:
++    """Non-blocking physical lock state check returning 'BUSY' or 'FREE'."""
++    need(lock_path.is_file() and not lock_path.is_symlink(), 'WATCHER_LOCK_FILE_MISSING')
++    with lock_path.open('r+b') as fh:
++        if os.name == 'nt':
++            import msvcrt
++            fh.seek(0)
++            try:
++                msvcrt.locking(fh.fileno(), msvcrt.LK_NBLCK, 1)
++            except OSError:
++                return 'BUSY'
++            try:
++                return 'FREE'
++            finally:
++                fh.seek(0)
++                msvcrt.locking(fh.fileno(), msvcrt.LK_UNLCK, 1)
++        else:
++            import fcntl
++            try:
++                fcntl.flock(fh.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
++            except OSError:
++                return 'BUSY'
++            try:
++                return 'FREE'
++            finally:
++                fcntl.flock(fh.fileno(), fcntl.LOCK_UN)
++
++
++def verify_multiprocess_watcher_lease(
++    *,
++    store: AuthorityStore,
++    manifest: dict[str, Any],
++    watcher_lease_evidence: dict[str, Any],
++    now: str,
++    process_inspector=None,
++    lock_prober=None,
++) -> dict[str, Any]:
++    """OP-E02: Verify Watcher lease from Controller process using multi-process
++    evidence. Never requires or fakes a Watcher LiveRoleLease handle in the
++    Controller process, and never treats DB active=True alone as sufficient.
+     """
++    need(isinstance(watcher_lease_evidence, dict), 'WATCHER_LEASE_EVIDENCE_REQUIRED')
++    required = (
++        'session_id', 'authority_db_uuid', 'role', 'role_id', 'lease_id',
++        'pid', 'creation_time_100ns', 'executable_path', 'observed_at',
++    )
++    for k in required:
++        need(k in watcher_lease_evidence, f'WATCHER_EVIDENCE_MISSING:{k}')
++
++    need(watcher_lease_evidence['role'] == 'watcher', 'WATCHER_EVIDENCE_ROLE_MISMATCH')
++    need(watcher_lease_evidence['session_id'] == manifest['session_id'], 'WATCHER_EVIDENCE_SESSION_MISMATCH')
++    need(watcher_lease_evidence['authority_db_uuid'] == manifest['authority_db_uuid'], 'WATCHER_EVIDENCE_DB_MISMATCH')
++    need(watcher_lease_evidence['role_id'] == manifest['watcher_role_id'], 'WATCHER_EVIDENCE_ROLE_ID_MISMATCH')
++
++    w_pid = watcher_lease_evidence['pid']
++    need(type(w_pid) is int and w_pid > 0, 'WATCHER_EVIDENCE_PID_INVALID')
++    need(w_pid != os.getpid(), 'WATCHER_MUST_BE_SEPARATE_PROCESS')
++
++    # Freshness check
++    t_now = timestamp(now)
++    t_obs = timestamp(watcher_lease_evidence['observed_at'])
++    age = (t_now - t_obs).total_seconds()
++    need(0.0 <= age <= MAX_WATCHER_LEASE_EVIDENCE_AGE_SECONDS, 'WATCHER_LEASE_EVIDENCE_STALE')
++
++    # 1. Authority DB lease record check
++    db_lease = store.get_lease('watcher')
++    need(
++        isinstance(db_lease, dict)
++        and db_lease.get('active') is True
++        and db_lease.get('pid') == w_pid
++        and db_lease.get('role_id') == manifest['watcher_role_id']
++        and db_lease.get('lease_id') == watcher_lease_evidence['lease_id'],
++        'WATCHER_DB_LEASE_MISMATCH',
++    )
++
++    # 2. Live OS process identity check (PID, creation time, executable path)
++    inspector = _inspect_windows_process if process_inspector is None else process_inspector
++    proc_info = inspector(w_pid)
++    need(
++        isinstance(proc_info, dict)
++        and proc_info.get('inspection_verified') is True
++        and proc_info.get('alive') is True
++        and proc_info.get('creation_time_100ns') == watcher_lease_evidence['creation_time_100ns']
++        and isinstance(proc_info.get('executable_path'), str)
++        and os.path.normcase(os.path.realpath(proc_info['executable_path']))
++        == os.path.normcase(os.path.realpath(watcher_lease_evidence['executable_path'])),
++        'WATCHER_OS_PROCESS_IDENTITY_MISMATCH',
++    )
++
++    # 3. Physical OS watch.lock MUST be BUSY (DB active=True alone is NOT sufficient)
++    watch_lock_path = canonical_role_lock_path(store.workspace, 'watcher')
++    prober = _probe_physical_lock_busy if lock_prober is None else lock_prober
++    need(prober(watch_lock_path) == 'BUSY', 'WATCHER_PHYSICAL_LOCK_NOT_BUSY')
++
++    return {
++        'watcher_lease_verified': True,
++        'pid': w_pid,
++        'lease_id': watcher_lease_evidence['lease_id'],
++        'evidence_sha256': digest(watcher_lease_evidence),
++    }
++
++
++def verify_windows_foreground_owner_console(
++    *,
++    expected_owner_account: str,
++    stdin=None,
++    stdout=None,
++) -> dict[str, Any]:
++    """Native Windows foreground interactive console check with independent
++    Owner account pinning. GetUserNameW alone does NOT prove same_account
++    unless it matches the independently pinned `expected_owner_account`.
++    """
++    need(isinstance(expected_owner_account, str) and bool(expected_owner_account.strip()), 'PINNED_OWNER_ACCOUNT_REQUIRED')
+     for env_key in FORBIDDEN_CONSENT_ENV_KEYS:
+         need(not os.environ.get(env_key), 'LIVE_CONSENT_ENV_FORBIDDEN')
+ 
+@@ -97,8 +258,12 @@
+     adv32.GetUserNameW.restype = wintypes.BOOL
+     need(bool(adv32.GetUserNameW(buf, ctypes.byref(buf_len))) and bool(buf.value.strip()), 'WINDOWS_ACCOUNT_UNVERIFIED')
+ 
++    observed_user = buf.value.strip()
++    need(observed_user.casefold() == expected_owner_account.strip().casefold(), 'OWNER_ACCOUNT_MISMATCH')
++
+     return {
+         'session_id': int(sess.value),
++        'owner_account_id': observed_user,
+         'console_hwnd_verified': True,
+         'foreground_verified': True,
+         'same_account': True,
+@@ -106,65 +271,57 @@
+     }
+ 
+ 
+-def _reject_injected_or_synthetic(*, account_checker=None, source_kind='WINDOWS_FOREGROUND_CONSOLE', rehearsal_receipt=None):
+-    need(account_checker is None, 'INJECTED_VERIFIER_FORBIDDEN_FOR_LIVE')
+-    need(rehearsal_receipt is None, 'REHEARSAL_RECEIPT_FORBIDDEN_FOR_LIVE')
+-    need(source_kind == 'WINDOWS_FOREGROUND_CONSOLE', 'LIVE_CONSENT_SOURCE_FORBIDDEN')
+-
+-
+ def issue_independent_live_permit(
+     *,
+     store: AuthorityStore,
+-    manifest: dict,
+-    plan: dict,
++    manifest: dict[str, Any],
++    plan: dict[str, Any],
+     controller_lease: LiveRoleLease,
+-    watcher_lease: LiveRoleLease,
++    watcher_lease_evidence: dict[str, Any],
++    expected_owner_account: str,
++    platform_evidence: PlatformHostEvidence,
++    platform_expected_sidecar_id: str,
++    platform_expected_project_uuid: str,
++    platform_expected_entrypoint_path: str,
++    platform_expected_entrypoint_sha256: str,
++    platform_expected_grants: tuple[str, ...],
++    cutover_evidence: RuntimeCutoverEvidence,
+     permit_id: str,
+-    activation_gate: ProductionActivationGate | None = None,
+     challenge_ttl_seconds: int = 120,
+     now_fn=utc_text,
+-    # Guard parameters: if caller passes synthetic/injected overrides, fail closed.
++    # Guard parameters: fail closed if caller tries synthetic/injected bypasses.
+     account_checker=None,
+     source_kind: str = 'WINDOWS_FOREGROUND_CONSOLE',
+     rehearsal_receipt=None,
+     auto_approve: bool = False,
+-) -> dict:
+-    """Independent Owner Permit Issuance flow.
+-
+-    Requires:
+-    - ProductionActivationGate with all 3 prerequisites satisfied
+-    - Active AuthorityStore with Independent Anchor
+-    - Verified active Controller and Watcher leases
+-    - Native Windows foreground interactive console (no injected verifier)
+-    - Fresh typed Owner consent matching the generated LIVE_BOUNDED challenge
++) -> tuple[dict[str, Any], OperationalAuthorityBundle]:
++    """Independent multi-process Owner LIVE permit issuance flow.
++    Re-verifies console identity, expiry, and multi-process watcher lease
++    immediately before activation.
+     """
+     need(auto_approve is False, 'AUTO_APPROVE_FORBIDDEN_FOR_LIVE')
+-    _reject_injected_or_synthetic(
+-        account_checker=account_checker,
+-        source_kind=source_kind,
+-        rehearsal_receipt=rehearsal_receipt,
+-    )
++    need(account_checker is None, 'INJECTED_VERIFIER_FORBIDDEN_FOR_LIVE')
++    need(rehearsal_receipt is None, 'REHEARSAL_RECEIPT_FORBIDDEN_FOR_LIVE')
++    need(source_kind == 'WINDOWS_FOREGROUND_CONSOLE', 'LIVE_CONSENT_SOURCE_FORBIDDEN')
+     for env_key in FORBIDDEN_CONSENT_ENV_KEYS:
+         need(not os.environ.get(env_key), 'LIVE_CONSENT_ENV_FORBIDDEN')
+ 
+     need(isinstance(store, AuthorityStore), 'STORE_REQUIRED')
+     need(store.anchor is not None, 'LIVE_ANCHOR_REQUIRED')
+     need(isinstance(controller_lease, LiveRoleLease), 'CONTROLLER_LEASE_REQUIRED')
+-    need(isinstance(watcher_lease, LiveRoleLease), 'WATCHER_LEASE_REQUIRED')
+-
+-    # Verify both leases are active and bound to this AuthorityStore.
+     controller_lease.verify(expected_role='controller', expected_store=store)
+-    watcher_lease.verify(expected_role='watcher', expected_store=store)
+-
+-    # Production activation gate MUST be satisfied before any LIVE permit can be issued.
+-    gate = activation_gate or ProductionActivationGate()
+-    need(isinstance(gate, ProductionActivationGate), 'ACTIVATION_GATE_INVALID')
+-    gate.verify_all_satisfied()
+-
+-    # Verify real Windows foreground interactive console without injected callbacks.
+-    console_info = verify_windows_foreground_owner_console()
+ 
+     issued_at = now_fn()
++    verify_multiprocess_watcher_lease(
++        store=store,
++        manifest=manifest,
++        watcher_lease_evidence=watcher_lease_evidence,
++        now=issued_at,
++    )
++
++    # Verify real Windows foreground interactive console + pinned Owner account.
++    console_before = verify_windows_foreground_owner_console(expected_owner_account=expected_owner_account)
++
+     challenge = build_live_bounded_challenge(
+         permit_id=permit_id,
+         manifest=manifest,
+@@ -187,6 +344,17 @@
+     response_text = sys.stdin.readline().rstrip('\r\n')
+ 
+     confirmed_at = now_fn()
++    # OP-E02: Re-verify console identity, expiry, and multi-process watcher lease BEFORE activation.
++    console_after = verify_windows_foreground_owner_console(expected_owner_account=expected_owner_account)
++    need(console_after['session_id'] == console_before['session_id'], 'CONSOLE_SESSION_CHANGED')
++    watcher_recheck = verify_multiprocess_watcher_lease(
++        store=store,
++        manifest=manifest,
++        watcher_lease_evidence=watcher_lease_evidence,
++        now=confirmed_at,
++    )
++    controller_lease.verify(expected_role='controller', expected_store=store)
++
+     permit = verify_live_bounded_consent(
+         challenge_obj=challenge,
+         response_text=response_text,
+@@ -194,10 +362,31 @@
+         plan=plan,
+         now=confirmed_at,
+         source_kind='WINDOWS_FOREGROUND_CONSOLE',
+-        account_checker=lambda: console_info,
++        account_checker=lambda: console_after,
+         allow_live_issuance=True,
+     )
+     need(permit['mode'] == LIVE_BOUNDED_MODE and permit['live_authorized'] is True, 'LIVE_PERMIT_MODE_REQUIRED')
+ 
+-    store.activate_permit(permit, confirmed_at, allow_rehearsal=False, live_activation_gate=gate)
+-    return permit
++    seal = seal_owner_consent_issuance(
++        permit=permit,
++        owner_account_id=console_after['owner_account_id'],
++        console_session_id=console_after['session_id'],
++        watcher_lease_evidence_sha256=watcher_recheck['evidence_sha256'],
++    )
++    bundle = OperationalAuthorityBundle(
++        session_id=manifest['session_id'],
++        authority_db_uuid=manifest['authority_db_uuid'],
++        plan_sha256=manifest['plan_sha256'],
++        candidate_sha256=manifest['candidate_sha256'],
++        platform_evidence=platform_evidence,
++        platform_expected_sidecar_id=platform_expected_sidecar_id,
++        platform_expected_project_uuid=platform_expected_project_uuid,
++        platform_expected_entrypoint_path=platform_expected_entrypoint_path,
++        platform_expected_entrypoint_sha256=platform_expected_entrypoint_sha256,
++        platform_expected_grants=platform_expected_grants,
++        cutover_evidence=cutover_evidence,
++        consent_issuance_seal=seal,
++    )
++
++    store.activate_permit(permit, confirmed_at, allow_rehearsal=False, authority_bundle=bundle)
++    return permit, bundle

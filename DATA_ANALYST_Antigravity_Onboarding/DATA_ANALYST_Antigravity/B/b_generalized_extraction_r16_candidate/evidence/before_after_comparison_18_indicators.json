@@ -1,0 +1,710 @@
+{
+  "schema": "b-generalized-extraction-r16-before-after-v1",
+  "verification": "NOT_PERFORMED",
+  "verified_count": 0,
+  "new_ocr_calls": 0,
+  "summary": {
+    "R15_before": {
+      "CEO": 5,
+      "KDC": 5,
+      "GMD": 0,
+      "TOTAL_PENDING": 10,
+      "TOTAL_NEEDS_REVIEW": 8,
+      "VERIFIED": 0
+    },
+    "R16_after": {
+      "CEO": 5,
+      "KDC": 5,
+      "GMD": 1,
+      "TOTAL_PENDING": 11,
+      "TOTAL_NEEDS_REVIEW": 7,
+      "VERIFIED": 0
+    }
+  },
+  "issuers": {
+    "CEO": {
+      "TOTAL_ASSETS": {
+        "R15_before": {
+          "status": "PENDING",
+          "normalized_value_vnd": 7088010821550,
+          "reasons": []
+        },
+        "R16_after": {
+          "status": "PENDING",
+          "verification_status": "NOT_PERFORMED",
+          "provenance_tier": "REPORTED",
+          "page": 3,
+          "row_code": "280",
+          "row_label": "TONG CONG TAI SAN (280=100+200)",
+          "column_role": "CLOSE",
+          "column_header_text": "SÓCUÓIQUÝ",
+          "period_date": "2026-09-30",
+          "period_start": null,
+          "period_basis": "POINT_IN_TIME",
+          "unit_code": "VND",
+          "unit_multiplier": 1,
+          "scope": "SEPARATE",
+          "raw_value": "7.088.010.821.550",
+          "normalized_value_vnd": 7088010821550,
+          "confidence": 81.949997,
+          "bbox_raw": [
+            1521,
+            2937,
+            312,
+            32
+          ],
+          "table_geometry_mode": null,
+          "reasons": []
+        }
+      },
+      "TOTAL_LIABILITIES": {
+        "R15_before": {
+          "status": "PENDING",
+          "normalized_value_vnd": 588578129084,
+          "reasons": []
+        },
+        "R16_after": {
+          "status": "PENDING",
+          "verification_status": "NOT_PERFORMED",
+          "provenance_tier": "REPORTED",
+          "page": 4,
+          "row_code": "300",
+          "row_label": "A. NO PHẢI TRA (300=310+330)",
+          "column_role": "CLOSE",
+          "column_header_text": "SO CUÓI QUÝ",
+          "period_date": "2026-09-30",
+          "period_start": null,
+          "period_basis": "POINT_IN_TIME",
+          "unit_code": "VND",
+          "unit_multiplier": 1,
+          "scope": "SEPARATE",
+          "raw_value": "588.578.129.084",
+          "normalized_value_vnd": 588578129084,
+          "confidence": 90.026779,
+          "bbox_raw": [
+            1554,
+            955,
+            281,
+            33
+          ],
+          "table_geometry_mode": null,
+          "reasons": []
+        }
+      },
+      "TOTAL_EQUITY": {
+        "R15_before": {
+          "status": "PENDING",
+          "normalized_value_vnd": 6499432692466,
+          "reasons": []
+        },
+        "R16_after": {
+          "status": "PENDING",
+          "verification_status": "NOT_PERFORMED",
+          "provenance_tier": "REPORTED",
+          "page": 5,
+          "row_code": "400",
+          "row_label": "B. VON CHỦ SỞ HỮU (400=410+430)",
+          "column_role": "CLOSE",
+          "column_header_text": "SO CUÓI QUÝ",
+          "period_date": "2026-09-30",
+          "period_start": null,
+          "period_basis": "POINT_IN_TIME",
+          "unit_code": "VND",
+          "unit_multiplier": 1,
+          "scope": "SEPARATE",
+          "raw_value": "6.499.432.692.466",
+          "normalized_value_vnd": 6499432692466,
+          "confidence": 76.496315,
+          "bbox_raw": [
+            1514,
+            1100,
+            312,
+            31
+          ],
+          "table_geometry_mode": null,
+          "reasons": []
+        }
+      },
+      "NET_REVENUE": {
+        "R15_before": {
+          "status": "PENDING",
+          "normalized_value_vnd": 130391979624,
+          "reasons": []
+        },
+        "R16_after": {
+          "status": "PENDING",
+          "verification_status": "NOT_PERFORMED",
+          "provenance_tier": "REPORTED",
+          "page": 6,
+          "row_code": "10",
+          "row_label": "3. Doanh thu thuần bán hàng và cung cấp dịch vụ",
+          "column_role": "YTD_CURRENT",
+          "column_header_text": "Lay kế từ đầu năm đến cuối quý này - Năm nay",
+          "period_date": "2026-09-30",
+          "period_start": "2026-01-01",
+          "period_basis": "YTD",
+          "unit_code": "VND",
+          "unit_multiplier": 1,
+          "scope": "SEPARATE",
+          "raw_value": "130.391.979.624",
+          "normalized_value_vnd": 130391979624,
+          "confidence": 73.634636,
+          "bbox_raw": [
+            2496,
+            779,
+            274,
+            32
+          ],
+          "table_geometry_mode": null,
+          "reasons": []
+        }
+      },
+      "NET_PROFIT_AFTER_TAX": {
+        "R15_before": {
+          "status": "PENDING",
+          "normalized_value_vnd": 96693692989,
+          "reasons": []
+        },
+        "R16_after": {
+          "status": "PENDING",
+          "verification_status": "NOT_PERFORMED",
+          "provenance_tier": "REPORTED",
+          "page": 6,
+          "row_code": "60",
+          "row_label": "18. Lợi nhuận sau thuế thu nhập doanh nghiệp",
+          "column_role": "YTD_CURRENT",
+          "column_header_text": "Lay kế từ đầu năm đến cuối quý này - Năm nay",
+          "period_date": "2026-09-30",
+          "period_start": "2026-01-01",
+          "period_basis": "YTD",
+          "unit_code": "VND",
+          "unit_multiplier": 1,
+          "scope": "SEPARATE",
+          "raw_value": "96.693.692.989",
+          "normalized_value_vnd": 96693692989,
+          "confidence": 91.471977,
+          "bbox_raw": [
+            2508,
+            1737,
+            256,
+            33
+          ],
+          "table_geometry_mode": null,
+          "reasons": []
+        }
+      },
+      "OPERATING_CASH_FLOW": {
+        "R15_before": {
+          "status": "NEEDS_REVIEW",
+          "normalized_value_vnd": null,
+          "reasons": [
+            "SEMANTIC_LABEL_REVIEW_REQUIRED",
+            "PERIOD_HEADER_EVIDENCE_INSUFFICIENT"
+          ]
+        },
+        "R16_after": {
+          "status": "NEEDS_REVIEW",
+          "verification_status": "NOT_PERFORMED",
+          "provenance_tier": "UNVERIFIED",
+          "page": 7,
+          "row_code": "20",
+          "row_label": "Luu chuyén tiền thuần từ hoạt động kinh doanh trước",
+          "column_role": "YTD_CURRENT",
+          "column_header_text": "Livy kế từ đầu năm đến cuối quý này - Nam nay",
+          "period_date": null,
+          "period_start": null,
+          "period_basis": null,
+          "unit_code": "VND",
+          "unit_multiplier": 1,
+          "scope": "SEPARATE",
+          "raw_value": "(4.880.610.655)",
+          "normalized_value_vnd": null,
+          "confidence": 88.231934,
+          "bbox_raw": [
+            1657,
+            1630,
+            255,
+            37
+          ],
+          "table_geometry_mode": null,
+          "reasons": [
+            "SEMANTIC_LABEL_REVIEW_REQUIRED",
+            "PERIOD_HEADER_EVIDENCE_INSUFFICIENT"
+          ]
+        }
+      }
+    },
+    "KDC": {
+      "TOTAL_ASSETS": {
+        "R15_before": {
+          "status": "NEEDS_REVIEW",
+          "normalized_value_vnd": null,
+          "reasons": [
+            "INDICATOR_NOT_FOUND"
+          ]
+        },
+        "R16_after": {
+          "status": "NEEDS_REVIEW",
+          "verification_status": "NOT_PERFORMED",
+          "provenance_tier": "UNVERIFIED",
+          "page": null,
+          "row_code": null,
+          "row_label": null,
+          "column_role": null,
+          "column_header_text": null,
+          "period_date": null,
+          "period_start": null,
+          "period_basis": null,
+          "unit_code": null,
+          "unit_multiplier": null,
+          "scope": null,
+          "raw_value": null,
+          "normalized_value_vnd": null,
+          "confidence": null,
+          "bbox_raw": null,
+          "table_geometry_mode": null,
+          "reasons": [
+            "INDICATOR_NOT_FOUND"
+          ],
+          "fallback_observed_diagnostic": {
+            "page": 7,
+            "row_code": "280",
+            "raw_value": "12.698.694.587.168",
+            "confidence": 91.963539,
+            "table_geometry_mode": "TSV_BORDERED_CLUSTER",
+            "reasons": [
+              "ASSET_FORM_CODE_UNRESOLVED"
+            ]
+          }
+        }
+      },
+      "TOTAL_LIABILITIES": {
+        "R15_before": {
+          "status": "PENDING",
+          "normalized_value_vnd": 6888378261826,
+          "reasons": []
+        },
+        "R16_after": {
+          "status": "PENDING",
+          "verification_status": "NOT_PERFORMED",
+          "provenance_tier": "REPORTED",
+          "page": 8,
+          "row_code": "300",
+          "row_label": "C. NO’ PHẢI TRA",
+          "column_role": "CLOSE",
+          "column_header_text": "Ngày 30 tháng 9 năm 2026",
+          "period_date": "2026-09-30",
+          "period_start": null,
+          "period_basis": "POINT_IN_TIME",
+          "unit_code": "VND",
+          "unit_multiplier": 1,
+          "scope": "CONSOLIDATED",
+          "raw_value": "6.888.378.261.826",
+          "normalized_value_vnd": 6888378261826,
+          "confidence": 91.563339,
+          "bbox_raw": [
+            1404,
+            694,
+            1751,
+            727
+          ],
+          "table_geometry_mode": "TSV_BORDERED_CLUSTER",
+          "reasons": []
+        }
+      },
+      "TOTAL_EQUITY": {
+        "R15_before": {
+          "status": "PENDING",
+          "normalized_value_vnd": 5810316325342,
+          "reasons": []
+        },
+        "R16_after": {
+          "status": "PENDING",
+          "verification_status": "NOT_PERFORMED",
+          "provenance_tier": "REPORTED",
+          "page": 8,
+          "row_code": "400",
+          "row_label": "D. VÓN CHỦ SỞ HỮU",
+          "column_role": "CLOSE",
+          "column_header_text": "Ngày 30 tháng 9 năm 2026",
+          "period_date": "2026-09-30",
+          "period_start": null,
+          "period_basis": "POINT_IN_TIME",
+          "unit_code": "VND",
+          "unit_multiplier": 1,
+          "scope": "CONSOLIDATED",
+          "raw_value": "5.810.316.325.342",
+          "normalized_value_vnd": 5810316325342,
+          "confidence": 87.407997,
+          "bbox_raw": [
+            1407,
+            1851,
+            1755,
+            1884
+          ],
+          "table_geometry_mode": "TSV_BORDERED_CLUSTER",
+          "reasons": []
+        }
+      },
+      "NET_REVENUE": {
+        "R15_before": {
+          "status": "PENDING",
+          "normalized_value_vnd": 6915657906747,
+          "reasons": []
+        },
+        "R16_after": {
+          "status": "PENDING",
+          "verification_status": "NOT_PERFORMED",
+          "provenance_tier": "REPORTED",
+          "page": 9,
+          "row_code": "10",
+          "row_label": "3. Doanh thu thuần về ban hang và cung cấp dịch vụ (10 = 1-2)",
+          "column_role": "CURRENT",
+          "column_header_text": "cho ky ke toan chin thang ket thuc ngay 30 thang 9 nam 2026",
+          "period_date": "2026-09-30",
+          "period_start": "2026-01-01",
+          "period_basis": "EXPLICIT_MONTH_DURATION",
+          "unit_code": "VND",
+          "unit_multiplier": 1,
+          "scope": "CONSOLIDATED",
+          "raw_value": "6.915.657.906.747",
+          "normalized_value_vnd": 6915657906747,
+          "confidence": 92.087715,
+          "bbox_raw": [
+            1744,
+            1095,
+            2038,
+            1123
+          ],
+          "table_geometry_mode": "TSV_BORDERED_CLUSTER",
+          "reasons": []
+        }
+      },
+      "NET_PROFIT_AFTER_TAX": {
+        "R15_before": {
+          "status": "PENDING",
+          "normalized_value_vnd": 317257779624,
+          "reasons": []
+        },
+        "R16_after": {
+          "status": "PENDING",
+          "verification_status": "NOT_PERFORMED",
+          "provenance_tier": "REPORTED",
+          "page": 9,
+          "row_code": "60",
+          "row_label": "48. Lợi nhuận sau thuế TNDN (60 = 50 - 61 - 52)",
+          "column_role": "CURRENT",
+          "column_header_text": "cho ky ke toan chin thang ket thuc ngay 30 thang 9 nam 2026",
+          "period_date": "2026-09-30",
+          "period_start": "2026-01-01",
+          "period_basis": "EXPLICIT_MONTH_DURATION",
+          "unit_code": "VND",
+          "unit_multiplier": 1,
+          "scope": "CONSOLIDATED",
+          "raw_value": "317.257.779.624",
+          "normalized_value_vnd": 317257779624,
+          "confidence": 94.692268,
+          "bbox_raw": [
+            1777,
+            2695,
+            2040,
+            2723
+          ],
+          "table_geometry_mode": "TSV_BORDERED_CLUSTER",
+          "reasons": []
+        }
+      },
+      "OPERATING_CASH_FLOW": {
+        "R15_before": {
+          "status": "PENDING",
+          "normalized_value_vnd": -173718055306,
+          "reasons": []
+        },
+        "R16_after": {
+          "status": "PENDING",
+          "verification_status": "NOT_PERFORMED",
+          "provenance_tier": "REPORTED",
+          "page": 11,
+          "row_code": "20",
+          "row_label": "Lưu chuyển tiền thuần từ hoạt động kinh doanh",
+          "column_role": "CURRENT",
+          "column_header_text": "Cho kỳ kế toán chín tháng kết thúc ngày 30 tháng 9 năm 2026",
+          "period_date": "2026-09-30",
+          "period_start": "2026-01-01",
+          "period_basis": "EXPLICIT_MONTH_DURATION",
+          "unit_code": "VND",
+          "unit_multiplier": 1,
+          "scope": "CONSOLIDATED",
+          "raw_value": "(173.718.055.306)",
+          "normalized_value_vnd": -173718055306,
+          "confidence": 96.704308,
+          "bbox_raw": [
+            1407,
+            2203,
+            1746,
+            2244
+          ],
+          "table_geometry_mode": "TSV_BORDERED_CLUSTER",
+          "reasons": []
+        }
+      }
+    },
+    "GMD": {
+      "TOTAL_ASSETS": {
+        "R15_before": {
+          "status": "NEEDS_REVIEW",
+          "normalized_value_vnd": null,
+          "reasons": [
+            "CELL_STATUS_TOKEN_AMBIGUOUS_OR_LOW_CONF",
+            "ASSET_FORM_CODE_UNRESOLVED",
+            "VALUE_OR_UNIT_INVALID"
+          ]
+        },
+        "R16_after": {
+          "status": "NEEDS_REVIEW",
+          "verification_status": "NOT_PERFORMED",
+          "provenance_tier": "UNVERIFIED",
+          "page": 4,
+          "row_code": "280",
+          "row_label": "TONG CONG TAI SAN",
+          "column_role": "CLOSE",
+          "column_header_text": "Số cuối kỳ",
+          "period_date": "2026-09-30",
+          "period_start": null,
+          "period_basis": "POINT_IN_TIME",
+          "unit_code": "VND",
+          "unit_multiplier": 1,
+          "scope": "SEPARATE",
+          "raw_value": "11.133.456.253.821",
+          "normalized_value_vnd": null,
+          "confidence": 91.099197,
+          "bbox_raw": [
+            1524,
+            2944,
+            275,
+            26
+          ],
+          "table_geometry_mode": null,
+          "reasons": [
+            "ASSET_FORM_CODE_UNRESOLVED"
+          ]
+        }
+      },
+      "TOTAL_LIABILITIES": {
+        "R15_before": {
+          "status": "NEEDS_REVIEW",
+          "normalized_value_vnd": null,
+          "reasons": [
+            "INDICATOR_NOT_FOUND"
+          ]
+        },
+        "R16_after": {
+          "status": "NEEDS_REVIEW",
+          "verification_status": "NOT_PERFORMED",
+          "provenance_tier": "UNVERIFIED",
+          "page": null,
+          "row_code": null,
+          "row_label": null,
+          "column_role": null,
+          "column_header_text": null,
+          "period_date": null,
+          "period_start": null,
+          "period_basis": null,
+          "unit_code": null,
+          "unit_multiplier": null,
+          "scope": null,
+          "raw_value": null,
+          "normalized_value_vnd": null,
+          "confidence": null,
+          "bbox_raw": null,
+          "table_geometry_mode": null,
+          "reasons": [
+            "INDICATOR_NOT_FOUND"
+          ],
+          "candidate_label_diagnostics": [
+            {
+              "page": 5,
+              "row_code": "300",
+              "raw_label": "C- NỢ PHẢÁI TRẢ",
+              "label_min_conf": 44.460457,
+              "label_bbox": [
+                313,
+                550,
+                608,
+                591
+              ],
+              "diagnostic_note": "OCR_CORRUPTED_OR_LOW_CONF_LABEL_REQUIRES_REGION_OCR"
+            }
+          ]
+        }
+      },
+      "TOTAL_EQUITY": {
+        "R15_before": {
+          "status": "NEEDS_REVIEW",
+          "normalized_value_vnd": null,
+          "reasons": [
+            "CELL_STATUS_TOKEN_AMBIGUOUS_OR_LOW_CONF",
+            "VALUE_OR_UNIT_INVALID"
+          ]
+        },
+        "R16_after": {
+          "status": "PENDING",
+          "verification_status": "NOT_PERFORMED",
+          "provenance_tier": "REPORTED",
+          "page": 6,
+          "row_code": "400",
+          "row_label": "D- VON CHỦ SỞ HỮU",
+          "column_role": "CLOSE",
+          "column_header_text": "Số cuối kỳ",
+          "period_date": "2026-09-30",
+          "period_start": null,
+          "period_basis": "POINT_IN_TIME",
+          "unit_code": "VND",
+          "unit_multiplier": 1,
+          "scope": "SEPARATE",
+          "raw_value": "10.628.320.412.509",
+          "normalized_value_vnd": 10628320412509,
+          "confidence": 92.284363,
+          "bbox_raw": [
+            1517,
+            561,
+            278,
+            26
+          ],
+          "table_geometry_mode": null,
+          "reasons": []
+        }
+      },
+      "NET_REVENUE": {
+        "R15_before": {
+          "status": "NEEDS_REVIEW",
+          "normalized_value_vnd": null,
+          "reasons": [
+            "PERIOD_HEADER_EVIDENCE_INSUFFICIENT"
+          ]
+        },
+        "R16_after": {
+          "status": "NEEDS_REVIEW",
+          "verification_status": "NOT_PERFORMED",
+          "provenance_tier": "UNVERIFIED",
+          "page": 7,
+          "row_code": "10",
+          "row_label": "3. Doanh thu thuần về ban hàng và cung cấp dịch vụ",
+          "column_role": "YTD_CURRENT",
+          "column_header_text": "Lay kế từ đầu năm đến cuối kỳ này - Năm nay",
+          "period_date": null,
+          "period_start": null,
+          "period_basis": null,
+          "unit_code": "VND",
+          "unit_multiplier": 1,
+          "scope": "SEPARATE",
+          "raw_value": "415.361.236.713",
+          "normalized_value_vnd": null,
+          "confidence": 91.461151,
+          "bbox_raw": [
+            1842,
+            790,
+            196,
+            22
+          ],
+          "table_geometry_mode": null,
+          "reasons": [
+            "PERIOD_HEADER_EVIDENCE_INSUFFICIENT"
+          ]
+        }
+      },
+      "NET_PROFIT_AFTER_TAX": {
+        "R15_before": {
+          "status": "NEEDS_REVIEW",
+          "normalized_value_vnd": null,
+          "reasons": [
+            "INDICATOR_NOT_FOUND"
+          ]
+        },
+        "R16_after": {
+          "status": "NEEDS_REVIEW",
+          "verification_status": "NOT_PERFORMED",
+          "provenance_tier": "UNVERIFIED",
+          "page": 7,
+          "row_code": "60",
+          "row_label": "18. Lợi nhuận sau thuế thu nhập doanh nghiệp",
+          "column_role": "YTD_CURRENT",
+          "column_header_text": "Lay kế từ đầu năm đến cuối kỳ này - Năm nay",
+          "period_date": null,
+          "period_start": null,
+          "period_basis": null,
+          "unit_code": "VND",
+          "unit_multiplier": 1,
+          "scope": "SEPARATE",
+          "raw_value": null,
+          "normalized_value_vnd": null,
+          "confidence": null,
+          "bbox_raw": null,
+          "table_geometry_mode": null,
+          "reasons": [
+            "CELL_STATUS_TOKEN_AMBIGUOUS_OR_LOW_CONF",
+            "PERIOD_HEADER_EVIDENCE_INSUFFICIENT",
+            "VALUE_OR_UNIT_INVALID"
+          ],
+          "rejected_cell_diagnostic": {
+            "raw_text": "1,627.238.759.397",
+            "confidence": 87.910698,
+            "bbox_raw": [
+              1828,
+              1919,
+              214,
+              23
+            ],
+            "bbox_normalized": [
+              1828,
+              1919,
+              214,
+              23
+            ],
+            "cell_reason": "TOKEN_AMBIGUOUS_OR_LOW_CONF"
+          }
+        }
+      },
+      "OPERATING_CASH_FLOW": {
+        "R15_before": {
+          "status": "NEEDS_REVIEW",
+          "normalized_value_vnd": null,
+          "reasons": [
+            "SEMANTIC_LABEL_REVIEW_REQUIRED",
+            "LABEL_LOW_CONFIDENCE",
+            "PERIOD_RANGE_MISSING"
+          ]
+        },
+        "R16_after": {
+          "status": "NEEDS_REVIEW",
+          "verification_status": "NOT_PERFORMED",
+          "provenance_tier": "UNVERIFIED",
+          "page": 8,
+          "row_code": "20",
+          "row_label": "Lưu chuyển tiền thuần từ hoạt động kinh doanh",
+          "column_role": "YTD_CURRENT",
+          "column_header_text": "Lũy kế từ đầu năm đến cuối kỳ này - Nam nay",
+          "period_date": null,
+          "period_start": null,
+          "period_basis": null,
+          "unit_code": "VND",
+          "unit_multiplier": 1,
+          "scope": "SEPARATE",
+          "raw_value": "4.112.078.249",
+          "normalized_value_vnd": null,
+          "confidence": 81.810905,
+          "bbox_raw": [
+            1640,
+            2044,
+            219,
+            27
+          ],
+          "table_geometry_mode": null,
+          "reasons": [
+            "PERIOD_RANGE_MISSING"
+          ]
+        }
+      }
+    }
+  }
+}

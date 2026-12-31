@@ -1,0 +1,14 @@
+{
+  "ai_dispatch": 0,
+  "authority_db_uuid": "b12672da-20a9-4c62-98b5-de933f260885",
+  "exit_reason": "HOLD_TIMEOUT_EXPIRED",
+  "exited_at": "2026-12-19T12:08:25Z",
+  "github_requests": 0,
+  "lease_id": "7ae4c283-b4a6-4b45-8f3f-99d46ae5bed0",
+  "lease_released": true,
+  "live_authorization": "DISABLED",
+  "pid": 18260,
+  "session_id": "e6f919dd-8cac-4f49-80d5-9b705fabe2e4",
+  "status": "READY_ONLY_WATCHER_EXITED",
+  "stop_file_sha256": null
+}

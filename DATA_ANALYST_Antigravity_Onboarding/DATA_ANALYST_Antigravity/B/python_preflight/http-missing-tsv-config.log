@@ -1,0 +1,13 @@
+PASS actual nonroot uvicorn ready
+PASS real PDF upload admitted
+UPLOAD_SECONDS 0.085
+STATE {'job_id': '76cf302dbd5b404772b23999200f53d7', 'sha256': 'e808ff98f64b27c80e402b3102b608ec2b2ce2262bb9c8340423cd0476c1a769', 'pages': [12, 13, 14], 'status': 'FAILED', 'completed': [], 'error': 'PAGE_PROCESS_FAILED', 'boot_id': '28f050460f3df502f143fa500855e5b6', 'app_vmhwm_kib': 44788, 'cgroup': None}
+SAMPLES 194 PEAK_SIMULTANEOUS_RSS_KIB (272640, [('python', 44328), ('python', 91172), ('tesseract', 137140)])
+Traceback (most recent call last):
+  File "/workspace/scratch/f1762bc30567/preflight/../pdfium-candidate/tests/test_http_live_local.py", line 52, in <module>
+    print('STATE',state,flush=True);ck(state['status']=='COMPLETE' and state['completed']==[12,13,14],'real three pages complete')
+                                    ~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/f1762bc30567/preflight/../pdfium-candidate/tests/test_http_live_local.py", line 13, in ck
+    assert b,label
+           ^
+AssertionError: real three pages complete

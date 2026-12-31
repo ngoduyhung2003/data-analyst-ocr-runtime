@@ -1,0 +1,36 @@
+{
+  "old": {
+    "README.md": "ea3bb17a144870f01650e67e8f211d04325f30866b66da1a43c492a2374eee18",
+    "baseline/PROMPT.md": "5fb6ce14e91b168b3388d290ee5cbf68c4a2e513e34cc7c00757f561d7f8dcfc",
+    "baseline/fixtures/edge.md": "19b83c0e1e2e55bb75f44988f6bac8200800de74f500a82d34ab7912d5cd3a8c",
+    "baseline/fixtures/normal.md": "c9cb5947a71febea4b550753a6628a9bd870277e21437eea100ab75a1f38ed70",
+    "baseline/handover-schema.md": "ed0cb3b8ffcd9924e000ac144fb5e4fc007cdc88b6bad0d4ab7e4f5b2d4beb9c",
+    "baseline/results/README.md": "88e9ec6fe556ca1bfffee8bcc5636444d9bc568507a1ae938c364d7df71979ad",
+    "checks/README.md": "0e6ded7815fecacaae8185a7359eb4ca70a0a1d84b8f008717e3671eaf48b308",
+    "checks/check_results.py": "0f4d88cd9dfe634f6e96b01a186ce8834aeb3051d8d5da5b3028155d2ad8e905",
+    "checks/expected-edge.json": "d8d2dc1777e9de76a8e950ef534035f0283f5bcba653efb6fbe24617f0f611f0",
+    "checks/expected-normal.json": "66498fec7430bd48b7cacf4de47c8d44afcf5a2e767c552d75374e8e404dba7f",
+    "pilot/.agents/skills/project-handover/SKILL.md": "70c3fb8a9bd49c9ce7799abcb6da38b2b1663a0127c66e5ff9d46a8a434bf4b3",
+    "pilot/.agents/skills/project-handover/references/handover-schema.md": "ed0cb3b8ffcd9924e000ac144fb5e4fc007cdc88b6bad0d4ab7e4f5b2d4beb9c",
+    "pilot/fixtures/edge.md": "19b83c0e1e2e55bb75f44988f6bac8200800de74f500a82d34ab7912d5cd3a8c",
+    "pilot/fixtures/normal.md": "c9cb5947a71febea4b550753a6628a9bd870277e21437eea100ab75a1f38ed70",
+    "pilot/results/README.md": "88e9ec6fe556ca1bfffee8bcc5636444d9bc568507a1ae938c364d7df71979ad"
+  },
+  "patch": {
+    "pilot/.agents/skills/project-handover/SKILL.md": {
+      "old": "70c3fb8a9bd49c9ce7799abcb6da38b2b1663a0127c66e5ff9d46a8a434bf4b3",
+      "new": "350f98e0582e611073ded5d737e61e0eb011d02e7fb055f6d91beb635b5adfab",
+      "file": "SKILL.md"
+    },
+    "pilot/.agents/skills/project-handover/references/handover-schema.md": {
+      "old": "ed0cb3b8ffcd9924e000ac144fb5e4fc007cdc88b6bad0d4ab7e4f5b2d4beb9c",
+      "new": "a67e0cfd7b299044f11b4c9785bde13f4b6eeeb05a0edbc39d9d5ba1a775b840",
+      "file": "references/handover-schema.md"
+    }
+  },
+  "outputs": {
+    "pilot/results/normal.json": "5a2d8b9570f620a89db46ff97edd66d03b7f5019b0df9c5bce4ce123cef1f21c",
+    "pilot/results/edge.json": "30817eb7b9161d40ac4d67abc6b30d2e175ddbdc3ed4765e894e5745ce8ed9d8",
+    "baseline/results/normal.json": "68e8374ed30dfa3cb1e3a6d4a1785950daacd5e9dd2db142492d53fc32b56725"
+  }
+}

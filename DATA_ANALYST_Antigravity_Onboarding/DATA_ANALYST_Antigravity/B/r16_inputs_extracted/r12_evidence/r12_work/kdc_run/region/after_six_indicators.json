@@ -1,0 +1,68 @@
+{
+  "TOTAL_ASSETS": {
+    "indicator_key": "TOTAL_ASSETS",
+    "indicator_name_vi": "Tổng tài sản",
+    "status": "NEEDS_REVIEW",
+    "verification_status": "NOT_PERFORMED",
+    "provenance_tier": "UNVERIFIED",
+    "reasons": [
+      "INDICATOR_NOT_FOUND"
+    ],
+    "normalized_value_vnd": null
+  },
+  "TOTAL_LIABILITIES": {
+    "indicator_key": "TOTAL_LIABILITIES",
+    "indicator_name_vi": "Nợ phải trả",
+    "status": "NEEDS_REVIEW",
+    "verification_status": "NOT_PERFORMED",
+    "provenance_tier": "UNVERIFIED",
+    "reasons": [
+      "INDICATOR_NOT_FOUND"
+    ],
+    "normalized_value_vnd": null
+  },
+  "TOTAL_EQUITY": {
+    "indicator_key": "TOTAL_EQUITY",
+    "indicator_name_vi": "Vốn chủ sở hữu",
+    "status": "NEEDS_REVIEW",
+    "verification_status": "NOT_PERFORMED",
+    "provenance_tier": "UNVERIFIED",
+    "reasons": [
+      "INDICATOR_NOT_FOUND"
+    ],
+    "normalized_value_vnd": null
+  },
+  "NET_REVENUE": {
+    "indicator_key": "NET_REVENUE",
+    "indicator_name_vi": "Doanh thu thuần",
+    "status": "NEEDS_REVIEW",
+    "verification_status": "NOT_PERFORMED",
+    "provenance_tier": "UNVERIFIED",
+    "reasons": [
+      "INDICATOR_NOT_FOUND"
+    ],
+    "normalized_value_vnd": null
+  },
+  "NET_PROFIT_AFTER_TAX": {
+    "indicator_key": "NET_PROFIT_AFTER_TAX",
+    "indicator_name_vi": "Lợi nhuận sau thuế",
+    "status": "NEEDS_REVIEW",
+    "verification_status": "NOT_PERFORMED",
+    "provenance_tier": "UNVERIFIED",
+    "reasons": [
+      "INDICATOR_NOT_FOUND"
+    ],
+    "normalized_value_vnd": null
+  },
+  "OPERATING_CASH_FLOW": {
+    "indicator_key": "OPERATING_CASH_FLOW",
+    "indicator_name_vi": "Lưu chuyển tiền thuần từ hoạt động kinh doanh",
+    "status": "NEEDS_REVIEW",
+    "verification_status": "NOT_PERFORMED",
+    "provenance_tier": "UNVERIFIED",
+    "reasons": [
+      "INDICATOR_NOT_FOUND"
+    ],
+    "normalized_value_vnd": null
+  }
+}

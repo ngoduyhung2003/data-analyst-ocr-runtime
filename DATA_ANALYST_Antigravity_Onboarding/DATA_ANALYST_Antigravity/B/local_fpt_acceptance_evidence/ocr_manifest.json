@@ -1,0 +1,111 @@
+{
+  "schema": "b-local-dev-ocr-manifest-v1",
+  "runtime_scope": "LOCAL_DEVELOPMENT_RUNTIME",
+  "r05_wolfi_attested": false,
+  "pdf_sha256": "e32a7edba4e40fd08af58587abaf8b95c9c7b70cd120c14e5f33b6153b1c9e14",
+  "pdf_bytes": 3210883,
+  "page_count": 54,
+  "ocr_mode": "NEW_LOCAL_DEV_OCR_EXECUTION",
+  "new_ocr_calls": 9,
+  "pages": [
+    {
+      "page": 1,
+      "tsv_file": "page_01_raw.tsv",
+      "tsv_sha256": "896855b60e4a95d71d359e9b166a063e17e34b082c5199cf8f00ba1294cb6921",
+      "render_sha256": "8a0dd511b22e38641060e3178032df04949e5aa326182ebce1dffb7761530ff0",
+      "render_dimensions": [
+        2482,
+        3509
+      ],
+      "pdf_rotate_deg": 270
+    },
+    {
+      "page": 2,
+      "tsv_file": "page_02_raw.tsv",
+      "tsv_sha256": "c16d0d8805d53cb5e87cb33cc3d45e0043be4ada210b286765906c52eeb4c8fc",
+      "render_sha256": "8f448fa0d60ae68bc77eae0f2b52e8d65818f50b705ecf7bcdcdc905bf45bf16",
+      "render_dimensions": [
+        2482,
+        3509
+      ],
+      "pdf_rotate_deg": 270
+    },
+    {
+      "page": 3,
+      "tsv_file": "page_03_raw.tsv",
+      "tsv_sha256": "866c7ea2a2ca616c30c25fcf76ddc4babfe89fc8b4bda4b9c4b2713999936952",
+      "render_sha256": "4e6db51f21813c7a4706da7c699323ae21f237436468a9d7eb1e2ebf97ba3b38",
+      "render_dimensions": [
+        2482,
+        3509
+      ],
+      "pdf_rotate_deg": 270
+    },
+    {
+      "page": 4,
+      "tsv_file": "page_04_raw.tsv",
+      "tsv_sha256": "a22ec6025f99973e2b8365fc079af5b2944d0819409461ccf79a7bc669ffad63",
+      "render_sha256": "a270feb3c2e22a900fd52ef15c516ad943eda9ac3549beacb5af0816ba3e6dfc",
+      "render_dimensions": [
+        2482,
+        3509
+      ],
+      "pdf_rotate_deg": 270
+    },
+    {
+      "page": 5,
+      "tsv_file": "page_05_raw.tsv",
+      "tsv_sha256": "6ca9b97f0595a5c9ac10853a4e7b4df023f75451f2e5fc499a0e14e09b84dd8f",
+      "render_sha256": "29941dfeb85fadf35935ac95876c65e353d30109b9ed3e8c6c2c8e68f6dfdc5b",
+      "render_dimensions": [
+        2482,
+        3509
+      ],
+      "pdf_rotate_deg": 270
+    },
+    {
+      "page": 6,
+      "tsv_file": "page_06_raw.tsv",
+      "tsv_sha256": "1109cf4b292c7a5e50b14d6a8b4d5f527733162c87ef1e0186c8b847e4b13a4e",
+      "render_sha256": "da1e9225c2cc06603c7693c57159944d0dd9509cbccfcb983f3356a4873053ba",
+      "render_dimensions": [
+        2482,
+        3509
+      ],
+      "pdf_rotate_deg": 270
+    },
+    {
+      "page": 7,
+      "tsv_file": "page_07_raw.tsv",
+      "tsv_sha256": "e727d910077de5826091f1f992cb8ce3ca924c1052ba7565055b4f12560b54d8",
+      "render_sha256": "6c348234839e2b81a38d6a522230e391b12bb615d7c3c27aac8050b5e8f97a93",
+      "render_dimensions": [
+        3509,
+        2482
+      ],
+      "pdf_rotate_deg": 0
+    },
+    {
+      "page": 8,
+      "tsv_file": "page_08_raw.tsv",
+      "tsv_sha256": "97994730bcecb18beb28c0d042757885206d5127150638548828d05e2cda3ef9",
+      "render_sha256": "afece2d081028e82b1185a724060856b9b00c83e3be386011fb65754f396d9dc",
+      "render_dimensions": [
+        3509,
+        2482
+      ],
+      "pdf_rotate_deg": 0
+    },
+    {
+      "page": 9,
+      "tsv_file": "page_09_raw.tsv",
+      "tsv_sha256": "e8652073d57681a39c5fbcc7ac7f6ee6c60d5b961317801a4e2519e1c7ce01cf",
+      "render_sha256": "a6d96abdd13c2d0f60d9965cf1c20ff612ff084d87e9a9e82ec450e2db68e277",
+      "render_dimensions": [
+        3509,
+        2482
+      ],
+      "pdf_rotate_deg": 0
+    }
+  ]
+}

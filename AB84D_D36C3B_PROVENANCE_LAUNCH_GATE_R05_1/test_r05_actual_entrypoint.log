@@ -1,0 +1,23 @@
+﻿CONTROLLER_WAITING_FOR_READY_15S
+python.exe : test_01_actual_entrypoint_gate_failure_causes_zero_dispatch (test_r05_actual_entrypoint.TestR05ActualEntry
+pointAndTrustConfig.test_01_actual_entrypoint_gate_failure_causes_zero_dispatch) ... ok
+At line:4 char:8
++ $out = & python -B -m unittest -v test_r05_actual_entrypoint 2>&1
++        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (test_01_actual_...ispatch) ... ok:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+CONTROLLER_WAITING_FOR_READY_15S
+test_02_actual_entrypoint_valid_gate_reaches_mocked_dispatch_after_durable_provenance (test_r05_actual_entrypoint.TestR
+05ActualEntrypointAndTrustConfig.test_02_actual_entrypoint_valid_gate_reaches_mocked_dispatch_after_durable_provenance)
+ ... ok
+CONTROLLER_WAITING_FOR_READY_15S
+test_03_actual_entrypoint_crash_during_gate_halts_zero_dispatch (test_r05_actual_entrypoint.TestR05ActualEntrypointAndT
+rustConfig.test_03_actual_entrypoint_crash_during_gate_halts_zero_dispatch) ... ok
+test_04_task_a_independent_trust_config_rejects_tampered_pin_and_candidate (test_r05_actual_entrypoint.TestR05ActualEnt
+rypointAndTrustConfig.test_04_task_a_independent_trust_config_rejects_tampered_pin_and_candidate) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.727s
+
+OK

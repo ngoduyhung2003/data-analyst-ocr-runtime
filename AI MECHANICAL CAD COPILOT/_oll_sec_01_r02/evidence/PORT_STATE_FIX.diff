@@ -1,0 +1,268 @@
+--- run_oll_sec_01.py
++++ run_oll_sec_01_r02.py
+@@ -1,5 +1,5 @@
+ #!/usr/bin/env python3
+-"""Controlled runtime verification for CAD-M1.3-OLL-SEC-01-RUNTIME."""
++"""Controlled runtime verification R02 for CAD-M1.3-OLL-SEC-01-RUNTIME-R02 (Phases 3-5)."""
+ import hashlib
+ import json
+ import os
+@@ -12,7 +12,8 @@
+ 
+ EXPECTED_EXE = r"C:\Users\Asus-FPT\AppData\Local\Programs\Ollama\ollama.exe"
+ EXPECTED_VER = "0.40.19"
+-BASE = pathlib.Path(r"D:\AI-SYSTEM\AI MECHANICAL CAD COPILOT\_oll_sec_01")
++BASE_R01 = pathlib.Path(r"D:\AI-SYSTEM\AI MECHANICAL CAD COPILOT\_oll_sec_01")
++BASE = pathlib.Path(r"D:\AI-SYSTEM\AI MECHANICAL CAD COPILOT\_oll_sec_01_r02")
+ EV = BASE / "evidence"
+ EV.mkdir(parents=True, exist_ok=True)
+ 
+@@ -52,23 +53,55 @@
+ 
+ 
+ def get_ollama_procs():
+-    _, out, _ = run_ps(
++    rc, out, _ = run_ps(
+         "$p=Get-CimInstance Win32_Process | Where-Object { $_.Name -match 'ollama|llama|gateway' } | "
+         "Select-Object ProcessId,ParentProcessId,Name,ExecutablePath,CommandLine,CreationDate;"
+         "if ($p) { @($p) | ConvertTo-Json -Compress } else { '[]' }"
+     )
++    if rc != 0:
++        return None
+     data = json.loads(out) if out else []
+     return data if isinstance(data, list) else [data]
+ 
+ 
+ def get_ports():
+-    _, out, _ = run_ps(
++    rc, out, _ = run_ps(
+         "$c=Get-NetTCPConnection -LocalPort 11434,8791 -ErrorAction SilentlyContinue | "
+         "Select-Object LocalAddress,LocalPort,RemoteAddress,RemotePort,State,OwningProcess;"
+         "if ($c) { @($c) | ConvertTo-Json -Compress } else { '[]' }"
+     )
+-    data = json.loads(out) if out else []
+-    return data if isinstance(data, list) else [data]
++    if rc != 0:
++        return False, []
++    try:
++        data = json.loads(out) if out else []
++    except ValueError:
++        return False, []
++    return True, (data if isinstance(data, list) else [data])
++
++
++def classify_port_11434_state(ports, query_ok=True) -> str:
++    """Classify port 11434 readiness: READY or BLOCKED.
++
++    - Query failure -> BLOCKED (never treat as empty)
++    - Empty -> READY
++    - TimeWait (State==11) with OwningProcess==0 -> ignored (not an active listener)
++    - Listen (State==2), Established (State==5), Bound (State==1), or unknown/malformed State -> BLOCKED
++    """
++    if not query_ok or ports is None:
++        return "BLOCKED"
++    for p in ports:
++        if not isinstance(p, dict):
++            return "BLOCKED"
++        if p.get("LocalPort") != 11434:
++            continue
++        state = p.get("State")
++        pid = p.get("OwningProcess")
++        if type(state) is not int or type(pid) is not int:
++            return "BLOCKED"
++        if state == 11 and pid == 0:
++            continue
++        return "BLOCKED"
++    return "READY"
+ 
+ 
+ def http_get_json(url: str, timeout: float = 5.0):
+@@ -77,62 +110,45 @@
+ 
+ 
+ def main():
+-    manifest = {"task_id": "CAD-M1.3-OLL-SEC-01-RUNTIME", "start_utc": utc_now(), "steps": []}
+-
+-    # PHASE 1: Immediate safety preflight
++    manifest = {
++        "task_id": "CAD-M1.3-OLL-SEC-01-RUNTIME-R02",
++        "prior_phase_1_2_evidence": str(BASE_R01 / "evidence"),
++        "start_utc": utc_now(),
++    }
++
++    # PHASE C: Resume safety preflight (no repeat of Phase 2 shutdown)
+     res_before = get_ram_gpu()
+     res_before["utc"] = utc_now()
+-    (EV / "RESOURCE_BEFORE.json").write_text(json.dumps(res_before, indent=2), encoding="utf-8", newline="\n")
+     assert res_before["ram_free_bytes"] >= 2 * 1024 * 1024 * 1024, (
+-        f"RAM free {res_before['ram_free_bytes']} bytes ({res_before['ram_free_gb']} GB) < 2 GiB ({2*1024**3} bytes)"
++        f"RAM free {res_before['ram_free_bytes']} < 2 GiB"
+     )
+ 
+     ver_p = subprocess.run([EXPECTED_EXE, "--version"], capture_output=True, text=True, timeout=10)
+     assert ver_p.returncode == 0 and EXPECTED_VER in ver_p.stdout, f"Unexpected version: {ver_p.stdout}"
+ 
+-    procs_before = get_ollama_procs()
+-    ports_before = get_ports()
+-    (EV / "PROCESS_INVENTORY.json").write_text(json.dumps({"utc": utc_now(), "processes": procs_before, "ports": ports_before}, indent=2), encoding="utf-8", newline="\n")
+-
+-    ps_before = None
+-    if any(p["LocalPort"] == 11434 and p["State"] == 2 for p in ports_before):  # 2 == Listen
+-        st, ps_before = http_get_json("http://127.0.0.1:11434/api/ps")
+-        assert ps_before.get("models") == [], f"Model already loaded: {ps_before}"
+-
+-    (EV / "PRECHECK.json").write_text(json.dumps({
++    procs_now = get_ollama_procs()
++    assert procs_now is not None and len(procs_now) == 0, f"Unexpected Ollama/Gateway processes: {procs_now}"
++
++    ports_ok, ports_now = get_ports()
++    port_11434_status = classify_port_11434_state(ports_now, query_ok=ports_ok)
++    assert port_11434_status == "READY", f"Port 11434 not READY: {ports_now}"
++    port_8791_free = not any(p.get("LocalPort") == 8791 for p in ports_now)
++    assert port_8791_free, f"Port 8791 occupied: {ports_now}"
++
++    (EV / "RESUME_PREFLIGHT.json").write_text(json.dumps({
+         "utc": utc_now(),
++        "ram_free_bytes": res_before["ram_free_bytes"],
++        "ram_free_gb": res_before["ram_free_gb"],
++        "gpu": res_before["gpu"],
+         "executable": EXPECTED_EXE,
+         "version_output": ver_p.stdout.strip(),
+-        "ram_free_gb": res_before["ram_free_gb"],
+-        "api_ps_before": ps_before,
+-        "port_8791_free": not any(p["LocalPort"] == 8791 for p in ports_before),
++        "processes_count": len(procs_now),
++        "port_11434_status": port_11434_status,
++        "port_8791_free": port_8791_free,
++        "ports_snapshot": ports_now,
+     }, indent=2), encoding="utf-8", newline="\n")
+ 
+-    # PHASE 2: Controlled shutdown (app first, then server, graceful taskkill without /F)
+-    shutdown_log = []
+-    app_pids = [p["ProcessId"] for p in procs_before if "app" in p["Name"].lower()]
+-    srv_pids = [p["ProcessId"] for p in procs_before if p["Name"].lower() == "ollama.exe"]
+-    for pid in app_pids + srv_pids:
+-        r = subprocess.run(["taskkill", "/PID", str(pid)], capture_output=True, text=True, timeout=10)
+-        shutdown_log.append({"pid": pid, "cmd": f"taskkill /PID {pid}", "rc": r.returncode, "out": r.stdout.strip(), "err": r.stderr.strip()})
+-
+-    deadline = time.monotonic() + 10.0
+-    while time.monotonic() < deadline:
+-        if not get_ollama_procs() and not any(p["LocalPort"] == 11434 for p in get_ports()):
+-            break
+-        time.sleep(0.3)
+-
+-    procs_after_stop = get_ollama_procs()
+-    ports_after_stop = get_ports()
+-    (EV / "SHUTDOWN_EVIDENCE.json").write_text(json.dumps({
+-        "utc": utc_now(),
+-        "actions": shutdown_log,
+-        "remaining_processes": procs_after_stop,
+-        "remaining_ports_11434": [p for p in ports_after_stop if p["LocalPort"] == 11434],
+-    }, indent=2), encoding="utf-8", newline="\n")
+-    assert not procs_after_stop and not any(p["LocalPort"] == 11434 for p in ports_after_stop), "Failed to stop existing Ollama cleanly"
+-
+-    # PHASE 3: Isolated runtime start
++    # PHASE 3: Isolated runtime start (exactly 1 start)
+     child_env = os.environ.copy()
+     child_env["OLLAMA_HOST"] = "127.0.0.1:11434"
+     child_env["OLLAMA_NO_CLOUD"] = "1"
+@@ -156,8 +172,8 @@
+         while time.monotonic() < t_dead:
+             if proc.poll() is not None:
+                 raise RuntimeError(f"ollama serve exited early with rc={proc.returncode}")
+-            ports_now = get_ports()
+-            if any(p["LocalPort"] == 11434 and p["OwningProcess"] == new_pid for p in ports_now):
++            ok_p, p_list = get_ports()
++            if ok_p and any(p.get("LocalPort") == 11434 and p.get("State") == 2 and p.get("OwningProcess") == new_pid for p in p_list):
+                 ready = True
+                 break
+             time.sleep(0.3)
+@@ -165,8 +181,9 @@
+         time.sleep(0.5)
+ 
+         # PHASE 4: Runtime security verification
+-        ports_live = get_ports()
+-        listeners_11434 = [p for p in ports_live if p["LocalPort"] == 11434 and p["State"] == 2]
++        ok_p, ports_live = get_ports()
++        assert ok_p
++        listeners_11434 = [p for p in ports_live if p.get("LocalPort") == 11434 and p.get("State") == 2]
+         assert len(listeners_11434) == 1
+         assert listeners_11434[0]["LocalAddress"] == "127.0.0.1"
+         assert listeners_11434[0]["OwningProcess"] == new_pid
+@@ -174,7 +191,7 @@
+             "utc": utc_now(),
+             "expected_pid": new_pid,
+             "listeners_11434": listeners_11434,
+-            "port_8791": [p for p in ports_live if p["LocalPort"] == 8791],
++            "port_8791": [p for p in ports_live if p.get("LocalPort") == 8791],
+         }, indent=2), encoding="utf-8", newline="\n")
+ 
+         st_ver, data_ver = http_get_json("http://127.0.0.1:11434/api/version")
+@@ -191,7 +208,6 @@
+             "ps": {"status": st_ps, "data": data_ps},
+         }, indent=2), encoding="utf-8", newline="\n")
+ 
+-        # Network observation for new_pid
+         _, net_out, _ = run_ps(
+             f"$c=Get-NetTCPConnection -OwningProcess {new_pid} -ErrorAction SilentlyContinue | "
+             "Select-Object LocalAddress,LocalPort,RemoteAddress,RemotePort,State;"
+@@ -223,7 +239,6 @@
+         f_out.close()
+         f_err.close()
+ 
+-    # Check Cloud disabled evidence in startup logs
+     out_txt = stdout_path.read_text(encoding="utf-8", errors="replace")
+     err_txt = stderr_path.read_text(encoding="utf-8", errors="replace")
+     combined = out_txt + "\n" + err_txt
+@@ -238,13 +253,17 @@
+ 
+     time.sleep(0.5)
+     procs_final = get_ollama_procs()
+-    ports_final = get_ports()
++    ok_final, ports_final = get_ports()
++    port_11434_final = classify_port_11434_state(ports_final, query_ok=ok_final)
++    cleanup_clean = (procs_final is not None and len(procs_final) == 0 and port_11434_final == "READY")
+     (EV / "CLEANUP_EVIDENCE.json").write_text(json.dumps({
+         "utc": utc_now(),
+         "stopped_pid": new_pid,
+         "exit_code": proc.returncode,
+         "remaining_processes": procs_final,
+         "remaining_ports_11434_8791": ports_final,
++        "port_11434_state_after_cleanup": port_11434_final,
++        "cleanup_clean": cleanup_clean,
+     }, indent=2), encoding="utf-8", newline="\n")
+ 
+     res_after = get_ram_gpu()
+@@ -255,8 +274,8 @@
+     manifest["new_pid"] = new_pid
+     manifest["start_utc_child"] = start_utc
+     manifest["cloud_disabled_verified"] = cloud_disabled_verified
+-    manifest["cleanup_clean"] = (len(procs_final) == 0 and len(ports_final) == 0)
+-    manifest["final_gate"] = "PASS_LIVE_APP_SCOPE" if (cloud_disabled_verified and manifest["cleanup_clean"]) else "PARTIAL"
++    manifest["cleanup_clean"] = cleanup_clean
++    manifest["final_gate"] = "PASS_LIVE_APP_SCOPE" if (cloud_disabled_verified and cleanup_clean) else "PARTIAL"
+     (EV / "RUN_MANIFEST.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8", newline="\n")
+ 
+     sums = []
+@@ -265,7 +284,7 @@
+             sums.append(f"{sha256_file(p)}  {p.name}")
+     (EV / "SHA256SUMS.txt").write_text("\n".join(sums) + "\n", encoding="utf-8", newline="\n")
+ 
+-    ev_zip = BASE / "CAD_M1.3_OLL_SEC_01_RUNTIME_EVIDENCE.zip"
++    ev_zip = BASE / "CAD_M1.3_OLL_SEC_01_RUNTIME_R02_EVIDENCE.zip"
+     with zipfile.ZipFile(ev_zip, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+         for p in sorted(EV.iterdir()):
+             if p.is_file():
+@@ -275,9 +294,9 @@
+         "new_pid": new_pid,
+         "cloud_disabled_verified": cloud_disabled_verified,
+         "cloud_lines": cloud_lines,
+-        "cleanup_clean": manifest["cleanup_clean"],
+-        "ram_before_gb": res_before["ram_free_gb"],
+-        "ram_after_gb": res_after["ram_free_gb"],
++        "cleanup_clean": cleanup_clean,
++        "ram_before_bytes": res_before["ram_free_bytes"],
++        "ram_after_bytes": res_after["ram_free_bytes"],
+         "evidence_zip": str(ev_zip),
+         "evidence_zip_size": ev_zip.stat().st_size,
+         "evidence_zip_sha256": sha256_file(ev_zip),

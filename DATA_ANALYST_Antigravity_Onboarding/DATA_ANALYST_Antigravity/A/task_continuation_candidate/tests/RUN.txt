@@ -1,0 +1,13 @@
+Node v22.16.0; run from this directory, no Google or SSI services.
+CORE=OhlcRecoveryCore.v32.gs node test_core_v32.cjs
+CORE=OhlcRecoveryCore.v32.gs node sim_crash.cjs
+CORE=OhlcRecoveryCore.v32.gs node sim_multipage.cjs
+CORE=OhlcRecoveryCore.v32.gs node ce.cjs
+node test_adapter_v32b.cjs
+node test_pa1_regression.cjs
+node test_continuation_v32c.cjs
+python3 verify_continuation_offline.py
+
+V3.2 changes: explicit durable attempt/page; page defaults to 1 only for a request input; persisted inflight requires both. No migration from V3.1 (not deployed). Ledger floor checked at admit and before OHLC reserve, including extra requests of the immediately preceding committed inflight. 41 inherited tests retained; fixtures adjusted to valid stored inflight and ledger (notably lazy reconciliation). Six additional unit tests. Original Claude simulation and CE script retained; multipage simulation derived from original with 4/2/1 synthetic pages, readback before HTTP and replay from page 1. Max 4 extra HTTP for one interrupted multipage attempt, not a promise of at most 1 for all symbols. Simulated durable operations are not proof of Sheets or Properties semantics. CE4/CE7/CE8 remain known limitations (long catch-up, finalization after execution cap, malformed input TypeError). CE double-crash includes attempts not durably admitted. No LIVE or production approval.
+
+Adapter gates: assert OA_MAX_PAGES_PER_ATTEMPT === SSI_HIST42.maxPages; hold ScriptLock; fresh control read; reserve/persist/fresh readback canonical equality before each HTTP; restart from page 1 after resume; do not clear unresolved inflight; freeze plan/baseline and validate committed staging on resume. No request outside ledger, including EOD probe/auth/directory. Verify real staging types, baseline and prior metadata with 0 SSI requests first. Atomicity of property writes not independently established. Preserve all budgets and stop on unexpected input.

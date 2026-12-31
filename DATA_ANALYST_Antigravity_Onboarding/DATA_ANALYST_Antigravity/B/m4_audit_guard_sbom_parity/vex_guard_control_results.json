@@ -1,0 +1,292 @@
+{
+  "VEX_GUARD_STATUS": "PASS_ISOLATED",
+  "total_controls": 16,
+  "positive_controls_passed": 2,
+  "negative_controls_passed": 14,
+  "mutated_image_binding_observed": {
+    "binding_mode": "FULL_ARTIFACT_CONTENT_BINDING_V1",
+    "image_config_id": "sha256:1305d93adb39b64204d6e896813b3eb2bb6844ac6177272720658487dfd08764",
+    "diff_ids": [
+      "sha256:e5e3a30450b9c055124d7b5e991e045e2f4253a3a1aca76b2849a12bacb3e37c"
+    ],
+    "full_rootfs_file_count": 4,
+    "full_rootfs_manifest_sha256": "399fcfcc71e1ca2e2ee88b3e907fa2efab294f927801727e8454255e9bb6f946",
+    "package_file_hashes_sha256": "5f1891d138c030292e17eb96d564fb7ee242dd4ad25f548e870153224ed355a2"
+  },
+  "controls": [
+    {
+      "case_id": "POS_01_image_scan_vex34_with_parity",
+      "expected_verdict": "PASS",
+      "observed_verdict": "PASS",
+      "control_passed": true,
+      "description": "Image scan + TEST_ONLY 34 VEX + full artifact binding + SBOM parity check",
+      "counts": {
+        "baseline_no_vex": 55,
+        "active_with_vex": 21,
+        "suppressed_with_vex": 34,
+        "expected_suppressed": 34
+      },
+      "failures": []
+    },
+    {
+      "case_id": "POS_02_trivy_native_cdx_vex34_with_parity",
+      "expected_verdict": "PASS",
+      "observed_verdict": "PASS",
+      "control_passed": true,
+      "description": "Trivy-native CycloneDX SBOM scan + TEST_ONLY 34 VEX + full artifact binding + SBOM parity check",
+      "counts": {
+        "baseline_no_vex": 55,
+        "active_with_vex": 21,
+        "suppressed_with_vex": 34,
+        "expected_suppressed": 34
+      },
+      "failures": []
+    },
+    {
+      "case_id": "NEG_01_extra_unmatched_statement",
+      "expected_verdict": "FAIL",
+      "observed_verdict": "FAIL",
+      "control_passed": true,
+      "description": "Extra unapproved VEX statement (even though it causes 0 extra suppressions in Trivy)",
+      "counts": {
+        "baseline_no_vex": 55,
+        "active_with_vex": 21,
+        "suppressed_with_vex": 34,
+        "expected_suppressed": 34
+      },
+      "failures": [
+        "G3_UNAPPROVED_EXTRA_STATEMENT stmt[34]: ('CVE-2026-99999', 'libtiff6')",
+        "G3_EXTRA_UNAPPROVED_STATEMENTS: count=1 sample=[('CVE-2026-99999', 'libtiff6')]"
+      ]
+    },
+    {
+      "case_id": "NEG_02_extra_suppression_libtiff6_52490",
+      "expected_verdict": "FAIL",
+      "observed_verdict": "FAIL",
+      "control_passed": true,
+      "description": "Extra suppression outside approved 34 set (suppresses libtiff6/CVE-2026-52490 -> 35 suppressed)",
+      "counts": {
+        "baseline_no_vex": 55,
+        "active_with_vex": 20,
+        "suppressed_with_vex": 35,
+        "expected_suppressed": 34
+      },
+      "failures": [
+        "G3_UNAPPROVED_EXTRA_STATEMENT stmt[34]: ('CVE-2026-52490', 'libtiff6')",
+        "G3_EXTRA_UNAPPROVED_STATEMENTS: count=1 sample=[('CVE-2026-52490', 'libtiff6')]",
+        "G4_EXTRA_UNAPPROVED_SUPPRESSION: count=1 sample=[('CVE-2026-52490', 'libtiff6')]"
+      ]
+    },
+    {
+      "case_id": "NEG_03_missing_statement_and_suppression",
+      "expected_verdict": "FAIL",
+      "observed_verdict": "FAIL",
+      "control_passed": true,
+      "description": "Missing 1 statement from expected 34 (only 33 suppressed)",
+      "counts": {
+        "baseline_no_vex": 55,
+        "active_with_vex": 22,
+        "suppressed_with_vex": 33,
+        "expected_suppressed": 34
+      },
+      "failures": [
+        "G3_MISSING_EXPECTED_STATEMENTS: count=1 sample=[('CVE-2025-69720', 'libncursesw6')]",
+        "G4_MISSING_EXPECTED_SUPPRESSION: count=1 sample=[('CVE-2025-69720', 'libncursesw6')]"
+      ]
+    },
+    {
+      "case_id": "NEG_04_stripped_mandatory_epoch",
+      "expected_verdict": "FAIL",
+      "observed_verdict": "FAIL",
+      "control_passed": true,
+      "description": "Stripped &epoch=1 on bsdutils (Trivy OpenVEX still suppresses 34, guard MUST fail closed)",
+      "counts": {
+        "baseline_no_vex": 55,
+        "active_with_vex": 21,
+        "suppressed_with_vex": 34,
+        "expected_suppressed": 34
+      },
+      "failures": [
+        "G3_MISSING_MANDATORY_EPOCH stmt[7]: pkg:deb/debian/bsdutils@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8",
+        "G3_WRONG_VERSION stmt[7]: observed=2.41.5-0+deb13u1 != expected=1:2.41.5-0+deb13u1"
+      ]
+    },
+    {
+      "case_id": "NEG_05_stripped_mandatory_arch",
+      "expected_verdict": "FAIL",
+      "observed_verdict": "FAIL",
+      "control_passed": true,
+      "description": "Stripped arch qualifier from PURL (Trivy matches broadly, guard MUST fail closed)",
+      "counts": {
+        "baseline_no_vex": 55,
+        "active_with_vex": 21,
+        "suppressed_with_vex": 34,
+        "expected_suppressed": 34
+      },
+      "failures": [
+        "G3_MISSING_MANDATORY_QUALIFIER_ARCH stmt[0]: pkg:deb/debian/libncursesw6@6.5%2B20250216-2?distro=debian-13.8",
+        "G3_WRONG_ARCH stmt[0]: observed=None != expected=amd64"
+      ]
+    },
+    {
+      "case_id": "NEG_06_stripped_mandatory_distro",
+      "expected_verdict": "FAIL",
+      "observed_verdict": "FAIL",
+      "control_passed": true,
+      "description": "Stripped distro qualifier from PURL (Trivy matches broadly, guard MUST fail closed)",
+      "counts": {
+        "baseline_no_vex": 55,
+        "active_with_vex": 21,
+        "suppressed_with_vex": 34,
+        "expected_suppressed": 34
+      },
+      "failures": [
+        "G3_MISSING_MANDATORY_QUALIFIER_DISTRO stmt[0]: pkg:deb/debian/libncursesw6@6.5%2B20250216-2?arch=amd64",
+        "G3_WRONG_DISTRO stmt[0]: observed=None != expected=debian-13.8"
+      ]
+    },
+    {
+      "case_id": "NEG_07_stripped_mandatory_version",
+      "expected_verdict": "FAIL",
+      "observed_verdict": "FAIL",
+      "control_passed": true,
+      "description": "Stripped @version from PURL (Trivy matches any version, guard MUST fail closed)",
+      "counts": {
+        "baseline_no_vex": 55,
+        "active_with_vex": 21,
+        "suppressed_with_vex": 34,
+        "expected_suppressed": 34
+      },
+      "failures": [
+        "G3_INVALID_PURL stmt[0]: Missing @version in PURL: pkg:deb/debian/libncursesw6?arch=amd64&distro=debian-13.8",
+        "G3_MISSING_EXPECTED_STATEMENTS: count=1 sample=[('CVE-2025-69720', 'libncursesw6')]"
+      ]
+    },
+    {
+      "case_id": "NEG_08_wrong_version",
+      "expected_verdict": "FAIL",
+      "observed_verdict": "FAIL",
+      "control_passed": true,
+      "description": "Wrong package version on perl-base (5.40.1-6+deb13u2 != 5.40.1-6+deb13u1)",
+      "counts": {
+        "baseline_no_vex": 55,
+        "active_with_vex": 22,
+        "suppressed_with_vex": 33,
+        "expected_suppressed": 34
+      },
+      "failures": [
+        "G3_WRONG_VERSION stmt[33]: observed=5.40.1-6+deb13u2 != expected=5.40.1-6+deb13u1",
+        "G4_MISSING_EXPECTED_SUPPRESSION: count=1 sample=[('CVE-2026-9538', 'perl-base')]"
+      ]
+    },
+    {
+      "case_id": "NEG_09_wrong_epoch",
+      "expected_verdict": "FAIL",
+      "observed_verdict": "FAIL",
+      "control_passed": true,
+      "description": "Wrong epoch=2 on bsdutils (expected epoch=1)",
+      "counts": {
+        "baseline_no_vex": 55,
+        "active_with_vex": 22,
+        "suppressed_with_vex": 33,
+        "expected_suppressed": 34
+      },
+      "failures": [
+        "G3_WRONG_EPOCH stmt[7]: observed=2 != expected=1",
+        "G3_WRONG_VERSION stmt[7]: observed=2:2.41.5-0+deb13u1 != expected=1:2.41.5-0+deb13u1",
+        "G4_MISSING_EXPECTED_SUPPRESSION: count=1 sample=[('CVE-2026-76642', 'bsdutils')]"
+      ]
+    },
+    {
+      "case_id": "NEG_10_wrong_architecture",
+      "expected_verdict": "FAIL",
+      "observed_verdict": "FAIL",
+      "control_passed": true,
+      "description": "Wrong arch=arm64 on perl-base (expected arch=amd64)",
+      "counts": {
+        "baseline_no_vex": 55,
+        "active_with_vex": 22,
+        "suppressed_with_vex": 33,
+        "expected_suppressed": 34
+      },
+      "failures": [
+        "G3_WRONG_ARCH stmt[33]: observed=arm64 != expected=amd64",
+        "G4_MISSING_EXPECTED_SUPPRESSION: count=1 sample=[('CVE-2026-9538', 'perl-base')]"
+      ]
+    },
+    {
+      "case_id": "NEG_11_mutated_artifact_same_pkg_identity",
+      "expected_verdict": "FAIL",
+      "observed_verdict": "FAIL",
+      "control_passed": true,
+      "description": "Extra untracked file /usr/local/bin/untracked_probe added to rootfs while keeping identical /var/lib/dpkg/status (Trivy still suppresses 34, guard MUST fail on DiffIDs/ImageID/full_rootfs_manifest)",
+      "counts": {
+        "baseline_no_vex": 55,
+        "active_with_vex": 21,
+        "suppressed_with_vex": 34,
+        "expected_suppressed": 34
+      },
+      "failures": [
+        "G2_ARTIFACT_CONTENT_MISMATCH: image_config_id observed=sha256:1305d93adb39b64204d6e896813b3eb2bb6844ac6177272720658487dfd08764 != expected=sha256:e270ec3b152b505b4758abea4ba239f36dc4b41f7863840875c0a0e30cc3d9b4",
+        "G2_ARTIFACT_CONTENT_MISMATCH: full_rootfs_manifest_sha256 observed=399fcfcc71e1ca2e2ee88b3e907fa2efab294f927801727e8454255e9bb6f946 != expected=54cb8fe40c3e1773cd5728267c7dfa47b9c5fddad64ffe61982e38a018771e7b",
+        "G2_LAYER_DIFF_IDS_MISMATCH: observed=['sha256:e5e3a30450b9c055124d7b5e991e045e2f4253a3a1aca76b2849a12bacb3e37c'] != expected=['sha256:cd0e2cbf87bf07fb287ef2ea2907f8647ed5391c06ec2f0e9f2116bc21a7dec2']",
+        "G2_REPORT_IMAGE_ID_MISMATCH (baseline_no_vex): sha256:1305d93adb39b64204d6e896813b3eb2bb6844ac6177272720658487dfd08764 != sha256:e270ec3b152b505b4758abea4ba239f36dc4b41f7863840875c0a0e30cc3d9b4",
+        "G2_REPORT_DIFF_IDS_MISMATCH (baseline_no_vex)",
+        "G2_REPORT_IMAGE_ID_MISMATCH (with_vex): sha256:1305d93adb39b64204d6e896813b3eb2bb6844ac6177272720658487dfd08764 != sha256:e270ec3b152b505b4758abea4ba239f36dc4b41f7863840875c0a0e30cc3d9b4",
+        "G2_REPORT_DIFF_IDS_MISMATCH (with_vex)"
+      ]
+    },
+    {
+      "case_id": "NEG_12_spdx_only_incomplete_binding",
+      "expected_verdict": "FAIL",
+      "observed_verdict": "FAIL",
+      "control_passed": true,
+      "description": "SPDX-only package hashes provided without complete rootfs/DiffIDs/ImageID evidence (guard MUST fail closed)",
+      "counts": {
+        "baseline_no_vex": 55,
+        "active_with_vex": 21,
+        "suppressed_with_vex": 34,
+        "expected_suppressed": 34
+      },
+      "failures": [
+        "G2_INSUFFICIENT_BINDING_MODE: observed='SPDX_ONLY' (SPDX-only or partial inventory is insufficient to claim artifact content binding)",
+        "G2_INVALID_OR_MISSING_HASH_FIELD: image_config_id",
+        "G2_INVALID_OR_MISSING_HASH_FIELD: full_rootfs_manifest_sha256",
+        "G2_INVALID_OR_MISSING_DIFF_IDS"
+      ]
+    },
+    {
+      "case_id": "NEG_13_corrupted_hash_evidence",
+      "expected_verdict": "FAIL",
+      "observed_verdict": "FAIL",
+      "control_passed": true,
+      "description": "Corrupted full_rootfs_manifest_sha256 in observed artifact binding",
+      "counts": {
+        "baseline_no_vex": 55,
+        "active_with_vex": 21,
+        "suppressed_with_vex": 34,
+        "expected_suppressed": 34
+      },
+      "failures": [
+        "G2_ARTIFACT_CONTENT_MISMATCH: full_rootfs_manifest_sha256 observed=0000000000000000000000000000000000000000000000000000000000000000 != expected=54cb8fe40c3e1773cd5728267c7dfa47b9c5fddad64ffe61982e38a018771e7b"
+      ]
+    },
+    {
+      "case_id": "NEG_14_missing_binding_and_wrong_tool_ver",
+      "expected_verdict": "FAIL",
+      "observed_verdict": "FAIL",
+      "control_passed": true,
+      "description": "Missing observed artifact binding AND wrong Trivy version (0.76.1 != 0.76.2)",
+      "counts": {
+        "baseline_no_vex": 55,
+        "active_with_vex": 21,
+        "suppressed_with_vex": 34,
+        "expected_suppressed": 34
+      },
+      "failures": [
+        "G1_TOOL_VERSION_MISMATCH: observed='0.76.1', expected='0.76.2'",
+        "G2_MISSING_OBSERVED_ARTIFACT_BINDING"
+      ]
+    }
+  ]
+}

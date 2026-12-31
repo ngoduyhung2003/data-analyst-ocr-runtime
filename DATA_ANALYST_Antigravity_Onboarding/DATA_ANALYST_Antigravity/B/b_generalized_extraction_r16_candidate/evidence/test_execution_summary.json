@@ -1,0 +1,53 @@
+{
+  "suites": {
+    "DA03_PATCH": {
+      "returncode": 0,
+      "status": "PASS_ISOLATED",
+      "expected_passed": 30,
+      "skipped": 0
+    },
+    "R06_PORT": {
+      "returncode": 0,
+      "status": "PASS_ISOLATED",
+      "expected_passed": 17,
+      "skipped": 0
+    },
+    "R07_RECOVERY": {
+      "returncode": 0,
+      "status": "PASS_ISOLATED",
+      "expected_passed": 21,
+      "skipped": 1
+    },
+    "R16_GENERALIZED_AND_R15_COMPAT": {
+      "returncode": 0,
+      "status": "PASS_ISOLATED",
+      "expected_passed": 27,
+      "skipped": 0
+    },
+    "R16_END_TO_END_REPLAY_CEO_KDC_GMD": {
+      "returncode": 0,
+      "status": "PASS_ISOLATED",
+      "expected_passed": 3,
+      "skipped": 0
+    }
+  },
+  "total_unit_tests_passed": 95,
+  "total_unit_tests_skipped": 1,
+  "not_run_external_suites": [
+    {
+      "suite": "test_r08_period_link.py (original file)",
+      "status": "NOT_RUN",
+      "reason": "Requires CEO_Q3_2026_SEPARATE_SOURCE.pdf binary (intentionally deleted per R01 policy); logic verified via CEO pinned TSV replay + test_27."
+    },
+    {
+      "suite": "r03_bridge/tests/test_ocr_bridge.py & test_r02_integrated_replay.py",
+      "status": "NOT_RUN",
+      "reason": "Host lacks pypdf; region_replay & cash_flow_source_conflict executed directly on CEO in run_r16_replay.py."
+    },
+    {
+      "suite": "Cold real-PDF generalization (HPG / FPT)",
+      "status": "NOT_RUN",
+      "reason": "No stored OCR TSVs for HPG/FPT on disk and host lacks tesseract/pypdfium2; synthetic unseen layouts verified in test_22..test_24."
+    }
+  ]
+}

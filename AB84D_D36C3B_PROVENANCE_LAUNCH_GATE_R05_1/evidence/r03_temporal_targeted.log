@@ -1,0 +1,9 @@
+test_future_evidence_still_halts_and_first_reason_retained (test_temporal_recovery_r03.TestTemporalRecoveryR03.test_future_evidence_still_halts_and_first_reason_retained) ... ok
+test_permit_expiring_during_dispatch_halts_no_retry (test_temporal_recovery_r03.TestTemporalRecoveryR03.test_permit_expiring_during_dispatch_halts_no_retry) ... ok
+test_real_adapter_advancing_ticks_and_release (test_temporal_recovery_r03.TestTemporalRecoveryR03.test_real_adapter_advancing_ticks_and_release) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.200s
+
+OK
+ACTUAL_EXIT_CODE=0

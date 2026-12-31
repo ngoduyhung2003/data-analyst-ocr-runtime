@@ -1,0 +1,2109 @@
+{
+  "tool": "trivy",
+  "version": "0.76.2",
+  "official_release_tag": "https://github.com/aquasecurity/trivy/releases/tag/v0.76.2",
+  "windows_zip_sha256": "691f737a7e5566a673c3a74dab9160552ec32101e953b659e5c77443d16dddb6",
+  "linux_targz_sha256_in_ci": "bc0fc726e017b8927a62b2d3531d7a84ee01769daf5c99ed866dced54089fdbf",
+  "trivy_exe_sha256": "dd07adf881a72b54d1a922191d62fa939938df2155be85a727da93b67b24e617",
+  "synthetic_image_55_55_exact_parity": true,
+  "total_executed_cases": 39,
+  "cases": [
+    {
+      "case_id": "B0_baseline_synthetic_image",
+      "mode": "image",
+      "target": "synthetic_local_image.tar",
+      "vex_fixture": null,
+      "artifact_type": "container_image",
+      "repo_digests": null,
+      "active_count": 55,
+      "suppressed_count": 0,
+      "suppressed_pairs": [],
+      "note": "Exact 55/55 M4 image finding & PURL parity baseline"
+    },
+    {
+      "case_id": "B1_baseline_raw_m4_cdx_sbom",
+      "mode": "sbom",
+      "target": "sbom.cdx.json",
+      "vex_fixture": null,
+      "artifact_type": "cyclonedx",
+      "repo_digests": null,
+      "active_count": 6,
+      "suppressed_count": 0,
+      "suppressed_pairs": [],
+      "note": "Raw M4 Syft CycloneDX SBOM baseline (6 findings detected)"
+    },
+    {
+      "case_id": "B2_baseline_raw_m4_spdx_sbom",
+      "mode": "sbom",
+      "target": "sbom.spdx.json",
+      "vex_fixture": null,
+      "artifact_type": "spdx",
+      "repo_digests": null,
+      "active_count": 0,
+      "suppressed_count": 0,
+      "suppressed_pairs": [],
+      "note": "Raw M4 Syft SPDX SBOM baseline (0 OS findings detected without distro/SrcName)"
+    },
+    {
+      "case_id": "B3_baseline_syft_purl_17pkgs_cdx",
+      "mode": "sbom",
+      "target": "synthetic_cdx_all17pkgs_oci_root.json",
+      "vex_fixture": null,
+      "artifact_type": "cyclonedx",
+      "repo_digests": null,
+      "active_count": 46,
+      "suppressed_count": 0,
+      "suppressed_pairs": [],
+      "note": "Synthetic CDX with all 17 candidate packages + Syft PURLs + Trivy SrcName (46 findings, 38 candidates)"
+    },
+    {
+      "case_id": "X1_all38_image_purl_on_image",
+      "mode": "image",
+      "target": "synthetic_local_image.tar",
+      "vex_fixture": "vex_fixtures/M1_all38_image_purl.openvex.json",
+      "artifact_type": "container_image",
+      "repo_digests": null,
+      "active_count": 17,
+      "suppressed_count": 38,
+      "suppressed_pairs": [
+        [
+          "CVE-2026-76642",
+          "bsdutils",
+          "1:2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-78408",
+          "bsdutils",
+          "1:2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-78409",
+          "bsdutils",
+          "1:2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-78410",
+          "bsdutils",
+          "1:2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-76642",
+          "libblkid1",
+          "2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-78408",
+          "libblkid1",
+          "2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-78409",
+          "libblkid1",
+          "2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-78410",
+          "libblkid1",
+          "2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-76642",
+          "liblastlog2-2",
+          "2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-78408",
+          "liblastlog2-2",
+          "2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-78409",
+          "liblastlog2-2",
+          "2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-78410",
+          "liblastlog2-2",
+          "2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-78408",
+          "libmount1",
+          "2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2025-69720",
+          "libncursesw6",
+          "6.5+20250216-2",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-76642",
+          "libsmartcols1",
+          "2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-78408",
+          "libsmartcols1",
+          "2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-78409",
+          "libsmartcols1",
+          "2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-78410",
+          "libsmartcols1",
+          "2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-16742",
+          "libsystemd0",
+          "257.13-1~deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-52490",
+          "libtiff6",
+          "4.7.0-3+deb13u3",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2025-69720",
+          "libtinfo6",
+          "6.5+20250216-2",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-16742",
+          "libudev1",
+          "257.13-1~deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-76642",
+          "libuuid1",
+          "2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-78408",
+          "libuuid1",
+          "2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-78409",
+          "libuuid1",
+          "2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-78410",
+          "libuuid1",
+          "2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-76642",
+          "login",
+          "1:4.16.0-2+really2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-78408",
+          "login",
+          "1:4.16.0-2+really2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-78409",
+          "login",
+          "1:4.16.0-2+really2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-78410",
+          "login",
+          "1:4.16.0-2+really2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-78408",
+          "mount",
+          "2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2025-69720",
+          "ncurses-base",
+          "6.5+20250216-2",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-107494",
+          "openssl-provider-legacy",
+          "3.5.9-1~deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-124709",
+          "openssl-provider-legacy",
+          "3.5.9-1~deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-9538",
+          "perl-base",
+          "5.40.1-6+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-76642",
+          "util-linux",
+          "2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-78409",
+          "util-linux",
+          "2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-78410",
+          "util-linux",
+          "2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ]
+      ],
+      "note": "38 image_purl statements against image scan -> 38/38 matched"
+    },
+    {
+      "case_id": "X2_all38_sbom_purl_on_image",
+      "mode": "image",
+      "target": "synthetic_local_image.tar",
+      "vex_fixture": "vex_fixtures/M2_all38_sbom_purl.openvex.json",
+      "artifact_type": "container_image",
+      "repo_digests": null,
+      "active_count": 52,
+      "suppressed_count": 3,
+      "suppressed_pairs": [
+        [
+          "CVE-2026-76642",
+          "util-linux",
+          "2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-78409",
+          "util-linux",
+          "2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-78410",
+          "util-linux",
+          "2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ]
+      ],
+      "note": "38 sbom_purl statements against image scan -> only 3/38 matched (35 fail on upstream/epoch)"
+    },
+    {
+      "case_id": "X3_all38_image_purl_on_syft_cdx",
+      "mode": "sbom",
+      "target": "synthetic_cdx_all17pkgs_oci_root.json",
+      "vex_fixture": "vex_fixtures/M1_all38_image_purl.openvex.json",
+      "artifact_type": "cyclonedx",
+      "repo_digests": null,
+      "active_count": 16,
+      "suppressed_count": 30,
+      "suppressed_pairs": [
+        [
+          "CVE-2026-76642",
+          "libblkid1",
+          "2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-78408",
+          "libblkid1",
+          "2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-78409",
+          "libblkid1",
+          "2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-78410",
+          "libblkid1",
+          "2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-76642",
+          "liblastlog2-2",
+          "2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-78408",
+          "liblastlog2-2",
+          "2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-78409",
+          "liblastlog2-2",
+          "2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-78410",
+          "liblastlog2-2",
+          "2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-78408",
+          "libmount1",
+          "2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2025-69720",
+          "libncursesw6",
+          "6.5+20250216-2",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-76642",
+          "libsmartcols1",
+          "2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-78408",
+          "libsmartcols1",
+          "2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-78409",
+          "libsmartcols1",
+          "2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-78410",
+          "libsmartcols1",
+          "2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-16742",
+          "libsystemd0",
+          "257.13-1~deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-52490",
+          "libtiff6",
+          "4.7.0-3+deb13u3",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2025-69720",
+          "libtinfo6",
+          "6.5+20250216-2",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-16742",
+          "libudev1",
+          "257.13-1~deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-76642",
+          "libuuid1",
+          "2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-78408",
+          "libuuid1",
+          "2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-78409",
+          "libuuid1",
+          "2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-78410",
+          "libuuid1",
+          "2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-78408",
+          "mount",
+          "2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2025-69720",
+          "ncurses-base",
+          "6.5+20250216-2",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-107494",
+          "openssl-provider-legacy",
+          "3.5.9-1~deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-124709",
+          "openssl-provider-legacy",
+          "3.5.9-1~deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-9538",
+          "perl-base",
+          "5.40.1-6+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-76642",
+          "util-linux",
+          "2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-78409",
+          "util-linux",
+          "2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-78410",
+          "util-linux",
+          "2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ]
+      ],
+      "note": "38 image_purl statements against Syft-PURL SBOM -> 30/38 matched (8 bsdutils/login fail on epoch)"
+    },
+    {
+      "case_id": "X4_all38_sbom_purl_on_syft_cdx",
+      "mode": "sbom",
+      "target": "synthetic_cdx_all17pkgs_oci_root.json",
+      "vex_fixture": "vex_fixtures/M2_all38_sbom_purl.openvex.json",
+      "artifact_type": "cyclonedx",
+      "repo_digests": null,
+      "active_count": 8,
+      "suppressed_count": 38,
+      "suppressed_pairs": [
+        [
+          "CVE-2026-76642",
+          "bsdutils",
+          "1:2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-78408",
+          "bsdutils",
+          "1:2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-78409",
+          "bsdutils",
+          "1:2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-78410",
+          "bsdutils",
+          "1:2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-76642",
+          "libblkid1",
+          "2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-78408",
+          "libblkid1",
+          "2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-78409",
+          "libblkid1",
+          "2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-78410",
+          "libblkid1",
+          "2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-76642",
+          "liblastlog2-2",
+          "2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-78408",
+          "liblastlog2-2",
+          "2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-78409",
+          "liblastlog2-2",
+          "2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-78410",
+          "liblastlog2-2",
+          "2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-78408",
+          "libmount1",
+          "2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2025-69720",
+          "libncursesw6",
+          "6.5+20250216-2",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-76642",
+          "libsmartcols1",
+          "2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-78408",
+          "libsmartcols1",
+          "2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-78409",
+          "libsmartcols1",
+          "2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-78410",
+          "libsmartcols1",
+          "2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-16742",
+          "libsystemd0",
+          "257.13-1~deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-52490",
+          "libtiff6",
+          "4.7.0-3+deb13u3",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2025-69720",
+          "libtinfo6",
+          "6.5+20250216-2",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-16742",
+          "libudev1",
+          "257.13-1~deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-76642",
+          "libuuid1",
+          "2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-78408",
+          "libuuid1",
+          "2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-78409",
+          "libuuid1",
+          "2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-78410",
+          "libuuid1",
+          "2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-76642",
+          "login",
+          "1:4.16.0-2+really2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-78408",
+          "login",
+          "1:4.16.0-2+really2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-78409",
+          "login",
+          "1:4.16.0-2+really2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-78410",
+          "login",
+          "1:4.16.0-2+really2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-78408",
+          "mount",
+          "2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2025-69720",
+          "ncurses-base",
+          "6.5+20250216-2",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-107494",
+          "openssl-provider-legacy",
+          "3.5.9-1~deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-124709",
+          "openssl-provider-legacy",
+          "3.5.9-1~deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-9538",
+          "perl-base",
+          "5.40.1-6+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-76642",
+          "util-linux",
+          "2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-78409",
+          "util-linux",
+          "2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-78410",
+          "util-linux",
+          "2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ]
+      ],
+      "note": "38 sbom_purl statements against Syft-PURL SBOM -> 38/38 matched"
+    },
+    {
+      "case_id": "X5_all38_dual_exact_purl_on_image",
+      "mode": "image",
+      "target": "synthetic_local_image.tar",
+      "vex_fixture": "vex_fixtures/M_dual_exact_purls_all38.openvex.json",
+      "artifact_type": "container_image",
+      "repo_digests": null,
+      "active_count": 17,
+      "suppressed_count": 38,
+      "suppressed_pairs": [
+        [
+          "CVE-2026-76642",
+          "bsdutils",
+          "1:2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-78408",
+          "bsdutils",
+          "1:2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-78409",
+          "bsdutils",
+          "1:2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-78410",
+          "bsdutils",
+          "1:2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-76642",
+          "libblkid1",
+          "2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-78408",
+          "libblkid1",
+          "2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-78409",
+          "libblkid1",
+          "2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-78410",
+          "libblkid1",
+          "2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-76642",
+          "liblastlog2-2",
+          "2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-78408",
+          "liblastlog2-2",
+          "2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-78409",
+          "liblastlog2-2",
+          "2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-78410",
+          "liblastlog2-2",
+          "2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-78408",
+          "libmount1",
+          "2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2025-69720",
+          "libncursesw6",
+          "6.5+20250216-2",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-76642",
+          "libsmartcols1",
+          "2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-78408",
+          "libsmartcols1",
+          "2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-78409",
+          "libsmartcols1",
+          "2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-78410",
+          "libsmartcols1",
+          "2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-16742",
+          "libsystemd0",
+          "257.13-1~deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-52490",
+          "libtiff6",
+          "4.7.0-3+deb13u3",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2025-69720",
+          "libtinfo6",
+          "6.5+20250216-2",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-16742",
+          "libudev1",
+          "257.13-1~deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-76642",
+          "libuuid1",
+          "2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-78408",
+          "libuuid1",
+          "2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-78409",
+          "libuuid1",
+          "2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-78410",
+          "libuuid1",
+          "2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-76642",
+          "login",
+          "1:4.16.0-2+really2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-78408",
+          "login",
+          "1:4.16.0-2+really2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-78409",
+          "login",
+          "1:4.16.0-2+really2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-78410",
+          "login",
+          "1:4.16.0-2+really2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-78408",
+          "mount",
+          "2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2025-69720",
+          "ncurses-base",
+          "6.5+20250216-2",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-107494",
+          "openssl-provider-legacy",
+          "3.5.9-1~deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-124709",
+          "openssl-provider-legacy",
+          "3.5.9-1~deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-9538",
+          "perl-base",
+          "5.40.1-6+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-76642",
+          "util-linux",
+          "2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-78409",
+          "util-linux",
+          "2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-78410",
+          "util-linux",
+          "2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ]
+      ],
+      "note": "Dual exact PURLs (image_purl + sbom_purl, no qualifier stripping) on image -> 38/38 matched"
+    },
+    {
+      "case_id": "X6_all38_dual_exact_purl_on_syft_cdx",
+      "mode": "sbom",
+      "target": "synthetic_cdx_all17pkgs_oci_root.json",
+      "vex_fixture": "vex_fixtures/M_dual_exact_purls_all38.openvex.json",
+      "artifact_type": "cyclonedx",
+      "repo_digests": null,
+      "active_count": 8,
+      "suppressed_count": 38,
+      "suppressed_pairs": [
+        [
+          "CVE-2026-76642",
+          "bsdutils",
+          "1:2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-78408",
+          "bsdutils",
+          "1:2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-78409",
+          "bsdutils",
+          "1:2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-78410",
+          "bsdutils",
+          "1:2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-76642",
+          "libblkid1",
+          "2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-78408",
+          "libblkid1",
+          "2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-78409",
+          "libblkid1",
+          "2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-78410",
+          "libblkid1",
+          "2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-76642",
+          "liblastlog2-2",
+          "2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-78408",
+          "liblastlog2-2",
+          "2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-78409",
+          "liblastlog2-2",
+          "2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-78410",
+          "liblastlog2-2",
+          "2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-78408",
+          "libmount1",
+          "2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2025-69720",
+          "libncursesw6",
+          "6.5+20250216-2",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-76642",
+          "libsmartcols1",
+          "2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-78408",
+          "libsmartcols1",
+          "2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-78409",
+          "libsmartcols1",
+          "2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-78410",
+          "libsmartcols1",
+          "2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-16742",
+          "libsystemd0",
+          "257.13-1~deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-52490",
+          "libtiff6",
+          "4.7.0-3+deb13u3",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2025-69720",
+          "libtinfo6",
+          "6.5+20250216-2",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-16742",
+          "libudev1",
+          "257.13-1~deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-76642",
+          "libuuid1",
+          "2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-78408",
+          "libuuid1",
+          "2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-78409",
+          "libuuid1",
+          "2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-78410",
+          "libuuid1",
+          "2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-76642",
+          "login",
+          "1:4.16.0-2+really2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-78408",
+          "login",
+          "1:4.16.0-2+really2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-78409",
+          "login",
+          "1:4.16.0-2+really2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-78410",
+          "login",
+          "1:4.16.0-2+really2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-78408",
+          "mount",
+          "2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2025-69720",
+          "ncurses-base",
+          "6.5+20250216-2",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-107494",
+          "openssl-provider-legacy",
+          "3.5.9-1~deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-124709",
+          "openssl-provider-legacy",
+          "3.5.9-1~deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-9538",
+          "perl-base",
+          "5.40.1-6+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-76642",
+          "util-linux",
+          "2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-78409",
+          "util-linux",
+          "2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-78410",
+          "util-linux",
+          "2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ]
+      ],
+      "note": "Dual exact PURLs on Syft-PURL SBOM -> 38/38 matched"
+    },
+    {
+      "case_id": "X7_substantiated35_dual_on_image",
+      "mode": "image",
+      "target": "synthetic_local_image.tar",
+      "vex_fixture": "vex_fixtures/M_substantiated_35_dual_purl.openvex.json",
+      "artifact_type": "container_image",
+      "repo_digests": null,
+      "active_count": 20,
+      "suppressed_count": 35,
+      "suppressed_pairs": [
+        [
+          "CVE-2026-76642",
+          "bsdutils",
+          "1:2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-78408",
+          "bsdutils",
+          "1:2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-78409",
+          "bsdutils",
+          "1:2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-78410",
+          "bsdutils",
+          "1:2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-76642",
+          "libblkid1",
+          "2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-78408",
+          "libblkid1",
+          "2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-78409",
+          "libblkid1",
+          "2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-78410",
+          "libblkid1",
+          "2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-76642",
+          "liblastlog2-2",
+          "2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-78408",
+          "liblastlog2-2",
+          "2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-78409",
+          "liblastlog2-2",
+          "2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-78410",
+          "liblastlog2-2",
+          "2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-78408",
+          "libmount1",
+          "2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2025-69720",
+          "libncursesw6",
+          "6.5+20250216-2",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-76642",
+          "libsmartcols1",
+          "2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-78408",
+          "libsmartcols1",
+          "2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-78409",
+          "libsmartcols1",
+          "2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-78410",
+          "libsmartcols1",
+          "2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-16742",
+          "libsystemd0",
+          "257.13-1~deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-52490",
+          "libtiff6",
+          "4.7.0-3+deb13u3",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2025-69720",
+          "libtinfo6",
+          "6.5+20250216-2",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-16742",
+          "libudev1",
+          "257.13-1~deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-76642",
+          "libuuid1",
+          "2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-78408",
+          "libuuid1",
+          "2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-78409",
+          "libuuid1",
+          "2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-78410",
+          "libuuid1",
+          "2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-76642",
+          "login",
+          "1:4.16.0-2+really2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-78408",
+          "login",
+          "1:4.16.0-2+really2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-78409",
+          "login",
+          "1:4.16.0-2+really2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-78410",
+          "login",
+          "1:4.16.0-2+really2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-78408",
+          "mount",
+          "2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2025-69720",
+          "ncurses-base",
+          "6.5+20250216-2",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-107494",
+          "openssl-provider-legacy",
+          "3.5.9-1~deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-124709",
+          "openssl-provider-legacy",
+          "3.5.9-1~deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ],
+        [
+          "CVE-2026-9538",
+          "perl-base",
+          "5.40.1-6+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ]
+      ],
+      "note": "35 substantiated candidates on image -> 35 suppressed, 20 active (17 retained + 3 util-linux)"
+    },
+    {
+      "case_id": "X8_substantiated35_dual_on_raw_m4_cdx",
+      "mode": "sbom",
+      "target": "sbom.cdx.json",
+      "vex_fixture": "vex_fixtures/M_substantiated_35_dual_purl.openvex.json",
+      "artifact_type": "cyclonedx",
+      "repo_digests": null,
+      "active_count": 6,
+      "suppressed_count": 0,
+      "suppressed_pairs": [],
+      "note": "35 substantiated candidates on raw M4 CDX -> 0 suppressed, all 6 active (preserves 76642/78409/78410 visibility in SBOM gate!)"
+    },
+    {
+      "case_id": "E1_pos_bsdutils_epoch_qualifier",
+      "mode": "image",
+      "target": "synthetic_local_image.tar",
+      "vex_fixture": "vex_fixtures/E1_pos_bsdutils_epoch_qualifier.openvex.json",
+      "artifact_type": "container_image",
+      "repo_digests": null,
+      "active_count": 54,
+      "suppressed_count": 1,
+      "suppressed_pairs": [
+        [
+          "CVE-2026-76642",
+          "bsdutils",
+          "1:2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ]
+      ],
+      "note": "Positive: bsdutils @2.41.5-0+deb13u1?...&epoch=1 matches"
+    },
+    {
+      "case_id": "E2_neg_bsdutils_colon_in_version_on_img",
+      "mode": "image",
+      "target": "synthetic_local_image.tar",
+      "vex_fixture": "vex_fixtures/E2_bsdutils_colon_in_version.openvex.json",
+      "artifact_type": "container_image",
+      "repo_digests": null,
+      "active_count": 55,
+      "suppressed_count": 0,
+      "suppressed_pairs": [],
+      "note": "Mismatch: bsdutils @1%3A2.41.5... fails against image scan"
+    },
+    {
+      "case_id": "E4_neg_bsdutils_wrong_epoch_2",
+      "mode": "image",
+      "target": "synthetic_local_image.tar",
+      "vex_fixture": "vex_fixtures/E4_neg_bsdutils_wrong_epoch_2.openvex.json",
+      "artifact_type": "container_image",
+      "repo_digests": null,
+      "active_count": 55,
+      "suppressed_count": 0,
+      "suppressed_pairs": [],
+      "note": "Negative: wrong epoch=2 rejected"
+    },
+    {
+      "case_id": "E5_hazard_bsdutils_omitted_epoch",
+      "mode": "image",
+      "target": "synthetic_local_image.tar",
+      "vex_fixture": "vex_fixtures/E5_hazard_bsdutils_omitted_epoch.openvex.json",
+      "artifact_type": "container_image",
+      "repo_digests": null,
+      "active_count": 54,
+      "suppressed_count": 1,
+      "suppressed_pairs": [
+        [
+          "CVE-2026-76642",
+          "bsdutils",
+          "1:2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ]
+      ],
+      "note": "Hazard proven: omitting epoch=1 wildcards across epochs in OpenVEX"
+    },
+    {
+      "case_id": "E6_pos_login_epoch_qualifier",
+      "mode": "image",
+      "target": "synthetic_local_image.tar",
+      "vex_fixture": "vex_fixtures/E6_pos_login_epoch_qualifier.openvex.json",
+      "artifact_type": "container_image",
+      "repo_digests": null,
+      "active_count": 54,
+      "suppressed_count": 1,
+      "suppressed_pairs": [
+        [
+          "CVE-2026-76642",
+          "login",
+          "1:4.16.0-2+really2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ]
+      ],
+      "note": "Positive: login @4.16.0-2+really...?...&epoch=1 matches"
+    },
+    {
+      "case_id": "E7_neg_login_colon_in_version_on_img",
+      "mode": "image",
+      "target": "synthetic_local_image.tar",
+      "vex_fixture": "vex_fixtures/E7_login_colon_in_version.openvex.json",
+      "artifact_type": "container_image",
+      "repo_digests": null,
+      "active_count": 55,
+      "suppressed_count": 0,
+      "suppressed_pairs": [],
+      "note": "Mismatch: login @1%3A4.16.0-2... fails against image scan"
+    },
+    {
+      "case_id": "E8_neg_login_wrong_epoch_2",
+      "mode": "image",
+      "target": "synthetic_local_image.tar",
+      "vex_fixture": "vex_fixtures/E8_neg_login_wrong_epoch_2.openvex.json",
+      "artifact_type": "container_image",
+      "repo_digests": null,
+      "active_count": 55,
+      "suppressed_count": 0,
+      "suppressed_pairs": [],
+      "note": "Negative: login wrong epoch=2 rejected"
+    },
+    {
+      "case_id": "E9_hazard_login_omitted_epoch",
+      "mode": "image",
+      "target": "synthetic_local_image.tar",
+      "vex_fixture": "vex_fixtures/E9_hazard_login_omitted_epoch.openvex.json",
+      "artifact_type": "container_image",
+      "repo_digests": null,
+      "active_count": 54,
+      "suppressed_count": 1,
+      "suppressed_pairs": [
+        [
+          "CVE-2026-76642",
+          "login",
+          "1:4.16.0-2+really2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ]
+      ],
+      "note": "Hazard proven: login omitted epoch wildcards across epochs"
+    },
+    {
+      "case_id": "F1_pos_libtiff6_exact",
+      "mode": "image",
+      "target": "synthetic_local_image.tar",
+      "vex_fixture": "vex_fixtures/F1_pos_libtiff6_exact.openvex.json",
+      "artifact_type": "container_image",
+      "repo_digests": null,
+      "active_count": 54,
+      "suppressed_count": 1,
+      "suppressed_pairs": [
+        [
+          "CVE-2026-52490",
+          "libtiff6",
+          "4.7.0-3+deb13u3",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ]
+      ],
+      "note": "Positive: exact libtiff6 suppresses CVE-2026-52490 while keeping CVE-2026-36849 active"
+    },
+    {
+      "case_id": "F2_neg_wrong_pkg_name",
+      "mode": "image",
+      "target": "synthetic_local_image.tar",
+      "vex_fixture": "vex_fixtures/F2_neg_wrong_pkg_name.openvex.json",
+      "artifact_type": "container_image",
+      "repo_digests": null,
+      "active_count": 55,
+      "suppressed_count": 0,
+      "suppressed_pairs": [],
+      "note": "Negative: wrong package libtiff5 rejected"
+    },
+    {
+      "case_id": "F3_neg_wrong_cve_id",
+      "mode": "image",
+      "target": "synthetic_local_image.tar",
+      "vex_fixture": "vex_fixtures/F3_neg_wrong_cve_id.openvex.json",
+      "artifact_type": "container_image",
+      "repo_digests": null,
+      "active_count": 55,
+      "suppressed_count": 0,
+      "suppressed_pairs": [],
+      "note": "Negative: wrong CVE-2026-99999 rejected"
+    },
+    {
+      "case_id": "F4_neg_wrong_version",
+      "mode": "image",
+      "target": "synthetic_local_image.tar",
+      "vex_fixture": "vex_fixtures/F4_neg_wrong_version.openvex.json",
+      "artifact_type": "container_image",
+      "repo_digests": null,
+      "active_count": 55,
+      "suppressed_count": 0,
+      "suppressed_pairs": [],
+      "note": "Negative: wrong version 4.7.0-3+deb13u2 rejected"
+    },
+    {
+      "case_id": "F5_hazard_omitted_version",
+      "mode": "image",
+      "target": "synthetic_local_image.tar",
+      "vex_fixture": "vex_fixtures/F5_hazard_omitted_version.openvex.json",
+      "artifact_type": "container_image",
+      "repo_digests": null,
+      "active_count": 54,
+      "suppressed_count": 1,
+      "suppressed_pairs": [
+        [
+          "CVE-2026-52490",
+          "libtiff6",
+          "4.7.0-3+deb13u3",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ]
+      ],
+      "note": "Hazard proven: omitted @version matches any version"
+    },
+    {
+      "case_id": "F6_neg_wrong_arch_arm64",
+      "mode": "image",
+      "target": "synthetic_local_image.tar",
+      "vex_fixture": "vex_fixtures/F6_neg_wrong_arch_arm64.openvex.json",
+      "artifact_type": "container_image",
+      "repo_digests": null,
+      "active_count": 55,
+      "suppressed_count": 0,
+      "suppressed_pairs": [],
+      "note": "Negative: wrong arch=arm64 rejected"
+    },
+    {
+      "case_id": "F7_pos_ncurses_base_arch_all",
+      "mode": "image",
+      "target": "synthetic_local_image.tar",
+      "vex_fixture": "vex_fixtures/F7_pos_ncurses_base_arch_all.openvex.json",
+      "artifact_type": "container_image",
+      "repo_digests": null,
+      "active_count": 54,
+      "suppressed_count": 1,
+      "suppressed_pairs": [
+        [
+          "CVE-2025-69720",
+          "ncurses-base",
+          "6.5+20250216-2",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ]
+      ],
+      "note": "Positive: ncurses-base arch=all matched"
+    },
+    {
+      "case_id": "F8_neg_ncurses_base_wrong_arch_amd64",
+      "mode": "image",
+      "target": "synthetic_local_image.tar",
+      "vex_fixture": "vex_fixtures/F8_neg_ncurses_base_wrong_arch_amd64.openvex.json",
+      "artifact_type": "container_image",
+      "repo_digests": null,
+      "active_count": 55,
+      "suppressed_count": 0,
+      "suppressed_pairs": [],
+      "note": "Negative: ncurses-base wrong arch=amd64 rejected"
+    },
+    {
+      "case_id": "F9_neg_wrong_distro",
+      "mode": "image",
+      "target": "synthetic_local_image.tar",
+      "vex_fixture": "vex_fixtures/F9_neg_wrong_distro.openvex.json",
+      "artifact_type": "container_image",
+      "repo_digests": null,
+      "active_count": 55,
+      "suppressed_count": 0,
+      "suppressed_pairs": [],
+      "note": "Negative: wrong distro=debian-12.9 rejected"
+    },
+    {
+      "case_id": "F10_neg_extra_upstream_qualifier_on_img",
+      "mode": "image",
+      "target": "synthetic_local_image.tar",
+      "vex_fixture": "vex_fixtures/F10_extra_upstream_qualifier.openvex.json",
+      "artifact_type": "container_image",
+      "repo_digests": null,
+      "active_count": 55,
+      "suppressed_count": 0,
+      "suppressed_pairs": [],
+      "note": "Mismatch: extra upstream=tiff fails on image scan"
+    },
+    {
+      "case_id": "F11_hazard_no_qualifiers_at_all",
+      "mode": "image",
+      "target": "synthetic_local_image.tar",
+      "vex_fixture": "vex_fixtures/F11_hazard_no_qualifiers_at_all.openvex.json",
+      "artifact_type": "container_image",
+      "repo_digests": null,
+      "active_count": 54,
+      "suppressed_count": 1,
+      "suppressed_pairs": [
+        [
+          "CVE-2026-52490",
+          "libtiff6",
+          "4.7.0-3+deb13u3",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ]
+      ],
+      "note": "Hazard proven: bare PURL without arch/distro/epoch matches broadly"
+    },
+    {
+      "case_id": "P1_cfg_id_as_product_on_local_img",
+      "mode": "image",
+      "target": "synthetic_local_image.tar",
+      "vex_fixture": "vex_fixtures/P1_cfg_id_product_on_local_img.openvex.json",
+      "artifact_type": "container_image",
+      "repo_digests": null,
+      "active_count": 55,
+      "suppressed_count": 0,
+      "suppressed_pairs": [],
+      "note": "Image config ID sha256:... is not an OCI PURL -> 0 matched"
+    },
+    {
+      "case_id": "P2_oci_purl_on_local_unpushed_img",
+      "mode": "image",
+      "target": "synthetic_local_image.tar",
+      "vex_fixture": "vex_fixtures/P2_oci_purl_on_local_unpushed_img.openvex.json",
+      "artifact_type": "container_image",
+      "repo_digests": null,
+      "active_count": 55,
+      "suppressed_count": 0,
+      "suppressed_pairs": [],
+      "note": "Local image has RepoDigests=None -> root PURL nil -> 0 matched"
+    },
+    {
+      "case_id": "P3_oci_purl_on_oci_dir_no_registry",
+      "mode": "image",
+      "target": "oci_layout_dir",
+      "vex_fixture": "vex_fixtures/P4.openvex.json",
+      "artifact_type": "container_image",
+      "repo_digests": null,
+      "active_count": 55,
+      "suppressed_count": 0,
+      "suppressed_pairs": [],
+      "note": "OCI archive/layout scan has RepoDigests=None -> root PURL nil -> 0 matched"
+    },
+    {
+      "case_id": "P4_cdx_bomref_product_on_raw_m4_cdx",
+      "mode": "sbom",
+      "target": "sbom.cdx.json",
+      "vex_fixture": "vex_fixtures/P8_cdx_bomref_product_on_cdx_sbom.openvex.json",
+      "artifact_type": "cyclonedx",
+      "repo_digests": null,
+      "active_count": 6,
+      "suppressed_count": 0,
+      "suppressed_pairs": [],
+      "note": "CDX root bom-ref has no PURL -> 0 matched"
+    },
+    {
+      "case_id": "P5_oci_purl_on_cdx_even_with_repodigest",
+      "mode": "sbom",
+      "target": "synthetic_cdx_container_with_repodigest.json",
+      "vex_fixture": "vex_fixtures/OCI_pos_exact.openvex.json",
+      "artifact_type": "cyclonedx",
+      "repo_digests": [
+        "ghcr.io/example/ocr-sandbox@sha256:b59acd00b7c64600ddc04ae911388ee2f1027b5cf7ca2cfbe9b709f924d586c0"
+      ],
+      "active_count": 46,
+      "suppressed_count": 0,
+      "suppressed_pairs": [],
+      "note": "trivy sbom sets ArtifactType=cyclonedx -> encode.go skips parseOCI -> root PURL nil -> 0 matched"
+    },
+    {
+      "case_id": "C1_csaf_pos_libtiff6_img_purl",
+      "mode": "image",
+      "target": "synthetic_local_image.tar",
+      "vex_fixture": "vex_fixtures/CSAF1_pos_libtiff6_img_purl.csaf.json",
+      "artifact_type": "container_image",
+      "repo_digests": null,
+      "active_count": 54,
+      "suppressed_count": 1,
+      "suppressed_pairs": [
+        [
+          "CVE-2026-52490",
+          "libtiff6",
+          "4.7.0-3+deb13u3",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ]
+      ],
+      "note": "CSAF 2.0 (purl.PackageURL.Match): exact image_purl matched"
+    },
+    {
+      "case_id": "C2_csaf_neg_libtiff6_sbom_purl_on_img",
+      "mode": "image",
+      "target": "synthetic_local_image.tar",
+      "vex_fixture": "vex_fixtures/CSAF2_neg_libtiff6_sbom_purl_on_img.csaf.json",
+      "artifact_type": "container_image",
+      "repo_digests": null,
+      "active_count": 55,
+      "suppressed_count": 0,
+      "suppressed_pairs": [],
+      "note": "CSAF 2.0: sbom_purl with upstream=tiff fails on image scan"
+    },
+    {
+      "case_id": "C3_csaf_hazard_bsdutils_omitted_epoch",
+      "mode": "image",
+      "target": "synthetic_local_image.tar",
+      "vex_fixture": "vex_fixtures/CSAF3_hazard_bsdutils_omitted_epoch.csaf.json",
+      "artifact_type": "container_image",
+      "repo_digests": null,
+      "active_count": 54,
+      "suppressed_count": 1,
+      "suppressed_pairs": [
+        [
+          "CVE-2026-76642",
+          "bsdutils",
+          "1:2.41.5-0+deb13u1",
+          "not_affected",
+          "vulnerable_code_not_present"
+        ]
+      ],
+      "note": "CSAF 2.0: omitted epoch also wildcards across epochs"
+    }
+  ]
+}

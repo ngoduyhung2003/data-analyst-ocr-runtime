@@ -1,0 +1,13 @@
+$ C:\Users\Asus-FPT\AppData\Local\Python\pythoncore-3.15-64\python.exe -B d:\AI-SYSTEM\DATA_ANALYST_Antigravity_Onboarding\DATA_ANALYST_Antigravity\B\b_real_doc_sandbox_r01_prep\test_sandbox_adapter_r01.py
+exit_code=0
+
+--- STDOUT ---
+[PASS] SYNTAX_PY_AND_BASH_N: bash -n rc=0
+[PASS] ADAPTER_E2E_NO_DOUBLE_ROTATION_AND_7_METRICS: pending=3/6, pdf_rot=270, binder_rot=0
+[PASS] ANTI_DOUBLE_ROTATION_GUARD_FAILS_CLOSED: caught=True
+[PASS] READABILITY_SCORER_DISTINGUISHES_SIDEWAYS_GIBBERISH: good_score=863, bad_score=0
+[PASS] HARD_BUDGET_CAP_REJECTS_GT_9_PAGES: rc=1, stderr=ERROR: Exceeds hard sandbox budget (max 9 pages, 3 batches of 3)
+
+SUMMARY: 5/5 PASS (PASS_ISOLATED)
+
+--- STDERR ---

@@ -1,0 +1,19 @@
+test_docker_command_preserves_hardening_and_no_pull (__main__.BridgeTests.test_docker_command_preserves_hardening_and_no_pull) ... ok
+test_rejects_double_rotation (__main__.BridgeTests.test_rejects_double_rotation) ... ok
+test_rejects_duplicate_page (__main__.BridgeTests.test_rejects_duplicate_page) ... ok
+test_rejects_incomplete_stdout (__main__.BridgeTests.test_rejects_incomplete_stdout) ... ok
+test_rejects_missing_metadata (__main__.BridgeTests.test_rejects_missing_metadata) ... ok
+test_rejects_png_dimension_mismatch_even_with_matching_hash (__main__.BridgeTests.test_rejects_png_dimension_mismatch_even_with_matching_hash) ... ok
+test_rejects_wrong_pdf_identity (__main__.BridgeTests.test_rejects_wrong_pdf_identity) ... ok
+test_rejects_wrong_pdf_rotation (__main__.BridgeTests.test_rejects_wrong_pdf_rotation) ... ok
+test_rejects_wrong_r05_runtime (__main__.BridgeTests.test_rejects_wrong_r05_runtime) ... ok
+test_rejects_wrong_render_hash (__main__.BridgeTests.test_rejects_wrong_render_hash) ... ok
+test_rejects_wrong_tsv_hash (__main__.BridgeTests.test_rejects_wrong_tsv_hash) ... ok
+test_stored_stdout_is_compatible_and_never_new (__main__.BridgeTests.test_stored_stdout_is_compatible_and_never_new) ... ok
+test_import_saved_fixture_invokes_unified_without_docker (__main__.HistoricalEvidence.test_import_saved_fixture_invokes_unified_without_docker) ... ok
+test_validate_nine_attested_pages_without_render_bytes (__main__.HistoricalEvidence.test_validate_nine_attested_pages_without_render_bytes) ... ok
+
+----------------------------------------------------------------------
+Ran 14 tests in 1.770s
+
+OK

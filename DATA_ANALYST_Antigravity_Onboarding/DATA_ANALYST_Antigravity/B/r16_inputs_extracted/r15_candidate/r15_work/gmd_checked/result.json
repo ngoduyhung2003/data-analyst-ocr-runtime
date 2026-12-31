@@ -1,0 +1,133 @@
+{
+  "six_indicators": {
+    "TOTAL_ASSETS": {
+      "indicator_key": "TOTAL_ASSETS",
+      "status": "NEEDS_REVIEW",
+      "verification_status": "NOT_PERFORMED",
+      "provenance_tier": "UNVERIFIED",
+      "normalized_value_vnd": null,
+      "reasons": [
+        "UNRESOLVED_ADDITIONAL_ROW"
+      ],
+      "unresolved_pages": [
+        4
+      ],
+      "candidates": [],
+      "issuer": "GMD",
+      "source_url": "https://www.gemadept.com.vn/wp-content/uploads/2026/10/20261030-GMD-Bao-cao-tai-chinh-me-Q3.2026.pdf",
+      "source_sha256": "f8961bd4d8fcee2256af4c51e798ef389cee1dc033b408d53e4c552b4efae3ac"
+    },
+    "TOTAL_LIABILITIES": {
+      "indicator_key": "TOTAL_LIABILITIES",
+      "status": "NEEDS_REVIEW",
+      "verification_status": "NOT_PERFORMED",
+      "provenance_tier": "UNVERIFIED",
+      "normalized_value_vnd": null,
+      "reasons": [
+        "INDICATOR_NOT_FOUND"
+      ],
+      "candidates": [],
+      "issuer": "GMD",
+      "source_url": "https://www.gemadept.com.vn/wp-content/uploads/2026/10/20261030-GMD-Bao-cao-tai-chinh-me-Q3.2026.pdf",
+      "source_sha256": "f8961bd4d8fcee2256af4c51e798ef389cee1dc033b408d53e4c552b4efae3ac"
+    },
+    "TOTAL_EQUITY": {
+      "indicator_key": "TOTAL_EQUITY",
+      "status": "NEEDS_REVIEW",
+      "verification_status": "NOT_PERFORMED",
+      "provenance_tier": "UNVERIFIED",
+      "normalized_value_vnd": null,
+      "reasons": [
+        "UNRESOLVED_ADDITIONAL_ROW"
+      ],
+      "unresolved_pages": [
+        6
+      ],
+      "candidates": [],
+      "issuer": "GMD",
+      "source_url": "https://www.gemadept.com.vn/wp-content/uploads/2026/10/20261030-GMD-Bao-cao-tai-chinh-me-Q3.2026.pdf",
+      "source_sha256": "f8961bd4d8fcee2256af4c51e798ef389cee1dc033b408d53e4c552b4efae3ac"
+    },
+    "NET_REVENUE": {
+      "indicator_key": "NET_REVENUE",
+      "status": "NEEDS_REVIEW",
+      "verification_status": "NOT_PERFORMED",
+      "provenance_tier": "UNVERIFIED",
+      "normalized_value_vnd": null,
+      "reasons": [
+        "UNRESOLVED_ADDITIONAL_ROW"
+      ],
+      "unresolved_pages": [
+        7
+      ],
+      "candidates": [],
+      "issuer": "GMD",
+      "source_url": "https://www.gemadept.com.vn/wp-content/uploads/2026/10/20261030-GMD-Bao-cao-tai-chinh-me-Q3.2026.pdf",
+      "source_sha256": "f8961bd4d8fcee2256af4c51e798ef389cee1dc033b408d53e4c552b4efae3ac"
+    },
+    "NET_PROFIT_AFTER_TAX": {
+      "indicator_key": "NET_PROFIT_AFTER_TAX",
+      "status": "NEEDS_REVIEW",
+      "verification_status": "NOT_PERFORMED",
+      "provenance_tier": "UNVERIFIED",
+      "normalized_value_vnd": null,
+      "reasons": [
+        "INDICATOR_NOT_FOUND"
+      ],
+      "candidates": [],
+      "issuer": "GMD",
+      "source_url": "https://www.gemadept.com.vn/wp-content/uploads/2026/10/20261030-GMD-Bao-cao-tai-chinh-me-Q3.2026.pdf",
+      "source_sha256": "f8961bd4d8fcee2256af4c51e798ef389cee1dc033b408d53e4c552b4efae3ac"
+    },
+    "OPERATING_CASH_FLOW": {
+      "indicator_key": "OPERATING_CASH_FLOW",
+      "status": "NEEDS_REVIEW",
+      "verification_status": "NOT_PERFORMED",
+      "provenance_tier": "UNVERIFIED",
+      "normalized_value_vnd": null,
+      "reasons": [
+        "UNRESOLVED_ADDITIONAL_ROW"
+      ],
+      "unresolved_pages": [
+        8
+      ],
+      "candidates": [],
+      "issuer": "GMD",
+      "source_url": "https://www.gemadept.com.vn/wp-content/uploads/2026/10/20261030-GMD-Bao-cao-tai-chinh-me-Q3.2026.pdf",
+      "source_sha256": "f8961bd4d8fcee2256af4c51e798ef389cee1dc033b408d53e4c552b4efae3ac"
+    }
+  },
+  "scans": [
+    {
+      "page": 3,
+      "reason": "GRID_UNSUPPORTED"
+    },
+    {
+      "page": 4,
+      "reason": "GRID_UNSUPPORTED"
+    },
+    {
+      "page": 5,
+      "reason": "GRID_UNSUPPORTED"
+    },
+    {
+      "page": 6,
+      "reason": "GRID_UNSUPPORTED"
+    },
+    {
+      "page": 7,
+      "reason": "GRID_UNSUPPORTED"
+    },
+    {
+      "page": 8,
+      "reason": "GRID_UNSUPPORTED"
+    },
+    {
+      "page": 9,
+      "reason": "GRID_UNSUPPORTED"
+    }
+  ],
+  "pdf_sha256": "f8961bd4d8fcee2256af4c51e798ef389cee1dc033b408d53e4c552b4efae3ac",
+  "verification": "NOT_PERFORMED",
+  "new_ocr_calls": 0
+}

@@ -1,0 +1,152 @@
+[
+  {
+    "handle": "1FB8",
+    "layout": "Model",
+    "dimtype": 0,
+    "dimstyle": "ISO-25",
+    "dimension_data": {
+      "raw_dimtype": 32,
+      "dimension_type_name": "linear",
+      "raw_text": "",
+      "text_override_status": "AUTOMATIC",
+      "definition_points": {
+        "defpoint": [
+          -1502.918504846937,
+          2229.291159988231,
+          0.0
+        ],
+        "defpoint2": [
+          -2671.918504846937,
+          2216.901037740836,
+          0.0
+        ],
+        "defpoint3": [
+          -1502.918504846937,
+          2216.901037740836,
+          0.0
+        ]
+      },
+      "angle_deg": null,
+      "extrusion": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "native_measurement": 1169.0000000000002,
+      "measurement_semantics": "linear_model_units",
+      "measurement_error": null,
+      "effective_style": {
+        "dimlfac": 5.0,
+        "dimpost": "",
+        "dimlunit": 2,
+        "dimalt": 0,
+        "dimrnd": 0,
+        "dimtol": 0,
+        "dimlim": 0
+      },
+      "displayed_value_verified": false,
+      "independent_expected_verified": false,
+      "explicit_object_references": []
+    }
+  },
+  {
+    "handle": "16D69",
+    "layout": "Model",
+    "dimtype": 0,
+    "dimstyle": "ISO-25",
+    "dimension_data": {
+      "raw_dimtype": 32,
+      "dimension_type_name": "linear",
+      "raw_text": "",
+      "text_override_status": "AUTOMATIC",
+      "definition_points": {
+        "defpoint": [
+          -1546.512147251465,
+          1306.600536936666,
+          0.0
+        ],
+        "defpoint2": [
+          -2715.512147251465,
+          1294.210414689271,
+          0.0
+        ],
+        "defpoint3": [
+          -1546.512147251465,
+          1294.210414689271,
+          0.0
+        ]
+      },
+      "angle_deg": null,
+      "extrusion": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "native_measurement": 1169.0000000000002,
+      "measurement_semantics": "linear_model_units",
+      "measurement_error": null,
+      "effective_style": {
+        "dimlfac": 5.0,
+        "dimpost": "",
+        "dimlunit": 2,
+        "dimalt": 0,
+        "dimrnd": 0,
+        "dimtol": 0,
+        "dimlim": 0
+      },
+      "displayed_value_verified": false,
+      "independent_expected_verified": false,
+      "explicit_object_references": []
+    }
+  },
+  {
+    "handle": "19B9A",
+    "layout": "Model",
+    "dimtype": 0,
+    "dimstyle": "ISO-25",
+    "dimension_data": {
+      "raw_dimtype": 32,
+      "dimension_type_name": "linear",
+      "raw_text": "",
+      "text_override_status": "AUTOMATIC",
+      "definition_points": {
+        "defpoint": [
+          1184.0,
+          848.3901222473951,
+          0.0
+        ],
+        "defpoint2": [
+          15.0,
+          836.0,
+          0.0
+        ],
+        "defpoint3": [
+          1184.0,
+          836.0,
+          0.0
+        ]
+      },
+      "angle_deg": null,
+      "extrusion": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "native_measurement": 1169.0,
+      "measurement_semantics": "linear_model_units",
+      "measurement_error": null,
+      "effective_style": {
+        "dimlfac": 5.0,
+        "dimpost": "",
+        "dimlunit": 2,
+        "dimalt": 0,
+        "dimrnd": 0,
+        "dimtol": 0,
+        "dimlim": 0
+      },
+      "displayed_value_verified": false,
+      "independent_expected_verified": false,
+      "explicit_object_references": []
+    }
+  }
+]

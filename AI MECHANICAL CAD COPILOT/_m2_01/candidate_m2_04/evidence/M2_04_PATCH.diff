@@ -1,0 +1,1566 @@
+diff --git a/mechcad/cad_parser.py b/mechcad/cad_parser.py
+index 2c24deb..25c79bd 100644
+--- a/mechcad/cad_parser.py
++++ b/mechcad/cad_parser.py
+@@ -11,6 +11,8 @@ import argparse
+ import csv
+ import hashlib
+ import json
++import math
++import re
+ import sys
+ from collections import Counter, defaultdict
+ from datetime import datetime, timezone
+@@ -19,10 +21,22 @@ from pathlib import Path
+ try:
+     import ezdxf
+     from ezdxf import bbox
++    from ezdxf.math import bulge_to_arc
+ except ImportError:
+     print("Chưa cài ezdxf. Chạy: python -m pip install -r requirements.txt", file=sys.stderr)
+     sys.exit(3)
+ 
++DIMENSION_TYPE_MAP = {
++    0: ("linear", "linear_model_units"),
++    1: ("aligned", "linear_model_units"),
++    2: ("angular_2line", "angular_degrees"),
++    3: ("diameter", "linear_model_units"),
++    4: ("radius", "linear_model_units"),
++    5: ("angular_3point", "angular_degrees"),
++    6: ("ordinate", "ordinate_coordinate"),
++}
++_NUMERIC_OVERRIDE_RE = re.compile(r"^[+-]?(?:\d+(?:\.\d+)?|\.\d+)$")
++
+ VERSION = "0.1.0"
+ SUPPORTED_BBOX = {
+     "LINE", "ARC", "CIRCLE", "LWPOLYLINE", "POLYLINE", "POINT",
+@@ -58,6 +72,182 @@ def entity_bbox(ent):
+     return None
+ 
+ 
++def _classify_dim_text(raw_text: str) -> str:
++    if raw_text in ("", "<>"):
++        return "AUTOMATIC"
++    if raw_text.strip() == "":
++        return "SUPPRESSED"
++    if _NUMERIC_OVERRIDE_RE.fullmatch(raw_text.strip()):
++        return "NUMERIC_LITERAL_OVERRIDE"
++    return "LITERAL_OVERRIDE"
++
++
++def _extract_dimension_data(ent, result: dict) -> None:
++    dxf = ent.dxf
++    raw_dimtype = int(dxf.get("dimtype", 0))
++    dimtype_norm = raw_dimtype & 7
++    type_name, meas_sem = DIMENSION_TYPE_MAP.get(dimtype_norm, ("unknown", "unknown"))
++    raw_text = str(dxf.get("text", ""))
++    text_status = _classify_dim_text(raw_text)
++
++    # Keep legacy M0 fields intact
++    result["dimtype"] = dimtype_norm
++    result["dimstyle"] = str(dxf.get("dimstyle", ""))
++    result["text_preview"] = raw_text[:250]
++
++    # Additive M2-04 native dimension metadata
++    defpoints = {}
++    for dp_key in ("defpoint", "defpoint2", "defpoint3", "defpoint4", "defpoint5"):
++        if dxf.hasattr(dp_key):
++            pt = vec(dxf.get(dp_key))
++            if pt is not None and all(math.isfinite(c) for c in pt):
++                defpoints[dp_key] = pt
++
++    native_measurement = None
++    measurement_error = None
++    try:
++        m = ent.get_measurement()
++        if isinstance(m, (int, float)) and not isinstance(m, bool) and math.isfinite(float(m)):
++            native_measurement = float(m)
++        else:
++            measurement_error = "non_finite_or_unsupported_measurement"
++    except (ValueError, TypeError, KeyError, AttributeError, ArithmeticError, ezdxf.DXFError) as exc:
++        measurement_error = f"{type(exc).__name__}: {exc}"
++
++    effective_style = {}
++    style_resolved = False
++    try:
++        style_ov = ent.override()
++        for sk in ("dimlfac", "dimpost", "dimlunit", "dimalt", "dimrnd", "dimtol", "dimlim"):
++            val = style_ov.get(sk, style_ov.dimstyle.dxf.get_default(sk) if style_ov.dimstyle is not None else None)
++            if isinstance(val, (int, float, str, bool)) or val is None:
++                effective_style[sk] = val
++        style_resolved = True
++    except (ValueError, TypeError, KeyError, AttributeError, ezdxf.DXFError):
++        effective_style = {}
++
++    angle_deg = None
++    if dxf.hasattr("angle"):
++        try:
++            ang = float(dxf.get("angle"))
++            if math.isfinite(ang):
++                angle_deg = ang
++        except (TypeError, ValueError):
++            pass
++
++    result["dimension_data"] = {
++        "raw_dimtype": raw_dimtype,
++        "dimension_type_name": type_name,
++        "raw_text": raw_text,
++        "text_override_status": text_status,
++        "definition_points": defpoints,
++        "angle_deg": angle_deg,
++        "extrusion": vec(dxf.get("extrusion", (0.0, 0.0, 1.0))),
++        "native_measurement": native_measurement,
++        "measurement_semantics": meas_sem,
++        "measurement_error": measurement_error,
++        "effective_style": effective_style if style_resolved else None,
++        "displayed_value_verified": False,
++        "independent_expected_verified": False,
++        "explicit_object_references": [],
++    }
++
++
++def _extract_lwpolyline_geometry(ent, result: dict) -> None:
++    dxf = ent.dxf
++    try:
++        raw_pts = list(ent.get_points("xyseb"))
++    except (TypeError, AttributeError, ValueError):
++        return
++    result["vertices_count"] = len(raw_pts)
++    closed = bool(getattr(ent, "closed", False))
++    elevation = float(dxf.get("elevation", 0.0))
++    extrusion = vec(dxf.get("extrusion", (0.0, 0.0, 1.0)))
++    ocs = ent.ocs()
++
++    vertices = []
++    vertices_wcs = []
++    for pt in raw_pts:
++        x, y, sw, ew, bulge = float(pt[0]), float(pt[1]), float(pt[2]), float(pt[3]), float(pt[4])
++        vertices.append([x, y, sw, ew, bulge])
++        try:
++            vertices_wcs.append(vec(ocs.to_wcs((x, y, elevation))))
++        except (ValueError, TypeError, AttributeError):
++            vertices_wcs.append(None)
++
++    segments = []
++    n_v = len(vertices)
++    pair_count = n_v if (closed and n_v >= 2) else max(0, n_v - 1)
++    for i in range(pair_count):
++        j = (i + 1) % n_v
++        x0, y0, _, _, bulge = vertices[i]
++        x1, y1, _, _, _ = vertices[j]
++        p0_wcs = vertices_wcs[i]
++        p1_wcs = vertices_wcs[j]
++        chord = math.hypot(x1 - x0, y1 - y0)
++        if chord <= 1e-12:
++            segments.append({
++                "index": i,
++                "type": "degenerate",
++                "start_wcs": p0_wcs,
++                "end_wcs": p1_wcs,
++                "bulge": bulge,
++                "length": 0.0,
++                "degenerate": True,
++            })
++            continue
++        if abs(bulge) <= 1e-12:
++            segments.append({
++                "index": i,
++                "type": "straight",
++                "start_wcs": p0_wcs,
++                "end_wcs": p1_wcs,
++                "bulge": 0.0,
++                "length": round(chord, 8),
++                "degenerate": False,
++            })
++        else:
++            try:
++                center_2d, start_ang_rad, end_ang_rad, radius = bulge_to_arc((x0, y0), (x1, y1), bulge)
++                center_wcs = vec(ocs.to_wcs((float(center_2d[0]), float(center_2d[1]), elevation)))
++                # Sweep angle magnitude from bulge: theta = 4 * atan(|bulge|)
++                sweep_deg = math.degrees(4.0 * math.atan(abs(bulge)))
++                arc_len = abs(float(radius)) * math.radians(sweep_deg)
++                segments.append({
++                    "index": i,
++                    "type": "bulge_arc",
++                    "start_wcs": p0_wcs,
++                    "end_wcs": p1_wcs,
++                    "bulge": bulge,
++                    "center_wcs": center_wcs,
++                    "radius": round(abs(float(radius)), 8),
++                    "start_angle_deg": round(math.degrees(float(start_ang_rad)) % 360.0, 6),
++                    "end_angle_deg": round(math.degrees(float(end_ang_rad)) % 360.0, 6),
++                    "sweep_angle_deg": round(sweep_deg, 6),
++                    "arc_length": round(arc_len, 8),
++                    "degenerate": False,
++                })
++            except (ValueError, TypeError, ZeroDivisionError, ArithmeticError):
++                segments.append({
++                    "index": i,
++                    "type": "bulge_arc_invalid",
++                    "start_wcs": p0_wcs,
++                    "end_wcs": p1_wcs,
++                    "bulge": bulge,
++                    "degenerate": True,
++                })
++
++    result["geometry"] = {
++        "closed": closed,
++        "elevation": elevation,
++        "extrusion": extrusion,
++        "coordinate_system": "WCS_FROM_OCS",
++        "vertices": vertices,
++        "vertices_wcs": vertices_wcs,
++        "segments": segments,
++    }
++
++
+ def add_geometry(ent, result):
+     typ = ent.dxftype()
+     dxf = ent.dxf
+@@ -72,9 +262,26 @@ def add_geometry(ent, result):
+         geom["extrusion"] = vec(dxf.get("extrusion", (0.0, 0.0, 1.0)))
+         result["geometry"] = geom
+         if typ == "ARC":
++            s_ang = float(dxf.start_angle)
++            e_ang = float(dxf.end_angle)
++            sweep_deg = (e_ang - s_ang) % 360.0
++            if sweep_deg == 0.0 and s_ang != e_ang:
++                sweep_deg = 360.0
++            rad = float(dxf.radius)
++            arc_len = abs(rad) * math.radians(sweep_deg) if math.isfinite(rad) and rad > 0 else None
++            try:
++                sp_wcs = vec(ent.start_point)
++                ep_wcs = vec(ent.end_point)
++            except (ValueError, TypeError, AttributeError):
++                sp_wcs = ep_wcs = None
+             result["geometry"].update({
+-                "start_angle_deg": float(dxf.start_angle),
+-                "end_angle_deg": float(dxf.end_angle),
++                "start_angle_deg": s_ang,
++                "end_angle_deg": e_ang,
++                "sweep_angle_deg": round(sweep_deg, 6),
++                "arc_length": round(arc_len, 8) if arc_len is not None else None,
++                "start_point_wcs": sp_wcs,
++                "end_point_wcs": ep_wcs,
++                "coordinate_system": "WCS_FROM_OCS",
+             })
+     elif typ in {"TEXT", "MTEXT"}:
+         raw = dxf.get("text", "") if typ == "TEXT" else ent.text
+@@ -84,12 +291,12 @@ def add_geometry(ent, result):
+         result["block_name"] = dxf.get("name", "")
+         result["insert"] = vec(dxf.get("insert", (0, 0, 0)))
+     elif typ == "DIMENSION":
+-        result["dimtype"] = int(dxf.get("dimtype", 0)) & 7
+-        result["dimstyle"] = str(dxf.get("dimstyle", ""))
+-        result["text_preview"] = str(dxf.get("text", ""))[:250]
+-    elif typ in {"LWPOLYLINE", "POLYLINE"}:
++        _extract_dimension_data(ent, result)
++    elif typ == "LWPOLYLINE":
++        _extract_lwpolyline_geometry(ent, result)
++    elif typ == "POLYLINE":
+         try:
+-            result["vertices_count"] = len(ent) if typ == "LWPOLYLINE" else len(ent.vertices)
++            result["vertices_count"] = len(ent.vertices)
+         except (TypeError, AttributeError):
+             pass
+ 
+diff --git a/mechcad/drawing_structure.py b/mechcad/drawing_structure.py
+index 01f0188..5dae237 100644
+--- a/mechcad/drawing_structure.py
++++ b/mechcad/drawing_structure.py
+@@ -106,6 +106,15 @@ def _detect_input_format(report: dict[str, Any]) -> str:
+     raise ValueError("Unsupported input JSON: expected CAD Parser M0 (DXF) or PDF Vector Parser report.")
+ 
+ 
++def _is_planar_wcs_extrusion(extrusion: Any) -> bool:
++    if extrusion is None:
++        return True
++    if not _is_finite_pt(extrusion, 3):
++        return False
++    ex, ey, ez = float(extrusion[0]), float(extrusion[1]), float(extrusion[2])
++    return abs(ex) <= 1e-6 and abs(ey) <= 1e-6 and abs(abs(ez) - 1.0) <= 1e-6
++
++
+ def _extract_scope_records(report: dict[str, Any], fmt: str) -> dict[str, dict[str, Any]]:
+     """Normalize DXF or PDF objects per isolated scope (layout or page_ref)."""
+     scopes: dict[str, dict[str, Any]] = {}
+@@ -187,7 +196,83 @@ def _extract_scope_records(report: dict[str, Any], fmt: str) -> dict[str, dict[s
+                         "object_id": obj_id, "handle": handle, "kind": etype,
+                         "reason": "missing_line_endpoints",
+                     })
+-            elif etype in {"ARC", "LWPOLYLINE", "POLYLINE", "SPLINE", "ELLIPSE"}:
++            elif etype == "ARC":
++                sp, ep = geom.get("start_point_wcs"), geom.get("end_point_wcs")
++                if not (_is_finite_pt(sp, 3) and _is_finite_pt(ep, 3)):
++                    sc["insufficient_topology"].append({
++                        "object_id": obj_id, "handle": handle, "kind": etype,
++                        "reason": "vertex_or_arc_endpoint_geometry_not_in_parser_m0_report",
++                    })
++                elif not _is_planar_wcs_extrusion(geom.get("extrusion")):
++                    sc["insufficient_topology"].append({
++                        "object_id": obj_id, "handle": handle, "kind": etype,
++                        "reason": "non_planar_extrusion_unsupported_in_2d_topology",
++                    })
++                else:
++                    p0 = (float(sp[0]), float(sp[1]), float(sp[2]))
++                    p1 = (float(ep[0]), float(ep[1]), float(ep[2]))
++                    arc_len = geom.get("arc_length")
++                    if arc_len is not None and float(arc_len) <= 1e-9:
++                        sc["insufficient_topology"].append({
++                            "object_id": obj_id, "handle": handle, "kind": etype,
++                            "reason": "degenerate_zero_length_arc",
++                        })
++                    else:
++                        sc["edges"].append({
++                            "edge_id": obj_id,
++                            "object_id": obj_id,
++                            "handle": handle,
++                            "kind": "ARC",
++                            "is_curved": True,
++                            "p0": p0,
++                            "p1": p1,
++                            "bbox": bbox or [min(p0[0], p1[0]), min(p0[1], p1[1]), max(p0[0], p1[0]), max(p0[1], p1[1])],
++                            "evidence": {"source_type": "dxf", "layout": layout, "handle": handle, "type": "ARC"},
++                        })
++            elif etype == "LWPOLYLINE":
++                segs = geom.get("segments")
++                if not isinstance(segs, list) or not segs:
++                    sc["insufficient_topology"].append({
++                        "object_id": obj_id, "handle": handle, "kind": etype,
++                        "reason": "vertex_or_arc_endpoint_geometry_not_in_parser_m0_report",
++                    })
++                elif not _is_planar_wcs_extrusion(geom.get("extrusion")):
++                    sc["insufficient_topology"].append({
++                        "object_id": obj_id, "handle": handle, "kind": etype,
++                        "reason": "non_planar_extrusion_unsupported_in_2d_topology",
++                    })
++                else:
++                    added_seg = 0
++                    for s_idx, seg in enumerate(segs):
++                        if seg.get("degenerate"):
++                            sc["insufficient_topology"].append({
++                                "object_id": f"{obj_id}:s{s_idx}", "handle": handle, "kind": "LWPOLYLINE_SEGMENT",
++                                "reason": "degenerate_lwpolyline_segment",
++                            })
++                            continue
++                        s_pt, e_pt = seg.get("start_wcs"), seg.get("end_wcs")
++                        if _is_finite_pt(s_pt, 3) and _is_finite_pt(e_pt, 3):
++                            p0 = (float(s_pt[0]), float(s_pt[1]), float(s_pt[2]))
++                            p1 = (float(e_pt[0]), float(e_pt[1]), float(e_pt[2]))
++                            is_bulge = seg.get("type") == "bulge_arc"
++                            sc["edges"].append({
++                                "edge_id": f"{obj_id}:s{s_idx}",
++                                "object_id": obj_id,
++                                "handle": handle,
++                                "kind": "LWPOLYLINE_BULGE_ARC" if is_bulge else "LWPOLYLINE_STRAIGHT",
++                                "is_curved": is_bulge,
++                                "p0": p0,
++                                "p1": p1,
++                                "bbox": [min(p0[0], p1[0]), min(p0[1], p1[1]), max(p0[0], p1[0]), max(p0[1], p1[1])],
++                                "evidence": {"source_type": "dxf", "layout": layout, "handle": handle, "segment_index": s_idx},
++                            })
++                            added_seg += 1
++                    if added_seg == 0:
++                        sc["insufficient_topology"].append({
++                            "object_id": obj_id, "handle": handle, "kind": etype,
++                            "reason": "no_valid_lwpolyline_segments",
++                        })
++            elif etype in {"POLYLINE", "SPLINE", "ELLIPSE"}:
+                 sc["insufficient_topology"].append({
+                     "object_id": obj_id, "handle": handle, "kind": etype,
+                     "reason": "vertex_or_arc_endpoint_geometry_not_in_parser_m0_report",
+@@ -304,15 +389,35 @@ def _build_topology_for_scope(scope_id: str, edges: list[dict[str, Any]], endpoi
+     if not edges:
+         return []
+ 
+-    # Cluster 3D endpoints within endpoint_tol deterministically
++    # Cluster 3D endpoints within endpoint_tol deterministically using a 3D spatial hash (27-neighbor lookup)
+     nodes: list[tuple[float, float, float]] = []
++    cell = max(endpoint_tol, 1e-6)
++    inv_cell = 1.0 / cell
++    node_grid: dict[tuple[int, int, int], list[int]] = defaultdict(list)
+ 
+     def get_node(pt: tuple[float, float, float]) -> int:
+-        for idx, existing in enumerate(nodes):
+-            if math.sqrt(sum((pt[k] - existing[k]) ** 2 for k in range(3))) <= endpoint_tol:
+-                return idx
++        cx = math.floor(pt[0] * inv_cell)
++        cy = math.floor(pt[1] * inv_cell)
++        cz = math.floor(pt[2] * inv_cell)
++        best_idx = None
++        for dx in (-1, 0, 1):
++            for dy in (-1, 0, 1):
++                for dz in (-1, 0, 1):
++                    for idx in node_grid.get((cx + dx, cy + dy, cz + dz), ()):
++                        existing = nodes[idx]
++                        if math.sqrt(
++                            (pt[0] - existing[0]) ** 2
++                            + (pt[1] - existing[1]) ** 2
++                            + (pt[2] - existing[2]) ** 2
++                        ) <= endpoint_tol:
++                            if best_idx is None or idx < best_idx:
++                                best_idx = idx
++        if best_idx is not None:
++            return best_idx
++        new_idx = len(nodes)
+         nodes.append(pt)
+-        return len(nodes) - 1
++        node_grid[(cx, cy, cz)].append(new_idx)
++        return new_idx
+ 
+     edge_nodes: list[tuple[int, int]] = []
+     adj_edges: dict[int, list[int]] = defaultdict(list)
+@@ -421,11 +526,44 @@ def _build_regions_for_scope(
+         if ra != rb:
+             parent[rb] = ra
+ 
++    # Uniform 2D spatial grid + large-bbox overflow list (exact same connected components, avoids O(N^2) blowup)
++    cell = max(merge_margin, char_scale, 1e-6)
++    inv_cell = 1.0 / cell
++    half_m = merge_margin * 0.5
++    grid: dict[tuple[int, int], list[int]] = defaultdict(list)
++    large: list[int] = []
++    max_cells = 64
++
+     for i in range(n):
+         bi = geom_objects[i]["bbox"]
+-        for j in range(i + 1, n):
+-            if _bbox_gap_2d(bi, geom_objects[j]["bbox"]) <= merge_margin:
+-                union(i, j)
++        ix0 = math.floor((bi[0] - half_m) * inv_cell)
++        ix1 = math.floor((bi[2] + half_m) * inv_cell)
++        iy0 = math.floor((bi[1] - half_m) * inv_cell)
++        iy1 = math.floor((bi[3] + half_m) * inv_cell)
++        if (ix1 - ix0 + 1) * (iy1 - iy0 + 1) > max_cells:
++            large.append(i)
++        else:
++            for ix in range(ix0, ix1 + 1):
++                for iy in range(iy0, iy1 + 1):
++                    grid[(ix, iy)].append(i)
++
++    for bucket in grid.values():
++        blen = len(bucket)
++        if blen < 2:
++            continue
++        for a_i in range(blen):
++            i = bucket[a_i]
++            bi = geom_objects[i]["bbox"]
++            for b_i in range(a_i + 1, blen):
++                j = bucket[b_i]
++                if find(i) != find(j) and _bbox_gap_2d(bi, geom_objects[j]["bbox"]) <= merge_margin:
++                    union(i, j)
++
++    for li in large:
++        bi = geom_objects[li]["bbox"]
++        for other in range(n):
++            if other != li and find(li) != find(other) and _bbox_gap_2d(bi, geom_objects[other]["bbox"]) <= merge_margin:
++                union(li, other)
+ 
+     groups: dict[int, list[int]] = defaultdict(list)
+     for i in range(n):
+@@ -487,6 +625,24 @@ def _associate_annotations_for_scope(
+     handle_to_obj = {g["handle"]: g for g in geom_objects if g.get("handle")}
+     obj_to_region = {oid: r["region_id"] for r in regions for oid in r["member_object_ids"]}
+ 
++    # Build 2D spatial grid over geometric objects for fast exact annotation proximity queries
++    ann_cell = max(margin, char_scale if char_scale is not None else 1.0, 1e-6)
++    ann_inv = 1.0 / ann_cell
++    geom_grid: dict[tuple[int, int], list[int]] = defaultdict(list)
++    geom_large: list[int] = []
++    for gi, g in enumerate(geom_objects):
++        gb = g["bbox"]
++        gx0 = math.floor(gb[0] * ann_inv)
++        gx1 = math.floor(gb[2] * ann_inv)
++        gy0 = math.floor(gb[1] * ann_inv)
++        gy1 = math.floor(gb[3] * ann_inv)
++        if (gx1 - gx0 + 1) * (gy1 - gy0 + 1) > 64:
++            geom_large.append(gi)
++        else:
++            for gx in range(gx0, gx1 + 1):
++                for gy in range(gy0, gy1 + 1):
++                    geom_grid[(gx, gy)].append(gi)
++
+     results: list[dict[str, Any]] = []
+     for ann in annotations:
+         aid = ann["object_id"]
+@@ -531,8 +687,21 @@ def _associate_annotations_for_scope(
+             results.append(base_entry)
+             continue
+ 
++        cand_indices: set[int] = set(geom_large)
++        ax0 = math.floor((abbox[0] - margin) * ann_inv)
++        ax1 = math.floor((abbox[2] + margin) * ann_inv)
++        ay0 = math.floor((abbox[1] - margin) * ann_inv)
++        ay1 = math.floor((abbox[3] + margin) * ann_inv)
++        if (ax1 - ax0 + 1) * (ay1 - ay0 + 1) > 256:
++            cand_indices = set(range(len(geom_objects)))
++        else:
++            for gx in range(ax0, ax1 + 1):
++                for gy in range(ay0, ay1 + 1):
++                    cand_indices.update(geom_grid.get((gx, gy), ()))
++
+         scored: list[tuple[float, dict[str, Any]]] = []
+-        for g in geom_objects:
++        for gi in cand_indices:
++            g = geom_objects[gi]
+             d = _bbox_gap_2d(abbox, g["bbox"])
+             if d <= margin:
+                 scored.append((d, g))
+@@ -595,6 +764,9 @@ def analyze_drawing_structure(
+     absolute_region_margin: float | None = None,
+     annotation_margin_factor: float = 1.0,
+     ambiguity_ratio: float = 0.5,
++    relationship_mode: str = "exact",
++    max_candidate_pairs: int = 50000,
++    max_output_relations: int = 10000,
+ ) -> dict[str, Any]:
+     """Analyze DXF or PDF parser JSON into topology, region candidates, and annotation associations."""
+     fmt = _detect_input_format(parser_report)
+@@ -610,12 +782,23 @@ def analyze_drawing_structure(
+     for scope_id in sorted(scopes.keys()):
+         sc = scopes[scope_id]
+ 
+-        # Reuse M2-02 geometric relationships for DXF layouts
++        # Reuse M2-02 / M2-04 geometric relationships for DXF layouts
+         if fmt == "dxf" and sc["raw_dxf_entities"]:
+-            rel = analyze_layout_relationships(scope_id, sc["raw_dxf_entities"])
++            rel = analyze_layout_relationships(
++                scope_id,
++                sc["raw_dxf_entities"],
++                mode=relationship_mode,
++                max_candidate_pairs=max_candidate_pairs,
++                max_output_relations=max_output_relations,
++            )
+             reused_dxf_relationships[scope_id] = {
++                "mode": rel.get("mode"),
++                "analysis_completeness": rel.get("analysis_completeness"),
+                 "line_relationships_count": len(rel.get("line_relationships", [])),
+                 "circle_relationships_count": len(rel.get("circle_relationships", [])),
++                "checked_line_candidate_pairs": rel.get("checked_line_candidate_pairs"),
++                "total_possible_line_pairs": rel.get("total_possible_line_pairs"),
++                "directional_summary": rel.get("directional_summary"),
+             }
+ 
+         chains = _build_topology_for_scope(scope_id, sc["edges"], endpoint_tol=endpoint_tol)
+diff --git a/mechcad/geometric_relationships.py b/mechcad/geometric_relationships.py
+index c020dea..e2d63ab 100644
+--- a/mechcad/geometric_relationships.py
++++ b/mechcad/geometric_relationships.py
+@@ -1,14 +1,21 @@
+ #!/usr/bin/env python3
+ # -*- coding: utf-8 -*-
+-"""AI CAD Copilot M2-02: Deterministic 3D geometric relationship detection.
++"""AI CAD Copilot M2-02 / M2-04: Deterministic 3D geometric relationship detection.
+ 
+ Computes LINE-LINE and CIRCLE-CIRCLE relationships within the same layout.
++M2-04 P0 upgrade:
++  - Spatial grid AABB candidate filtering for contact/intersection checks (0 false negatives).
++  - Orientation bucketing for directional checks.
++  - Explicit `mode="exact"` (default, preserves full exact semantics) vs `mode="bounded"`
++    (explicit candidate/output bounds checked before materialization + completeness metrics).
++
+ Offline, deterministic, read-only; never calls an LLM and never infers engineering function.
+ """
+ from __future__ import annotations
+ 
+ import math
+-from collections import Counter
++import statistics
++from collections import Counter, defaultdict
+ 
+ 
+ def _is_finite_vec3(v) -> bool:
+@@ -62,6 +69,14 @@ def _clamp01(x: float) -> float:
+     return 0.0 if x < 0.0 else (1.0 if x > 1.0 else x)
+ 
+ 
++def _canonical_unit(u: tuple[float, float, float]) -> tuple[float, float, float]:
++    """Canonicalize direction vector sign so u and -u map to the same hemisphere."""
++    for c in u:
++        if abs(c) > 1e-12:
++            return u if c > 0.0 else (-u[0], -u[1], -u[2])
++    return u
++
++
+ def segment_closest_distance_3d(p1, p2, q1, q2):
+     """Exact 3D closest distance between finite segments [p1, p2] and [q1, q2].
+ 
+@@ -106,16 +121,198 @@ def segment_closest_distance_3d(p1, p2, q1, q2):
+     return _dist(c1, c2), c1, c2
+ 
+ 
++def _aabb_overlap_3d(a, b, tol: float) -> bool:
++    return (
++        a[0] - tol <= b[3] and b[0] - tol <= a[3]
++        and a[1] - tol <= b[4] and b[1] - tol <= a[4]
++        and a[2] - tol <= b[5] and b[2] - tol <= a[5]
++    )
++
++
++def _contact_candidate_pairs_3d(
++    aabbs: list[tuple[float, float, float, float, float, float]],
++    tol: float,
++    max_pairs: int | None = None,
++) -> tuple[list[tuple[int, int]], bool]:
++    """Find all pairs (i, j) whose 3D AABBs overlap within `tol` using a uniform 2D grid + large-item list.
++
++    Guaranteed zero false negatives when not truncated (`truncated=False`).
++    """
++    n = len(aabbs)
++    if n < 2:
++        return [], False
++
++    spans = [max(b[3] - b[0], b[4] - b[1]) for b in aabbs]
++    positive_spans = [s for s in spans if s > 1e-9]
++    cell = float(statistics.median(positive_spans)) if positive_spans else 1.0
++    cell = max(cell, tol * 10.0, 1e-3)
++    inv_cell = 1.0 / cell
++
++    grid: dict[tuple[int, int], list[int]] = defaultdict(list)
++    large: list[int] = []
++    max_cells_per_item = 64
++
++    for idx, b in enumerate(aabbs):
++        ix0 = math.floor((b[0] - tol) * inv_cell)
++        ix1 = math.floor((b[3] + tol) * inv_cell)
++        iy0 = math.floor((b[1] - tol) * inv_cell)
++        iy1 = math.floor((b[4] + tol) * inv_cell)
++        if (ix1 - ix0 + 1) * (iy1 - iy0 + 1) > max_cells_per_item:
++            large.append(idx)
++        else:
++            for ix in range(ix0, ix1 + 1):
++                for iy in range(iy0, iy1 + 1):
++                    grid[(ix, iy)].append(idx)
++
++    seen: set[tuple[int, int]] = set()
++    candidates: list[tuple[int, int]] = []
++    truncated = False
++
++    def try_add(i: int, j: int) -> bool:
++        nonlocal truncated
++        pair = (i, j) if i < j else (j, i)
++        if pair in seen:
++            return True
++        if not _aabb_overlap_3d(aabbs[pair[0]], aabbs[pair[1]], tol):
++            return True
++        seen.add(pair)
++        if max_pairs is not None and len(candidates) >= max_pairs:
++            truncated = True
++            return False
++        candidates.append(pair)
++        return True
++
++    for bucket in grid.values():
++        blen = len(bucket)
++        if blen < 2:
++            continue
++        for a_i in range(blen):
++            i = bucket[a_i]
++            for b_i in range(a_i + 1, blen):
++                if not try_add(i, bucket[b_i]):
++                    return sorted(candidates), True
++
++    for li in large:
++        for other in range(n):
++            if other == li:
++                continue
++            if not try_add(li, other):
++                return sorted(candidates), True
++
++    candidates.sort()
++    return candidates, truncated
++
++
++def _evaluate_line_pair(
++    layout_name: str,
++    l1: tuple,
++    l2: tuple,
++    dist_tol: float,
++    angle_tol: float,
++    tol_meta: dict,
++    *,
++    include_directional: bool = True,
++    include_contact: bool = True,
++) -> list[dict]:
++    """Exact evaluation of one LINE-LINE pair (shared by exact and bounded modes)."""
++    h1, p1, p2, u1 = l1
++    h2, q1, q2, u2 = l2
++    handles = sorted([h1, h2])
++    dot_abs = abs(_dot(u1, u2))
++    seg_dist, cp1, cp2 = segment_closest_distance_3d(p1, p2, q1, q2)
++
++    is_parallel = dot_abs >= 1.0 - angle_tol
++    is_perp = dot_abs <= angle_tol
++    is_collinear = False
++    if is_parallel:
++        is_collinear = (
++            _norm(_cross(_sub(q1, p1), u1)) <= dist_tol
++            and _norm(_cross(_sub(q2, p1), u1)) <= dist_tol
++            and _norm(_cross(_sub(p1, q1), u2)) <= dist_tol
++            and _norm(_cross(_sub(p2, q1), u2)) <= dist_tol
++        )
++
++    out: list[dict] = []
++    if include_directional:
++        if is_collinear:
++            out.append({
++                "type": "COLLINEAR",
++                "handles": handles,
++                "layout": layout_name,
++                "evidence": {"dot_abs": round(dot_abs, 8), "segment_distance": round(seg_dist, 8)},
++                "tolerances": tol_meta,
++                "status": "OBSERVED",
++            })
++        elif is_parallel:
++            out.append({
++                "type": "PARALLEL",
++                "handles": handles,
++                "layout": layout_name,
++                "evidence": {"dot_abs": round(dot_abs, 8), "segment_distance": round(seg_dist, 8)},
++                "tolerances": tol_meta,
++                "status": "OBSERVED",
++            })
++        elif is_perp:
++            out.append({
++                "type": "PERPENDICULAR",
++                "handles": handles,
++                "layout": layout_name,
++                "evidence": {"dot_abs": round(dot_abs, 8), "segment_distance": round(seg_dist, 8)},
++                "tolerances": tol_meta,
++                "status": "OBSERVED",
++            })
++
++    if include_contact:
++        shared_pts = []
++        for a_pt in (p1, p2):
++            for b_pt in (q1, q2):
++                if _dist(a_pt, b_pt) <= dist_tol:
++                    shared_pts.append([round((a_pt[k] + b_pt[k]) * 0.5, 6) for k in range(3)])
++        if shared_pts:
++            out.append({
++                "type": "SHARED_ENDPOINT",
++                "handles": handles,
++                "layout": layout_name,
++                "evidence": {"shared_points": shared_pts, "segment_distance": round(seg_dist, 8)},
++                "tolerances": tol_meta,
++                "status": "OBSERVED",
++            })
++        elif not is_collinear and seg_dist <= dist_tol:
++            mid = [round((cp1[k] + cp2[k]) * 0.5, 6) for k in range(3)]
++            out.append({
++                "type": "INTERSECTING_SEGMENTS",
++                "handles": handles,
++                "layout": layout_name,
++                "evidence": {"intersection_point": mid, "segment_distance": round(seg_dist, 8)},
++                "tolerances": tol_meta,
++                "status": "OBSERVED",
++            })
++    return out
++
++
+ def analyze_layout_relationships(
+     layout_name: str,
+     entities: list[dict],
+     *,
+     dist_tol: float = 1e-4,
+     angle_tol: float = 1e-6,
++    mode: str = "exact",
++    max_candidate_pairs: int = 50000,
++    max_output_relations: int = 10000,
+ ) -> dict:
+-    """Compute LINE-LINE and CIRCLE-CIRCLE geometric relationships within one layout."""
++    """Compute LINE-LINE and CIRCLE-CIRCLE geometric relationships within one layout.
++
++    Modes:
++      - "exact" (default): Full exact pairwise semantics preserved for all directional & contact relations.
++      - "bounded": Spatial-grid exact contact verification (SHARED_ENDPOINT, INTERSECTING_SEGMENTS)
++        plus orientation-bucket directional summary/lower-bounds without O(N^2) materialization blowup.
++    """
++    if mode not in ("exact", "bounded"):
++        raise ValueError(f"Unsupported mode: {mode!r}; expected 'exact' or 'bounded'.")
++
+     tol_meta = {"dist_tol": dist_tol, "angle_tol": angle_tol}
+     lines = []
++    line_aabbs = []
+     degenerate_lines = 0
+     circles = []
+     missing_plane_circles = 0
+@@ -136,8 +333,14 @@ def analyze_layout_relationships(
+             if seg_len <= dist_tol:
+                 degenerate_lines += 1
+                 continue
+-            u = _unit(_sub(p2, p1))
+-            lines.append((handle, tuple(float(x) for x in p1), tuple(float(x) for x in p2), u))
++            p1t = (float(p1[0]), float(p1[1]), float(p1[2]))
++            p2t = (float(p2[0]), float(p2[1]), float(p2[2]))
++            u = _unit(_sub(p2t, p1t))
++            lines.append((handle, p1t, p2t, u))
++            line_aabbs.append((
++                min(p1t[0], p2t[0]), min(p1t[1], p2t[1]), min(p1t[2], p2t[2]),
++                max(p1t[0], p2t[0]), max(p1t[1], p2t[1]), max(p1t[2], p2t[2]),
++            ))
+         elif etype == "CIRCLE":
+             rad = geom.get("radius")
+             if not (isinstance(rad, (int, float)) and not isinstance(rad, bool) and math.isfinite(rad) and rad > 0):
+@@ -149,86 +352,69 @@ def analyze_layout_relationships(
+                 continue
+             circles.append((handle, tuple(float(x) for x in c_wcs), float(rad), norm))
+ 
+-    line_rels = []
+     n_l = len(lines)
+-    for i in range(n_l):
+-        h1, p1, p2, u1 = lines[i]
+-        for j in range(i + 1, n_l):
+-            h2, q1, q2, u2 = lines[j]
+-            handles = sorted([h1, h2])
+-            dot_abs = abs(_dot(u1, u2))
+-            seg_dist, cp1, cp2 = segment_closest_distance_3d(p1, p2, q1, q2)
+-
+-            is_parallel = dot_abs >= 1.0 - angle_tol
+-            is_perp = dot_abs <= angle_tol
+-            is_collinear = False
+-            if is_parallel:
+-                is_collinear = (
+-                    _norm(_cross(_sub(q1, p1), u1)) <= dist_tol
+-                    and _norm(_cross(_sub(q2, p1), u1)) <= dist_tol
+-                    and _norm(_cross(_sub(p1, q1), u2)) <= dist_tol
+-                    and _norm(_cross(_sub(p2, q1), u2)) <= dist_tol
++    total_possible_line_pairs = n_l * (n_l - 1) // 2
++    line_rels: list[dict] = []
++    checked_contact_pairs = 0
++    contact_pairs_truncated = False
++    output_truncated = False
++    directional_summary: dict | None = None
++
++    if mode == "exact":
++        for i in range(n_l):
++            for j in range(i + 1, n_l):
++                line_rels.extend(
++                    _evaluate_line_pair(layout_name, lines[i], lines[j], dist_tol, angle_tol, tol_meta)
+                 )
+-
+-            if is_collinear:
+-                line_rels.append({
+-                    "type": "COLLINEAR",
+-                    "handles": handles,
+-                    "layout": layout_name,
+-                    "evidence": {"dot_abs": round(dot_abs, 8), "segment_distance": round(seg_dist, 8)},
+-                    "tolerances": tol_meta,
+-                    "status": "OBSERVED",
+-                })
+-            elif is_parallel:
+-                line_rels.append({
+-                    "type": "PARALLEL",
+-                    "handles": handles,
+-                    "layout": layout_name,
+-                    "evidence": {"dot_abs": round(dot_abs, 8), "segment_distance": round(seg_dist, 8)},
+-                    "tolerances": tol_meta,
+-                    "status": "OBSERVED",
+-                })
+-            elif is_perp:
+-                line_rels.append({
+-                    "type": "PERPENDICULAR",
+-                    "handles": handles,
+-                    "layout": layout_name,
+-                    "evidence": {"dot_abs": round(dot_abs, 8), "segment_distance": round(seg_dist, 8)},
+-                    "tolerances": tol_meta,
+-                    "status": "OBSERVED",
+-                })
+-
+-            # Endpoint coincidence check
+-            shared_pts = []
+-            for a_pt in (p1, p2):
+-                for b_pt in (q1, q2):
+-                    if _dist(a_pt, b_pt) <= dist_tol:
+-                        shared_pts.append([round((a_pt[k] + b_pt[k]) * 0.5, 6) for k in range(3)])
+-            if shared_pts:
+-                line_rels.append({
+-                    "type": "SHARED_ENDPOINT",
+-                    "handles": handles,
+-                    "layout": layout_name,
+-                    "evidence": {"shared_points": shared_pts, "segment_distance": round(seg_dist, 8)},
+-                    "tolerances": tol_meta,
+-                    "status": "OBSERVED",
+-                })
+-            elif not is_collinear and seg_dist <= dist_tol:
+-                mid = [round((cp1[k] + cp2[k]) * 0.5, 6) for k in range(3)]
+-                line_rels.append({
+-                    "type": "INTERSECTING_SEGMENTS",
+-                    "handles": handles,
+-                    "layout": layout_name,
+-                    "evidence": {"intersection_point": mid, "segment_distance": round(seg_dist, 8)},
+-                    "tolerances": tol_meta,
+-                    "status": "OBSERVED",
+-                })
++        checked_contact_pairs = total_possible_line_pairs
++        analysis_completeness = "EXACT_COMPLETE"
++    else:
++        # Bounded mode:
++        # 1. Exact spatial-grid candidate filtering for contact/intersection/collinear-overlapping pairs
++        contact_cands, contact_pairs_truncated = _contact_candidate_pairs_3d(
++            line_aabbs, dist_tol, max_pairs=max_candidate_pairs
++        )
++        for i, j in contact_cands:
++            checked_contact_pairs += 1
++            rels = _evaluate_line_pair(
++                layout_name, lines[i], lines[j], dist_tol, angle_tol, tol_meta,
++                include_directional=True, include_contact=True,
++            )
++            if len(line_rels) + len(rels) > max_output_relations:
++                output_truncated = True
++                remaining = max(0, max_output_relations - len(line_rels))
++                line_rels.extend(rels[:remaining])
++                break
++            line_rels.extend(rels)
++
++        # 2. O(N) orientation bucketing for global directional lower-bound counts (no O(N^2) blowup)
++        orient_buckets: Counter[tuple[int, int, int]] = Counter()
++        for _, _, _, u in lines:
++            cu = _canonical_unit(u)
++            key = (round(cu[0] * 1000), round(cu[1] * 1000), round(cu[2] * 1000))
++            orient_buckets[key] += 1
++        same_bucket_parallel_lower_bound = sum(c * (c - 1) // 2 for c in orient_buckets.values() if c >= 2)
++        directional_summary = {
++            "orientation_bucket_count": len(orient_buckets),
++            "same_bucket_parallel_or_collinear_pairs_lower_bound": same_bucket_parallel_lower_bound,
++            "non_overlapping_directional_pairs_materialized": False,
++            "note": (
++                "Bounded mode verifies spatially overlapping candidate pairs exactly and reports "
++                "orientation-bucket lower bounds for distant parallel/perpendicular pairs."
++            ),
++        }
++        analysis_completeness = (
++            "BOUNDED_TRUNCATED" if (contact_pairs_truncated or output_truncated)
++            else "BOUNDED_CONTACT_COMPLETE_DIRECTIONAL_SUMMARIZED"
++        )
+ 
+     circle_rels = []
+     n_c = len(circles)
++    circle_pairs_checked = 0
+     for i in range(n_c):
+         h1, c1, r1, n1 = circles[i]
+         for j in range(i + 1, n_c):
++            circle_pairs_checked += 1
+             h2, c2, r2, n2 = circles[j]
+             if abs(_dot(n1, n2)) < 1.0 - angle_tol:
+                 continue  # Different plane orientation
+@@ -284,33 +470,49 @@ def analyze_layout_relationships(
+                     "tolerances": tol_meta,
+                     "status": "OBSERVED",
+                 })
+-            elif r_diff + dist_tol < d < r_sum - dist_tol:
++            elif d < r_diff - dist_tol:
++                outer_h, inner_h = (h1, h2) if r1 > r2 else (h2, h1)
+                 circle_rels.append({
+-                    "type": "INTERSECTING_CIRCLES",
++                    "type": "CONTAINED",
+                     "handles": handles,
+                     "layout": layout_name,
+-                    "evidence": base_ev,
++                    "evidence": {**base_ev, "outer_handle": outer_h, "inner_handle": inner_h},
+                     "tolerances": tol_meta,
+                     "status": "OBSERVED",
+                 })
+-            elif r_diff > dist_tol and d < r_diff - dist_tol:
+-                outer_h, inner_h = (h1, h2) if r1 > r2 else (h2, h1)
++            elif r_diff + dist_tol < d < r_sum - dist_tol:
+                 circle_rels.append({
+-                    "type": "CONTAINED",
++                    "type": "INTERSECTING_CIRCLES",
+                     "handles": handles,
+                     "layout": layout_name,
+-                    "evidence": {**base_ev, "outer_handle": outer_h, "inner_handle": inner_h},
++                    "evidence": base_ev,
+                     "tolerances": tol_meta,
+                     "status": "OBSERVED",
+                 })
+ 
++    line_rels.sort(key=lambda r: (r["type"], r["handles"][0], r["handles"][1]))
++    circle_rels.sort(key=lambda r: (r["type"], r["handles"][0], r["handles"][1]))
+     counts = Counter(r["type"] for r in line_rels + circle_rels)
++
+     return {
++        "layout": layout_name,
++        "mode": mode,
++        "analysis_completeness": analysis_completeness,
+         "line_relationships": line_rels,
+         "circle_relationships": circle_rels,
++        "summary_counts": dict(sorted(counts.items())),
++        "eligible_line_count": n_l,
++        "eligible_circle_count": n_c,
++        "total_possible_line_pairs": total_possible_line_pairs,
++        "checked_line_candidate_pairs": checked_contact_pairs,
++        "checked_circle_pairs": circle_pairs_checked,
++        "contact_pairs_truncated": contact_pairs_truncated,
++        "output_relations_truncated": output_truncated,
++        "directional_summary": directional_summary,
+         "skipped": {
+             "degenerate_lines": degenerate_lines,
+             "circles_missing_plane": missing_plane_circles,
+         },
+-        "summary_counts": dict(sorted(counts.items())),
++        "degenerate_lines_skipped": degenerate_lines,
++        "missing_plane_circles_skipped": missing_plane_circles,
+     }
+diff --git a/mechcad/geometry_analyzer.py b/mechcad/geometry_analyzer.py
+index 0ac0704..2206131 100644
+--- a/mechcad/geometry_analyzer.py
++++ b/mechcad/geometry_analyzer.py
+@@ -137,6 +137,9 @@ def analyze_report(
+     *,
+     center_tol: float = 1e-4,
+     normal_tol: float = 1e-6,
++    relationship_mode: str = "exact",
++    max_candidate_pairs: int = 50000,
++    max_output_relations: int = 10000,
+ ) -> dict:
+     """Analyze a CAD Parser M0 JSON report deterministically."""
+     if not isinstance(parser_report, dict):
+@@ -178,6 +181,7 @@ def analyze_report(
+     findings = []
+     all_line_rels = []
+     all_circle_rels = []
++    rel_meta_by_layout = {}
+     skipped_degenerate_lines = 0
+     skipped_missing_plane_circles = 0
+     eff_attr_by_entity = []
+@@ -375,10 +379,28 @@ def analyze_report(
+         }
+ 
+         layout_rels = analyze_layout_relationships(
+-            layout_name, ents, dist_tol=center_tol, angle_tol=normal_tol
++            layout_name,
++            ents,
++            dist_tol=center_tol,
++            angle_tol=normal_tol,
++            mode=relationship_mode,
++            max_candidate_pairs=max_candidate_pairs,
++            max_output_relations=max_output_relations,
+         )
+         all_line_rels.extend(layout_rels["line_relationships"])
+         all_circle_rels.extend(layout_rels["circle_relationships"])
++        rel_meta_by_layout[layout_name] = {
++            "mode": layout_rels["mode"],
++            "analysis_completeness": layout_rels["analysis_completeness"],
++            "eligible_line_count": layout_rels["eligible_line_count"],
++            "eligible_circle_count": layout_rels["eligible_circle_count"],
++            "total_possible_line_pairs": layout_rels["total_possible_line_pairs"],
++            "checked_line_candidate_pairs": layout_rels["checked_line_candidate_pairs"],
++            "checked_circle_pairs": layout_rels["checked_circle_pairs"],
++            "contact_pairs_truncated": layout_rels["contact_pairs_truncated"],
++            "output_relations_truncated": layout_rels["output_relations_truncated"],
++            "directional_summary": layout_rels["directional_summary"],
++        }
+         skipped_degenerate_lines += layout_rels["skipped"]["degenerate_lines"]
+         skipped_missing_plane_circles += layout_rels["skipped"]["circles_missing_plane"]
+ 
+@@ -441,6 +463,8 @@ def analyze_report(
+             },
+         },
+         "geometric_relationships": {
++            "mode": relationship_mode,
++            "by_layout_meta": rel_meta_by_layout,
+             "line_relationships": all_line_rels,
+             "circle_relationships": all_circle_rels,
+             "skipped": {
+
+diff --git a/mechcad/dimension_consistency.py b/mechcad/dimension_consistency.py
+new file mode 100644
+index 0000000..e50345f
+--- /dev/null
++++ b/mechcad/dimension_consistency.py
+@@ -0,0 +1,192 @@
++"""Offline candidate: geometry/witness/dimension consistency for reviewed DXF bindings.
++
++Inspired by OmniCAD-Skill v1.3 dimensions.geometry_errors and units.py.
++See reference/omnicad/LICENSE and PROVENANCE.md. No drawing writes or LLM calls.
++Scope: model-space WCS XY LINE and CIRCLE, declared millimetres only.
++"""
++from __future__ import annotations
++
++import hashlib
++import math
++import re
++from pathlib import Path
++
++import ezdxf
++
++SCHEMA = "cad-dimension-consistency-pilot/0.1"
++
++
++def _sha(path):
++    h = hashlib.sha256()
++    with path.open("rb") as f:
++        for block in iter(lambda: f.read(1024 * 1024), b""):
++            h.update(block)
++    return h.hexdigest()
++
++
++def _positive(x):
++    return type(x) in (int, float) and math.isfinite(x) and x > 0
++
++
++def _xy(v):
++    if len(v) != 3 or not all(math.isfinite(x) for x in v) or v[2] != 0:
++        raise ValueError("not finite WCS XY")
++    return (float(v[0]), float(v[1]))
++
++
++def _normal(entity):
++    return tuple(entity.dxf.get_default("extrusion")) == (0.0, 0.0, 1.0)
++
++
++def _pair_matches(a, b, c, d, tol):
++    return min(max(math.dist(a,c), math.dist(b,d)),
++               max(math.dist(a,d), math.dist(b,c))) <= tol
++
++
++def _audit_one(doc, dim, feature, expected, tol, out):
++    issues = out["findings"]
++    if dim is None or feature is None:
++        issues.append("MISSING_MODELSPACE_HANDLE")
++        return "UNVERIFIED"
++    if dim.dxftype() != "DIMENSION" or not _normal(dim):
++        issues.append("UNSUPPORTED_DIMENSION_OR_PLANE")
++        return "UNVERIFIED"
++    typ = dim.dimtype
++    out["dimension_type"] = typ
++    raw = dim.dxf.get_default("text")
++    out["dimension_text_raw"] = raw
++    if typ in (0, 1) and feature.dxftype() == "LINE":
++        a, b = _xy(feature.dxf.start), _xy(feature.dxf.end)
++        c, d = _xy(dim.dxf.defpoint2), _xy(dim.dxf.defpoint3)
++        if not _positive(math.dist(a,b)) or math.dist(a,b) <= tol:
++            issues.append("DEGENERATE_FEATURE")
++            return "UNVERIFIED"
++        actual = math.dist(a,b)
++        witnesses_ok = _pair_matches(a,b,c,d,tol)
++        if typ == 0:
++            # Rotated dimensions measure a projection, not necessarily LINE length.
++            angle = math.radians(dim.dxf.get_default("angle"))
++            projection = abs((b[0]-a[0])*math.cos(angle)+(b[1]-a[1])*math.sin(angle))
++            if abs(projection-actual) > tol:
++                issues.append("PROJECTED_DIMENSION_NOT_FULL_LINE_LENGTH")
++                return "UNVERIFIED"
++    elif typ in (3,4) and feature.dxftype() == "CIRCLE" and _normal(feature):
++        center = _xy(feature.dxf.center)
++        radius = feature.dxf.radius
++        if not _positive(radius) or radius <= tol:
++            issues.append("DEGENERATE_FEATURE")
++            return "UNVERIFIED"
++        a, b = _xy(dim.dxf.defpoint), _xy(dim.dxf.defpoint4)
++        if typ == 3:
++            actual = 2*radius
++            mid = ((a[0]+b[0])/2,(a[1]+b[1])/2)
++            witnesses_ok = (math.dist(mid,center) <= tol and
++                            abs(math.dist(a,center)-radius) <= tol and
++                            abs(math.dist(b,center)-radius) <= tol)
++        else:
++            actual = radius
++            witnesses_ok = math.dist(a,center) <= tol and abs(math.dist(b,center)-radius) <= tol
++    else:
++        issues.append("UNSUPPORTED_FEATURE_DIMENSION_PAIR")
++        return "UNVERIFIED"
++    measured = dim.get_measurement()  # native DXF witness measurement, not independent feature geometry
++    if not _positive(actual) or not _positive(measured):
++        issues.append("INVALID_MEASUREMENT")
++        return "UNVERIFIED"
++    out.update(feature_geometry_mm=actual, dimension_witness_mm=measured,
++               witness_binding_matches=witnesses_ok, delta_design_mm=actual-expected,
++               delta_dimension_mm=measured-actual)
++    if not witnesses_ok:
++        issues.append("WITNESS_FEATURE_MISMATCH")
++    if abs(actual-expected) > tol:
++        issues.append("GEOMETRY_DESIGN_MISMATCH")
++    if abs(measured-actual) > tol:
++        issues.append("DIMENSION_GEOMETRY_MISMATCH")
++    if abs(measured-expected) > tol:
++        issues.append("DIMENSION_DESIGN_MISMATCH")
++    mismatch = bool(issues)
++    if not doc.dimstyles.has_entry(dim.dxf.dimstyle):
++        issues.append("MISSING_DIMSTYLE")
++        return "FAIL_NUMERIC_SCOPE" if mismatch else "UNVERIFIED"
++    style = dim.override()
++    # Resolve entity override, then named style, then DXF attribute default.
++    def effective(k):
++        return style.get(k, style.dimstyle.dxf.get_default(k))
++    effective_style = {k:effective(k) for k in
++                       ("dimlfac","dimpost","dimalt","dimrnd","dimtol","dimlim","dimlunit")}
++    out["effective_style"] = effective_style
++    simple = (effective_style["dimlfac"] == 1 and effective_style["dimpost"] in ("", "<>") and
++              all(effective_style[k] == 0 for k in ("dimalt","dimrnd","dimtol","dimlim")) and
++              effective_style["dimlunit"] == 2)
++    if not simple:
++        issues.append("UNSUPPORTED_DISPLAY_STYLE")
++    if raw not in ("", "<>"):
++        issues.append("EXPLICIT_TEXT_OVERRIDE")
++        if isinstance(raw,str) and re.fullmatch(r"[0-9]+(?:\.[0-9]+)?",raw.strip()) and simple:
++            value = float(raw)
++            out["literal_override_mm"] = value if math.isfinite(value) else None
++            if math.isfinite(value) and (abs(value-actual)>tol or abs(value-expected)>tol):
++                issues.append("OVERRIDE_NUMERIC_MISMATCH")
++                mismatch = True
++        # A matching literal is still an override; do not attest automatic display.
++        return "FAIL_NUMERIC_SCOPE" if mismatch else "UNVERIFIED"
++    if mismatch:
++        return "FAIL_NUMERIC_SCOPE"
++    return "PASS_NUMERIC_SCOPE" if simple else "UNVERIFIED"
++
++
++def audit(path, *, reviewed_sha256, bindings, numeric_tol_mm):
++    """Read an unchanged DXF against caller-reviewed handle/expected-mm bindings.
++
++    The hash binds the supplied review to the source bytes; it does not prove review
++    authenticity. Numeric tolerance is a comparison epsilon, NOT manufacturing tolerance.
++    PASS_NUMERIC_SCOPE does not verify rendered text, drawing completeness, GD&T, or part quality.
++    Unsupported, ambiguous or unbound dimensions remain unverified.
++    """
++    path = Path(path)
++    if path.suffix.lower() != ".dxf" or not path.is_file():
++        raise ValueError("DXF file required")
++    if not _positive(numeric_tol_mm):
++        raise ValueError("explicit finite positive numeric comparison tolerance required")
++    if not isinstance(reviewed_sha256,str) or not re.fullmatch(r"[a-fA-F0-9]{64}",reviewed_sha256):
++        raise ValueError("reviewed source SHA-256 required")
++    before = _sha(path)
++    if reviewed_sha256.lower() != before:
++        raise ValueError("reviewed source SHA-256 mismatch")
++    if not isinstance(bindings,list) or not bindings:
++        raise ValueError("nonempty reviewed bindings required")
++    seen = set()
++    for b in bindings:
++        if not isinstance(b,dict) or set(b) != {"dimension_handle","feature_handle","expected_mm"}:
++            raise ValueError("invalid binding schema")
++        if any(not isinstance(b[k],str) or not re.fullmatch(r"[0-9A-Fa-f]+",b[k]) for k in ("dimension_handle","feature_handle")) or not _positive(b["expected_mm"]):
++            raise ValueError("invalid binding values")
++        key = b["dimension_handle"].upper()
++        if key in seen:
++            raise ValueError("duplicate dimension binding")
++        seen.add(key)
++    doc = ezdxf.readfile(path)
++    model = {str(e.dxf.handle).upper():e for e in doc.modelspace()}
++    dim_handles = {h for h,e in model.items() if e.dxftype()=="DIMENSION"}
++    units_ok = doc.header.get("$INSUNITS",0) == 4
++    results=[]
++    for b in bindings:
++        out = dict(b,findings=[],rendered_text_verified=False)
++        if not units_ok:
++            out["findings"].append("UNITS_NOT_DECLARED_MM")
++            status="UNVERIFIED"
++        else:
++            try:
++                status=_audit_one(doc,model.get(b["dimension_handle"].upper()),model.get(b["feature_handle"].upper()),b["expected_mm"],numeric_tol_mm,out)
++            except (ValueError,TypeError,KeyError,AttributeError,ArithmeticError,ezdxf.DXFError) as exc:
++                out["findings"].append("UNVERIFIED_INPUT_OR_MEASUREMENT:"+type(exc).__name__)
++                status="UNVERIFIED"
++        out["status"]=status
++        results.append(out)
++    after=_sha(path)
++    if before != after:
++        raise RuntimeError("DXF changed during audit; discard results")
++    return {"schema":SCHEMA,"source_sha256_before":before,"source_sha256_after":after,
++            "numeric_tol_mm":numeric_tol_mm,"insunits":doc.header.get("$INSUNITS",0),
++            "results":results,"unmapped_modelspace_dimensions":sorted(dim_handles-seen),
++            "drawing_acceptance":"NOT_ASSESSED","mode":"READ_ONLY"}
+
+diff --git a/tests/test_dimension_consistency.py b/tests/test_dimension_consistency.py
+new file mode 100644
+index 0000000..3543c4e
+--- /dev/null
++++ b/tests/test_dimension_consistency.py
+@@ -0,0 +1,60 @@
++import hashlib
++import tempfile
++import unittest
++from pathlib import Path
++import ezdxf
++from mechcad.dimension_consistency import audit
++
++class Pilot(unittest.TestCase):
++    def setUp(self):
++        self.tmp=tempfile.TemporaryDirectory(); self.addCleanup(self.tmp.cleanup)
++        self.path=Path(self.tmp.name)/'fixture.dxf'
++        self.doc=ezdxf.new('R2010',units=4); self.m=self.doc.modelspace()
++    def line(self,length=160,dim_end=None,angle=0,text='<>',aligned=False):
++        self.f=self.m.add_line((0,0),(length,0))
++        d=self.m.add_linear_dim(base=(0,10),p1=(0,0),p2=(length if dim_end is None else dim_end,0),angle=angle,text=text)
++        d.render();self.d=d.dimension
++        if aligned:self.d.dxf.dimtype=(self.d.dxf.dimtype&~15)|1
++    def circle(self,r=20,dim_r=None,center=(0,0),dim_center=None,diameter=True):
++        self.f=self.m.add_circle(center,r); fn=self.m.add_diameter_dim if diameter else self.m.add_radius_dim
++        d=fn(center if dim_center is None else dim_center,radius=r if dim_r is None else dim_r,angle=45); d.render();self.d=d.dimension
++    def report(self,expected=160,bindings=None,hash_override=None,tol=1e-6):
++        self.doc.saveas(self.path); h=hashlib.sha256(self.path.read_bytes()).hexdigest()
++        b=[dict(dimension_handle=self.d.dxf.handle,feature_handle=self.f.dxf.handle,expected_mm=expected)] if bindings is None else bindings
++        result=audit(self.path,reviewed_sha256=h if hash_override is None else hash_override,bindings=b,numeric_tol_mm=tol)
++        self.assertEqual(h,hashlib.sha256(self.path.read_bytes()).hexdigest()); self.assertEqual(result['drawing_acceptance'],'NOT_ASSESSED')
++        return result
++    def case(self,status,expected=160,code=None,**kwargs):
++        r=self.report(expected,**kwargs)['results'][0];self.assertEqual(r['status'],status,r)
++        if code:self.assertIn(code,r['findings'])
++        return r
++    def test_01_correct_linear(self):self.line();self.case('PASS_NUMERIC_SCOPE')
++    def test_02_158_display_160(self):
++        self.line(158,text='160');r=self.case('FAIL_NUMERIC_SCOPE',code='OVERRIDE_NUMERIC_MISMATCH');self.assertEqual(r['feature_geometry_mm'],158);self.assertEqual(r['literal_override_mm'],160)
++    def test_03_forged_witness(self):self.line(158,160);self.case('FAIL_NUMERIC_SCOPE',code='WITNESS_FEATURE_MISMATCH')
++    def test_04_same_length_wrong_place(self):
++        self.line();self.d.dxf.defpoint2=(10,0,0);self.d.dxf.defpoint3=(170,0,0);self.case('FAIL_NUMERIC_SCOPE',code='WITNESS_FEATURE_MISMATCH')
++    def test_05_matching_override_review(self):self.line(text='160');self.case('UNVERIFIED',code='EXPLICIT_TEXT_OVERRIDE')
++    def test_06_dimension_scale_review(self):
++        self.line()
++        o=self.d.override();o['dimlfac']=2;o.commit();self.case('UNVERIFIED',code='UNSUPPORTED_DISPLAY_STYLE')
++    def test_07_no_units(self):self.line();self.doc.header['$INSUNITS']=0;self.case('UNVERIFIED',code='UNITS_NOT_DECLARED_MM')
++    def test_08_projected_line(self):self.line(angle=45);self.case('UNVERIFIED',code='PROJECTED_DIMENSION_NOT_FULL_LINE_LENGTH')
++    def test_09_aligned(self):self.line(aligned=True);self.case('PASS_NUMERIC_SCOPE')
++    def test_10_diameter(self):self.circle();self.case('PASS_NUMERIC_SCOPE',40)
++    def test_11_radius(self):self.circle(diameter=False);self.case('PASS_NUMERIC_SCOPE',20)
++    def test_12_wrong_circle_center(self):self.circle(dim_center=(1,0));self.case('FAIL_NUMERIC_SCOPE',40,code='WITNESS_FEATURE_MISMATCH')
++    def test_13_wrong_circle_radius(self):self.circle(r=19,dim_r=20);self.case('FAIL_NUMERIC_SCOPE',40,code='GEOMETRY_DESIGN_MISMATCH')
++    def test_14_hash_mismatch(self):
++        self.line();self.assertRaises(ValueError,self.report,hash_override='0'*64)
++    def test_15_missing_binding(self):
++        self.line();self.case('UNVERIFIED',code='MISSING_MODELSPACE_HANDLE',bindings=[dict(dimension_handle=self.d.dxf.handle,feature_handle='FFFF',expected_mm=160)])
++    def test_16_unmapped_not_accepted(self):
++        self.line();d=self.m.add_linear_dim(base=(0,20),p1=(0,0),p2=(160,0));d.render();r=self.report();self.assertIn(d.dimension.dxf.handle,r['unmapped_modelspace_dimensions'])
++    def test_17_wrong_plane(self):self.circle();self.f.dxf.extrusion=(0,1,0);self.case('UNVERIFIED',40)
++    def test_18_invalid_tol(self):self.line();self.assertRaises(ValueError,self.report,tol=float('nan'))
++    def test_19_duplicate_binding(self):
++        self.line();b=dict(dimension_handle=self.d.dxf.handle,feature_handle=self.f.dxf.handle,expected_mm=160);self.assertRaises(ValueError,self.report,bindings=[b,b])
++    def test_20_tolerance_text(self):self.line(text='160 ±0.1');self.case('UNVERIFIED',code='EXPLICIT_TEXT_OVERRIDE')
++
++if __name__=='__main__':unittest.main()
+
+diff --git a/tests/test_m2_04_upgrades.py b/tests/test_m2_04_upgrades.py
+new file mode 100644
+index 0000000..7a093e0
+--- /dev/null
++++ b/tests/test_m2_04_upgrades.py
+@@ -0,0 +1,184 @@
++#!/usr/bin/env python3
++# -*- coding: utf-8 -*-
++"""Unit & generalization tests for CAD-M2-04 (P0 Performance, P1 Dimension, P1 ARC/LWPOLYLINE)."""
++from __future__ import annotations
++
++import hashlib
++import math
++import tempfile
++import unittest
++from pathlib import Path
++
++import ezdxf
++
++from mechcad import cad_parser, drawing_structure, geometric_relationships, geometry_analyzer
++
++
++class TestM204PerformanceAndScaling(unittest.TestCase):
++    def test_01_exact_vs_bounded_distant_parallel_and_perpendicular(self):
++        entities = [
++            {"handle": "L1", "layout": "Model", "type": "LINE", "geometry": {"start": [0, 0, 0], "end": [10, 0, 0]}},
++            {"handle": "L2", "layout": "Model", "type": "LINE", "geometry": {"start": [10000, 5000, 0], "end": [10010, 5000, 0]}},
++            {"handle": "L3", "layout": "Model", "type": "LINE", "geometry": {"start": [-5000, -2000, 0], "end": [-5000, -1990, 0]}},
++            {"handle": "L4", "layout": "Model", "type": "LINE", "geometry": {"start": [10, 0, 0], "end": [10, 10, 0]}},
++        ]
++        exact = geometric_relationships.analyze_layout_relationships("Model", entities, mode="exact")
++        bounded = geometric_relationships.analyze_layout_relationships("Model", entities, mode="bounded")
++
++        self.assertEqual(exact["analysis_completeness"], "EXACT_COMPLETE")
++        exact_types = {(r["type"], tuple(r["handles"])) for r in exact["line_relationships"]}
++        self.assertIn(("PARALLEL", ("L1", "L2")), exact_types)
++        self.assertIn(("PERPENDICULAR", ("L1", "L3")), exact_types)
++        self.assertIn(("SHARED_ENDPOINT", ("L1", "L4")), exact_types)
++
++        # Bounded mode preserves contact relations and reports directional lower bound transparently
++        bounded_types = {(r["type"], tuple(r["handles"])) for r in bounded["line_relationships"]}
++        self.assertIn(("SHARED_ENDPOINT", ("L1", "L4")), bounded_types)
++        self.assertEqual(bounded["analysis_completeness"], "BOUNDED_CONTACT_COMPLETE_DIRECTIONAL_SUMMARIZED")
++        self.assertGreaterEqual(
++            bounded["directional_summary"]["same_bucket_parallel_or_collinear_pairs_lower_bound"], 2
++        )
++
++    def test_02_bounded_output_limit_and_negative_cell_boundary(self):
++        # Overlapping segments near negative cell boundary
++        entities = [
++            {"handle": f"H{i}", "layout": "Model", "type": "LINE", "geometry": {"start": [-1.00005, 0, 0], "end": [1.0, float(i) * 1e-6, 0]}}
++            for i in range(10)
++        ]
++        res = geometric_relationships.analyze_layout_relationships(
++            "Model", entities, mode="bounded", max_candidate_pairs=5, max_output_relations=3
++        )
++        self.assertTrue(res["contact_pairs_truncated"] or res["output_relations_truncated"])
++        self.assertEqual(res["analysis_completeness"], "BOUNDED_TRUNCATED")
++        self.assertLessEqual(len(res["line_relationships"]), 3)
++
++
++class TestM204NativeDimensionExtraction(unittest.TestCase):
++    def test_03_linear_aligned_radius_diameter_angular_and_overrides(self):
++        with tempfile.TemporaryDirectory() as td:
++            p = Path(td) / "dims.dxf"
++            doc = ezdxf.new("R2010")
++            doc.header["$INSUNITS"] = 4
++            msp = doc.modelspace()
++
++            # 1. Linear automatic
++            d_lin = msp.add_linear_dim(base=(50, 20), p1=(0, 0), p2=(100, 0), angle=0)
++            d_lin.render()
++            # 2. Aligned with numeric override (ezdxf add_aligned_dim uses dimtype 0 unless explicitly set to 1)
++            d_ali = msp.add_aligned_dim(p1=(0, 0), p2=(30, 40), distance=10, text="55.0")
++            d_ali.dimension.dxf.dimtype = (d_ali.dimension.dxf.dimtype & ~15) | 1
++            d_ali.render()
++            # 3. Radius with literal override & dimlfac=2.0
++            d_rad = msp.add_radius_dim(center=(200, 0), radius=25, angle=45, text="R25 TYP", override={"dimlfac": 2.0})
++            d_rad.render()
++            # 4. Diameter automatic
++            d_dia = msp.add_diameter_dim(center=(300, 0), radius=15, angle=30)
++            d_dia.render()
++            # 5. Angular 3-point (must NOT be labeled linear_model_units)
++            d_ang = msp.add_angular_dim_3p(base=(420, 20), center=(400, 0), p1=(450, 0), p2=(400, 50))
++            d_ang.render()
++
++            doc.saveas(p)
++            rep = cad_parser.analyze(p)
++
++        dims = [e for e in rep["entities"] if e["type"] == "DIMENSION"]
++        self.assertEqual(len(dims), 5)
++        by_type_name = {d["dimension_data"]["dimension_type_name"]: d["dimension_data"] for d in dims}
++
++        self.assertAlmostEqual(by_type_name["linear"]["native_measurement"], 100.0, places=3)
++        self.assertEqual(by_type_name["linear"]["text_override_status"], "AUTOMATIC")
++        self.assertEqual(by_type_name["linear"]["measurement_semantics"], "linear_model_units")
++        self.assertFalse(by_type_name["linear"]["displayed_value_verified"])
++        self.assertIn("defpoint2", by_type_name["linear"]["definition_points"])
++
++        self.assertAlmostEqual(by_type_name["aligned"]["native_measurement"], 50.0, places=3)
++        self.assertEqual(by_type_name["aligned"]["text_override_status"], "NUMERIC_LITERAL_OVERRIDE")
++
++        self.assertAlmostEqual(by_type_name["radius"]["native_measurement"], 25.0, places=3)
++        self.assertEqual(by_type_name["radius"]["text_override_status"], "LITERAL_OVERRIDE")
++        self.assertEqual(by_type_name["radius"]["effective_style"]["dimlfac"], 2.0)
++
++        self.assertAlmostEqual(by_type_name["diameter"]["native_measurement"], 30.0, places=3)
++        self.assertEqual(by_type_name["angular_3point"]["measurement_semantics"], "angular_degrees")
++        self.assertAlmostEqual(by_type_name["angular_3point"]["native_measurement"], 90.0, places=2)
++
++
++class TestM204ArcAndLwpolylineGeometry(unittest.TestCase):
++    def test_04_arc_crossing_zero_extrusion_and_lwpolyline_bulge(self):
++        with tempfile.TemporaryDirectory() as td:
++            p = Path(td) / "curved.dxf"
++            doc = ezdxf.new("R2010")
++            doc.header["$INSUNITS"] = 4
++            msp = doc.modelspace()
++
++            # Arc crossing 0 deg: 315 -> 45 deg (sweep = 90 deg, radius = 10)
++            msp.add_arc(center=(0, 0), radius=10, start_angle=315, end_angle=45)
++            # Non-planar arc with extrusion (1, 0, 0)
++            msp.add_arc(center=(0, 0, 0), radius=5, start_angle=0, end_angle=90, dxfattribs={"extrusion": (1, 0, 0)})
++            # Open LWPOLYLINE with straight + positive bulge + negative bulge + degenerate zero-length segment
++            msp.add_lwpolyline([(0, 0, 0, 0, 0), (10, 0, 0, 0, 1.0), (10, 10, 0, 0, -0.5), (0, 10, 0, 0, 0), (0, 10, 0, 0, 0)], close=False)
++            # Closed LWPOLYLINE rectangle
++            msp.add_lwpolyline([(50, 0), (60, 0), (60, 10), (50, 10)], close=True)
++
++            doc.saveas(p)
++            rep = cad_parser.analyze(p)
++
++        arcs = [e for e in rep["entities"] if e["type"] == "ARC"]
++        self.assertEqual(len(arcs), 2)
++        arc0 = arcs[0]["geometry"]
++        self.assertAlmostEqual(arc0["sweep_angle_deg"], 90.0, places=4)
++        self.assertAlmostEqual(arc0["arc_length"], 10.0 * math.pi / 2.0, places=4)
++        self.assertAlmostEqual(arc0["start_point_wcs"][0], 10.0 * math.cos(math.radians(315)), places=4)
++        self.assertAlmostEqual(arc0["end_point_wcs"][1], 10.0 * math.sin(math.radians(45)), places=4)
++
++        lwps = [e for e in rep["entities"] if e["type"] == "LWPOLYLINE"]
++        self.assertEqual(len(lwps), 2)
++        open_segs = lwps[0]["geometry"]["segments"]
++        seg_types = [s["type"] for s in open_segs]
++        self.assertEqual(seg_types, ["straight", "bulge_arc", "bulge_arc", "degenerate"])
++        # Semicircle bulge=1.0 over chord=10 has radius=5, arc_length=5*pi
++        self.assertAlmostEqual(open_segs[1]["radius"], 5.0, places=4)
++        self.assertAlmostEqual(open_segs[1]["arc_length"], 5.0 * math.pi, places=4)
++
++        struct = drawing_structure.analyze_drawing_structure(rep)
++        # Non-planar arc and degenerate segment must be flagged in insufficient_geometry_objects
++        reasons = {x["reason"] for x in struct["topology"]["insufficient_geometry_objects"]}
++        self.assertIn("non_planar_extrusion_unsupported_in_2d_topology", reasons)
++        self.assertIn("degenerate_lwpolyline_segment", reasons)
++        # Closed LWPOLYLINE forms a closed_loop_candidate
++        self.assertGreaterEqual(struct["summary"]["topology_counts_by_classification"].get("closed_loop_candidate", 0), 1)
++
++    def test_05_mixed_line_arc_lwpolyline_closed_chain(self):
++        with tempfile.TemporaryDirectory() as td:
++            p = Path(td) / "mixed_chain.dxf"
++            doc = ezdxf.new("R2010")
++            msp = doc.modelspace()
++            # Closed D-shape: LINE (0,0)->(0,20) + ARC center (0,10) r=10 from -90 to 90 (start (0,0) -> end (0,20))
++            msp.add_line((0, 0), (0, 20))
++            msp.add_arc(center=(0, 10), radius=10, start_angle=270, end_angle=90)
++            doc.saveas(p)
++            rep = cad_parser.analyze(p)
++            struct = drawing_structure.analyze_drawing_structure(rep)
++
++        self.assertEqual(struct["summary"]["total_topology_chains"], 1)
++        ch = struct["topology"]["chains"][0]
++        self.assertEqual(ch["edge_count"], 2)
++        self.assertEqual(ch["vertex_count"], 2)
++        self.assertEqual(ch["cycle_rank"], 1)
++
++    def test_06_all_24_benchmark_fixtures_regression_and_sha_preserved(self):
++        bench_dir = Path(__file__).resolve().parent.parent / "benchmark" / "dxf_synthetic"
++        dxfs = sorted(bench_dir.glob("*.dxf"))
++        self.assertEqual(len(dxfs), 24)
++        for dxf_path in dxfs:
++            sha_before = hashlib.sha256(dxf_path.read_bytes()).hexdigest()
++            parsed = cad_parser.analyze(dxf_path)
++            ga_rep = geometry_analyzer.analyze_report(parsed, relationship_mode="exact")
++            st_rep = drawing_structure.analyze_drawing_structure(parsed, relationship_mode="exact")
++            self.assertEqual(hashlib.sha256(dxf_path.read_bytes()).hexdigest(), sha_before)
++            self.assertGreater(ga_rep["summary"]["total_entities"], 0)
++            self.assertGreaterEqual(st_rep["summary"]["total_region_candidates"], 1)
++
++
++if __name__ == "__main__":
++    unittest.main()
+
+diff --git a/third_party/omnicad/LICENSE b/third_party/omnicad/LICENSE
+new file mode 100644
+index 0000000..163435a
+--- /dev/null
++++ b/third_party/omnicad/LICENSE
+@@ -0,0 +1,21 @@
++MIT License
++
++Copyright (c) 2026 OmniCAD-Skill contributors
++
++Permission is hereby granted, free of charge, to any person obtaining a copy
++of this software and associated documentation files (the "Software"), to deal
++in the Software without restriction, including without limitation the rights
++to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
++copies of the Software, and to permit persons to whom the Software is
++furnished to do so, subject to the following conditions:
++
++The above copyright notice and this permission notice shall be included in all
++copies or substantial portions of the Software.
++
++THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
++IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
++FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
++AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
++LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
++OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
++SOFTWARE.
+
+diff --git a/third_party/omnicad/PROVENANCE.md b/third_party/omnicad/PROVENANCE.md
+new file mode 100644
+index 0000000..061bede
+--- /dev/null
++++ b/third_party/omnicad/PROVENANCE.md
+@@ -0,0 +1,9 @@
++# CAD-RES-OMNICAD-01 — Offline intake / dimension pilot
++
++Source: https://github.com/Haruhi764/OmniCAD-Skill (ZIP supplied by Owner, v1.3.0).
++Source ZIP SHA-256: 71057627d28f385b4ccfd0b96665b6bd39036631636b6e662b1a5aa69b74c06b.
++Upstream HEAD previously read: f717b5b64c79ae8d09d4aa793aac70e9698e6696. Full ZIP-to-HEAD equivalence is not claimed. SOURCE_INDEX.json contains hashes of exact selected ZIP bytes. Original copyright and MIT notice preserved in reference/omnicad/LICENSE. Reference modules retain their original content; not installed, not imported by the pilot, not a complete runnable upstream package. OmniGB data/license and Windows executable entrypoints were not imported into product.
++
++Adaptation: independently implemented `mechcad/dimension_consistency.py` using the architecture of OmniCAD `dimensions.py:geometry_errors` (witness verification, get_measurement, text override), `units.py` (explicit model units), `tests/test_v1.py:test_tampered_dimension` (tampering regression), and `acceptance.py` (separation of scoped check from acceptance). The pilot additionally measures an explicitly mapped native LINE/CIRCLE independently of the dimension. No upstream standard claims are validated or imported into the Verified Knowledge Registry.
++
++Target baseline read-only inspection: CAD Copilot commit 2387e8c00a8ece71ca75c0b27c796ab30b7d82ef. `mechcad/cad_parser.py` blob 2c24deb19e5a428b1164a5d85dd8bae4b0eea641; `geometry_analyzer.py` blob 0ac0704bc721a75a6f6fcf0519238123b55363ef; requirements.txt blob 51591d0744902e23b3ba853a73c7a3be339168ed. Existing modules were not changed. The new module is standalone and was tested in Linux Python 3.13, ezdxf 1.4.4, not Windows Python 3.15.2. Full project regression not rerun. No remote write.

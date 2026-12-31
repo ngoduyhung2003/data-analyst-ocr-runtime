@@ -1,0 +1,27 @@
+# Chính sách quyền & Bảo mật — áp dụng bắt buộc
+
+- Không phát hành API Ollama `11434` hoặc gateway `8791` ra mạng. Chỉ lắng nghe `127.0.0.1`.
+- **Vòng đời credential (fail-closed):** Gateway **không** tự sinh token và **không** in token ra `stdout`/`stderr` hay nhật ký. Tiến trình điều phối sinh token phiên bằng `secrets.token_urlsafe(36)` và truyền qua biến môi trường tiến trình con `AI_CAD_API_TOKEN`; Gateway dừng với mã lỗi nếu thiếu hoặc token không hợp lệ.
+- **Xác thực & kiểm soát HTTP:** So sánh bằng `hmac.compare_digest`, từ chối header `Authorization` trùng/sai định dạng/non-ASCII, từ chối `Host`/`Origin` ngoài loopback hoặc malformed (`403`), từ chối `Transfer-Encoding` không hỗ trợ, `Content-Length` trùng hoặc không phải ASCII decimal (`400`), JSON trùng khóa (`400`) và phương thức ngoài `GET`/`POST` (`405`).
+- **Phạm vi endpoint & model:** Chỉ cho phép `GET /health`, `GET /models`, `POST /ask` với `mode` thuộc `baseline`/`rag` và model allowlist `qwen3:1.7b`. Client nội bộ chỉ cho phép allowlist `/api/tags`, `/api/chat`, `/api/version`, `/api/ps`. Không có shell, xóa file, sửa CAD, tải mô hình hay fine-tune.
+- **Kiểm soát tài nguyên, hard deadline & quarantine:**
+  - `BoundedThreadingHTTPServer` kiểm soát giới hạn kết nối/worker **trước khi tạo worker thread** (từ chối `503` và đóng kết nối ngay khi bão hòa).
+  - `_DeadlineStream` áp dụng đồng thời inactivity timeout (`5s`) và hard wall-clock deadline (`10s`) xuyên suốt request line, headers và body (`408` khi quá hạn).
+  - Giới hạn tối đa 1 inference đồng thời (`429` khi bận); profile Gateway yêu cầu `strict_done=True` (`done is True` kiểu boolean) và `retries=0`.
+  - Client Ollama vô hiệu hóa proxy, từ chối HTTP redirect, áp dụng hard monotonic deadline trên mọi pha (connect/send/headers/body/chunk/trailer/error), giới hạn phản hồi thành công `2 MiB`, header `64 KiB`, chunk line `1 KiB`, trailer `8 KiB`, metadata chunk tích lũy `64 KiB`, tối đa `10` chữ số `Content-Length`, lưu giữ tối đa `600 B` nội dung lỗi trong ngân sách wire `64 KiB`, phân tích JSON nghiêm ngặt (từ chối trùng khóa mọi cấp, `NaN`/`Infinity`, UTF-8 BOM, non-object) và không trả chi tiết lỗi upstream cho client.
+  - **Hợp đồng 6 trạng thái hoàn tất fail-closed (đường Gateway strict):**
+    - Hoàn tất giao dịch HTTP **không** phải bằng chứng tiến trình runner đã dừng; `done=true` là tín hiệu giao thức chỉ tin cậy trong ranh giới tin cậy upstream đã cấu hình.
+    - `completed` (`quarantine=false`, HTTP `200`): HTTP 200 hợp lệ, framing hoàn chỉnh, JSON object nghiêm ngặt, `done is True`, câu trả lời chuỗi khác rỗng, kết quả nhất quán.
+    - `completed_unusable` (`quarantine=false`, HTTP `503`): đã xác minh `done is True` nhưng nội dung rỗng hoặc không sử dụng được.
+    - `not_dispatched` (`quarantine=false`, HTTP `503`): có bằng chứng cụ thể yêu cầu chưa gửi byte nào hoặc lỗi cục bộ trước dispatch (ví dụ `evidence()` lỗi hoặc từ chối kết nối).
+    - `timed_out` (`quarantine=true`, HTTP `504`): mọi timeout vận chuyển (bao gồm connect timeout; ưu tiên bảo thủ).
+    - `http_error` (`quarantine=true`, HTTP `503`): mọi HTTP 4xx/5xx sau dispatch (hoàn chỉnh hay không hoàn chỉnh).
+    - `unknown` (`quarantine=true`, HTTP `503`): mọi trường hợp còn lại (thiếu/sai/mâu thuẫn trạng thái, framing/JSON lỗi, gửi dở dang, ngoại lệ không dự kiến).
+    - Chỉ 3 trạng thái đầu nhất quán mới cho phép dispatch tiếp; mặc định kích hoạt quarantine **trước khi** giải phóng `inference_sem` (kể cả trên `BaseException`), kiểm tra lại sau khi lấy semaphore, không có endpoint tự reset quarantine và không tự kill Ollama. `/health` và `/models` giữ chế độ chỉ đọc; lỗi `/models` không tự kích hoạt quarantine.
+- **Cô lập Ollama Cloud (điều kiện nghiệm thu runtime — `OLL-SEC-01` hiện vẫn `OPEN` cho tới khi kiểm chứng thực tế):**
+  - Bắt buộc cấu hình môi trường runtime cục bộ:
+    - `OLLAMA_HOST=127.0.0.1:11434`
+    - `OLLAMA_NO_CLOUD=1`
+- Không sao chép giáo trình PDF gốc, mô hình, khóa hay đáp án benchmark vào Git.
+- Trước khi triển khai MCP từ xa, cần xác thực, TLS, kiểm soát người dùng và phê duyệt từng công cụ, lưu nhật ký và thử nghiệm xâm nhập.
+- Gateway *không* tự tạo kết nối ChatGPT → Windows. Secure remote access chưa cấu hình.

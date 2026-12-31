@@ -1,0 +1,1 @@
+Image=sha256:b7f43f65808504bf5a90fd550129e945a7aac6a3d6f91a813ff2d843d8e238c6 User=10001 ReadOnlyRootfs=true MemoryLimit=536870912 NanoCpus=1000000000 RestartCount=0

@@ -1,0 +1,27 @@
+# CI Evidence Summary
+- Image tag: `ocr-sandbox:ci-candidate`
+- Runner arch: `x86_64`
+- Security suite: SUMMARY 46 PASS
+- Synthetic HTTP suite: SUMMARY 30 PASS
+- AAN real PDF OCR regression: NOT_RUN (BLOCKED_FIXTURE)
+- Financial verification: synthetic test only; no VERIFIED financial data; real AAN NOT_RUN
+- Evidence secret scan receipt: VERIFIED_CLEAN (m3-evidence-scan-receipt-v1; files=28; bytes=3203734)
+- Audit gate:
+  - IMAGE_TAG=ocr-sandbox:ci-candidate
+  - IMAGE_CONFIG_ID=sha256:b31bdda2bb9f5ec63a6ecd9f365ba4754c0b2873b729749b6e04380d78a50daa
+  - SYFT_SPDX=ci_evidence/sbom.spdx.json
+  - SYFT_CDX=ci_evidence/sbom.cdx.json
+  - SYFT_SBOM_GATE_SCOPE=LOWER_BOUND
+  - TRIVY_NATIVE_CDX=ci_evidence/trivy_native.cdx.json
+  - TRIVY_TABLE_RC=0
+  - TRIVY_IMAGE_GATE_RC=0
+  - TRIVY_SBOM_GATE_RC=0
+  - TRIVY_CDX_GEN_RC=0
+  - TRIVY_NATIVE_SBOM_RC=0
+  - TRIVY_META_RC=0
+  - SBOM_PARITY_RC=0
+  - ROOTFS_INVENTORY_RC=0
+  - TRIVY_SECRET_GATE_RC=0
+  - VEX_APPLIED=0
+  - NATIVE_AUDIT_LIMIT=Scanner coverage is not proof of all CVEs in source-built or bundled libraries; review inventory/provenance.
+  - OPEN_NOTE=pypdfium2 wheel native version.json hash=null; source ancestry does not prove binary-to-commit identity

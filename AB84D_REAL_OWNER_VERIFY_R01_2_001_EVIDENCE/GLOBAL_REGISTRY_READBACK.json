@@ -1,0 +1,22 @@
+{
+  "global_attempts": [
+    {
+      "challenge_id": "2d26a24d378a72091ec337ced48f6c00",
+      "reason": "CONSENT_RESPONSE_MISMATCH",
+      "reserved_at": "2026-12-24T04:13:46Z",
+      "state": "REJECTED",
+      "task_id": "SYNTH-OWNER-VERIFY-R01-1-001",
+      "updated_at": "2026-12-24T04:14:40Z"
+    },
+    {
+      "challenge_id": "14fd3c8375b6c8fbc47ca7ed1d9d6e06",
+      "reason": "CNS-48f597e2c23d5e8a3f879d1e",
+      "reserved_at": "2026-12-24T15:55:11Z",
+      "state": "CONSUMED",
+      "task_id": "AB84D-REAL-OWNER-VERIFY-R01-2-001",
+      "updated_at": "2026-12-24T15:56:21Z"
+    }
+  ],
+  "prod_absent": true,
+  "r04_immutable": true
+}

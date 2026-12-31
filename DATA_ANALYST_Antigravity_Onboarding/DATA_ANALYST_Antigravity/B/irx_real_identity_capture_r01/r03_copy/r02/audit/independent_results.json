@@ -1,0 +1,329 @@
+{
+  "node": "v24.24.0",
+  "scope": "SYNTHETIC_ONLY; gap PASS means limitation reproduced, not acceptance",
+  "cases": [
+    {
+      "group": "required",
+      "id": "T01",
+      "description": "IR website observed (synthetic)",
+      "result": "PASS",
+      "observation": "PLAN_ONLY"
+    },
+    {
+      "group": "required",
+      "id": "T02",
+      "description": "No link in authoritative capture, not real absence",
+      "result": "PASS",
+      "observation": {
+        "status": "PLAN_ONLY",
+        "issuer": {
+          "symbol": "XQZ",
+          "exchange": "HNX",
+          "issuerId": "id-alpha"
+        },
+        "version": "fixture-v1",
+        "routes": [
+          {
+            "kind": "HNX_AUTHORITY_PROFILE",
+            "url": "https://www.hnx.vn/vi-vn/m-tim-kiem-XQZ.html",
+            "action": "REUSE_EXISTING_HNX_PROVIDER_REQUIRED"
+          }
+        ],
+        "irState": "NOT_LISTED_IN_CAPTURE"
+      }
+    },
+    {
+      "group": "required",
+      "id": "T03",
+      "description": "IR unknown and unknown symbol never NOT_FOUND",
+      "result": "PASS",
+      "observation": "NO_DIRECTORY_COVERAGE"
+    },
+    {
+      "group": "required",
+      "id": "T04",
+      "description": "Unconfirmed issuer and duplicate issuerId",
+      "result": "PASS",
+      "observation": [
+        "IDENTITY_UNRESOLVED",
+        "IDENTITY_UNRESOLVED"
+      ]
+    },
+    {
+      "group": "required",
+      "id": "T05",
+      "description": "Duplicate exact symbol across boards",
+      "result": "PASS",
+      "observation": "IDENTITY_AMBIGUOUS"
+    },
+    {
+      "group": "required",
+      "id": "T06",
+      "description": "Wrong exchange",
+      "result": "PASS",
+      "observation": "IDENTITY_UNRESOLVED"
+    },
+    {
+      "group": "required",
+      "id": "T07",
+      "description": "Expired and not-yet-observed snapshot",
+      "result": "PASS",
+      "observation": [
+        "SNAPSHOT_INVALID_OR_STALE",
+        "SNAPSHOT_INVALID_OR_STALE"
+      ]
+    },
+    {
+      "group": "required",
+      "id": "T08",
+      "description": "Malformed URL",
+      "result": "PASS",
+      "observation": "4 rejected"
+    },
+    {
+      "group": "required",
+      "id": "T09",
+      "description": "Unavailable source via synthetic legacy failure, no NOT_FOUND",
+      "result": "PASS",
+      "observation": {
+        "type": "UNAVAILABLE",
+        "reason": "LEGACY_PROVIDER_ERROR"
+      }
+    },
+    {
+      "group": "required",
+      "id": "T10",
+      "description": "Missing evidence refs",
+      "result": "PASS",
+      "observation": [
+        "DIRECTORY_INVALID",
+        "IR_LINK_INVALID"
+      ]
+    },
+    {
+      "group": "gap_reproduced",
+      "id": "G01",
+      "description": "Fabricated nonempty identity and IR refs accepted as PLAN_ONLY, no proof reader",
+      "result": "PASS",
+      "observation": {
+        "status": "PLAN_ONLY",
+        "issuer": {
+          "symbol": "XQZ",
+          "exchange": "HNX",
+          "issuerId": "id-alpha"
+        },
+        "version": "fixture-v1",
+        "routes": [
+          {
+            "kind": "ISSUER_IR",
+            "url": "https://alpha.invalid/ir",
+            "ref": "not-a-real-ir-ref",
+            "action": "CAPTURE_AND_VERIFY_REQUIRED"
+          },
+          {
+            "kind": "HNX_AUTHORITY_PROFILE",
+            "url": "https://www.hnx.vn/vi-vn/m-tim-kiem-XQZ.html",
+            "action": "REUSE_EXISTING_HNX_PROVIDER_REQUIRED"
+          }
+        ],
+        "irState": "LINK_OBSERVED"
+      }
+    },
+    {
+      "group": "gap_reproduced",
+      "id": "G02",
+      "description": "Caller supplied version unchanged when source evidence changes",
+      "result": "PASS",
+      "observation": {
+        "sameVersion": "fixture-v1",
+        "changedUrl": "https://beta.invalid/ir"
+      }
+    },
+    {
+      "group": "gap_reproduced",
+      "id": "G03",
+      "description": "Evidence timestamps not bound to individual records; arbitrary long expiry accepted",
+      "result": "PASS",
+      "observation": "PLAN_ONLY"
+    },
+    {
+      "group": "gap_reproduced",
+      "id": "G04",
+      "description": "Output loses issuer name, authority identityRef, observedAt and expiresAt",
+      "result": "PASS",
+      "observation": {
+        "status": "PLAN_ONLY",
+        "issuer": {
+          "symbol": "XQZ",
+          "exchange": "HNX",
+          "issuerId": "id-alpha"
+        },
+        "version": "fixture-v1",
+        "routes": [
+          {
+            "kind": "ISSUER_IR",
+            "url": "https://alpha.invalid/ir",
+            "ref": "fixture-ir",
+            "action": "CAPTURE_AND_VERIFY_REQUIRED"
+          },
+          {
+            "kind": "HNX_AUTHORITY_PROFILE",
+            "url": "https://www.hnx.vn/vi-vn/m-tim-kiem-XQZ.html",
+            "action": "REUSE_EXISTING_HNX_PROVIDER_REQUIRED"
+          }
+        ],
+        "irState": "LINK_OBSERVED"
+      }
+    },
+    {
+      "group": "gap_reproduced",
+      "id": "G05",
+      "description": "Contradictory UNKNOWN plus nonempty irUrl/ref ignored rather than schema rejection",
+      "result": "PASS",
+      "observation": {
+        "status": "PLAN_ONLY",
+        "issuer": {
+          "symbol": "XQZ",
+          "exchange": "HNX",
+          "issuerId": "id-alpha"
+        },
+        "version": "fixture-v1",
+        "routes": [
+          {
+            "kind": "HNX_AUTHORITY_PROFILE",
+            "url": "https://www.hnx.vn/vi-vn/m-tim-kiem-XQZ.html",
+            "action": "REUSE_EXISTING_HNX_PROVIDER_REQUIRED"
+          }
+        ],
+        "irState": "UNKNOWN"
+      }
+    },
+    {
+      "group": "gap_reproduced",
+      "id": "G06",
+      "description": "Duplicate unrelated symbols do not invalidate snapshot globally",
+      "result": "PASS",
+      "observation": "PLAN_ONLY"
+    },
+    {
+      "group": "gap_reproduced",
+      "id": "G07",
+      "description": "Planner accepts URL beyond R02_C01 canonical length",
+      "result": "PASS",
+      "observation": {
+        "length": 1523,
+        "plan": "PLAN_ONLY",
+        "adapterCanonical": null
+      }
+    },
+    {
+      "group": "gap_reproduced",
+      "id": "G08",
+      "description": "Official portal fallback uses same template for UPCOM and HNX; no per-market proof",
+      "result": "PASS",
+      "observation": {
+        "kind": "HNX_AUTHORITY_PROFILE",
+        "url": "https://www.hnx.vn/vi-vn/m-tim-kiem-XQZ.html",
+        "action": "REUSE_EXISTING_HNX_PROVIDER_REQUIRED"
+      }
+    },
+    {
+      "group": "compatibility",
+      "id": "C01",
+      "description": "Actual R01A retains R02 readiness and source contract; facade refuses promotion",
+      "result": "PASS",
+      "observation": {
+        "type": "UNAVAILABLE",
+        "reason": "ISOLATED_ONLY",
+        "diagnostic": {
+          "legacyOutcome": "FOUND",
+          "provenance": {
+            "registryVersion": "IR-R01A-f508a591e9c6796075e9cb34d3cef749eeee232087af9af05f276c259aa77fa3",
+            "ref": "IR1:6c463957adfba9d7cd29ab888799994dde2d19d5e1249d7f17aa25bd783582f1"
+          }
+        }
+      }
+    },
+    {
+      "group": "gap_reproduced",
+      "id": "G09",
+      "description": "Legacy HNX provider can give FOUND diagnostic for UPCOM snapshot with same symbol",
+      "result": "PASS",
+      "observation": {
+        "type": "UNAVAILABLE",
+        "reason": "ISOLATED_ONLY",
+        "diagnostic": {
+          "legacyOutcome": "FOUND",
+          "provenance": {
+            "registryVersion": "IR-R01A-f508a591e9c6796075e9cb34d3cef749eeee232087af9af05f276c259aa77fa3",
+            "ref": "IR1:6c463957adfba9d7cd29ab888799994dde2d19d5e1249d7f17aa25bd783582f1"
+          }
+        }
+      }
+    },
+    {
+      "group": "gap_reproduced",
+      "id": "G10",
+      "description": "Changed issuerId/name is not compared against legacy snapshot",
+      "result": "PASS",
+      "observation": {
+        "type": "UNAVAILABLE",
+        "reason": "ISOLATED_ONLY",
+        "diagnostic": {
+          "legacyOutcome": "FOUND",
+          "provenance": {
+            "registryVersion": "IR-R01A-f508a591e9c6796075e9cb34d3cef749eeee232087af9af05f276c259aa77fa3",
+            "ref": "IR1:6c463957adfba9d7cd29ab888799994dde2d19d5e1249d7f17aa25bd783582f1"
+          }
+        }
+      }
+    },
+    {
+      "group": "compatibility",
+      "id": "C02",
+      "description": "No provider facade readiness/resolve implementation; adapter refuses unready input",
+      "result": "PASS",
+      "observation": {
+        "ready": false,
+        "reason": "PROVIDER_MISSING"
+      }
+    },
+    {
+      "group": "compatibility",
+      "id": "C03",
+      "description": "HOSE route does not call legacy; no accidental FOUND",
+      "result": "PASS",
+      "observation": {
+        "type": "UNAVAILABLE",
+        "reason": "HOSE_CAPTURE_GATE_PENDING"
+      }
+    },
+    {
+      "group": "gap_reproduced",
+      "id": "G11",
+      "description": "Adapter proof outcome only checked by symbol/version not cross-registry provenance",
+      "result": "PASS",
+      "observation": {
+        "type": "UNAVAILABLE",
+        "reason": "ISOLATED_ONLY",
+        "diagnostic": {
+          "legacyOutcome": "FOUND",
+          "provenance": {
+            "registryVersion": "other-version",
+            "ref": "unrelated"
+          }
+        }
+      }
+    },
+    {
+      "group": "gap_reproduced",
+      "id": "G12",
+      "description": "Actual adapter preclaim admission lacks independent board cross-check when symbol is covered",
+      "result": "PASS",
+      "observation": {
+        "admission": null,
+        "meaning": "row eligible under symbol-only coverage; no actual claim performed"
+      }
+    }
+  ]
+}

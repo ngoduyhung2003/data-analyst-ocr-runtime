@@ -1,0 +1,18 @@
+{
+  "attempt_id": "33ce010e-70fb-4a63-a10e-b01e1c6026c8",
+  "authority_db_uuid": "73defbc6-7af1-4987-9516-2d64edba5818",
+  "creation_time_100ns": 134422251961927866,
+  "entrypoint_path": "D:\\AI-SYSTEM\\AB84D_D36C3B_READY_LIFECYCLE_HARDENING_R03_R01\\final_runtime_entrypoints.py",
+  "executable_path": "C:\\Users\\Asus-FPT\\AppData\\Local\\Python\\pythoncore-3.15-64\\python.exe",
+  "lease_id": "89614709-d4b0-44a4-9423-4c5df88b8ddd",
+  "mode": "READY_ONLY_NO_DISPATCH",
+  "nonce": "b479602bda7a22fd7a99b832eb83f9eb",
+  "observed_at": "2026-12-20T07:26:36Z",
+  "pid": 41476,
+  "project_uuid": "7b27e1a8-2658-4eb5-906d-ea03721fb327",
+  "role": "watcher",
+  "role_id": "806c98fd-5189-437c-b548-6127a8c55212",
+  "session_dir": "D:\\AI-SYSTEM\\AB84D_B42C_READY_FIXTURE_01\\sessions\\ready_r02_07",
+  "session_id": "4f4f2a2a-337a-49f1-a788-14cfe0203420",
+  "status": "READY_NO_DISPATCH"
+}

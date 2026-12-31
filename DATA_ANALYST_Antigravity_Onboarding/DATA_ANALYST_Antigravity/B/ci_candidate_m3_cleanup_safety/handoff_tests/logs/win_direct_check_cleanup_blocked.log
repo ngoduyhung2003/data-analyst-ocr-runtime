@@ -1,0 +1,39 @@
+COMMAND: python handoff_tests/check_cleanup.py <candidate_root>
+HOST_OS: Windows (win32), Python 3.15.2
+EXIT_CODE: 1
+STATUS: BLOCKED (BLOCKED_NO_BASH_POSIX_HOST)
+STDERR:
+Traceback (most recent call last):
+  File "d:\AI-SYSTEM\DATA_ANALYST_Antigravity_Onboarding\DATA_ANALYST_Antigravity\B\ci_candidate_m3_cleanup_safety\handoff_tests\check_cleanup.py", line 77, in <module>
+    rows=[run(c,c not in ('no_runtime','forbidden_type','named_secret')) for c in cases]
+          ~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "d:\AI-SYSTEM\DATA_ANALYST_Antigravity_Onboarding\DATA_ANALYST_Antigravity\B\ci_candidate_m3_cleanup_safety\handoff_tests\check_cleanup.py", line 66, in run
+    r=call(RUNTIME) if do_runtime else None
+      ~~~~^^^^^^^^^
+  File "d:\AI-SYSTEM\DATA_ANALYST_Antigravity_Onboarding\DATA_ANALYST_Antigravity\B\ci_candidate_m3_cleanup_safety\handoff_tests\check_cleanup.py", line 65, in call
+    return subprocess.run(['bash',str(script),*(['mock:image',str(e)] if script==RUNTIME else [str(e),'mock:image'])],cwd=ROOT,env=env,capture_output=True,text=True,timeout=20)
+           ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Asus-FPT\AppData\Local\Python\pythoncore-3.15-64\Lib\subprocess.py", line 669, in run
+    with Popen(*popenargs, **kwargs) as process:
+         ~~~~~^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Asus-FPT\AppData\Local\Python\pythoncore-3.15-64\Lib\subprocess.py", line 1213, in __init__
+    self._execute_child(args, executable, preexec_fn, close_fds,
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                        pass_fds, cwd, env,
+                        ^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+                        gid, gids, uid, umask,
+                        ^^^^^^^^^^^^^^^^^^^^^^
+                        start_new_session, process_group)
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Asus-FPT\AppData\Local\Python\pythoncore-3.15-64\Lib\subprocess.py", line 1719, in _execute_child
+    hp, ht, pid, tid = _winapi.CreateProcess(executable, args,
+                       ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+                             # no special security
+                             ^^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+                             cwd,
+                             ^^^^
+                             startupinfo)
+                             ^^^^^^^^^^^^
+FileNotFoundError: [WinError 2] The system cannot find the file specified

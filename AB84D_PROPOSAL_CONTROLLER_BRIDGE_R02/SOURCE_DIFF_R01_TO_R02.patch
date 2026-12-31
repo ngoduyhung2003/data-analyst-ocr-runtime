@@ -1,0 +1,222 @@
+--- a/proposal_handoff_adapter.py (Bridge R01)
++++ b/proposal_handoff_adapter.py (Bridge R02)
+@@ -1,15 +1,15 @@
+-"""Proposal-to-Controller Handoff Adapter R01 (Isolated Offline Sandbox).
++"""Proposal-to-Controller Handoff Adapter R02 (Closes BRIDGE-01).
+ 
+ Bridges ProposalAdmissionGate (R03) to unmodified R04 Controller/AuthorityStore logic
+-inside an isolated offline sandbox with durable single-use handoff_sessions tracking.
+-
+-Security invariants:
+-- Accepts ONLY validated ADMITTED_NON_EXECUTABLE_CANDIDATE records.
+-- Rejects OFFLINE_SYNTHETIC_MOCK_NOT_REAL_OWNER when production_mode=True.
+-- Persists handoff_sessions with UNIQUE(task_id), UNIQUE(session_id), CHECK(live_authorized=0),
+-  CHECK(dispatch_authorized=0), and canonical DDL + PRAGMA schema validation.
+-- Revalidates proposal identity, digests, expiry, and session/plan binding before execution.
+-- Zero automatic retries on crash, Controller HALT, archive integrity failure, or readback failure.
++with independent authoritative readback from SQLite authority.db BEFORE and AFTER execution.
++
++BRIDGE-01 closures:
++- Never trusts caller-supplied result dicts for session_id, plan_sha256, status, or history.
++- Independently opens authority.db in read-only URI mode before execution (zero dispatches
++  on mismatch) and after execution to verify session_id, plan_sha256, COMPLETE, A->B ordering,
++  active_reservation=None, and exact 4 archive SHA-256 hashes.
++- Requires all 4 archive hashes (64-hex) matching AuthorityStore steps before COMPLETE_MOCKED.
++- Verifies cur.rowcount == 1 on terminal handoff_sessions UPDATE (fails closed otherwise).
+ """
+ from __future__ import annotations
+ 
+@@ -38,8 +38,14 @@
+     parse_utc,
+ )
+ 
+-HANDOFF_SCHEMA_VERSION = '1.0'
++HANDOFF_SCHEMA_VERSION = '2.0'
+ HEX64_RE = re.compile(r'^[0-9a-f]{64}$')
++REQUIRED_ARCHIVE_KEYS = (
++    'archive_a_sha256',
++    'archive_b_sha256',
++    'lifecycle_a_sha256',
++    'lifecycle_b_sha256',
++)
+ 
+ HANDOFF_SESSIONS_DDL = """
+ CREATE TABLE handoff_sessions (
+@@ -81,6 +87,34 @@
+     """Fail-closed SQLite / schema / transaction error in handoff_sessions."""
+ 
+ 
++def read_authoritative_controller_state(authority_db_path: Path | str) -> dict[str, Any]:
++    """Independently read R04 AuthorityStore meta.record directly from SQLite in read-only mode.
++    Never trusts caller-supplied result dictionaries.
++    """
++    p = Path(authority_db_path)
++    if not p.is_file():
++        raise HandoffError('AUTHORITY_DB_MISSING')
++    uri = f'file:{p.as_posix()}?mode=ro'
++    try:
++        conn = sqlite3.connect(uri, uri=True, timeout=5.0)
++        try:
++            row = conn.execute('SELECT record FROM meta WHERE id = 1;').fetchone()
++        finally:
++            conn.close()
++    except sqlite3.Error as exc:
++        raise HandoffError(f'AUTHORITY_DB_READ_FAILED:{type(exc).__name__}') from None
++    if row is None or not row[0]:
++        raise HandoffError('AUTHORITY_DB_RECORD_MISSING')
++    raw = row[0].decode('utf-8') if isinstance(row[0], (bytes, bytearray)) else str(row[0])
++    try:
++        rec = json.loads(raw)
++    except ValueError:
++        raise HandoffError('AUTHORITY_DB_RECORD_INVALID_JSON') from None
++    if not isinstance(rec, dict):
++        raise HandoffError('AUTHORITY_DB_RECORD_NOT_DICT')
++    return rec
++
++
+ def compute_proposal_binding_sha256(
+     *,
+     repository_id: int,
+@@ -109,7 +143,7 @@
+ 
+ 
+ class ProposalHandoffAdapter:
+-    """Durable single-use handoff adapter from Admission Gate R03 to R04 Controller."""
++    """Durable single-use handoff adapter with independent AuthorityStore readback (BRIDGE-01)."""
+ 
+     def __init__(self, gate: ProposalAdmissionGate, *, trusted_clock: TrustedClock | None = None):
+         if not isinstance(gate, ProposalAdmissionGate):
+@@ -190,7 +224,6 @@
+             if prop is None or prop['status'] != 'UNAPPROVED_PROPOSAL':
+                 raise HandoffError('PROPOSAL_STATE_INVALID')
+ 
+-            # Reject historical ORCH07 or post-admission proposal mutation
+             if (
+                 prop['issue_id'] == ORCH07_ISSUE_ID
+                 or prop['issue_number'] == ORCH07_ISSUE_NUMBER
+@@ -289,7 +322,7 @@
+             conn.execute('BEGIN IMMEDIATE;')
+             self._verify_handoff_schema(conn)
+             a = archives or {}
+-            conn.execute(
++            cur = conn.execute(
+                 """
+                 UPDATE handoff_sessions
+                 SET status = ?, archive_a_sha256 = ?, archive_b_sha256 = ?,
+@@ -307,7 +340,22 @@
+                     session_id,
+                 ),
+             )
++            if cur.rowcount != 1:
++                conn.execute('ROLLBACK;')
++                raise HandoffDatabaseError('HANDOFF_TERMINAL_UPDATE_ROWCOUNT_MISMATCH')
+             conn.execute('COMMIT;')
++        except (HandoffDatabaseError, AdmissionDatabaseError, ProposalDatabaseError):
++            try:
++                conn.execute('ROLLBACK;')
++            except sqlite3.Error:
++                pass
++            raise
++        except sqlite3.Error as exc:
++            try:
++                conn.execute('ROLLBACK;')
++            except sqlite3.Error:
++                pass
++            raise HandoffDatabaseError(f'HANDOFF_TERMINAL_UPDATE_FAILED:{type(exc).__name__}') from None
+         finally:
+             conn.close()
+ 
+@@ -317,8 +365,9 @@
+         task_id: str,
+         session_id: str,
+         plan_sha256: str,
++        authority_db_path: Path | str,
+         runner_fn: Callable[[dict[str, Any]], dict[str, Any]],
+-        verify_archives_fn: Callable[[dict[str, Any]], dict[str, str]],
++        verify_archives_fn: Callable[[dict[str, Any], dict[str, Any]], dict[str, str]],
+         production_mode: bool = False,
+         _fault_after_reserve_hook: Callable[[], None] | None = None,
+     ) -> dict[str, Any]:
+@@ -332,23 +381,61 @@
+         if _fault_after_reserve_hook is not None:
+             _fault_after_reserve_hook()
+ 
++        # BRIDGE-01 Pre-Execution Revalidation: read authority.db independently BEFORE first Controller step
++        try:
++            pre_auth = read_authoritative_controller_state(authority_db_path)
++            if pre_auth.get('session_id') != session_id or pre_auth.get('plan_sha256') != plan_sha256:
++                raise HandoffError('PRE_EXECUTION_AUTHORITY_BINDING_MISMATCH')
++        except BaseException as exc:
++            self._update_handoff_terminal(task_id=task_id, session_id=session_id, status='HALT_UNCERTAIN_NO_RETRY')
++            if isinstance(exc, HandoffError):
++                raise
++            raise HandoffError(f'PRE_EXECUTION_AUTHORITY_CHECK_FAILED:{type(exc).__name__}') from None
++
+         try:
+             ctrl_out = runner_fn(binding)
+         except BaseException:
+             self._update_handoff_terminal(task_id=task_id, session_id=session_id, status='HALT_UNCERTAIN_NO_RETRY')
+             raise HandoffError('CONTROLLER_OUTCOME_UNCERTAIN_NO_RETRY') from None
+ 
+-        if (
+-            not isinstance(ctrl_out, dict)
+-            or ctrl_out.get('status') != 'COMPLETE'
+-            or ctrl_out.get('session_id') != session_id
+-            or ctrl_out.get('plan_sha256') != plan_sha256
+-        ):
++        # BRIDGE-01 Post-Execution Independent Readback: read authority.db directly (NEVER trust ctrl_out identity!)
++        try:
++            post_auth = read_authoritative_controller_state(authority_db_path)
++            if post_auth.get('session_id') != session_id or post_auth.get('plan_sha256') != plan_sha256:
++                raise HandoffError('POST_EXECUTION_AUTHORITY_BINDING_MISMATCH')
++            if post_auth.get('status') != 'COMPLETE':
++                raise HandoffError('AUTHORITY_NOT_COMPLETE')
++            steps = post_auth.get('steps') or []
++            if len(steps) != 2 or [s.get('phase') for s in steps] != ['RELEASED', 'RELEASED']:
++                raise HandoffError('AUTHORITY_STEPS_NOT_RELEASED')
++            if post_auth.get('active_reservation') is not None:
++                raise HandoffError('AUTHORITY_RESERVATION_UNRESOLVED')
++            hist = post_auth.get('history') or []
++            a_rel = next((i for i, h in enumerate(hist) if h.get('step') == 'A' and h.get('to') == 'RELEASED'), None)
++            b_first = next((i for i, h in enumerate(hist) if h.get('step') == 'B'), None)
++            if a_rel is None or b_first is None or not (a_rel < b_first):
++                raise HandoffError('AUTHORITY_CAUSAL_ORDER_INVALID')
++        except BaseException as exc:
+             self._update_handoff_terminal(task_id=task_id, session_id=session_id, status='HALT_UNCERTAIN_NO_RETRY')
+-            raise HandoffError('SESSION_OR_PLAN_BINDING_MISMATCH')
+-
+-        try:
+-            archives = verify_archives_fn(ctrl_out)
++            if isinstance(exc, HandoffError):
++                raise
++            raise HandoffError(f'POST_EXECUTION_AUTHORITY_CHECK_FAILED:{type(exc).__name__}') from None
++
++        # Require all 4 valid 64-hex archive hashes verified against AuthorityStore steps
++        try:
++            archives = verify_archives_fn(ctrl_out, post_auth)
++            if not isinstance(archives, dict) or set(archives.keys()) != set(REQUIRED_ARCHIVE_KEYS):
++                raise HandoffError('ARCHIVE_EVIDENCE_INCOMPLETE_OR_MALFORMED')
++            for k in REQUIRED_ARCHIVE_KEYS:
++                if not isinstance(archives[k], str) or not HEX64_RE.fullmatch(archives[k]):
++                    raise HandoffError(f'ARCHIVE_HASH_MALFORMED:{k}')
++            if (
++                archives['archive_a_sha256'] != steps[0].get('archive_sha256')
++                or archives['lifecycle_a_sha256'] != steps[0].get('lifecycle_archive_sha256')
++                or archives['archive_b_sha256'] != steps[1].get('archive_sha256')
++                or archives['lifecycle_b_sha256'] != steps[1].get('lifecycle_archive_sha256')
++            ):
++                raise HandoffError('ARCHIVE_HASH_AUTHORITY_MISMATCH')
+         except BaseException as exc:
+             self._update_handoff_terminal(task_id=task_id, session_id=session_id, status='HALT_UNCERTAIN_NO_RETRY')
+             if isinstance(exc, HandoffError):
+@@ -364,7 +451,9 @@
+         return {
+             **binding,
+             'status': 'COMPLETE_MOCKED',
+-            'controller_status': 'COMPLETE',
++            'authoritative_session_id': post_auth['session_id'],
++            'authoritative_plan_sha256': post_auth['plan_sha256'],
++            'controller_status': post_auth['status'],
+             'archives': archives,
+             'live_authorized': False,
+             'dispatch_authorized': False,

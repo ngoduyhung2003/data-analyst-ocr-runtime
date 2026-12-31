@@ -1,0 +1,66 @@
+--- TransportV1/unified_live_candidate.py
++++ OperationalIntegrationV1/unified_live_candidate.py
+@@ -41,6 +41,7 @@
+ from live_plan_proposal import validate_proposal, SOURCE_HASHES, LIMITS
+ from live_boundary_contract import AttemptJournal, ScriptedWire, route, CAPS
+ from admitted_loopback_wire import AdmittedLoopbackWire
++from operational_https_transport import OperationalHTTPSWire, ProductionActivationGate
+ from live_read_preflight import BASE, LOGIN, MAX_BYTES, strict_json
+ from github_publisher import Publisher
+ from owner_review import check_inventory
+@@ -853,14 +854,17 @@
+         with self.tx() as c:
+             return copy.deepcopy(self._read(c)['leases'].get(role))
+ 
+-    def activate_permit(self, permit, now, *, allow_rehearsal=False):
++    def activate_permit(self, permit, now, *, allow_rehearsal=False, live_activation_gate=None):
+         fields(permit, PERMIT_REQUIRED_FIELDS)
+         if allow_rehearsal:
+             need(permit['mode'] == REHEARSAL_BOUNDED_MODE and permit['live_authorized'] is False, 'REHEARSAL_PERMIT_MODE_REQUIRED')
+         else:
+             need(permit['mode'] == LIVE_BOUNDED_MODE and permit['live_authorized'] is True, 'LIVE_PERMIT_MODE_REQUIRED')
+             need(self.anchor is not None, 'LIVE_ANCHOR_REQUIRED')
+-            raise Invalid('LIVE_PERMIT_ISSUANCE_DISABLED')
++            if live_activation_gate is None:
++                raise Invalid('LIVE_PERMIT_ISSUANCE_DISABLED')
++            need(isinstance(live_activation_gate, ProductionActivationGate), 'ACTIVATION_GATE_INVALID')
++            live_activation_gate.verify_all_satisfied()
+         need(isinstance(permit['permit_id'], str) and re.fullmatch(r'PRM-[A-Z0-9]{12,32}', permit['permit_id']), 'PERMIT_ID_INVALID')
+         need(match(permit['consent_proof_sha256'], r'[a-f0-9]{64}'), 'CONSENT_PROOF_INVALID')
+         need(permit['repository'] == REPO and permit['repository_id'] == REPO_ID, 'PERMIT_REPO_MISMATCH')
+@@ -882,6 +886,10 @@
+             need(permit['candidate_sha256'] == s['candidate_sha256'], 'PERMIT_MANIFEST_MISMATCH')
+             need(permit['controller_role_id'] == s['controller_role_id'], 'PERMIT_ROLE_MISMATCH')
+             need(permit['watcher_role_id'] == s['watcher_role_id'], 'PERMIT_ROLE_MISMATCH')
++            if not allow_rehearsal:
++                for req_role in ('controller', 'watcher'):
++                    rl = s['leases'].get(req_role)
++                    need(isinstance(rl, dict) and rl.get('active') is True, 'LIVE_PERMIT_ACTIVE_LEASES_REQUIRED')
+             if self.anchor is not None:
+                 self.anchor.register(
+                     permit_id=permit['permit_id'],
+@@ -1472,13 +1480,13 @@
+     def __init__(self, store, journal, wire, token, lease, *, clock=utc_text):
+         need(isinstance(store, AuthorityStore), 'STORE_REQUIRED')
+         need(type(journal) is AttemptJournal, 'JOURNAL_TYPE')
+-        need(type(wire) in (ScriptedWire, AdmittedLoopbackWire), 'TEST_DOUBLE_WIRE_ONLY')
++        need(type(wire) in (ScriptedWire, AdmittedLoopbackWire, OperationalHTTPSWire), 'TEST_DOUBLE_WIRE_ONLY')
+         need(isinstance(lease, LiveRoleLease), 'CONTROLLER_LEASE_REQUIRED')
+         need(type(token) is str and re.fullmatch(r'github_pat_[A-Za-z0-9_]{20,500}', token), 'TOKEN_FORMAT')
+         need(journal.plan_hash == store.manifest['plan_sha256'] and journal.expiry == store.plan['expires_at'], 'JOURNAL_BINDING_MISMATCH')
+         lease.verify(expected_role='controller', expected_store=store)
+         store.bind_journal_path(journal.path)
+-        if type(wire) is AdmittedLoopbackWire:
++        if type(wire) in (AdmittedLoopbackWire, OperationalHTTPSWire):
+             wire.bind(store, journal, lease, token)
+         self.store = store
+         self.j = journal
+@@ -1537,7 +1545,7 @@
+                 self.store.verify_get_allowed(kind, self.clock(), lease=self.lease)
+             else:
+                 self.lease.verify(expected_role='controller', expected_store=self.store)
+-            if type(self.w) is AdmittedLoopbackWire:
++            if type(self.w) in (AdmittedLoopbackWire, OperationalHTTPSWire):
+                 status, final, raw, link = self.w.exchange_reserved(
+                     req, store=self.store, journal=self.j, lease=self.lease,
+                     seq=seq, kind=kind, issue=issue, page=page, now=self.clock())

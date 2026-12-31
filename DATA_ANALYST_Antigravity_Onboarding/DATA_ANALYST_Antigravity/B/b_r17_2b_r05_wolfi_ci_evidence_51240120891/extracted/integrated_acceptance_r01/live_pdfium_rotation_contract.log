@@ -1,0 +1,7 @@
+test_09_live_pdfium_real_pdf_rotations_0_90_180_270 (test_integrated_r03_r16.IntegratedR03R16Tests.test_09_live_pdfium_real_pdf_rotations_0_90_180_270)
+Real pypdfium2 test (executed automatically inside R05 Wolfi container in CI; skipped only if pypdfium2 absent). ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.019s
+
+OK

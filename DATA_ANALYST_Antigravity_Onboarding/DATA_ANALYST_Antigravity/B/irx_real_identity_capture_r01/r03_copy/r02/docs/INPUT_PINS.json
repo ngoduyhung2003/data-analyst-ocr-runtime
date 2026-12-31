@@ -1,0 +1,45 @@
+{
+  "capture.zip": {
+    "sha256": "b9a88591cfd71f0e74880d45cfc86c5683d02d0fefd1e990a255d2becc21c3c0",
+    "sourceName": "DATA_ANALYST_HNX_INTEGRATED_R02_CAPTURE_6443fc87-e596-4a52-b7d9-9f90930bf666.zip"
+  },
+  "run_evidence.zip": {
+    "sha256": "18b5fb1f2e039465e0273ade325f4501bb53e8d9cee23a415aae44f3b9a80410",
+    "sourceName": "DATA_ANALYST_HNX_INTEGRATED_ACQUISITION_R02_RUN_EVIDENCE.zip"
+  },
+  "vhe_run.zip": {
+    "sha256": "1e2ff6cd251840d115ec0e1246215ccd4217d147c390cccd2bb69e447aa65236",
+    "sourceName": "DATA_ANALYST_IR_R01_HNX_RAW_SOURCE_PROBE_RESUME_EVIDENCE.zip"
+  },
+  "vhe.bin": {
+    "sha256": "44bfaec2224bb85ccd666305cd4dc15d105fa7177ee1e079a92228298592d028",
+    "sourceName": "DATA_ANALYST_HNX_VHE_RAW_RESPONSE.bin"
+  },
+  "integrated_source": {
+    "sha256": "923dfec74f0532007f2a060308ed1e60c59a0fd581f630ee53873917eb3260e3",
+    "sourceName": "DATA_ANALYST_HNX_INTEGRATED_ACQUISITION_R02_CANDIDATE.zip",
+    "files": {
+      "baseline/G2B1Adapter.gs": "2675adb2061c66b8f10fab1c82be4114fe1c7ae89e8702917cd70d7f87418c95",
+      "baseline/BIntegrationSandbox.core.gs": "0fd9df013f6e8027be1af6851def334f3e38e91fdf6c071bc2767e24a82928ed",
+      "src/IRRegistryProvider.gs": "742a523af6c7b10ac7adee83342b8f75a90094e1a7958827ea3ee67ef473b78f",
+      "src/HnxProfileReader.gs": "79602ec42c03ab45a1c05d6e510c65e7c0cc9336cd1711ba0d7065c69b6c245d",
+      "src/HnxIntegratedR02.gs": "7c9feb3d3992ad15605fd13ddc01d14e5659c0754b127bfbdaa9049c73930836",
+      "src/HnxDisclosureChain.gs": "7763bd5f49439274834f1e5bfdf7d547b33d4c5ef56e601825f02758de203c73",
+      "src/HnxChainR02.gs": "687a27a2f505c5be403883234c720dadd3ff59ef80ff061322898e27bcb44b35"
+    }
+  },
+  "R17_3B": {
+    "sha256": "3bc35c5c99764022a9f3523df67108148b1acace62ef3c430caf1bcb57721062",
+    "sourceName": "DATA_ANALYST_B_R17_3B_OFFLINE_PATCH_REPLAY_CANDIDATE.zip",
+    "files": [
+      "DIFF_R17_3B_VS_19b438f1.patch",
+      "evidence/before_after_fpt_ci_51240120891.json",
+      "evidence/test_and_regression_logs.txt",
+      "REPORT_AND_ROLLBACK_R17_3B.md",
+      "SHA256SUMS.txt",
+      "source/r03_r16/src/deploy/coordinate_binder.py",
+      "source/tests/test_r17_generalized_doc_understanding.py"
+    ],
+    "note": "OCR binder patch, no source routing adapter"
+  }
+}

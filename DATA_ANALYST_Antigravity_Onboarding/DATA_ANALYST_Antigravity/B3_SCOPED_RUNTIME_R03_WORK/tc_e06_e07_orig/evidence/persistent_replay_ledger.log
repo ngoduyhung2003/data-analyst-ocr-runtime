@@ -1,0 +1,12 @@
+PASS one-time explicit initialization; missing file not created; duplicate init rejected
+PASS receipt survives fresh handle and duplicate does not partially consume nonce
+PASS nonce and row/snapshot binding each independently unique
+PASS malformed tokens, unsafe timestamp and ledger identity fail closed
+PASS WAL sidecar, corrupt file, and extra schema rejected
+  EVIDENCE accepted=1 replay_denied=5 stored=1
+PASS six independent processes contend for same receipt: exactly one commit
+  EVIDENCE accepted=4 stored=4
+PASS four independent processes with distinct receipts all commit
+  EVIDENCE SIGKILL, precommit_rows=0 subsequent_commit=1
+PASS abrupt process death before commit rolls back uncommitted row
+TOTAL 8/8

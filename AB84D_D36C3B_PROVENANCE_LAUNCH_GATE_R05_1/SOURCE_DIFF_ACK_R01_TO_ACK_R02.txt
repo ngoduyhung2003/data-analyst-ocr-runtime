@@ -1,0 +1,161 @@
+--- ACK_R01/operational_https_transport.py
++++ ACK_R02/operational_https_transport.py
+@@ -105,4 +105,5 @@
+ 
+     def exchange_reserved(self, req, *, store, journal, lease, seq, kind, issue, page, now):
++        self.last_http_status = None
+         need(
+             self._binding is not None
+@@ -179,8 +180,9 @@
+             c.execute('INSERT INTO operational_wire_claims(seq) VALUES (?)', (seq,))
+ 
+-        return self._send_https(method, target, req)
+-
+-    def _send_https(self, method: str, target: str, req):
++        return self._send_https(method, target, req, kind=kind)
++
++    def _send_https(self, method: str, target: str, req, *, kind: str = ''):
+         """Real TLS 1.2+ HTTPS exchange to pinned api.github.com:443."""
++        self.last_http_status = None
+         data = req.data
+         need(
+@@ -212,12 +214,14 @@
+                 self.last_http_status = response.status
+                 need(response.status == (200 if method == 'GET' else 201), 'OPERATIONAL_HTTP_STATUS')
++                need((response.getheader('Content-Encoding') or 'identity').lower() == 'identity', 'OPERATIONAL_ENCODING')
++                raw = response.read(MAX_BYTES + 1)
++                need(len(raw) <= MAX_BYTES, 'OPERATIONAL_RESPONSE_LIMIT')
+                 loc = response.getheader('Location')
+-                if loc:
++                if loc is not None and loc != '':
+                     # RFC 9110 / GitHub REST API v3 201 Created includes Location for the created resource.
+-                    # Reject any Location on GET/non-201, and on 201 strictly pin host + repo issues prefix.
++                    # Reject any Location on GET/non-201; on 201 strictly pin host, repo, resource type, and response ID.
+                     need(
+                         method == 'POST'
+                         and response.status == 201
+-                        and loc.startswith(f'{BASE}/issues/')
+                         and '#' not in loc
+                         and '?' not in loc
+@@ -225,7 +229,14 @@
+                         'OPERATIONAL_REDIRECT_FORBIDDEN',
+                     )
+-                need((response.getheader('Content-Encoding') or 'identity').lower() == 'identity', 'OPERATIONAL_ENCODING')
+-                raw = response.read(MAX_BYTES + 1)
+-                need(len(raw) <= MAX_BYTES, 'OPERATIONAL_RESPONSE_LIMIT')
++                    parsed = strict_json(raw)
++                    need(isinstance(parsed, dict), 'OPERATIONAL_REDIRECT_FORBIDDEN')
++                    if kind == 'create':
++                        num = parsed.get('number')
++                        need(type(num) is int and num > 0 and loc == f'{BASE}/issues/{num}', 'OPERATIONAL_REDIRECT_FORBIDDEN')
++                    elif kind == 'result':
++                        cid = parsed.get('id')
++                        need(type(cid) is int and cid > 0 and loc == f'{BASE}/issues/comments/{cid}', 'OPERATIONAL_REDIRECT_FORBIDDEN')
++                    else:
++                        raise Invalid('OPERATIONAL_REDIRECT_FORBIDDEN')
+                 return response.status, req.full_url, raw, response.getheader('Link') or ''
+         finally:
+--- ACK_R01/unified_live_candidate.py
++++ ACK_R02/unified_live_candidate.py
+@@ -1481,4 +1481,52 @@
+ # P02 / R05 / F06 / F07: Authority-Bound Unified Metered Transport
+ # ---------------------------------------------------------------------------
++SAFE_UNCERTAIN_ERROR_CODES = frozenset({
++    'OPERATIONAL_REDIRECT_FORBIDDEN',
++    'OPERATIONAL_HTTP_STATUS',
++    'OPERATIONAL_ENCODING',
++    'OPERATIONAL_RESPONSE_LIMIT',
++    'OPERATIONAL_ROUTE_OUT_OF_SCOPE',
++    'OPERATIONAL_ROUTE_MISMATCH',
++    'OPERATIONAL_BODY_SCOPE',
++    'HTTP_STATUS',
++    'HTTP_URL_MISMATCH',
++    'PAGINATION_NOT_SUPPORTED_IN_THIS_PILOT',
++    'HTTP_SHAPE',
++    'REPO_IDENTITY',
++    'INVENTORY_SIZE_OR_PAGE',
++    'INVENTORY_DUPLICATE',
++    'COMMENT_SIZE_OR_PAGE',
++    'ISSUE_IDENTITY',
++    'ISSUE_REPOSITORY',
++    'ISSUE_AUTHOR_STATE',
++    'ISSUE_CONTENT',
++    'ISSUE_COMMENTS',
++    'ISSUE_TIME',
++    'ISSUE_REPLAY',
++    'COMMENT_IDENTITY',
++    'COMMENT_AUTHOR',
++    'COMMENT_BODY',
++    'COMMENT_TIME',
++    'COMMENT_REPLAY',
++    'RECEIPT_TYPE',
++    'RECEIPT_ISSUE_POLICY',
++    'RECEIPT_ISSUE_BODY_MISMATCH',
++    'RECEIPT_ISSUE_TIME',
++    'RECEIPT_COMMENT_POLICY',
++    'RECEIPT_COMMENT_BODY_MISMATCH',
++    'RECEIPT_COMMENT_TIME',
++    'WIRE_BINDING_MISMATCH',
++    'WIRE_ATTEMPT_INVALID',
++    'WIRE_ROUTE_MISMATCH',
++    'WIRE_POST_RESERVATION',
++    'WIRE_POST_PHASE',
++    'WIRE_POST_BINDING',
++    'WIRE_JOURNAL_HALTED_OR_CLOCK',
++    'WIRE_JOURNAL_ATTEMPT_MISMATCH',
++    'WIRE_BUDGET',
++    'WIRE_ATTEMPT_ALREADY_USED',
++})
++
++
+ class UnifiedMeteredTransport:
+     """Single metered HTTP transport bound to AuthorityStore, LiveRoleLease and
+@@ -1583,15 +1631,20 @@
+                 pass
+             raw_code = str(e) if isinstance(e, Invalid) else ''
+-            safe_code = raw_code if re.fullmatch(r'[A-Z0-9_]{3,64}', raw_code) else ''
++            safe_code = raw_code if raw_code in SAFE_UNCERTAIN_ERROR_CODES else None
+             http_status = getattr(self.w, 'last_http_status', None)
++            safe_status = http_status if type(http_status) is int else None
+             self.last_uncertain_diagnostic = {
+                 'seq': seq,
+                 'kind': kind,
+                 'error_type': type(e).__name__,
+-                'error_code': safe_code or None,
+-                'http_status': http_status if type(http_status) is int else None,
++                'error_code': safe_code,
++                'http_status': safe_status,
+             }
+-            suffix = f':{safe_code}' if safe_code else ''
+-            raise Invalid(redact_text('HTTP_UNCERTAIN_NO_RETRY:' + type(e).__name__ + suffix, [self._token])) from None
++            parts = ['HTTP_UNCERTAIN_NO_RETRY', type(e).__name__]
++            if safe_code is not None:
++                parts.append(safe_code)
++            if safe_status is not None:
++                parts.append(f'HTTP_{safe_status}')
++            raise Invalid(redact_text(':'.join(parts), [self._token])) from None
+ 
+     def metered_get(self, n=None):
+--- ACK_R01/test_http_ack_recovery_r01.py
++++ ACK_R02/test_http_ack_recovery_r01.py
+@@ -199,5 +199,5 @@
+                     with self.assertRaises(Invalid) as ctx:
+                         transport.request('create', body=body)
+-                self.assertEqual(str(ctx.exception), 'HTTP_UNCERTAIN_NO_RETRY:Invalid:OPERATIONAL_REDIRECT_FORBIDDEN')
++                self.assertEqual(str(ctx.exception), 'HTTP_UNCERTAIN_NO_RETRY:Invalid:OPERATIONAL_REDIRECT_FORBIDDEN:HTTP_201')
+                 self.assertNotIn(token, str(ctx.exception))
+                 self.assertEqual(transport.last_uncertain_diagnostic['error_code'], 'OPERATIONAL_REDIRECT_FORBIDDEN')
+@@ -218,5 +218,5 @@
+                     with self.assertRaises(Invalid) as ctx:
+                         transport.request('repo')
+-                self.assertEqual(str(ctx.exception), 'HTTP_UNCERTAIN_NO_RETRY:Invalid:OPERATIONAL_REDIRECT_FORBIDDEN')
++                self.assertEqual(str(ctx.exception), 'HTTP_UNCERTAIN_NO_RETRY:Invalid:OPERATIONAL_REDIRECT_FORBIDDEN:HTTP_200')
+                 self.assertEqual(transport.last_uncertain_diagnostic['http_status'], 200)
+             finally:
+@@ -256,5 +256,5 @@
+                     with self.assertRaises(Invalid) as ctx:
+                         transport.request('create', body=body, validate=lambda r: ctrl._issue_check(r, task))
+-                self.assertEqual(str(ctx.exception), 'HTTP_UNCERTAIN_NO_RETRY:Invalid:ISSUE_TIME')
++                self.assertEqual(str(ctx.exception), 'HTTP_UNCERTAIN_NO_RETRY:Invalid:ISSUE_TIME:HTTP_201')
+                 self.assertEqual(transport.last_uncertain_diagnostic['error_code'], 'ISSUE_TIME')
+                 self.assertEqual(transport.last_uncertain_diagnostic['http_status'], 201)

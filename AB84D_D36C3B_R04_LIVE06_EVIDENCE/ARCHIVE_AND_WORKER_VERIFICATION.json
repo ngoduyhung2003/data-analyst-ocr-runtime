@@ -1,0 +1,44 @@
+{
+  "archives": {
+    "issue-20.json": {
+      "size_bytes": 2039,
+      "sha256": "08dcabc2065b29b358368f44f4a3b1c23e289cedeb641c08b3fc879c678b08d4",
+      "match_controller_output": true
+    },
+    "lifecycle-20.json": {
+      "size_bytes": 1212,
+      "sha256": "2c7e9289b59237cfa600f680c955e7201eaeca962493926491c1e115ed7696f9",
+      "match_controller_output": true
+    },
+    "issue-21.json": {
+      "size_bytes": 2039,
+      "sha256": "5cbbd95f072636ba28fb27dd1f23297e50944f593f58ec84ba48708e3f42f977",
+      "match_controller_output": true
+    },
+    "lifecycle-21.json": {
+      "size_bytes": 1212,
+      "sha256": "3edd93686442a6ce4701d03aec97958c7100cc5300eca9022ff042d03ce7d627",
+      "match_controller_output": true
+    }
+  },
+  "workers": {
+    "A": {
+      "completed_at": "2026-12-21T14:06:20Z",
+      "status": "completed",
+      "model_actual": "UNVERIFIED (null in protocol result; requested --model=flash)",
+      "conversationId": "35e39d87-6737-4768-b3c4-3b0650eb969c",
+      "result_sha256": "60dbdb8a5ae7d2d1f954978bd9831f58d89ac1a2499d3f14dd809905d8818ba1",
+      "fullyIdle": true,
+      "terminationReason": "NO_TOOL_CALL"
+    },
+    "B": {
+      "completed_at": "2026-12-21T14:06:48Z",
+      "status": "completed",
+      "model_actual": "UNVERIFIED (null in protocol result; requested --model=flash)",
+      "conversationId": "95b20776-1b14-472e-a1b9-1dafe21cdb25",
+      "result_sha256": "2fbeb44274f16056a50aaef90653a35cb1582fece36899b0f17be94f34486f44",
+      "fullyIdle": true,
+      "terminationReason": "NO_TOOL_CALL"
+    }
+  }
+}

@@ -1,0 +1,33 @@
+$ C:\Users\Asus-FPT\AppData\Local\Python\pythoncore-3.15-64\python.exe -B d:\AI-SYSTEM\DATA_ANALYST_Antigravity_Onboarding\DATA_ANALYST_Antigravity\B\b_binder_r07_offline_recovery_candidate\tests\test_r07_recovery.py
+exit_code=0
+
+--- STDOUT ---
+
+--- STDERR ---
+test_01_multisignal_merged_header_with_body_corroboration_passes (__main__.R07RecoveryTests.test_01_multisignal_merged_header_with_body_corroboration_passes) ... ok
+test_02_single_signal_merged_header_without_body_rejected_fail_closed (__main__.R07RecoveryTests.test_02_single_signal_merged_header_without_body_rejected_fail_closed) ... ok
+test_03_multisignal_ocr_code_anchor_misi_corroborated_passes (__main__.R07RecoveryTests.test_03_multisignal_ocr_code_anchor_misi_corroborated_passes) ... ok
+test_04_single_signal_misi_without_aligned_codes_rejected (__main__.R07RecoveryTests.test_04_single_signal_misi_without_aligned_codes_rejected) ... ok
+test_05_stacked_ma_dollar0_without_body_rejected_and_with_body_passes (__main__.R07RecoveryTests.test_05_stacked_ma_dollar0_without_body_rejected_and_with_body_passes) ... ok
+test_06_lay_ke_alone_without_tu_dau_nam_cannot_confirm_ytd (__main__.R07RecoveryTests.test_06_lay_ke_alone_without_tu_dau_nam_cannot_confirm_ytd) ... ok
+test_07_low_conf_ytd_parent_livy_fails_da03_f02_period_header_check (__main__.R07RecoveryTests.test_07_low_conf_ytd_parent_livy_fails_da03_f02_period_header_check) ... ok
+test_08_cover_page_scope_inherited_when_unambiguous_and_high_conf (__main__.R07RecoveryTests.test_08_cover_page_scope_inherited_when_unambiguous_and_high_conf) ... ok
+test_09_cover_page_scope_low_conf_rejected (__main__.R07RecoveryTests.test_09_cover_page_scope_low_conf_rejected) ... ok
+test_10_cover_scope_conflict_with_statement_fails_closed (__main__.R07RecoveryTests.test_10_cover_scope_conflict_with_statement_fails_closed) ... ok
+test_11_contiguous_repeated_header_same_statement_inherits_point_date (__main__.R07RecoveryTests.test_11_contiguous_repeated_header_same_statement_inherits_point_date) ... ok
+test_12_repeated_header_conflicting_year_fails_closed (__main__.R07RecoveryTests.test_12_repeated_header_conflicting_year_fails_closed) ... ok
+test_13_low_conf_core_header_token_still_blocked_da03_f02 (__main__.R07RecoveryTests.test_13_low_conf_core_header_token_still_blocked_da03_f02) ... ok
+test_14_independent_cell_allows_clean_close_when_open_low_conf (__main__.R07RecoveryTests.test_14_independent_cell_allows_clean_close_when_open_low_conf) ... ok
+test_15_low_conf_target_cell_never_passes_and_emits_diagnostic (__main__.R07RecoveryTests.test_15_low_conf_target_cell_never_passes_and_emits_diagnostic) ... ok
+test_16_low_conf_row_code_anchor_still_blocks_even_if_target_cell_clean (__main__.R07RecoveryTests.test_16_low_conf_row_code_anchor_still_blocks_even_if_target_cell_clean) ... ok
+test_17_notes_page_never_pollutes_statement_scope_unit_or_tables (__main__.R07RecoveryTests.test_17_notes_page_never_pollutes_statement_scope_unit_or_tables) ... ok
+test_18_mild_scan_skew_recovers_wide_row_without_mutating_bboxes (__main__.R07RecoveryTests.test_18_mild_scan_skew_recovers_wide_row_without_mutating_bboxes) ... ok
+test_19_code_only_never_matches_indicator_without_label (__main__.R07RecoveryTests.test_19_code_only_never_matches_indicator_without_label) ... ok
+test_20_raw_tokens_never_mutated_by_bind_document (__main__.R07RecoveryTests.test_20_raw_tokens_never_mutated_by_bind_document) ... ok
+test_21_sandbox_adapter_schema_compatibility (__main__.R07RecoveryTests.test_21_sandbox_adapter_schema_compatibility) ... ok
+test_22_never_emits_verified_on_all_six_positive (__main__.R07RecoveryTests.test_22_never_emits_verified_on_all_six_positive) ... ok
+
+----------------------------------------------------------------------
+Ran 22 tests in 0.174s
+
+OK

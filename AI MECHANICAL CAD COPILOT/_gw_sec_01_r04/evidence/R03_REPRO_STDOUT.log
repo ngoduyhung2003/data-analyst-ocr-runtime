@@ -1,0 +1,16 @@
+=== GW-SEC-10 REPRODUCTION ON R03 ===
+  [EXPECTED_OK] PASS_CONTROL_valid_content_length: ACCEPTED -> {'models': []}
+  [EXPECTED_OK] PASS_CONTROL_valid_chunked: ACCEPTED -> {'models': []}
+  [EXPECTED_OK] PASS_CONTROL_truncated_content_length: REJECTED (RuntimeError: Phản hồi từ Ollama bị cắt ngắn trước Content-Length)
+  [REPRODUCED_BUG] FAIL_1_http_304_with_json: ACCEPTED -> {'models': []}
+  [REPRODUCED_BUG] FAIL_2_conflicting_content_length: ACCEPTED -> {'models': []}
+  [REPRODUCED_BUG] FAIL_3_invalid_chunk_terminator: ACCEPTED -> {'models': []}
+  [REPRODUCED_BUG] FAIL_4_missing_final_chunk_terminator: ACCEPTED -> {'models': []}
+  [REPRODUCED_BUG] FAIL_5_te_and_content_length_together: ACCEPTED -> {'models': []}
+
+=== GW-SEC-11 REPRODUCTION ON R03 ===
+  Request A: HTTP 503 {'error': 'Ollama request failed'}
+  GET /health: HTTP 200 {'service': 'AI Mechanical CAD Copilot', 'scope': 'local-read-only', 'model': 'qwen3:1.7b', 'quarantined': False}
+  Request B: HTTP 200 {'model': 'qwen3:1.7b', 'mode': 'baseline', 'answer': 'second hit', 'status': 'unverified_ai_response'}
+  Total upstream hits: 2
+  [REPRODUCED_BUG] GW-SEC-11 confirmed: done=false did not quarantine gateway; Request B dispatched.

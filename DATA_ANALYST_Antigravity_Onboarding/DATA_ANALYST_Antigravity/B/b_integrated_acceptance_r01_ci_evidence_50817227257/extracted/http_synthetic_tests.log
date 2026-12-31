@@ -1,0 +1,34 @@
+PASS healthz ready and version matches
+PASS synthetic image-only PDF upload admitted (202)
+PASS poll job status 200
+PASS poll job status 200
+PASS synthetic OCR job COMPLETE
+PASS completed page == [1]
+CONTAINER_STATE {"job_id": "7bd9e9ffbf6a63b2897838536a4f04a3", "sha256": "18422e99e0754ef65f2762e3c1b0312ffbca1e729affe8a26d8388eea04e3527", "pages": [1], "status": "COMPLETE", "completed": [1], "error": null, "boot_id": "5b0f4799e862c05027f7968a75ffffe1", "app_vmhwm_kib": 50064, "cgroup": {"peak_bytes": 91475968, "current_bytes": 42995712, "limit_bytes": 536870912}}
+PASS fetch synthetic page 1 evidence (200)
+PASS page evidence pdf_sha256 matches
+PASS page number == 1
+PASS verification == NOT_PERFORMED
+PASS no VERIFIED status anywhere in synthetic output
+PASS renderer == pdfium
+PASS pypdfium2 == 5.15.2
+PASS pdfium native 159.0.8149.0@sourcebuild-toolchained
+PASS tesseract 5.5.5 active in container
+PASS eng.traineddata sha256 matches
+PASS vie.traineddata sha256 matches
+PASS tsv_sha256 readback matches
+PASS OCR recognizes synthetic fixture markers
+PASS cgroup memory limit matches 512 MiB container
+PASS cgroup peak captured before restart
+PASS container not OOMKilled before restart
+PASS synthetic JSON evidence readback
+PASS ACK after readback
+ocr-ci-verify-4546
+PASS container restart changed boot_id
+PASS old GET rejected after container restart
+PASS old DELETE rejected after container restart
+PASS old POST rejected after container restart
+PASS fresh GET returns 404 UNKNOWN_JOB after restart
+SYNTHETIC_FIXTURE_ONLY: DOES_NOT_PROVE_AAN_OCR_PASS
+AAN_OCR_REGRESSION: NOT_RUN (BLOCKED_FIXTURE)
+SUMMARY 29 PASS

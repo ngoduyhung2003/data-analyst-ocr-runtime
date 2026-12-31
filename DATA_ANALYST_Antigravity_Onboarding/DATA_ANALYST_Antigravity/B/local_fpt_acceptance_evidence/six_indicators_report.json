@@ -1,0 +1,585 @@
+{
+  "TOTAL_ASSETS": {
+    "indicator_key": "TOTAL_ASSETS",
+    "indicator_name_vi": "Tổng tài sản",
+    "status": "NEEDS_REVIEW",
+    "verification_status": "NOT_PERFORMED",
+    "provenance_tier": "UNVERIFIED",
+    "reasons": [
+      "CELL_STATUS_TOKEN_AMBIGUOUS_OR_LOW_CONF",
+      "ASSET_FORM_CODE_UNRESOLVED",
+      "SEMANTIC_LABEL_REVIEW_REQUIRED",
+      "UNIT_CONFLICTING_UNIT",
+      "SCOPE_CONFLICTING_SCOPE",
+      "VALUE_OR_UNIT_INVALID"
+    ],
+    "statement_type": "BALANCE_SHEET",
+    "scope": null,
+    "scope_source": "DOCUMENT_CONFLICT",
+    "period_type": null,
+    "column_role": "CLOSE",
+    "column_header_text": "30/09/2026",
+    "period_date": "2026-09-30",
+    "period_start": null,
+    "period_basis": "POINT_IN_TIME",
+    "period_evidence": [
+      {
+        "kind": "BOUND_COLUMN",
+        "page": 3,
+        "tokens": [
+          {
+            "id": 81,
+            "text": "30/09/2026",
+            "x": 1645,
+            "y": 655,
+            "w": 187,
+            "h": 35,
+            "conf": 96.909744,
+            "raw_bbox": [
+              1645,
+              655,
+              187,
+              35
+            ],
+            "norm_bbox": [
+              1645,
+              655,
+              187,
+              35
+            ]
+          }
+        ],
+        "core_tokens": [
+          {
+            "id": 81,
+            "text": "30/09/2026",
+            "x": 1645,
+            "y": 655,
+            "w": 187,
+            "h": 35,
+            "conf": 96.909744,
+            "raw_bbox": [
+              1645,
+              655,
+              187,
+              35
+            ],
+            "norm_bbox": [
+              1645,
+              655,
+              187,
+              35
+            ]
+          }
+        ],
+        "parent_tokens": []
+      },
+      {
+        "kind": "COLUMN_DATE",
+        "page": 3,
+        "tokens": [
+          {
+            "id": 81,
+            "text": "30/09/2026",
+            "x": 1645,
+            "y": 655,
+            "w": 187,
+            "h": 35,
+            "conf": 96.909744,
+            "raw_bbox": [
+              1645,
+              655,
+              187,
+              35
+            ],
+            "norm_bbox": [
+              1645,
+              655,
+              187,
+              35
+            ]
+          }
+        ]
+      }
+    ],
+    "asset_profile": {
+      "form": "b01a-dn/hn",
+      "regime": null,
+      "asset_code": null,
+      "status": "UNRESOLVED",
+      "evidence": [
+        {
+          "kinds": [
+            "FORM"
+          ],
+          "page": 3,
+          "text": "MAU SỐ B 01a-DN/HN",
+          "token_ids": [
+            67,
+            68,
+            69,
+            70
+          ],
+          "min_conf": 84.562019
+        },
+        {
+          "kinds": [
+            "FORM"
+          ],
+          "page": 4,
+          "text": "MẪU SỐ B 01a-DN/HN",
+          "token_ids": [
+            68,
+            69,
+            70,
+            71
+          ],
+          "min_conf": 90.610603
+        }
+      ]
+    },
+    "row_status": "NEEDS_REVIEW",
+    "sibling_cells_status": {
+      "OPEN": {
+        "status": "NEEDS_REVIEW",
+        "reason": "TOKEN_AMBIGUOUS_OR_LOW_CONF"
+      }
+    },
+    "row_label_tokens": [
+      {
+        "id": 394,
+        "text": "TONG",
+        "x": 394,
+        "y": 2114,
+        "w": 85,
+        "h": 36,
+        "conf": 96.558182,
+        "raw_bbox": [
+          394,
+          2114,
+          85,
+          36
+        ],
+        "norm_bbox": [
+          394,
+          2114,
+          85,
+          36
+        ]
+      },
+      {
+        "id": 395,
+        "text": "CỘNG",
+        "x": 491,
+        "y": 2119,
+        "w": 89,
+        "h": 37,
+        "conf": 96.599556,
+        "raw_bbox": [
+          491,
+          2119,
+          89,
+          37
+        ],
+        "norm_bbox": [
+          491,
+          2119,
+          89,
+          37
+        ]
+      },
+      {
+        "id": 396,
+        "text": "TÀI",
+        "x": 590,
+        "y": 2119,
+        "w": 47,
+        "h": 30,
+        "conf": 93.300926,
+        "raw_bbox": [
+          590,
+          2119,
+          47,
+          30
+        ],
+        "norm_bbox": [
+          590,
+          2119,
+          47,
+          30
+        ]
+      },
+      {
+        "id": 397,
+        "text": "SAN",
+        "x": 647,
+        "y": 2114,
+        "w": 62,
+        "h": 35,
+        "conf": 81.281494,
+        "raw_bbox": [
+          647,
+          2114,
+          62,
+          35
+        ],
+        "norm_bbox": [
+          647,
+          2114,
+          62,
+          35
+        ]
+      },
+      {
+        "id": 398,
+        "text": "(280",
+        "x": 723,
+        "y": 2123,
+        "w": 64,
+        "h": 32,
+        "conf": 95.511345,
+        "raw_bbox": [
+          723,
+          2123,
+          64,
+          32
+        ],
+        "norm_bbox": [
+          723,
+          2123,
+          64,
+          32
+        ]
+      },
+      {
+        "id": 399,
+        "text": "=",
+        "x": 798,
+        "y": 2132,
+        "w": 16,
+        "h": 11,
+        "conf": 78.858284,
+        "raw_bbox": [
+          798,
+          2132,
+          16,
+          11
+        ],
+        "norm_bbox": [
+          798,
+          2132,
+          16,
+          11
+        ]
+      },
+      {
+        "id": 400,
+        "text": "100",
+        "x": 825,
+        "y": 2123,
+        "w": 53,
+        "h": 26,
+        "conf": 96.522995,
+        "raw_bbox": [
+          825,
+          2123,
+          53,
+          26
+        ],
+        "norm_bbox": [
+          825,
+          2123,
+          53,
+          26
+        ]
+      },
+      {
+        "id": 401,
+        "text": "+",
+        "x": 888,
+        "y": 2128,
+        "w": 17,
+        "h": 18,
+        "conf": 96.203232,
+        "raw_bbox": [
+          888,
+          2128,
+          17,
+          18
+        ],
+        "norm_bbox": [
+          888,
+          2128,
+          17,
+          18
+        ]
+      },
+      {
+        "id": 402,
+        "text": "200}",
+        "x": 915,
+        "y": 2122,
+        "w": 66,
+        "h": 31,
+        "conf": 84.472343,
+        "raw_bbox": [
+          915,
+          2122,
+          66,
+          31
+        ],
+        "norm_bbox": [
+          915,
+          2122,
+          66,
+          31
+        ]
+      }
+    ],
+    "adjacent_label_tokens": [],
+    "page": 4,
+    "continuation_from_page": 3,
+    "row_code": "280",
+    "row_label": "TONG CỘNG TÀI SAN (280 = 100 + 200}",
+    "raw_value": null,
+    "parsed_value": null,
+    "unit_raw": null,
+    "unit_code": null,
+    "unit_multiplier": null,
+    "normalized_value_vnd": null,
+    "bbox_raw": null,
+    "bbox_normalized": null,
+    "confidence": null,
+    "rejected_cell_diagnostic": {
+      "raw_text": "75.329.492718303",
+      "confidence": 48.915192,
+      "bbox_raw": [
+        1532,
+        2117,
+        303,
+        39
+      ],
+      "bbox_normalized": [
+        1532,
+        2117,
+        303,
+        39
+      ],
+      "cell_reason": "TOKEN_AMBIGUOUS_OR_LOW_CONF"
+    },
+    "header_normalizations": [],
+    "issuer": "FPT",
+    "source_sha256": "e32a7edba4e40fd08af58587abaf8b95c9c7b70cd120c14e5f33b6153b1c9e14",
+    "source_url": "https://fpt.com/api/media/20261028_FPT_BCTC_hop_nhat_Quy_3_nam_2026_5cc2369cdd.pdf"
+  },
+  "TOTAL_LIABILITIES": {
+    "indicator_key": "TOTAL_LIABILITIES",
+    "indicator_name_vi": "Nợ phải trả",
+    "status": "NEEDS_REVIEW",
+    "verification_status": "NOT_PERFORMED",
+    "provenance_tier": "UNVERIFIED",
+    "reasons": [
+      "INDICATOR_NOT_FOUND"
+    ],
+    "normalized_value_vnd": null,
+    "issuer": "FPT",
+    "source_sha256": "e32a7edba4e40fd08af58587abaf8b95c9c7b70cd120c14e5f33b6153b1c9e14",
+    "source_url": "https://fpt.com/api/media/20261028_FPT_BCTC_hop_nhat_Quy_3_nam_2026_5cc2369cdd.pdf"
+  },
+  "TOTAL_EQUITY": {
+    "indicator_key": "TOTAL_EQUITY",
+    "indicator_name_vi": "Vốn chủ sở hữu",
+    "status": "NEEDS_REVIEW",
+    "verification_status": "NOT_PERFORMED",
+    "provenance_tier": "UNVERIFIED",
+    "reasons": [
+      "ROW_STATUS_ROW_ANCHOR_AMBIGUOUS_OR_LOW_CONF",
+      "TARGET_PERIOD_COLUMN_NOT_FOUND",
+      "PERIOD_RANGE_MISSING",
+      "UNIT_CONFLICTING_UNIT",
+      "SCOPE_CONFLICTING_SCOPE",
+      "VALUE_OR_UNIT_INVALID"
+    ],
+    "statement_type": "BALANCE_SHEET",
+    "scope": null,
+    "scope_source": "DOCUMENT_CONFLICT",
+    "period_type": null,
+    "column_role": null,
+    "column_header_text": null,
+    "period_date": null,
+    "period_start": null,
+    "period_basis": null,
+    "period_evidence": [],
+    "asset_profile": null,
+    "row_status": "NEEDS_REVIEW",
+    "sibling_cells_status": {},
+    "row_label_tokens": [
+      {
+        "id": 90,
+        "text": "D.",
+        "x": 402,
+        "y": 695,
+        "w": 28,
+        "h": 25,
+        "conf": 69.825218,
+        "raw_bbox": [
+          402,
+          695,
+          28,
+          25
+        ],
+        "norm_bbox": [
+          402,
+          695,
+          28,
+          25
+        ]
+      },
+      {
+        "id": 91,
+        "text": "VỐN",
+        "x": 469,
+        "y": 685,
+        "w": 66,
+        "h": 35,
+        "conf": 96.556854,
+        "raw_bbox": [
+          469,
+          685,
+          66,
+          35
+        ],
+        "norm_bbox": [
+          469,
+          685,
+          66,
+          35
+        ]
+      },
+      {
+        "id": 92,
+        "text": "CHU",
+        "x": 548,
+        "y": 685,
+        "w": 62,
+        "h": 35,
+        "conf": 7.094078,
+        "raw_bbox": [
+          548,
+          685,
+          62,
+          35
+        ],
+        "norm_bbox": [
+          548,
+          685,
+          62,
+          35
+        ]
+      },
+      {
+        "id": 93,
+        "text": "SỞ",
+        "x": 622,
+        "y": 685,
+        "w": 47,
+        "h": 35,
+        "conf": 96.852333,
+        "raw_bbox": [
+          622,
+          685,
+          47,
+          35
+        ],
+        "norm_bbox": [
+          622,
+          685,
+          47,
+          35
+        ]
+      },
+      {
+        "id": 94,
+        "text": "HỮU",
+        "x": 677,
+        "y": 688,
+        "w": 71,
+        "h": 30,
+        "conf": 96.914917,
+        "raw_bbox": [
+          677,
+          688,
+          71,
+          30
+        ],
+        "norm_bbox": [
+          677,
+          688,
+          71,
+          30
+        ]
+      }
+    ],
+    "adjacent_label_tokens": [],
+    "page": 6,
+    "continuation_from_page": null,
+    "row_code": "400",
+    "row_label": "D. VỐN CHU SỞ HỮU",
+    "raw_value": null,
+    "parsed_value": null,
+    "unit_raw": null,
+    "unit_code": null,
+    "unit_multiplier": null,
+    "normalized_value_vnd": null,
+    "bbox_raw": null,
+    "bbox_normalized": null,
+    "confidence": null,
+    "rejected_cell_diagnostic": null,
+    "header_normalizations": [],
+    "issuer": "FPT",
+    "source_sha256": "e32a7edba4e40fd08af58587abaf8b95c9c7b70cd120c14e5f33b6153b1c9e14",
+    "source_url": "https://fpt.com/api/media/20261028_FPT_BCTC_hop_nhat_Quy_3_nam_2026_5cc2369cdd.pdf"
+  },
+  "NET_REVENUE": {
+    "indicator_key": "NET_REVENUE",
+    "indicator_name_vi": "Doanh thu thuần",
+    "status": "NEEDS_REVIEW",
+    "verification_status": "NOT_PERFORMED",
+    "provenance_tier": "UNVERIFIED",
+    "reasons": [
+      "INDICATOR_NOT_FOUND"
+    ],
+    "normalized_value_vnd": null,
+    "issuer": "FPT",
+    "source_sha256": "e32a7edba4e40fd08af58587abaf8b95c9c7b70cd120c14e5f33b6153b1c9e14",
+    "source_url": "https://fpt.com/api/media/20261028_FPT_BCTC_hop_nhat_Quy_3_nam_2026_5cc2369cdd.pdf"
+  },
+  "NET_PROFIT_AFTER_TAX": {
+    "indicator_key": "NET_PROFIT_AFTER_TAX",
+    "indicator_name_vi": "Lợi nhuận sau thuế",
+    "status": "NEEDS_REVIEW",
+    "verification_status": "NOT_PERFORMED",
+    "provenance_tier": "UNVERIFIED",
+    "reasons": [
+      "INDICATOR_NOT_FOUND"
+    ],
+    "normalized_value_vnd": null,
+    "issuer": "FPT",
+    "source_sha256": "e32a7edba4e40fd08af58587abaf8b95c9c7b70cd120c14e5f33b6153b1c9e14",
+    "source_url": "https://fpt.com/api/media/20261028_FPT_BCTC_hop_nhat_Quy_3_nam_2026_5cc2369cdd.pdf"
+  },
+  "OPERATING_CASH_FLOW": {
+    "indicator_key": "OPERATING_CASH_FLOW",
+    "indicator_name_vi": "Lưu chuyển tiền thuần từ hoạt động kinh doanh",
+    "status": "NEEDS_REVIEW",
+    "verification_status": "NOT_PERFORMED",
+    "provenance_tier": "UNVERIFIED",
+    "reasons": [
+      "INDICATOR_NOT_FOUND"
+    ],
+    "normalized_value_vnd": null,
+    "issuer": "FPT",
+    "source_sha256": "e32a7edba4e40fd08af58587abaf8b95c9c7b70cd120c14e5f33b6153b1c9e14",
+    "source_url": "https://fpt.com/api/media/20261028_FPT_BCTC_hop_nhat_Quy_3_nam_2026_5cc2369cdd.pdf"
+  }
+}

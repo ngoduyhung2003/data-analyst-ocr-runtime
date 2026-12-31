@@ -1,0 +1,15 @@
+{
+  "command": "C:/Users/Asus-FPT/AppData/Local/Python/pythoncore-3.15-64/python.exe",
+  "args": [
+    "D:/AI-SYSTEM/AB84D_B42_CONTEXT_PROBE_V1/context_probe.py"
+  ],
+  "restart_policy": "never",
+  "display_name": "AB84D Context Probe",
+  "description": "One-shot read-only context probe for AB84D B4.2b platform launcher verification. Draft only; not registered on platform.",
+  "agent_permissions": {
+    "workspace_uris": [
+      "file:///D:/AI-SYSTEM/AB84D_B42_CONTEXT_PROBE_V1"
+    ],
+    "access_grants": []
+  }
+}

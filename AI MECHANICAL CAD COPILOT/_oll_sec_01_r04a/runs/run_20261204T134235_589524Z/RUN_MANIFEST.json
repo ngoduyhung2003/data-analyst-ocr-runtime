@@ -1,0 +1,22 @@
+{
+  "task_id": "CAD-M1.3-OLL-SEC-01-RUNTIME-R04A",
+  "run_id": "run_20261204T134235_589524Z",
+  "start_utc": "2026-12-04T13:42:35.590067+00:00",
+  "end_utc": "2026-12-04T13:42:40.306081+00:00",
+  "runtime_started": false,
+  "new_pid": null,
+  "primary_error": "RuntimeError: PREFLIGHT_PROCESS_CONFLICT: [{'ProcessId': 13108, 'ParentProcessId': 18028, 'Name': 'ollama app.exe', 'ExecutablePath': 'C:\\\\Users\\\\Asus-FPT\\\\AppData\\\\Local\\\\Programs\\\\Ollama\\\\ollama app.exe', 'CommandLine': '\"C:\\\\Users\\\\Asus-FPT\\\\AppData\\\\Local\\\\Programs\\\\Ollama\\\\ollama app.exe\"', 'CreationDate': '2026-12-04T11:03:12.4408350Z'}, {'ProcessId': 25984, 'ParentProcessId': 13108, 'Name': 'ollama.exe', 'ExecutablePath': 'C:\\\\Users\\\\Asus-FPT\\\\AppData\\\\Local\\\\Programs\\\\Ollama\\\\ollama.exe', 'CommandLine': 'C:\\\\Users\\\\Asus-FPT\\\\AppData\\\\Local\\\\Programs\\\\Ollama\\\\ollama.exe serve', 'CreationDate': '2026-12-04T11:03:13.6181030Z'}]",
+  "cleanup_error": null,
+  "security_violation": false,
+  "acceptance_gates": {
+    "preflight_ok": false,
+    "cloud_disabled_verified": false,
+    "loopback_verified": false,
+    "api_ready": false,
+    "model_inventory_verified": false,
+    "network_ok": false,
+    "cleanup_clean": false
+  },
+  "final_gate": "BLOCKED",
+  "os_level_network_isolation": "NOT_VERIFIED"
+}

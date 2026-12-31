@@ -1,0 +1,47 @@
+{
+  "_comment": "Example config. Contains NO secrets: only the NAME of an env var that the Owner sets locally later.",
+  "mode": "offline",
+  "project_id": "ai-agent-bridge",
+  "receiver_id": "antigravity-orchestrator",
+  "allowed_senders": ["chatgpt-master-supervisor"],
+  "allowed_issue_authors": [],
+  "bridge_github_login": null,
+  "repository": {
+    "allowed": null,
+    "api_base": "https://api.github.com"
+  },
+  "auth": {
+    "token_env_var": "BRIDGE_GITHUB_TOKEN"
+  },
+  "labels": {
+    "queued": "bridge:queued",
+    "running": "bridge:running",
+    "awaiting_supervisor": "bridge:awaiting-supervisor",
+    "failed": "bridge:failed"
+  },
+  "limits": {
+    "max_ttl_hours": 72,
+    "max_attempts_cap": 3,
+    "max_issues_per_poll": 10
+  },
+  "task_types": {
+    "echo_ping": {"max_scope": ["echo", "write:bridge_outbox"], "requires_approval": false},
+    "research":  {"max_scope": ["read:bridge_workspace", "write:bridge_outbox"], "requires_approval": false},
+    "general":   {"max_scope": ["read:bridge_workspace", "write:bridge_outbox"], "requires_approval": false},
+    "review":    {"max_scope": ["read:bridge_workspace", "write:bridge_outbox"], "requires_approval": false},
+    "code":      {"max_scope": ["read:bridge_workspace", "write:bridge_outbox"], "requires_approval": true}
+  },
+  "paths": {
+    "state_dir": "state",
+    "inbox_dir": "inbox",
+    "outbox_dir": "outbox",
+    "audit_log": "logs/audit.jsonl",
+    "approvals_file": "state/approvals.json"
+  },
+  "agentapi": {
+    "enabled": false,
+    "executable": null,
+    "timeout_seconds": 60
+  },
+  "routing_policy": "config/routing_policy.json"
+}

@@ -1,0 +1,357 @@
+{
+  "total": 49,
+  "passed": 49,
+  "failed": 0,
+  "errors": 0,
+  "was_successful": true,
+  "real_ollama_starts": 0,
+  "tests": [
+    {
+      "test_id": "test_t01_empty_socket_inventory",
+      "expected": "PASS",
+      "actual": "PASS",
+      "duration_s": 0.0001,
+      "result": "PASS"
+    },
+    {
+      "test_id": "test_t02_time_wait_only_pid_0",
+      "expected": "PASS",
+      "actual": "PASS",
+      "duration_s": 0.0,
+      "result": "PASS"
+    },
+    {
+      "test_id": "test_t03_ipv4_listener",
+      "expected": "PASS",
+      "actual": "PASS",
+      "duration_s": 0.0,
+      "result": "PASS"
+    },
+    {
+      "test_id": "test_t04_ipv6_listener",
+      "expected": "PASS",
+      "actual": "PASS",
+      "duration_s": 0.0,
+      "result": "PASS"
+    },
+    {
+      "test_id": "test_t05_time_wait_plus_listener",
+      "expected": "PASS",
+      "actual": "PASS",
+      "duration_s": 0.0,
+      "result": "PASS"
+    },
+    {
+      "test_id": "test_t06_unexpected_established",
+      "expected": "PASS",
+      "actual": "PASS",
+      "duration_s": 0.0,
+      "result": "PASS"
+    },
+    {
+      "test_id": "test_t07_unknown_or_malformed_state",
+      "expected": "PASS",
+      "actual": "PASS",
+      "duration_s": 0.0,
+      "result": "PASS"
+    },
+    {
+      "test_id": "test_t08_query_failure",
+      "expected": "PASS",
+      "actual": "PASS",
+      "duration_s": 0.0,
+      "result": "PASS"
+    },
+    {
+      "test_id": "test_t09_bound_socket",
+      "expected": "PASS",
+      "actual": "PASS",
+      "duration_s": 0.0,
+      "result": "PASS"
+    },
+    {
+      "test_id": "test_t10_time_wait_after_cleanup",
+      "expected": "PASS",
+      "actual": "PASS",
+      "duration_s": 0.0,
+      "result": "PASS"
+    },
+    {
+      "test_id": "test_t11_missing_local_port",
+      "expected": "PASS",
+      "actual": "PASS",
+      "duration_s": 0.0,
+      "result": "PASS"
+    },
+    {
+      "test_id": "test_t12_string_local_port",
+      "expected": "PASS",
+      "actual": "PASS",
+      "duration_s": 0.0,
+      "result": "PASS"
+    },
+    {
+      "test_id": "test_t13_empty_socket_dict",
+      "expected": "PASS",
+      "actual": "PASS",
+      "duration_s": 0.0,
+      "result": "PASS"
+    },
+    {
+      "test_id": "test_t14_top_level_empty_dict",
+      "expected": "PASS",
+      "actual": "PASS",
+      "duration_s": 0.0,
+      "result": "PASS"
+    },
+    {
+      "test_id": "test_t15_top_level_empty_string",
+      "expected": "PASS",
+      "actual": "PASS",
+      "duration_s": 0.0,
+      "result": "PASS"
+    },
+    {
+      "test_id": "test_t16_missing_owning_process",
+      "expected": "PASS",
+      "actual": "PASS",
+      "duration_s": 0.0,
+      "result": "PASS"
+    },
+    {
+      "test_id": "test_t17_ps_query_failure_invalid_json_empty_stdout",
+      "expected": "PASS",
+      "actual": "PASS",
+      "duration_s": 0.001,
+      "result": "PASS"
+    },
+    {
+      "test_id": "test_t18_delayed_api_readiness",
+      "expected": "PASS",
+      "actual": "PASS",
+      "duration_s": 0.0006,
+      "result": "PASS"
+    },
+    {
+      "test_id": "test_t19_readiness_probe_limit",
+      "expected": "PASS",
+      "actual": "PASS",
+      "duration_s": 0.0004,
+      "result": "PASS"
+    },
+    {
+      "test_id": "test_t20_unexpected_process_exit",
+      "expected": "PASS",
+      "actual": "PASS",
+      "duration_s": 0.0,
+      "result": "PASS"
+    },
+    {
+      "test_id": "test_t21_final_gate_strictness",
+      "expected": "PASS",
+      "actual": "PASS",
+      "duration_s": 0.0,
+      "result": "PASS"
+    },
+    {
+      "test_id": "test_t22_rc0_stderr_query_failure_stdout_empty_list",
+      "expected": "PASS",
+      "actual": "PASS",
+      "duration_s": 0.0002,
+      "result": "PASS"
+    },
+    {
+      "test_id": "test_t23_network_query_failure_not_empty_inventory",
+      "expected": "PASS",
+      "actual": "PASS",
+      "duration_s": 0.0001,
+      "result": "PASS"
+    },
+    {
+      "test_id": "test_t24_wildcard_listener_on_non_11434_port",
+      "expected": "PASS",
+      "actual": "PASS",
+      "duration_s": 0.0001,
+      "result": "PASS"
+    },
+    {
+      "test_id": "test_t25_http_success_after_absolute_deadline_rejected",
+      "expected": "PASS",
+      "actual": "PASS",
+      "duration_s": 0.0802,
+      "result": "PASS"
+    },
+    {
+      "test_id": "test_t26_deadline_not_reset_between_startup_and_readiness",
+      "expected": "PASS",
+      "actual": "PASS",
+      "duration_s": 0.1485,
+      "result": "PASS"
+    },
+    {
+      "test_id": "test_t27_unexpected_descendant_network_connection",
+      "expected": "PASS",
+      "actual": "PASS",
+      "duration_s": 0.0002,
+      "result": "PASS"
+    },
+    {
+      "test_id": "test_t28_periodic_observation_failure_stops_readiness",
+      "expected": "PASS",
+      "actual": "PASS",
+      "duration_s": 0.0,
+      "result": "PASS"
+    },
+    {
+      "test_id": "test_t29_cleanup_port_8791_conflict",
+      "expected": "PASS",
+      "actual": "PASS",
+      "duration_s": 0.0,
+      "result": "PASS"
+    },
+    {
+      "test_id": "test_t30_cleanup_query_failure",
+      "expected": "PASS",
+      "actual": "PASS",
+      "duration_s": 0.0,
+      "result": "PASS"
+    },
+    {
+      "test_id": "test_t31_preflight_failure_returns_blocked",
+      "expected": "PASS",
+      "actual": "PASS",
+      "duration_s": 0.0161,
+      "result": "PASS"
+    },
+    {
+      "test_id": "test_t32_evidence_isolation_between_runs",
+      "expected": "PASS",
+      "actual": "PASS",
+      "duration_s": 0.0052,
+      "result": "PASS"
+    },
+    {
+      "test_id": "test_t33_slow_response_body_exceeds_absolute_deadline",
+      "expected": "PASS",
+      "actual": "PASS",
+      "duration_s": 0.3116,
+      "result": "PASS"
+    },
+    {
+      "test_id": "test_t34_pid_identity_mismatch",
+      "expected": "PASS",
+      "actual": "PASS",
+      "duration_s": 0.0001,
+      "result": "PASS"
+    },
+    {
+      "test_id": "test_t35_malformed_process_and_network_records",
+      "expected": "PASS",
+      "actual": "PASS",
+      "duration_s": 0.0,
+      "result": "PASS"
+    },
+    {
+      "test_id": "test_t36_windows_graceful_shutdown_no_terminate_or_kill",
+      "expected": "PASS",
+      "actual": "PASS",
+      "duration_s": 0.0,
+      "result": "PASS"
+    },
+    {
+      "test_id": "test_t37_graceful_shutdown_timeout_no_force_kill",
+      "expected": "PASS",
+      "actual": "PASS",
+      "duration_s": 0.0,
+      "result": "PASS"
+    },
+    {
+      "test_id": "test_t38_descendant_helper_lingers_after_root_stops",
+      "expected": "PASS",
+      "actual": "PASS",
+      "duration_s": 0.0,
+      "result": "PASS"
+    },
+    {
+      "test_id": "test_t39_pid_reuse_identity_mismatch_detected",
+      "expected": "PASS",
+      "actual": "PASS",
+      "duration_s": 0.0,
+      "result": "PASS"
+    },
+    {
+      "test_id": "test_t40_runtime_not_started_with_all_gates_true_cannot_pass",
+      "expected": "PASS",
+      "actual": "PASS",
+      "duration_s": 0.0,
+      "result": "PASS"
+    },
+    {
+      "test_id": "test_t41_missing_empty_and_wrong_type_gates_fail",
+      "expected": "PASS",
+      "actual": "PASS",
+      "duration_s": 0.0,
+      "result": "PASS"
+    },
+    {
+      "test_id": "test_t42_tcp_state_99_on_loopback_rejected",
+      "expected": "PASS",
+      "actual": "PASS",
+      "duration_s": 0.0,
+      "result": "PASS"
+    },
+    {
+      "test_id": "test_t43_duplicate_pid_and_parent_cycle_rejected",
+      "expected": "PASS",
+      "actual": "PASS",
+      "duration_s": 0.0,
+      "result": "PASS"
+    },
+    {
+      "test_id": "test_t44_network_observer_respects_and_fails_on_deadline",
+      "expected": "PASS",
+      "actual": "PASS",
+      "duration_s": 0.0601,
+      "result": "PASS"
+    },
+    {
+      "test_id": "test_t45_gpu_query_failure_rejected",
+      "expected": "PASS",
+      "actual": "PASS",
+      "duration_s": 0.0112,
+      "result": "PASS"
+    },
+    {
+      "test_id": "test_t46_model_missing_digest_or_size_rejected",
+      "expected": "PASS",
+      "actual": "PASS",
+      "duration_s": 0.0,
+      "result": "PASS"
+    },
+    {
+      "test_id": "test_t47_full_mocked_e2e_success",
+      "expected": "PASS",
+      "actual": "PASS",
+      "duration_s": 0.2144,
+      "result": "PASS"
+    },
+    {
+      "test_id": "test_t48_full_mocked_e2e_lingering_descendant_fails",
+      "expected": "PASS",
+      "actual": "PASS",
+      "duration_s": 0.224,
+      "result": "PASS"
+    },
+    {
+      "test_id": "test_t49_full_mocked_e2e_missing_model_metadata_cannot_pass",
+      "expected": "PASS",
+      "actual": "PASS",
+      "duration_s": 0.152,
+      "result": "PASS"
+    }
+  ],
+  "start_utc": "2026-12-03T09:57:33.099121+00:00",
+  "end_utc": "2026-12-03T09:57:34.792593+00:00",
+  "exit_code": 0,
+  "resource_warnings": 0
+}

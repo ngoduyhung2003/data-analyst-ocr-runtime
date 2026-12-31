@@ -1,0 +1,12 @@
+{
+  "tag": "5.15.2",
+  "immutable": true,
+  "asset": {
+    "id": 727985790,
+    "name": "pypdfium2-5.15.2-py3-none-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+    "digest": "sha256:dc31aea5b0fb9fefc9b537a65f4113980b2c40798445736a7e6565bc85161e37",
+    "size": 4020833,
+    "browser_download_url": "https://github.com/pypdfium2-team/pypdfium2/releases/download/5.15.2/pypdfium2-5.15.2-py3-none-manylinux_2_17_x86_64.manylinux2014_x86_64.whl"
+  },
+  "local_digest": "sha256:dc31aea5b0fb9fefc9b537a65f4113980b2c40798445736a7e6565bc85161e37"
+}

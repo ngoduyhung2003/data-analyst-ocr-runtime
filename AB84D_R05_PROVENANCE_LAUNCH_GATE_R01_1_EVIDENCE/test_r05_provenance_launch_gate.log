@@ -1,0 +1,21 @@
+﻿python.exe : test_01_valid_gate_and_full_integrated_offline_e2e 
+(test_r05_provenance_launch_gate.TestR05ProvenanceLaunchGate.test_01_valid_gate_and_full_integrated_offline_e2e) ... ok
+At line:15 char:12
++     $out = & python -B -m unittest -v $t 2>&1
++            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (test_01_valid_g...ine_e2e) ... ok:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+test_02_fail_closed_provenance_identity_anchor_and_root_checks (test_r05_provenance_launch_gate.TestR05ProvenanceLaunch
+Gate.test_02_fail_closed_provenance_identity_anchor_and_root_checks) ... ok
+test_03_temporal_consumed_and_mid_gate_state_change_blocked (test_r05_provenance_launch_gate.TestR05ProvenanceLaunchGat
+e.test_03_temporal_consumed_and_mid_gate_state_change_blocked) ... ok
+test_04_crash_recovery_uncertain_and_zero_duplicate_dispatch (test_r05_provenance_launch_gate.TestR05ProvenanceLaunchGa
+te.test_04_crash_recovery_uncertain_and_zero_duplicate_dispatch) ... ok
+test_05_no_operational_bypass_possible 
+(test_r05_provenance_launch_gate.TestR05ProvenanceLaunchGate.test_05_no_operational_bypass_possible) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 1.842s
+
+OK

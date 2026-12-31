@@ -1,0 +1,85 @@
+{
+  "authority_db_unchanged": true,
+  "guard_proof": {
+    "agentapi_blocked": true,
+    "guard_path": "D:\\AI-SYSTEM\\AB84D_SUPERVISOR_CALLBACK_ADAPTER_R02\\offline_test_guard\\sitecustomize.py",
+    "guard_sha256": "7a1c2b28fc82a4847d9f3b7aacdd417220d8126c672dc37521347a8b203ecab7",
+    "guard_verified": true,
+    "socket_blocked": true
+  },
+  "r04_live_ack": {
+    "ack_id": "ACK-639641dff5d0c4981b641799",
+    "acknowledged_at": "2026-12-24T05:00:00Z",
+    "archive_bundle_sha256": "18ec1870434c8d484278722dba447423abe26dc4a5f2af03dd6ce3402f11049e",
+    "callback_id": "CBK-c97d2f0bd961180e6417299d",
+    "dispatch_authorized": true,
+    "execution_mode": "R04_LIVE_BOUNDED",
+    "idempotent_replay": false,
+    "live_authorized": true,
+    "result_sha256": "32e6b1d7e5564406ab9c49ed459e9290069bf48d6aa938c7e023e8614456fcb9",
+    "state": "ACKNOWLEDGED",
+    "task_id": "R04-LIVE06-CBK-001",
+    "terminal_state": "COMPLETE"
+  },
+  "r04_live_readback": {
+    "ack_id": null,
+    "acknowledged_at": null,
+    "archive_bundle_sha256": "18ec1870434c8d484278722dba447423abe26dc4a5f2af03dd6ce3402f11049e",
+    "authorization_origin": "R04_AUTHORITY_DB_LIVE_BOUNDED",
+    "callback_id": "CBK-c97d2f0bd961180e6417299d",
+    "candidate_sha256": "19480fa6039fcb0ede16ece4bfe3d142a3738a085fcd0066912375a37835b926",
+    "dispatch_authorized": true,
+    "execution_mode": "R04_LIVE_BOUNDED",
+    "live_authorized": true,
+    "permit_id": "PRM-LIVE06INVR0401",
+    "plan_sha256": "0eb43256422bf81312e19a06173ee858efbc0e7e83d6e437c77ac52b84bcde22",
+    "result_sha256": "32e6b1d7e5564406ab9c49ed459e9290069bf48d6aa938c7e023e8614456fcb9",
+    "session_id": "70c60df8-f5b3-4208-9944-88dbee4b6fb5",
+    "state": "CALLBACK_RECEIVED",
+    "task_id": "R04-LIVE06-CBK-001",
+    "terminal_state": "COMPLETE",
+    "verified": true
+  },
+  "sqlite_journal": [
+    {
+      "at": "2026-12-24T05:00:00Z",
+      "callback_id": "CBK-c97d2f0bd961180e6417299d",
+      "detail": "32e6b1d7e5564406ab9c49ed459e9290069bf48d6aa938c7e023e8614456fcb9",
+      "event": "CALLBACK_PERSISTED",
+      "seq": 1,
+      "task_id": "R04-LIVE06-CBK-001"
+    },
+    {
+      "at": "2026-12-24T05:00:00Z",
+      "callback_id": "CBK-c97d2f0bd961180e6417299d",
+      "detail": "32e6b1d7e5564406ab9c49ed459e9290069bf48d6aa938c7e023e8614456fcb9",
+      "event": "CALLBACK_VERIFIED",
+      "seq": 2,
+      "task_id": "R04-LIVE06-CBK-001"
+    },
+    {
+      "at": "2026-12-24T05:00:00Z",
+      "callback_id": "CBK-c97d2f0bd961180e6417299d",
+      "detail": "ACK-639641dff5d0c4981b641799",
+      "event": "CALLBACK_ACKNOWLEDGED",
+      "seq": 3,
+      "task_id": "R04-LIVE06-CBK-001"
+    },
+    {
+      "at": "2026-12-24T05:00:00Z",
+      "callback_id": "CBK-c97d2f0bd961180e6417299d",
+      "detail": "ACK-639641dff5d0c4981b641799",
+      "event": "ACK_IDEMPOTENT_REPLAY",
+      "seq": 4,
+      "task_id": "R04-LIVE06-CBK-001"
+    }
+  ],
+  "sqlite_meta": [
+    {
+      "domain": "AB84D/SUPERVISOR_RESULT_CALLBACK/v2",
+      "id": 1,
+      "schema_version": "2.0"
+    }
+  ],
+  "used_live06_readonly_copy": true
+}

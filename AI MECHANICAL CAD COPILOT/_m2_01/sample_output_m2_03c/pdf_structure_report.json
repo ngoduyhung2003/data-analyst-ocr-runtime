@@ -1,0 +1,664 @@
+{
+  "schema_version": "1.0.0",
+  "representation": "drawing_structure_v1",
+  "source_format": "pdf",
+  "source": {
+    "file_name": "sample_drawing_m2_03b.pdf",
+    "file_size_bytes": 1167,
+    "sha256": "102e2fda889a4546f1e9e3a0cfd04940fb633be02593e984fd2ea7d622e335de",
+    "format": "PDF",
+    "page_count": 2,
+    "parser_backend": "pdfplumber",
+    "parser_backend_version": "0.11.11"
+  },
+  "summary": {
+    "scopes_count": 2,
+    "total_topology_chains": 4,
+    "topology_counts_by_classification": {
+      "closed_loop_candidate": 1,
+      "single_segment": 3
+    },
+    "total_insufficient_topology_objects": 0,
+    "total_region_candidates": 2,
+    "total_annotations": 9,
+    "annotation_counts_by_status": {
+      "CANDIDATE_LINK_NEEDS_VERIFICATION": 9
+    }
+  },
+  "scopes": {
+    "page:1": {
+      "geometric_objects_count": 3,
+      "topology_edges_count": 6,
+      "insufficient_topology_count": 0,
+      "topology_chains_count": 3,
+      "topology_counts_by_classification": {
+        "closed_loop_candidate": 1,
+        "single_segment": 2
+      },
+      "region_candidates_count": 1,
+      "region_clustering_config": {
+        "characteristic_scale": 200.0,
+        "margin_factor": 0.5,
+        "merge_margin": 100.0
+      },
+      "annotations_count": 1,
+      "annotation_counts_by_status": {
+        "CANDIDATE_LINK_NEEDS_VERIFICATION": 1
+      }
+    },
+    "page:2": {
+      "geometric_objects_count": 1,
+      "topology_edges_count": 1,
+      "insufficient_topology_count": 0,
+      "topology_chains_count": 1,
+      "topology_counts_by_classification": {
+        "single_segment": 1
+      },
+      "region_candidates_count": 1,
+      "region_clustering_config": {
+        "characteristic_scale": 200.0,
+        "margin_factor": 0.5,
+        "merge_margin": 100.0
+      },
+      "annotations_count": 8,
+      "annotation_counts_by_status": {
+        "CANDIDATE_LINK_NEEDS_VERIFICATION": 8
+      }
+    }
+  },
+  "reused_dxf_relationships": null,
+  "topology": {
+    "chains": [
+      {
+        "chain_id": "page:1:topo:0001",
+        "scope_id": "page:1",
+        "classification": "single_segment",
+        "edge_count": 1,
+        "vertex_count": 2,
+        "cycle_rank": 0,
+        "member_object_ids": [
+          "p001_v00001"
+        ],
+        "member_handles": [],
+        "bbox_2d": [
+          100.0,
+          142.0,
+          300.0,
+          142.0
+        ],
+        "evidence": {
+          "scope_id": "page:1",
+          "endpoint_tol": 0.001,
+          "sample_object_ids": [
+            "p001_v00001"
+          ]
+        }
+      },
+      {
+        "chain_id": "page:1:topo:0002",
+        "scope_id": "page:1",
+        "classification": "single_segment",
+        "edge_count": 1,
+        "vertex_count": 2,
+        "cycle_rank": 0,
+        "member_object_ids": [
+          "p001_v00002"
+        ],
+        "member_handles": [],
+        "bbox_2d": [
+          100.0,
+          182.0,
+          300.0,
+          182.0
+        ],
+        "evidence": {
+          "scope_id": "page:1",
+          "endpoint_tol": 0.001,
+          "sample_object_ids": [
+            "p001_v00002"
+          ]
+        }
+      },
+      {
+        "chain_id": "page:1:topo:0003",
+        "scope_id": "page:1",
+        "classification": "closed_loop_candidate",
+        "edge_count": 4,
+        "vertex_count": 4,
+        "cycle_rank": 1,
+        "member_object_ids": [
+          "p001_v00003"
+        ],
+        "member_handles": [],
+        "bbox_2d": [
+          100.0,
+          262.0,
+          220.0,
+          342.0
+        ],
+        "evidence": {
+          "scope_id": "page:1",
+          "endpoint_tol": 0.001,
+          "sample_object_ids": [
+            "p001_v00003"
+          ]
+        }
+      },
+      {
+        "chain_id": "page:2:topo:0001",
+        "scope_id": "page:2",
+        "classification": "single_segment",
+        "edge_count": 1,
+        "vertex_count": 2,
+        "cycle_rank": 0,
+        "member_object_ids": [
+          "p002_v00001"
+        ],
+        "member_handles": [],
+        "bbox_2d": [
+          100.0,
+          100.0,
+          300.0,
+          100.0
+        ],
+        "evidence": {
+          "scope_id": "page:2",
+          "endpoint_tol": 0.001,
+          "sample_object_ids": [
+            "p002_v00001"
+          ]
+        }
+      }
+    ],
+    "insufficient_geometry_objects": []
+  },
+  "regions": [
+    {
+      "region_id": "page:1:region:0001",
+      "scope_id": "page:1",
+      "label": "UNLABELED_REGION_CANDIDATE",
+      "member_count": 3,
+      "member_object_ids": [
+        "p001_v00001",
+        "p001_v00002",
+        "p001_v00003"
+      ],
+      "member_handles": [],
+      "topology_chain_ids": [
+        "page:1:topo:0001",
+        "page:1:topo:0002",
+        "page:1:topo:0003"
+      ],
+      "bbox_2d": [
+        100.0,
+        142.0,
+        300.0,
+        342.0
+      ],
+      "evidence": {
+        "scope_id": "page:1",
+        "merge_margin_used": 100.0,
+        "characteristic_scale": 200.0
+      }
+    },
+    {
+      "region_id": "page:2:region:0001",
+      "scope_id": "page:2",
+      "label": "UNLABELED_REGION_CANDIDATE",
+      "member_count": 1,
+      "member_object_ids": [
+        "p002_v00001"
+      ],
+      "member_handles": [],
+      "topology_chain_ids": [
+        "page:2:topo:0001"
+      ],
+      "bbox_2d": [
+        100.0,
+        100.0,
+        300.0,
+        100.0
+      ],
+      "evidence": {
+        "scope_id": "page:2",
+        "merge_margin_used": 100.0,
+        "characteristic_scale": 200.0
+      }
+    }
+  ],
+  "annotations": [
+    {
+      "annotation_id": "p001_t00001",
+      "handle": null,
+      "scope_id": "page:1",
+      "kind": "pdf_text",
+      "text": "MECH-DWG-01",
+      "paper_space_only": true,
+      "bbox_2d": [
+        100.0,
+        92.484,
+        185.992,
+        104.484
+      ],
+      "evidence": {
+        "source_type": "pdf",
+        "page_number": 1,
+        "page_ref": "page:1",
+        "object_id": "p001_t00001",
+        "bbox_pt": [
+          100.0,
+          92.484,
+          185.992,
+          104.484
+        ],
+        "rotation_deg": 0
+      },
+      "status": "CANDIDATE_LINK_NEEDS_VERIFICATION",
+      "candidate_object_ids": [
+        "p001_v00001"
+      ],
+      "candidate_region_ids": [
+        "page:1:region:0001"
+      ],
+      "nearest_distance": 37.516,
+      "adaptive_margin_used": 200.0,
+      "ambiguity_note": "Spatial proximity candidate only; not a verified engineering binding."
+    },
+    {
+      "annotation_id": "p002_t00001",
+      "handle": null,
+      "scope_id": "page:2",
+      "kind": "pdf_text",
+      "text": "SE",
+      "paper_space_only": true,
+      "bbox_2d": [
+        117.93,
+        120.0,
+        127.93,
+        133.34
+      ],
+      "evidence": {
+        "source_type": "pdf",
+        "page_number": 2,
+        "page_ref": "page:2",
+        "object_id": "p002_t00001",
+        "bbox_pt": [
+          117.93,
+          120.0,
+          127.93,
+          133.34
+        ],
+        "rotation_deg": 90
+      },
+      "status": "CANDIDATE_LINK_NEEDS_VERIFICATION",
+      "candidate_object_ids": [
+        "p002_v00001"
+      ],
+      "candidate_region_ids": [
+        "page:2:region:0001"
+      ],
+      "nearest_distance": 20.0,
+      "adaptive_margin_used": 200.0,
+      "ambiguity_note": "Spatial proximity candidate only; not a verified engineering binding."
+    },
+    {
+      "annotation_id": "p002_t00002",
+      "handle": null,
+      "scope_id": "page:2",
+      "kind": "pdf_text",
+      "text": "C",
+      "paper_space_only": true,
+      "bbox_2d": [
+        117.93,
+        133.34,
+        127.93,
+        140.56
+      ],
+      "evidence": {
+        "source_type": "pdf",
+        "page_number": 2,
+        "page_ref": "page:2",
+        "object_id": "p002_t00002",
+        "bbox_pt": [
+          117.93,
+          133.34,
+          127.93,
+          140.56
+        ],
+        "rotation_deg": 90
+      },
+      "status": "CANDIDATE_LINK_NEEDS_VERIFICATION",
+      "candidate_object_ids": [
+        "p002_v00001"
+      ],
+      "candidate_region_ids": [
+        "page:2:region:0001"
+      ],
+      "nearest_distance": 33.34,
+      "adaptive_margin_used": 200.0,
+      "ambiguity_note": "Spatial proximity candidate only; not a verified engineering binding."
+    },
+    {
+      "annotation_id": "p002_t00003",
+      "handle": null,
+      "scope_id": "page:2",
+      "kind": "pdf_text",
+      "text": "T",
+      "paper_space_only": true,
+      "bbox_2d": [
+        117.93,
+        140.56,
+        127.93,
+        146.67
+      ],
+      "evidence": {
+        "source_type": "pdf",
+        "page_number": 2,
+        "page_ref": "page:2",
+        "object_id": "p002_t00003",
+        "bbox_pt": [
+          117.93,
+          140.56,
+          127.93,
+          146.67
+        ],
+        "rotation_deg": 90
+      },
+      "status": "CANDIDATE_LINK_NEEDS_VERIFICATION",
+      "candidate_object_ids": [
+        "p002_v00001"
+      ],
+      "candidate_region_ids": [
+        "page:2:region:0001"
+      ],
+      "nearest_distance": 40.56,
+      "adaptive_margin_used": 200.0,
+      "ambiguity_note": "Spatial proximity candidate only; not a verified engineering binding."
+    },
+    {
+      "annotation_id": "p002_t00004",
+      "handle": null,
+      "scope_id": "page:2",
+      "kind": "pdf_text",
+      "text": "I",
+      "paper_space_only": true,
+      "bbox_2d": [
+        117.93,
+        146.67,
+        127.93,
+        149.45
+      ],
+      "evidence": {
+        "source_type": "pdf",
+        "page_number": 2,
+        "page_ref": "page:2",
+        "object_id": "p002_t00004",
+        "bbox_pt": [
+          117.93,
+          146.67,
+          127.93,
+          149.45
+        ],
+        "rotation_deg": 90
+      },
+      "status": "CANDIDATE_LINK_NEEDS_VERIFICATION",
+      "candidate_object_ids": [
+        "p002_v00001"
+      ],
+      "candidate_region_ids": [
+        "page:2:region:0001"
+      ],
+      "nearest_distance": 46.67,
+      "adaptive_margin_used": 200.0,
+      "ambiguity_note": "Spatial proximity candidate only; not a verified engineering binding."
+    },
+    {
+      "annotation_id": "p002_t00005",
+      "handle": null,
+      "scope_id": "page:2",
+      "kind": "pdf_text",
+      "text": "O",
+      "paper_space_only": true,
+      "bbox_2d": [
+        117.93,
+        149.45,
+        127.93,
+        157.23
+      ],
+      "evidence": {
+        "source_type": "pdf",
+        "page_number": 2,
+        "page_ref": "page:2",
+        "object_id": "p002_t00005",
+        "bbox_pt": [
+          117.93,
+          149.45,
+          127.93,
+          157.23
+        ],
+        "rotation_deg": 90
+      },
+      "status": "CANDIDATE_LINK_NEEDS_VERIFICATION",
+      "candidate_object_ids": [
+        "p002_v00001"
+      ],
+      "candidate_region_ids": [
+        "page:2:region:0001"
+      ],
+      "nearest_distance": 49.45,
+      "adaptive_margin_used": 200.0,
+      "ambiguity_note": "Spatial proximity candidate only; not a verified engineering binding."
+    },
+    {
+      "annotation_id": "p002_t00006",
+      "handle": null,
+      "scope_id": "page:2",
+      "kind": "pdf_text",
+      "text": "N",
+      "paper_space_only": true,
+      "bbox_2d": [
+        117.93,
+        157.23,
+        127.93,
+        164.45
+      ],
+      "evidence": {
+        "source_type": "pdf",
+        "page_number": 2,
+        "page_ref": "page:2",
+        "object_id": "p002_t00006",
+        "bbox_pt": [
+          117.93,
+          157.23,
+          127.93,
+          164.45
+        ],
+        "rotation_deg": 90
+      },
+      "status": "CANDIDATE_LINK_NEEDS_VERIFICATION",
+      "candidate_object_ids": [
+        "p002_v00001"
+      ],
+      "candidate_region_ids": [
+        "page:2:region:0001"
+      ],
+      "nearest_distance": 57.23,
+      "adaptive_margin_used": 200.0,
+      "ambiguity_note": "Spatial proximity candidate only; not a verified engineering binding."
+    },
+    {
+      "annotation_id": "p002_t00007",
+      "handle": null,
+      "scope_id": "page:2",
+      "kind": "pdf_text",
+      "text": "-",
+      "paper_space_only": true,
+      "bbox_2d": [
+        117.93,
+        164.45,
+        127.93,
+        167.78
+      ],
+      "evidence": {
+        "source_type": "pdf",
+        "page_number": 2,
+        "page_ref": "page:2",
+        "object_id": "p002_t00007",
+        "bbox_pt": [
+          117.93,
+          164.45,
+          127.93,
+          167.78
+        ],
+        "rotation_deg": 90
+      },
+      "status": "CANDIDATE_LINK_NEEDS_VERIFICATION",
+      "candidate_object_ids": [
+        "p002_v00001"
+      ],
+      "candidate_region_ids": [
+        "page:2:region:0001"
+      ],
+      "nearest_distance": 64.45,
+      "adaptive_margin_used": 200.0,
+      "ambiguity_note": "Spatial proximity candidate only; not a verified engineering binding."
+    },
+    {
+      "annotation_id": "p002_t00008",
+      "handle": null,
+      "scope_id": "page:2",
+      "kind": "pdf_text",
+      "text": "A",
+      "paper_space_only": true,
+      "bbox_2d": [
+        117.93,
+        167.78,
+        127.93,
+        174.45
+      ],
+      "evidence": {
+        "source_type": "pdf",
+        "page_number": 2,
+        "page_ref": "page:2",
+        "object_id": "p002_t00008",
+        "bbox_pt": [
+          117.93,
+          167.78,
+          127.93,
+          174.45
+        ],
+        "rotation_deg": 90
+      },
+      "status": "CANDIDATE_LINK_NEEDS_VERIFICATION",
+      "candidate_object_ids": [
+        "p002_v00001"
+      ],
+      "candidate_region_ids": [
+        "page:2:region:0001"
+      ],
+      "nearest_distance": 67.78,
+      "adaptive_margin_used": 200.0,
+      "ambiguity_note": "Spatial proximity candidate only; not a verified engineering binding."
+    }
+  ],
+  "query_index": {
+    "by_object_id": {
+      "p001_v00001": {
+        "scope_id": "page:1",
+        "handle": null,
+        "kind": "vector_line",
+        "topology_chain_ids": [
+          "page:1:topo:0001"
+        ],
+        "region_id": "page:1:region:0001",
+        "linked_annotation_ids": [
+          "p001_t00001"
+        ]
+      },
+      "p001_v00002": {
+        "scope_id": "page:1",
+        "handle": null,
+        "kind": "vector_line",
+        "topology_chain_ids": [
+          "page:1:topo:0002"
+        ],
+        "region_id": "page:1:region:0001",
+        "linked_annotation_ids": []
+      },
+      "p001_v00003": {
+        "scope_id": "page:1",
+        "handle": null,
+        "kind": "vector_rect",
+        "topology_chain_ids": [
+          "page:1:topo:0003"
+        ],
+        "region_id": "page:1:region:0001",
+        "linked_annotation_ids": []
+      },
+      "p002_v00001": {
+        "scope_id": "page:2",
+        "handle": null,
+        "kind": "vector_line",
+        "topology_chain_ids": [
+          "page:2:topo:0001"
+        ],
+        "region_id": "page:2:region:0001",
+        "linked_annotation_ids": [
+          "p002_t00001",
+          "p002_t00002",
+          "p002_t00003",
+          "p002_t00004",
+          "p002_t00005",
+          "p002_t00006",
+          "p002_t00007",
+          "p002_t00008"
+        ]
+      }
+    },
+    "by_region_id": {
+      "page:1:region:0001": {
+        "scope_id": "page:1",
+        "member_object_ids": [
+          "p001_v00001",
+          "p001_v00002",
+          "p001_v00003"
+        ],
+        "topology_chain_ids": [
+          "page:1:topo:0001",
+          "page:1:topo:0002",
+          "page:1:topo:0003"
+        ],
+        "linked_annotation_ids": [
+          "p001_t00001"
+        ]
+      },
+      "page:2:region:0001": {
+        "scope_id": "page:2",
+        "member_object_ids": [
+          "p002_v00001"
+        ],
+        "topology_chain_ids": [
+          "page:2:topo:0001"
+        ],
+        "linked_annotation_ids": [
+          "p002_t00001",
+          "p002_t00002",
+          "p002_t00003",
+          "p002_t00004",
+          "p002_t00005",
+          "p002_t00006",
+          "p002_t00007",
+          "p002_t00008"
+        ]
+      }
+    }
+  },
+  "limitations": [
+    "Closed loop candidates are geometric cycles only; never inferred as solid material, holes, or pockets.",
+    "Region candidates are unlabeled spatial clusters; never inferred as Front/Top/Side/Section views without verified evidence.",
+    "DXF ARC, LWPOLYLINE, POLYLINE, and SPLINE vertex geometry are not exported by CAD Parser M0 and are flagged in insufficient_geometry_objects.",
+    "Spatial text associations are unverified candidates; ambiguous associations are explicitly flagged.",
+    "Missing dimension values are never fabricated; tolerances and engineering functions are never inferred from standalone text.",
+    "PDF paper distances are NOT manufacturing dimensions."
+  ]
+}

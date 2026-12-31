@@ -1,0 +1,26 @@
+{
+  "transfer_sha256": "8b7b14f2151c20539b6257853835d97b6e2380123b41fb4a56ed1d1735dbc238",
+  "nested_source_archive": "ARTIFACTS/core/DATA_ANALYST_R02_C01_SANDBOX_EVIDENCE.zip",
+  "nested_sha256": "dabd02432cdcaeccdbbd87753d4dcdba444f89c6e359a41e0d40a7768c3a6625",
+  "source_sha256": "ec2e2b11d07238c0030fe12386ded00e3545b676ad31f55a758cac00e8c0fa2e",
+  "markers": [
+    {
+      "line": 83,
+      "marker": "provider:{"
+    },
+    {
+      "line": 85,
+      "marker": "if(ownLock.hasLock())throw Error('PROVIDER_UNDER_LOCK');"
+    },
+    {
+      "line": 90,
+      "marker": "if(ownLock.hasLock() || s!==symbol)throw Error('MOCK_PROVIDER_SCOPE');"
+    }
+  ],
+  "scope": "HISTORICAL_SANDBOX_WRAPPER",
+  "latest_production_head": "UNVERIFIED",
+  "producer_source": "UNAVAILABLE_IN_INSPECTED_TRANSFER",
+  "source_backup_sha256": "7653e241f7b92a500c27a0ba5f67a3089aee5049e2db557a9b7e0ca6259d2a00",
+  "gs_files_checked": 11,
+  "producer_exact_identifier_found_in_backup": false
+}

@@ -1,0 +1,32 @@
+PASS HOSE observed IR plus official portal
+PASS HNX no IR link in capture fallback
+PASS UPCOM unknown IR still planned
+PASS unknown ticker not NOT_FOUND
+PASS wrong board blocked
+PASS ambiguous symbol blocked
+PASS duplicate stable identity blocked
+PASS unknown identity blocked
+PASS no identity reference blocked
+PASS expired snapshot blocked
+PASS future snapshot blocked
+PASS live mode blocked
+PASS invalid schema blocked
+PASS invalid url http://issuer.example/ir
+PASS invalid url https://issuer.example@evil.example/ir
+PASS invalid url https://issuer.example/ir#fragment
+PASS invalid url https://127.0.0.1/ir
+PASS invalid url https://issuer.example/%2e%2e/ir
+PASS invalid url https://issuer.example/a/../ir
+PASS invalid url https://issuer.example:443/ir
+PASS invalid url https://issuer.example/ir\a
+PASS missing link reference blocked
+PASS HOSE cannot call legacy
+PASS legacy missing fails closed
+PASS actual adapter helpers accept valid legacy shape but extension refuses promotion
+PASS legacy symbol mismatch refused
+PASS legacy NOT_FOUND not promoted
+PASS legacy unlisted symbol blocked
+PASS legacy throws blocked
+PASS malformed job blocked
+PASS no source route yields VERIFIED
+TOTAL_PASS=31

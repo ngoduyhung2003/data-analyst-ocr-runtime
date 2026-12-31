@@ -1,0 +1,6 @@
+metric,value
+gpu_after,"NVIDIA GeForce GTX 1650, 4096 MiB, 1369 MiB, 2569 MiB, 6 %, 61"
+eval_count,51
+eval_duration_ns,620511000
+tokens_per_second,82.19
+total_duration_ns,7372733300

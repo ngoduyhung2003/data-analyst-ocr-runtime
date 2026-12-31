@@ -1,0 +1,340 @@
+--- a/deploy/coordinate_binder.py
++++ b/deploy/coordinate_binder.py
+@@ -8,6 +8,7 @@
+ from __future__ import annotations
+ 
+ import csv
++import calendar
+ import datetime as _dt
+ import json
+ import re
+@@ -17,7 +18,7 @@
+ from statistics import median
+ from typing import Any
+ 
+-BINDER_SCHEMA_VERSION = "b-financial-table-binder-r06-v1"
++BINDER_SCHEMA_VERSION = "b-financial-table-binder-r06-da03-r01-v1"
+ 
+ # Strict integer token parser: plain digits, Vietnamese dot thousands, or comma thousands,
+ # optionally signed with leading '-' or accounting parentheses '(...)'.
+@@ -66,7 +67,7 @@
+         "indicator_key": "TOTAL_ASSETS",
+         "indicator_name_vi": "Tổng tài sản",
+         "statement_type": "BALANCE_SHEET",
+-        "codes": {"270"},
++        "codes": {"270", "280"},
+         "label_required_all": ("tong", "tai san"),
+         "preferred_roles": ("CLOSE",),
+     },
+@@ -398,6 +399,154 @@
+         return _dt.date(y, mo, d)
+     except ValueError:
+         return None
++
++
++# Observed form/header profiles, not a legal-form registry.
++# Only these explicit pairs are supported by this scoped patch.
++_ASSET_PROFILES = {("b01-dn", "200/2014/tt-btc"): "270",
++                   ("b01a-dn", "99/2025/tt-btc"): "280"}
++_DATE_TEXT = r"(\d{1,2})\s*(?:thang|[./-])\s*(\d{1,2})\s*(?:nam|[./-])\s*(\d{4})"
++
++
++def _strict_date(groups):
++    try:
++        d, m, y = map(int, groups)
++        return _dt.date(y, m, d).isoformat()
++    except (ValueError, TypeError):
++        return None
++
++
++def _context_evidence(words, page, limit, min_conf):
++    forms, regimes, points, ranges, quarters, evidence, bad = set(), set(), set(), set(), set(), [], set()
++    for ln in _group_lines([t for t in words if t["y"] + t["h"] <= limit]):
++        raw = " ".join(t["text"] for t in ln)
++        f = re.sub(r"\s+", " ", fold(raw)).strip()
++        hits = []
++        if re.match(r"^mau so\b", f):
++            m = re.match(r"^mau so\s*:?\s*(b\s*0?1a?\s*-\s*dn)\s*$", f)
++            forms.add(re.sub(r"\s+", "", m[1]) if m else "UNSUPPORTED")
++            hits.append("FORM")
++        if re.search(r"\bthong tu\b", f) and re.search(r"\btt\s*-\s*btc\b", f):
++            ms = re.findall(r"\b(\d+\s*/\s*\d{4}\s*/\s*tt\s*-\s*btc)\b", f)
++            regimes.update(re.sub(r"\s+", "", m) for m in ms)
++            hits.append("REGIME")
++        if re.match(r"^tai ngay\b", f):
++            m = re.fullmatch(r"tai ngay\s+" + _DATE_TEXT, f)
++            points.add(_strict_date(m.groups()) if m else None)
++            hits.append("POINT")
++        if re.match(r"^(ky ke toan\s+)?tu ngay\b", f):
++            m = re.fullmatch(r"(?:ky ke toan\s+)?tu ngay\s+" + _DATE_TEXT + r"\s+den ngay\s+" + _DATE_TEXT, f)
++            ranges.add((_strict_date(m.groups()[:3]), _strict_date(m.groups()[3:])) if m else (None, None))
++            hits.append("RANGE")
++        m = re.fullmatch(r"quy\s*(i|ii|iii|iv|[1-4])\s+nam\s+(\d{4})", f)
++        if m:
++            q = {"i":1,"ii":2,"iii":3,"iv":4}.get(m[1], int(m[1]) if m[1].isdigit() else 0)
++            quarters.add((q, int(m[2])))
++            hits.append("QUARTER")
++        if hits:
++            evidence.append({"kinds": hits, "page": page, "text": raw,
++                             "token_ids": [t["id"] for t in ln],
++                             "min_conf": min(t["conf"] for t in ln)})
++            if min(t["conf"] for t in ln) < min_conf:
++                bad.update(hits)
++    form = next(iter(forms)) if len(forms) == 1 else None
++    regime = next(iter(regimes)) if len(regimes) == 1 else None
++    profile = {"form": form, "regime": regime, "asset_code": _ASSET_PROFILES.get((form, regime)),
++               "status": "MISSING" if not forms and not regimes else "UNRESOLVED",
++               "evidence": [e for e in evidence if set(e["kinds"]) & {"FORM","REGIME"}]}
++    if profile["asset_code"] and not bad & {"FORM","REGIME"}:
++        profile["status"] = "DECLARED"
++    point = next(iter(points)) if len(points) == 1 else None
++    span = next(iter(ranges)) if len(ranges) == 1 else (None, None)
++    quarter = next(iter(quarters)) if len(quarters) == 1 else None
++    period = {"point": point, "start": span[0], "end": span[1], "quarter": quarter,
++              "status": "MISSING" if not (points or ranges or quarters) else "DECLARED",
++              "evidence": [e for e in evidence if set(e["kinds"]) & {"POINT","RANGE","QUARTER"}]}
++    if (len(points)>1 or len(ranges)>1 or len(quarters)>1 or None in points
++        or (ranges and (not all(span) or span[0]>span[1]))
++        or points and ranges and point != span[1] or bad & {"POINT","RANGE","QUARTER"}):
++        period["status"] = "UNRESOLVED"
++    # A quarter declaration can corroborate its year, not silently supply fiscal-year start.
++    if quarter and any(d and int(d[:4]) != quarter[1] for d in (point,span[1])):
++        period["status"] = "UNRESOLVED"
++    return profile, period
++
++
++def _merge_continuation_context(cur, prior, fields):
++    if not prior or prior.get("status") == "MISSING":
++        return cur
++    if prior.get("status") == "UNRESOLVED":
++        return {**cur, "status": "UNRESOLVED", "evidence": prior["evidence"] + cur["evidence"]}
++    if cur.get("status") == "MISSING":
++        return prior
++    if cur.get("status") != "DECLARED" or any(cur.get(k) != prior.get(k) for k in fields):
++        return {**cur, "status": "UNRESOLVED", "evidence": prior["evidence"] + cur["evidence"]}
++    return cur
++
++
++def _resolve_indicator_period(role, cell, ec):
++    p = ec.get("source_period") or {}
++    result = {"period_date": None, "period_start": None, "period_basis": None,
++              "period_evidence": p.get("evidence", [])}
++    if p.get("status") == "UNRESOLVED":
++        return result, "PERIOD_SOURCE_UNRESOLVED"
++    point, start, end = p.get("point"), p.get("start"), p.get("end")
++    headers = cell.get("period_header_tokens") or []
++    parents = cell.get("period_parent_tokens") or []
++    if role and (not headers or any(t.get("conf",0)<cell.get("min_conf",70) for t in headers+parents)):
++        return result, "PERIOD_HEADER_EVIDENCE_INSUFFICIENT"
++    if role:
++        result["period_evidence"] = result["period_evidence"] + [
++            {"kind":"BOUND_COLUMN","page":cell.get("period_header_page"),"tokens":headers,"parent_tokens":parents}
++        ]
++    if role == "CLOSE":
++        date = cell.get("period_date")
++        if date:
++            try:
++                if _dt.date.fromisoformat(date).isoformat() != date:
++                    return result, "PERIOD_DATE_INVALID"
++            except (ValueError, TypeError):
++                return result, "PERIOD_DATE_INVALID"
++            if (point and date != point) or (end and date != end):
++                return result, "PERIOD_DATE_CONFLICT"
++            result["period_evidence"] = result["period_evidence"] + [{"kind":"COLUMN_DATE","page":cell.get("period_header_page"),"tokens":cell["period_header_tokens"]}]
++        date = date or point or end
++        if not date:
++            return result, "PERIOD_DATE_MISSING"
++        if p.get("quarter") and int(date[:4]) != p["quarter"][1]:
++            return result, "PERIOD_DATE_CONFLICT"
++        return {**result,"period_date":date,"period_basis":"POINT_IN_TIME"}, None
++    if not start or not end:
++        return result, "PERIOD_RANGE_MISSING"
++    if cell.get("period_date") and cell["period_date"] != end:
++        return result, "PERIOD_DATE_CONFLICT"
++    if role not in ("CURRENT","YTD_CURRENT","QUARTER_CURRENT","SEMI_ANNUAL_CURRENT"):
++        return result, "PERIOD_ROLE_UNSUPPORTED"
++    d0,d1 = _dt.date.fromisoformat(start),_dt.date.fromisoformat(end)
++    months = (d1.year-d0.year)*12+d1.month-d0.month+1
++    if role in ("QUARTER_CURRENT","SEMI_ANNUAL_CURRENT"):
++        expect = 3 if role == "QUARTER_CURRENT" else 6
++        if months != expect or d0.day != 1 or d1.day != calendar.monthrange(d1.year,d1.month)[1]:
++            return result, "PERIOD_RANGE_ROLE_CONFLICT"
++    # YTD requires explicit source range + existing parent header, not just a quarter title.
++    if role == "YTD_CURRENT" and (cell.get("parent_tier") != "YTD" or months>12
++                                  or not parents
++                                  or not re.search(r"\bluy ke tu dau nam\b", fold(cell.get("period_parent_label") or ""))):
++        return result, "PERIOD_RANGE_ROLE_CONFLICT"
++    return {**result,"period_date":end,"period_start":start,
++            "period_basis":{"CURRENT":"SOURCE_RANGE","YTD_CURRENT":"YTD","QUARTER_CURRENT":"QUARTER",
++                            "SEMI_ANNUAL_CURRENT":"SEMI_ANNUAL"}[role]}, None
++
++
++def _exact_target_label(row, key):
++    lbl = re.sub(r"\s+", " ", fold(row.get("label",""))).strip()
++    # Permit only the exact observed total label and its matching simple identity suffix.
++    if key == "TOTAL_ASSETS":
++        return bool(re.fullmatch(r"tong (?:cong )?tai san(?:\s*\(\s*" + re.escape(row["code"]) + r"\s*=\s*100\s*\+\s*200\s*\))?", lbl))
++    if key == "OPERATING_CASH_FLOW":
++        lbl = re.sub(r"^(?:[ivx]+\.|[0-9]+[.)])\s*", "", lbl)
++        return lbl == "luu chuyen tien thuan tu hoat dong kinh doanh"
++    return True
+ 
+ 
+ def _find_code_anchor(words: list[dict[str, Any]], header_y_ref: float, h_med: float, max_x: float) -> dict[str, Any] | None:
+@@ -598,6 +747,12 @@
+                 i += 1
+ 
+         if len(cols) >= 2:
++            # A cumulative parent label contains "dau nam" / "cuoi quy" but
++            # those substrings do not constitute balance-sheet leaf columns.
++            if "luy ke" in fold(" ".join(t["text"] for t in ln)) and all(
++                c["family"] == "BALANCE_SHEET" for c in cols
++            ):
++                continue
+             # Prefer phrase columns over stray date lines, and larger clean column sets
+             phrase_cnt = sum(1 for c in cols if c["family"] != "DATE")
+             score = phrase_cnt * 10 + len(cols)
+@@ -695,6 +850,7 @@
+                 for c in best_cols:
+                     c["parent_tier"] = pg["tier"]
+                     c["parent_label"] = pg["label"]
++                    c["parent_tokens"] = pg["tokens"]
+                     c["role"] = f"{pg['tier']}_{c['base_role']}"
+                     c["label"] = f"{pg['label']} - {c['label']}"
+     elif len(best_cols) == 4:
+@@ -717,6 +873,7 @@
+             for c in pair_cols:
+                 c["parent_tier"] = pg["tier"]
+                 c["parent_label"] = pg["label"]
++                c["parent_tokens"] = pg["tokens"]
+                 c["role"] = f"{pg['tier']}_{c['base_role']}"
+                 c["label"] = f"{pg['label']} - {c['label']}"
+         if len(set(assigned_tiers)) != 2:
+@@ -768,6 +925,7 @@
+                 "label": c["label"],
+                 "parent_tier": c.get("parent_tier"),
+                 "parent_label": c.get("parent_label"),
++                "parent_tokens": c.get("parent_tokens", []),
+                 "period_date": c["period_date"].isoformat() if c.get("period_date") else None,
+                 "left": c_left,
+                 "right": c_right,
+@@ -855,6 +1013,14 @@
+             "cells": {},
+             "status": "NEEDS_REVIEW",
+         }
++        if code["text"] in {"270","280","20","020"}:
++            # Nearby uncoded label-line fragments cannot be discarded as harmless.
++            fragments = [t for t in words if t["x"] + t["w"] <= label_right_limit
++                         and 0.6 * code["h"] < abs(cy(t)-cy(code)) <= 1.8 * code["h"]
++                         and not any(overlap(a,t)>=0.55 for a in codes)
++                         and re.search(r"[a-z]", fold(t["text"]))]
++            if fragments:
++                r["adjacent_label_tokens"] = fragments
+         peers = [t for t in codes if t["id"] != code["id"] and overlap(t, code) >= 0.5]
+         if peers or not labels or code["conf"] < min_conf:
+             r["reason"] = "ROW_ANCHOR_AMBIGUOUS_OR_LOW_CONF"
+@@ -893,6 +1059,11 @@
+                 "y_overlap": overlap(code, t),
+                 "column_header": col["label"],
+                 "period_date": col.get("period_date"),
++                "period_header_tokens": col.get("tokens", []),
++                "period_parent_tokens": col.get("parent_tokens", []),
++                "period_parent_label": col.get("parent_label"),
++                "period_header_page": h.get("source_page"),
++                "min_conf": min_conf,
+                 "parent_tier": col.get("parent_tier"),
+             }
+ 
+@@ -938,6 +1109,15 @@
+     h, hdr_err = _detect_header_with_reason(norm_words)
+ 
+     if h is not None:
++        family = h["columns"][0]["family"]
++        # The explicit statement title must agree with the bound column family.
++        if ((meta.get("statement_type") == "BALANCE_SHEET" and family != "BALANCE_SHEET")
++                or (meta.get("statement_type") in {"INCOME_STATEMENT","CASH_FLOW"} and family != "FLOW")):
++            return {"schema":BINDER_SCHEMA_VERSION,"status":"NEEDS_REVIEW",
++                    "verification":"NOT_PERFORMED","reason":"HEADER_STATEMENT_FAMILY_CONFLICT",
++                    "page":page_number,"rotation":rot_meta,"metadata":meta,"continuation":False,"rows":[]}
++        meta["asset_profile"], meta["source_period"] = _context_evidence(
++            norm_words, page_number, h["header_bottom"], min_conf)
+         h["source_page"] = page_number
+         h["normalized_page_size"] = rot_meta.get("normalized_page_size")
+         rows = _bind_rows_with_header(norm_words, h, min_conf=min_conf, y_min=h["header_bottom"])
+@@ -1020,6 +1200,9 @@
+ 
+     # Must have >= 1 aligned row anchor AND >= 1 PENDING cell strictly inside inherited columns
+     rows = _bind_rows_with_header(norm_words, prior_hdr, min_conf=min_conf, y_min=0.0)
++    if rows:
++        meta["asset_profile"], meta["source_period"] = _context_evidence(
++            norm_words, page_number, min(r["anchor"]["y"] for r in rows), min_conf)
+     valid_cells = sum(
+         1 for r in rows for c in r.get("cells", {}).values() if c.get("status") == "PENDING"
+     )
+@@ -1086,7 +1269,14 @@
+             eff_stmt = m.get("statement_type") or (active_ctx.get("statement_type") if res.get("continuation") and active_ctx else None)
+             eff_scope = m.get("scope") or (active_ctx.get("scope") if active_ctx else None)
+             eff_unit = m.get("unit") if (m.get("unit") or {}).get("status") == "DECLARED" else (active_ctx.get("unit") if active_ctx else m.get("unit"))
++            profile = m.get("asset_profile", {"status":"MISSING","evidence":[]})
++            period = m.get("source_period", {"status":"MISSING","evidence":[]})
++            if res.get("continuation") and active_ctx:
++                profile = _merge_continuation_context(profile, active_ctx.get("asset_profile"), ("form","regime","asset_code"))
++                period = _merge_continuation_context(period, active_ctx.get("source_period"), ("point","start","end","quarter"))
+             res["effective_context"] = {
++                "asset_profile": profile,
++                "source_period": period,
+                 "statement_type": eff_stmt,
+                 "scope": eff_scope if len(doc_scopes) <= 1 else None,
+                 "scope_status": "DECLARED" if (eff_scope and len(doc_scopes) == 1) else ("NEEDS_REVIEW"),
+@@ -1106,6 +1296,8 @@
+             }
+             active_ctx = {
+                 "header": res["header"],
++                "asset_profile": profile,
++                "source_period": period,
+                 "last_bound_page": pno,
+                 "statement_type": eff_stmt,
+                 "scope": eff_scope if len(doc_scopes) <= 1 else None,
+@@ -1223,6 +1415,19 @@
+             if cell.get("status") != "PENDING":
+                 reasons.append(f"CELL_STATUS_{cell.get('reason') or cell.get('status')}")
+ 
++        if key == "TOTAL_ASSETS":
++            profile = ec.get("asset_profile") or {}
++            if profile.get("status") != "DECLARED" or profile.get("asset_code") != row.get("code"):
++                reasons.append("ASSET_FORM_CODE_UNRESOLVED")
++        if key in {"TOTAL_ASSETS","OPERATING_CASH_FLOW"}:
++            if not _exact_target_label(row, key) or row.get("adjacent_label_tokens"):
++                reasons.append("SEMANTIC_LABEL_REVIEW_REQUIRED")
++            if any(t.get("conf",0) < cell.get("min_conf",70) for t in row.get("label_tokens",[])):
++                reasons.append("LABEL_LOW_CONFIDENCE")
++        resolved_period, period_reason = _resolve_indicator_period(chosen_role, cell, ec)
++        if period_reason:
++            reasons.append(period_reason)
++
+         unit_info = ec.get("unit") or {}
+         if unit_info.get("status") != "DECLARED" or unit_info.get("unit_multiplier") is None:
+             reasons.append(f"UNIT_{unit_info.get('reason') or 'UNDECLARED'}")
+@@ -1232,7 +1437,9 @@
+         tok = cell.get("token") or {}
+         parsed_val = cell.get("value")
+         mult = unit_info.get("unit_multiplier")
+-        norm_vnd = (parsed_val * mult) if (not reasons and isinstance(parsed_val, int) and isinstance(mult, int)) else None
++        if type(parsed_val) is not int or type(mult) is not int or mult <= 0 or parse(cell.get("raw") or "") != parsed_val:
++            reasons.append("VALUE_OR_UNIT_INVALID")
++        norm_vnd = parsed_val * mult if not reasons else None
+ 
+         out[key] = {
+             "indicator_key": key,
+@@ -1246,7 +1453,10 @@
+             "period_type": ec.get("report_period_type"),
+             "column_role": chosen_role,
+             "column_header_text": cell.get("column_header"),
+-            "period_date": cell.get("period_date"),
++            **resolved_period,
++            "asset_profile": ec.get("asset_profile") if key == "TOTAL_ASSETS" else None,
++            "row_label_tokens": row.get("label_tokens", []),
++            "adjacent_label_tokens": row.get("adjacent_label_tokens", []),
+             "page": pr.get("page"),
+             "continuation_from_page": pr.get("inherited_header_from_page") if pr.get("continuation") else None,
+             "row_code": row.get("code"),

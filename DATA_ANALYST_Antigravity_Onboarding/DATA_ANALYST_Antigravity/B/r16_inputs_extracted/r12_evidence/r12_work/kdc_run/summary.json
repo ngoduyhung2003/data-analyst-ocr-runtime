@@ -1,0 +1,186 @@
+{
+  "status": "PARTIAL",
+  "runtime_scope": "LOCAL_DIAGNOSTIC_NOT_R05_ATTESTED",
+  "ocr_mode": "NEW_LOCAL_OCR_EXECUTION",
+  "pdf_sha256": "40013ea1bf1e990e144a5e9e6a404197d792c810af5c13f1e5c14c4c05697352",
+  "pdf_bytes": 11972797,
+  "pages": [
+    1,
+    3,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12
+  ],
+  "new_ocr_calls": 9,
+  "region_ocr_calls": 0,
+  "runtime_seconds": 25.106,
+  "worker_sha256": "e7795ce727d14598de8fdb2ef8bc703a936608decdf143c088ff37b5b0d0828e",
+  "binder_sha256": "ea473beeb964e2649da4715951b08d36ea31b7097142239daaef101016a5270d",
+  "pypdfium2": "5.13.0",
+  "pdfium": "153.0.7999.0",
+  "pillow": "13.0.0",
+  "tesseract": "tesseract 5.5.0",
+  "traineddata_sha256": {
+    "vie": "79df64caf7bcfb2a27df5042ecb6121e196eada34da774956995747636d5bfa1",
+    "eng": "7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2"
+  },
+  "peak_worker_hwm_kib": 92128,
+  "peak_tess_hwm_kib": 140708,
+  "pending": 0,
+  "verified": 0,
+  "indicators": {
+    "TOTAL_ASSETS": {
+      "status": "NEEDS_REVIEW",
+      "raw_value": null,
+      "normalized_value_vnd": null,
+      "page": null,
+      "row_code": null,
+      "period_date": null,
+      "period_start": null,
+      "scope": null,
+      "reasons": [
+        "INDICATOR_NOT_FOUND"
+      ],
+      "confidence": null
+    },
+    "TOTAL_LIABILITIES": {
+      "status": "NEEDS_REVIEW",
+      "raw_value": null,
+      "normalized_value_vnd": null,
+      "page": null,
+      "row_code": null,
+      "period_date": null,
+      "period_start": null,
+      "scope": null,
+      "reasons": [
+        "INDICATOR_NOT_FOUND"
+      ],
+      "confidence": null
+    },
+    "TOTAL_EQUITY": {
+      "status": "NEEDS_REVIEW",
+      "raw_value": null,
+      "normalized_value_vnd": null,
+      "page": null,
+      "row_code": null,
+      "period_date": null,
+      "period_start": null,
+      "scope": null,
+      "reasons": [
+        "INDICATOR_NOT_FOUND"
+      ],
+      "confidence": null
+    },
+    "NET_REVENUE": {
+      "status": "NEEDS_REVIEW",
+      "raw_value": null,
+      "normalized_value_vnd": null,
+      "page": null,
+      "row_code": null,
+      "period_date": null,
+      "period_start": null,
+      "scope": null,
+      "reasons": [
+        "INDICATOR_NOT_FOUND"
+      ],
+      "confidence": null
+    },
+    "NET_PROFIT_AFTER_TAX": {
+      "status": "NEEDS_REVIEW",
+      "raw_value": null,
+      "normalized_value_vnd": null,
+      "page": null,
+      "row_code": null,
+      "period_date": null,
+      "period_start": null,
+      "scope": null,
+      "reasons": [
+        "INDICATOR_NOT_FOUND"
+      ],
+      "confidence": null
+    },
+    "OPERATING_CASH_FLOW": {
+      "status": "NEEDS_REVIEW",
+      "raw_value": null,
+      "normalized_value_vnd": null,
+      "page": null,
+      "row_code": null,
+      "period_date": null,
+      "period_start": null,
+      "scope": null,
+      "reasons": [
+        "INDICATOR_NOT_FOUND"
+      ],
+      "confidence": null
+    }
+  },
+  "page_results": [
+    {
+      "page": 1,
+      "status": "NEEDS_REVIEW",
+      "statement": null,
+      "rows": 0,
+      "reason": "HEADER_UNRESOLVED"
+    },
+    {
+      "page": 3,
+      "status": "NEEDS_REVIEW",
+      "statement": null,
+      "rows": 0,
+      "reason": "HEADER_UNRESOLVED"
+    },
+    {
+      "page": 6,
+      "status": "NEEDS_REVIEW",
+      "statement": null,
+      "rows": 0,
+      "reason": "HEADER_UNRESOLVED"
+    },
+    {
+      "page": 7,
+      "status": "NEEDS_REVIEW",
+      "statement": null,
+      "rows": 0,
+      "reason": "HEADER_UNRESOLVED"
+    },
+    {
+      "page": 8,
+      "status": "NEEDS_REVIEW",
+      "statement": null,
+      "rows": 0,
+      "reason": "HEADER_UNRESOLVED"
+    },
+    {
+      "page": 9,
+      "status": "NEEDS_REVIEW",
+      "statement": null,
+      "rows": 0,
+      "reason": "HEADER_UNRESOLVED"
+    },
+    {
+      "page": 10,
+      "status": "NEEDS_REVIEW",
+      "statement": null,
+      "rows": 0,
+      "reason": "HEADER_UNRESOLVED"
+    },
+    {
+      "page": 11,
+      "status": "NEEDS_REVIEW",
+      "statement": null,
+      "rows": 0,
+      "reason": "HEADER_UNRESOLVED"
+    },
+    {
+      "page": 12,
+      "status": "NEEDS_REVIEW",
+      "statement": null,
+      "rows": 0,
+      "reason": "HEADER_UNRESOLVED"
+    }
+  ]
+}

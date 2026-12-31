@@ -1,0 +1,90 @@
+--- a/run_callback_transport_pilot_r01.py (R01)
++++ b/run_callback_transport_pilot_r01_1.py (R01.1)
+@@ -13,6 +13,7 @@
+ import datetime as dt
+ import hashlib
+ import json
++import os
+ import sqlite3
+ import sys
+ import uuid
+@@ -82,6 +83,47 @@
+     return archives
+ 
+ 
++
++def _publish_callback_pair(outbox_dir: Path, task_id: str, env_bytes: bytes) -> tuple[Path, Path, str]:
++    """Write the Owner-approved callback + checksum pair without overwriting.
++
++    Exception rollback is provided. Two filesystem directory entries cannot be made
++    crash-atomic here; after abrupt power loss, any partial pair is a blocker, not a retry.
++    """
++    allowed = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_'
++    if not task_id or any(ch not in allowed for ch in task_id):
++        raise ValueError('TASK_ID_UNSAFE_FOR_FILENAME')
++    outbox_dir.mkdir(parents=True, exist_ok=True)
++    out_file = outbox_dir / f'{task_id}.callback.json'
++    sha_file = outbox_dir / f'{task_id}.sha256'
++    env_sha = hashlib.sha256(env_bytes).hexdigest()
++    sha_bytes = f'{env_sha}  {out_file.name}\\n'.encode('ascii')
++    created: list[tuple[Path, bytes]] = []
++    try:
++        with out_file.open('xb') as fh:
++            created.append((out_file, env_bytes))
++            fh.write(env_bytes)
++            fh.flush()
++            os.fsync(fh.fileno())
++        with sha_file.open('xb') as fh:
++            created.append((sha_file, sha_bytes))
++            fh.write(sha_bytes)
++            fh.flush()
++            os.fsync(fh.fileno())
++        if hashlib.sha256(out_file.read_bytes()).hexdigest() != env_sha:
++            raise RuntimeError('CALLBACK_ENVELOPE_READBACK_MISMATCH')
++        if sha_file.read_bytes() != sha_bytes:
++            raise RuntimeError('CALLBACK_SHA256_FILE_READBACK_MISMATCH')
++        return out_file, sha_file, env_sha
++    except BaseException:
++        for path, expected in reversed(created):
++            try:
++                if path.is_file() and path.read_bytes() == expected:
++                    path.unlink()
++            except OSError:
++                pass
++        raise
++
+ def execute_pilot(
+     *,
+     run_dir: Path,
+@@ -192,19 +234,11 @@
+     env_bytes = (json.dumps(envelope, sort_keys=True, separators=(',', ':'), ensure_ascii=True) + '\n').encode('utf-8')
+     env_sha = hashlib.sha256(env_bytes).hexdigest()
+ 
+-    # Atomic write-once (xb): fails closed if callback artifact already exists (duplicate prevention)
+-    transport_outbox_dir.mkdir(parents=True, exist_ok=True)
+-    out_file = transport_outbox_dir / f'{task_id}.callback.json'
+-    sha_file = transport_outbox_dir / f'{task_id}.callback.json.sha256'
+-    with out_file.open('xb') as fh:
+-        fh.write(env_bytes)
+-    with sha_file.open('xb') as fh:
+-        fh.write(f'{env_sha}  {out_file.name}\n'.encode('utf-8'))
+-
+-    # Readback verification of published transport file
++    # Publish the exact Owner-approved pair with exception rollback.
++    out_file, sha_file, actual_sha = _publish_callback_pair(
++        transport_outbox_dir, task_id, env_bytes
++    )
+     actual_bytes = out_file.read_bytes()
+-    actual_sha = hashlib.sha256(actual_bytes).hexdigest()
+-    assert actual_sha == env_sha
+ 
+     summary = {
+         'task_id': task_id,
+@@ -213,6 +247,7 @@
+         'ack_id': ack['ack_id'],
+         'result_sha256': result_sha,
+         'envelope_path': str(out_file),
++        'sha256_path': str(sha_file),
+         'envelope_bytes': len(actual_bytes),
+         'envelope_sha256': actual_sha,
+         'worker_execution_count': exec_count['n'],

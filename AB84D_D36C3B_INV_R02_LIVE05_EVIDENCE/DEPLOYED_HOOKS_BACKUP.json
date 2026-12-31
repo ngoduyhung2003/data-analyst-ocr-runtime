@@ -1,0 +1,23 @@
+{
+  "ab84d-operational-lifecycle-r02": {
+    "PostToolUse": [
+      {
+        "matcher": "write_file",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"C:/Users/Asus-FPT/AppData/Local/Python/pythoncore-3.15-64/python.exe\" -B \"D:/AI-SYSTEM/AB84D_D36C3B_INVENTORY_RECONCILIATION_R02/operational_lifecycle_hooks.py\" post \"D:/AI-SYSTEM/AB84D_B42C_READY_FIXTURE_01/AI_AGENT_BRIDGE_AB1_1A\"",
+            "timeout": 15
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "type": "command",
+        "command": "\"C:/Users/Asus-FPT/AppData/Local/Python/pythoncore-3.15-64/python.exe\" -B \"D:/AI-SYSTEM/AB84D_D36C3B_INVENTORY_RECONCILIATION_R02/operational_lifecycle_hooks.py\" stop \"D:/AI-SYSTEM/AB84D_B42C_READY_FIXTURE_01/AI_AGENT_BRIDGE_AB1_1A\"",
+        "timeout": 15
+      }
+    ]
+  }
+}

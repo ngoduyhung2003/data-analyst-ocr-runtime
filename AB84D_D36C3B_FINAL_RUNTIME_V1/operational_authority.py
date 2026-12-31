@@ -1,0 +1,218 @@
+"""AB84D D3.6c3b — Durable Shared Operational Authority (OP-E01 Residual Fix).
+
+Replaces process-local `_SEALED_CONSENT_ISSUANCE_REGISTRY` with durable,
+transactional SQLite storage inside `IndependentAnchor` (`consent_issuances`
+table), enabling independent verification by both Controller and Watcher
+processes across separate OS PIDs.
+
+Enforces Owner-approved Cooperative OS Attestation policy for LIVE_BOUNDED
+pilot while preserving fail-closed behavior for missing/mismatched evidence,
+synthetic consent, imported receipts, or caller-supplied Booleans.
+"""
+
+from __future__ import annotations
+
+import json
+import secrets
+from dataclasses import dataclass
+from typing import Any
+
+from plan_protocol import Invalid, canonical, digest, match, need, timestamp
+from platform_host_attestation import (
+    IndependentPlatformPins,
+    PlatformHostEvidence,
+    verify_platform_host_evidence,
+)
+
+CONSENT_ISSUANCE_TABLE_SQL = """
+CREATE TABLE IF NOT EXISTS consent_issuances (
+    seal_id TEXT PRIMARY KEY,
+    permit_id TEXT UNIQUE NOT NULL,
+    permit_digest TEXT NOT NULL,
+    session_id TEXT NOT NULL,
+    authority_db_uuid TEXT NOT NULL,
+    plan_sha256 TEXT NOT NULL,
+    candidate_sha256 TEXT NOT NULL,
+    controller_role_id TEXT NOT NULL,
+    watcher_role_id TEXT NOT NULL,
+    owner_account_id TEXT NOT NULL,
+    console_session_id INTEGER NOT NULL,
+    expires_at TEXT NOT NULL,
+    ceilings_sha256 TEXT NOT NULL,
+    platform_evidence_sha256 TEXT NOT NULL,
+    cutover_evidence_sha256 TEXT NOT NULL,
+    watcher_lease_evidence_sha256 TEXT NOT NULL,
+    issued_at TEXT NOT NULL,
+    confirmed_at TEXT NOT NULL
+)
+"""
+
+
+@dataclass(frozen=True)
+class RuntimeCutoverEvidence:
+    """Evidence-bound cutover record (replaces raw Boolean)."""
+    session_id: str
+    candidate_sha256: str
+    legacy_halt_disposition: str
+    cutover_lock_gate_sha256: str
+    verified_at: str
+
+
+@dataclass(frozen=True)
+class OperationalAuthorityBundle:
+    """Durable, evidence-bound authority shared across Controller and Watcher."""
+    session_id: str
+    authority_db_uuid: str
+    plan_sha256: str
+    candidate_sha256: str
+    platform_evidence: PlatformHostEvidence
+    platform_pins: IndependentPlatformPins
+    cutover_evidence: RuntimeCutoverEvidence
+    consent_issuance_seal: str
+
+
+def record_durable_consent_issuance(
+    *,
+    anchor,
+    permit: dict[str, Any],
+    owner_account_id: str,
+    console_session_id: int,
+    platform_evidence: PlatformHostEvidence,
+    cutover_evidence: RuntimeCutoverEvidence,
+    watcher_lease_evidence_sha256: str,
+) -> str:
+    """Persist freshly issued interactive Owner consent durably into
+    `IndependentAnchor` SQLite DB so both Controller and Watcher processes
+    can independently verify it. Never stores in process-local memory.
+    """
+    need(anchor is not None and hasattr(anchor, 'tx'), 'LIVE_ANCHOR_REQUIRED')
+    need(isinstance(permit, dict) and permit.get('mode') == 'LIVE_BOUNDED' and permit.get('live_authorized') is True, 'LIVE_PERMIT_MODE_REQUIRED')
+    need(isinstance(owner_account_id, str) and bool(owner_account_id.strip()), 'OWNER_ACCOUNT_REQUIRED')
+    need(type(console_session_id) is int and console_session_id > 0, 'INTERACTIVE_SESSION_REQUIRED')
+    need(isinstance(platform_evidence, PlatformHostEvidence), 'PLATFORM_EVIDENCE_REQUIRED')
+    need(isinstance(cutover_evidence, RuntimeCutoverEvidence), 'CUTOVER_EVIDENCE_REQUIRED')
+    need(match(watcher_lease_evidence_sha256, r'[a-f0-9]{64}'), 'WATCHER_EVIDENCE_HASH_INVALID')
+
+    seal_id = secrets.token_hex(32)
+    p_digest = digest(permit)
+    c_sha = digest(permit['ceilings'])
+    plat_sha = digest(platform_evidence.__dict__)
+    cut_sha = digest(cutover_evidence.__dict__)
+
+    with anchor.tx() as c:
+        c.execute(CONSENT_ISSUANCE_TABLE_SQL)
+        existing = c.execute(
+            'SELECT permit_id FROM consent_issuances WHERE permit_id=?',
+            (permit['permit_id'],),
+        ).fetchone()
+        need(existing is None, 'PERMIT_ISSUANCE_REPLAY_DETECTED')
+        c.execute(
+            """INSERT INTO consent_issuances VALUES (
+                ?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?
+            )""",
+            (
+                seal_id,
+                permit['permit_id'],
+                p_digest,
+                permit['session_id'],
+                permit['authority_db_uuid'],
+                permit['plan_sha256'],
+                permit['candidate_sha256'],
+                permit['controller_role_id'],
+                permit['watcher_role_id'],
+                owner_account_id,
+                int(console_session_id),
+                permit['expires_at'],
+                c_sha,
+                plat_sha,
+                cut_sha,
+                watcher_lease_evidence_sha256,
+                permit['issued_at'],
+                permit['confirmed_at'],
+            ),
+        )
+    return seal_id
+
+
+def verify_operational_authority_bundle(
+    bundle: Any,
+    *,
+    anchor,
+    manifest: dict[str, Any],
+    plan: dict[str, Any],
+    permit: dict[str, Any],
+    now: str,
+    verify_files_on_disk: bool = False,
+) -> dict[str, Any]:
+    """Single shared authority verifier used by AuthorityStore,
+    OperationalHTTPSWire, and OperationalDispatchAdapter across processes.
+    Reads durable consent issuance directly from `IndependentAnchor` SQLite DB.
+    """
+    need(isinstance(bundle, OperationalAuthorityBundle), 'OP_E01_EVIDENCE_BOUND_AUTHORITY_REQUIRED')
+    need(anchor is not None and hasattr(anchor, 'tx'), 'LIVE_ANCHOR_REQUIRED')
+
+    # 1. Exact session / DB / plan / manifest binding
+    need(bundle.session_id == manifest['session_id'] == permit['session_id'], 'AUTHORITY_SESSION_MISMATCH')
+    need(bundle.authority_db_uuid == manifest['authority_db_uuid'] == permit['authority_db_uuid'], 'AUTHORITY_DB_MISMATCH')
+    need(bundle.plan_sha256 == manifest['plan_sha256'] == permit['plan_sha256'], 'AUTHORITY_PLAN_MISMATCH')
+    need(bundle.candidate_sha256 == manifest['candidate_sha256'] == permit['candidate_sha256'], 'AUTHORITY_MANIFEST_MISMATCH')
+    need(permit.get('mode') == 'LIVE_BOUNDED' and permit.get('live_authorized') is True, 'LIVE_PERMIT_MODE_REQUIRED')
+
+    # 2. Durable SQLite consent issuance verification (shared across Controller & Watcher)
+    with anchor.tx() as c:
+        c.execute(CONSENT_ISSUANCE_TABLE_SQL)
+        row = c.execute(
+            """SELECT permit_id, permit_digest, session_id, authority_db_uuid,
+                      plan_sha256, candidate_sha256, controller_role_id, watcher_role_id,
+                      owner_account_id, console_session_id, expires_at, ceilings_sha256,
+                      platform_evidence_sha256, cutover_evidence_sha256
+               FROM consent_issuances WHERE seal_id=?""",
+            (bundle.consent_issuance_seal,),
+        ).fetchone()
+    need(row is not None, 'OP_E01_UNSEALED_OR_SYNTHETIC_CONSENT_FORBIDDEN')
+    (
+        r_pid, r_pdig, r_sess, r_db, r_plan, r_cand, r_ctrl, r_watch,
+        r_owner, r_csess, r_exp, r_ceil, r_plat, r_cut,
+    ) = row
+    need(
+        r_pid == permit['permit_id']
+        and r_pdig == digest(permit)
+        and r_sess == manifest['session_id']
+        and r_db == manifest['authority_db_uuid']
+        and r_plan == manifest['plan_sha256']
+        and r_cand == manifest['candidate_sha256']
+        and r_ctrl == manifest['controller_role_id']
+        and r_watch == manifest['watcher_role_id']
+        and r_exp == plan['expires_at']
+        and r_ceil == digest(permit['ceilings'])
+        and r_plat == digest(bundle.platform_evidence.__dict__)
+        and r_cut == digest(bundle.cutover_evidence.__dict__),
+        'OP_E01_CONSENT_SEAL_BINDING_MISMATCH',
+    )
+
+    # 3. Runtime Cutover evidence verification
+    ce = bundle.cutover_evidence
+    need(isinstance(ce, RuntimeCutoverEvidence), 'PRODUCTION_ACTIVATION_DISABLED:RUNTIME_CUTOVER_EVIDENCE_REQUIRED')
+    need(ce.session_id == manifest['session_id'] and ce.candidate_sha256 == manifest['candidate_sha256'], 'CUTOVER_EVIDENCE_BINDING_MISMATCH')
+    need(ce.legacy_halt_disposition == 'EXPLICIT_OWNER_CUTOVER_APPROVED', 'PRODUCTION_ACTIVATION_DISABLED:LEGACY_HALT_DISPOSITION_REQUIRED')
+    need(match(ce.cutover_lock_gate_sha256, r'[a-f0-9]{64}'), 'CUTOVER_LOCK_GATE_HASH_INVALID')
+    need(timestamp(ce.verified_at) <= timestamp(now), 'CUTOVER_EVIDENCE_CLOCK_INVALID')
+
+    # 4. Cooperative OS Attestation verification (Owner-approved pilot policy)
+    platform_summary = verify_platform_host_evidence(
+        bundle.platform_evidence,
+        manifest=manifest,
+        pins=bundle.platform_pins,
+        now=now,
+        verify_files_on_disk=verify_files_on_disk,
+    )
+
+    return {
+        'authority_verified': True,
+        'durable_anchor_verified': True,
+        'session_id': bundle.session_id,
+        'permit_id': permit['permit_id'],
+        'owner_account_id': r_owner,
+        'console_session_id': int(r_csess),
+        'platform': platform_summary,
+    }

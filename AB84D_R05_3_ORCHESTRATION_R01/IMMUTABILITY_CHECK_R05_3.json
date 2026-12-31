@@ -1,0 +1,25 @@
+{
+  "actual_hashes": {
+    "canonical_anchor_sha256": "4cbbcf36656f8d102611214a41a2cff93b45fbc4cbadb7acc74afc9c81018cd0",
+    "canonical_trusted_pin_sha256": "f0693c7a10b3e424d27231a26200a3a9ec4590ec6a11f2c76fbda9f491b3ef9e",
+    "fixture_halt_sha256": "fe320b7b548ac755d0626870ff8d8b261b522c7564b2a58c1086a0f514c23b95",
+    "prod_legacy_halt_sha256": "afe095b923a9fae93a734cde9bf4d602a0f34c30eabc69a7ef45ec6fb7ecddc0",
+    "r05_1_manifest_sha256": "bf46c4342760d984e79b43eac2f560cce5d7074be1f2bbf095a64598724db3da",
+    "r05_2_manifest_sha256": "2d5c2b0ed2b4218de1748006cc0ef84b0932d55576f194cce2fb33f234e98328",
+    "r05_3_manifest_sha256": "962bad0970d849060c568c8fd4a375877345b308a643e758e901d9de3f4ae745",
+    "sidecar_json_sha256": "fe1a501ede4edd740e91380f8253779fe21678e12f4630dc6606d608095fc80d"
+  },
+  "all_historical_integrity_checks_passed": true,
+  "canonical_counts": {
+    "admissions": 1,
+    "handoff_sessions": 1,
+    "proposals": 3
+  },
+  "historical_sessions": [
+    "live_r05_1_pilot_01",
+    "live_r05_1_pilot_02",
+    "live_r05_1_pilot_03"
+  ],
+  "mismatches": [],
+  "task_id": "AB84D-R052-CONSENT-TIMING-REMEDIATION"
+}

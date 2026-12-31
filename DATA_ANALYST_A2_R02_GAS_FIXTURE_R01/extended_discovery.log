@@ -1,0 +1,13 @@
+﻿Extended search 2026-12-26T19:54:36.0072959+07:00
+Search root: D:\
+Search root: C:\Users\Asus-FPT
+Candidate manifest comparisons:
+BASELINE_R01.patch True
+DIFF_FROM_R01.patch True
+PATCH_FROM_OWNER_SOURCE.patch True
+README_FIRST.md True
+SSI_SOURCE_FINDINGS.md True
+source_hashes.json True
+test_execution.log True
+test_r01.cjs True
+test_r02.cjs True

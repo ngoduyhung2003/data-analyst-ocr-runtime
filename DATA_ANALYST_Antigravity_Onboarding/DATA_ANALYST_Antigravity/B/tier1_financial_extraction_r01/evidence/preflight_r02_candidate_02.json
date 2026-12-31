@@ -1,0 +1,2167 @@
+{
+  "schema_version": "pdf-text-layer-preflight-v1",
+  "parser": {
+    "name": "pypdf",
+    "version": "7.4.2"
+  },
+  "file_info": {
+    "sha256": "e32a7edba4e40fd08af58587abaf8b95c9c7b70cd120c14e5f33b6153b1c9e14",
+    "size_bytes": 3210883,
+    "has_pdf_magic": true,
+    "pdf_header_version": "1.4",
+    "has_eof_marker": true,
+    "has_startxref_marker": true,
+    "eof_offset": 3210876,
+    "raw_encrypt_token_seen": false,
+    "is_encrypted": false,
+    "encryption_info": null,
+    "page_count": 54
+  },
+  "classification": "IMAGE_SCAN",
+  "status": "OK",
+  "verification_status": "NOT_PERFORMED",
+  "reasons": [
+    "ALL_PAGES_IMAGE_SCAN"
+  ],
+  "limits_applied": {
+    "max_file_bytes": 45000000,
+    "max_pages": 300,
+    "max_decompressed_stream_bytes": 10000000,
+    "root_object_recovery_limit": 1000,
+    "xref_maximum_entries": 200000,
+    "max_xobject_recursion_depth": 10,
+    "max_chars_per_page": 200000,
+    "max_total_chars": 5000000,
+    "max_spans_per_page": 50000,
+    "max_wall_seconds": 30.0,
+    "include_coordinates": true,
+    "min_meaningful_chars_per_page": 20,
+    "max_garbled_ratio_clean": 0.05,
+    "garbled_ratio_threshold": 0.15,
+    "min_alnum_ratio_clean": 0.35,
+    "mojibake_signal_review_threshold": 2,
+    "mojibake_signal_garbled_threshold": 5
+  },
+  "page_summary": {
+    "TEXT_CLEAN": 0,
+    "TEXT_GARBLED": 0,
+    "IMAGE_SCAN": 54,
+    "MIXED": 0,
+    "NEEDS_REVIEW": 0
+  },
+  "pages": [
+    {
+      "page_index": 0,
+      "page_number": 1,
+      "classification": "IMAGE_SCAN",
+      "reasons": [
+        "IMAGE_XOBJECT_PRESENT",
+        "NO_TEXT_LAYER_IMAGE_ONLY"
+      ],
+      "page_rect_pt": [
+        0.0,
+        0.0,
+        842.04,
+        595.44
+      ],
+      "rotation": 270,
+      "raw_text": "",
+      "char_count": 0,
+      "non_whitespace_char_count": 0,
+      "image_xobject_count": 1,
+      "inline_image_detected": false,
+      "text_quality_metrics": {
+        "total_chars": 0,
+        "non_whitespace_chars": 0,
+        "alnum_chars": 0,
+        "valid_combining_chars": 0,
+        "vietnamese_diacritic_chars": 0,
+        "replacement_char_count": 0,
+        "pua_char_count": 0,
+        "control_char_count": 0,
+        "orphan_combining_count": 0,
+        "cid_pattern_count": 0,
+        "mojibake_signal_count": 0,
+        "alnum_ratio": 0.0,
+        "garbled_ratio": 0.0,
+        "span_count": 0
+      },
+      "spans": [],
+      "spans_truncated": false
+    },
+    {
+      "page_index": 1,
+      "page_number": 2,
+      "classification": "IMAGE_SCAN",
+      "reasons": [
+        "IMAGE_XOBJECT_PRESENT",
+        "NO_TEXT_LAYER_IMAGE_ONLY"
+      ],
+      "page_rect_pt": [
+        0.0,
+        0.0,
+        842.04,
+        595.44
+      ],
+      "rotation": 270,
+      "raw_text": "",
+      "char_count": 0,
+      "non_whitespace_char_count": 0,
+      "image_xobject_count": 3,
+      "inline_image_detected": false,
+      "text_quality_metrics": {
+        "total_chars": 0,
+        "non_whitespace_chars": 0,
+        "alnum_chars": 0,
+        "valid_combining_chars": 0,
+        "vietnamese_diacritic_chars": 0,
+        "replacement_char_count": 0,
+        "pua_char_count": 0,
+        "control_char_count": 0,
+        "orphan_combining_count": 0,
+        "cid_pattern_count": 0,
+        "mojibake_signal_count": 0,
+        "alnum_ratio": 0.0,
+        "garbled_ratio": 0.0,
+        "span_count": 0
+      },
+      "spans": [],
+      "spans_truncated": false
+    },
+    {
+      "page_index": 2,
+      "page_number": 3,
+      "classification": "IMAGE_SCAN",
+      "reasons": [
+        "IMAGE_XOBJECT_PRESENT",
+        "NO_TEXT_LAYER_IMAGE_ONLY"
+      ],
+      "page_rect_pt": [
+        0.0,
+        0.0,
+        842.04,
+        595.44
+      ],
+      "rotation": 270,
+      "raw_text": "",
+      "char_count": 0,
+      "non_whitespace_char_count": 0,
+      "image_xobject_count": 3,
+      "inline_image_detected": false,
+      "text_quality_metrics": {
+        "total_chars": 0,
+        "non_whitespace_chars": 0,
+        "alnum_chars": 0,
+        "valid_combining_chars": 0,
+        "vietnamese_diacritic_chars": 0,
+        "replacement_char_count": 0,
+        "pua_char_count": 0,
+        "control_char_count": 0,
+        "orphan_combining_count": 0,
+        "cid_pattern_count": 0,
+        "mojibake_signal_count": 0,
+        "alnum_ratio": 0.0,
+        "garbled_ratio": 0.0,
+        "span_count": 0
+      },
+      "spans": [],
+      "spans_truncated": false
+    },
+    {
+      "page_index": 3,
+      "page_number": 4,
+      "classification": "IMAGE_SCAN",
+      "reasons": [
+        "IMAGE_XOBJECT_PRESENT",
+        "NO_TEXT_LAYER_IMAGE_ONLY"
+      ],
+      "page_rect_pt": [
+        0.0,
+        0.0,
+        842.04,
+        595.44
+      ],
+      "rotation": 270,
+      "raw_text": "",
+      "char_count": 0,
+      "non_whitespace_char_count": 0,
+      "image_xobject_count": 3,
+      "inline_image_detected": false,
+      "text_quality_metrics": {
+        "total_chars": 0,
+        "non_whitespace_chars": 0,
+        "alnum_chars": 0,
+        "valid_combining_chars": 0,
+        "vietnamese_diacritic_chars": 0,
+        "replacement_char_count": 0,
+        "pua_char_count": 0,
+        "control_char_count": 0,
+        "orphan_combining_count": 0,
+        "cid_pattern_count": 0,
+        "mojibake_signal_count": 0,
+        "alnum_ratio": 0.0,
+        "garbled_ratio": 0.0,
+        "span_count": 0
+      },
+      "spans": [],
+      "spans_truncated": false
+    },
+    {
+      "page_index": 4,
+      "page_number": 5,
+      "classification": "IMAGE_SCAN",
+      "reasons": [
+        "IMAGE_XOBJECT_PRESENT",
+        "NO_TEXT_LAYER_IMAGE_ONLY"
+      ],
+      "page_rect_pt": [
+        0.0,
+        0.0,
+        842.04,
+        595.44
+      ],
+      "rotation": 270,
+      "raw_text": "",
+      "char_count": 0,
+      "non_whitespace_char_count": 0,
+      "image_xobject_count": 3,
+      "inline_image_detected": false,
+      "text_quality_metrics": {
+        "total_chars": 0,
+        "non_whitespace_chars": 0,
+        "alnum_chars": 0,
+        "valid_combining_chars": 0,
+        "vietnamese_diacritic_chars": 0,
+        "replacement_char_count": 0,
+        "pua_char_count": 0,
+        "control_char_count": 0,
+        "orphan_combining_count": 0,
+        "cid_pattern_count": 0,
+        "mojibake_signal_count": 0,
+        "alnum_ratio": 0.0,
+        "garbled_ratio": 0.0,
+        "span_count": 0
+      },
+      "spans": [],
+      "spans_truncated": false
+    },
+    {
+      "page_index": 5,
+      "page_number": 6,
+      "classification": "IMAGE_SCAN",
+      "reasons": [
+        "IMAGE_XOBJECT_PRESENT",
+        "NO_TEXT_LAYER_IMAGE_ONLY"
+      ],
+      "page_rect_pt": [
+        0.0,
+        0.0,
+        842.04,
+        595.44
+      ],
+      "rotation": 270,
+      "raw_text": "",
+      "char_count": 0,
+      "non_whitespace_char_count": 0,
+      "image_xobject_count": 3,
+      "inline_image_detected": false,
+      "text_quality_metrics": {
+        "total_chars": 0,
+        "non_whitespace_chars": 0,
+        "alnum_chars": 0,
+        "valid_combining_chars": 0,
+        "vietnamese_diacritic_chars": 0,
+        "replacement_char_count": 0,
+        "pua_char_count": 0,
+        "control_char_count": 0,
+        "orphan_combining_count": 0,
+        "cid_pattern_count": 0,
+        "mojibake_signal_count": 0,
+        "alnum_ratio": 0.0,
+        "garbled_ratio": 0.0,
+        "span_count": 0
+      },
+      "spans": [],
+      "spans_truncated": false
+    },
+    {
+      "page_index": 6,
+      "page_number": 7,
+      "classification": "IMAGE_SCAN",
+      "reasons": [
+        "IMAGE_XOBJECT_PRESENT",
+        "NO_TEXT_LAYER_IMAGE_ONLY"
+      ],
+      "page_rect_pt": [
+        0.0,
+        0.0,
+        842.04,
+        595.44
+      ],
+      "rotation": 0,
+      "raw_text": "",
+      "char_count": 0,
+      "non_whitespace_char_count": 0,
+      "image_xobject_count": 3,
+      "inline_image_detected": false,
+      "text_quality_metrics": {
+        "total_chars": 0,
+        "non_whitespace_chars": 0,
+        "alnum_chars": 0,
+        "valid_combining_chars": 0,
+        "vietnamese_diacritic_chars": 0,
+        "replacement_char_count": 0,
+        "pua_char_count": 0,
+        "control_char_count": 0,
+        "orphan_combining_count": 0,
+        "cid_pattern_count": 0,
+        "mojibake_signal_count": 0,
+        "alnum_ratio": 0.0,
+        "garbled_ratio": 0.0,
+        "span_count": 0
+      },
+      "spans": [],
+      "spans_truncated": false
+    },
+    {
+      "page_index": 7,
+      "page_number": 8,
+      "classification": "IMAGE_SCAN",
+      "reasons": [
+        "IMAGE_XOBJECT_PRESENT",
+        "NO_TEXT_LAYER_IMAGE_ONLY"
+      ],
+      "page_rect_pt": [
+        0.0,
+        0.0,
+        842.04,
+        595.44
+      ],
+      "rotation": 0,
+      "raw_text": "",
+      "char_count": 0,
+      "non_whitespace_char_count": 0,
+      "image_xobject_count": 3,
+      "inline_image_detected": false,
+      "text_quality_metrics": {
+        "total_chars": 0,
+        "non_whitespace_chars": 0,
+        "alnum_chars": 0,
+        "valid_combining_chars": 0,
+        "vietnamese_diacritic_chars": 0,
+        "replacement_char_count": 0,
+        "pua_char_count": 0,
+        "control_char_count": 0,
+        "orphan_combining_count": 0,
+        "cid_pattern_count": 0,
+        "mojibake_signal_count": 0,
+        "alnum_ratio": 0.0,
+        "garbled_ratio": 0.0,
+        "span_count": 0
+      },
+      "spans": [],
+      "spans_truncated": false
+    },
+    {
+      "page_index": 8,
+      "page_number": 9,
+      "classification": "IMAGE_SCAN",
+      "reasons": [
+        "IMAGE_XOBJECT_PRESENT",
+        "NO_TEXT_LAYER_IMAGE_ONLY"
+      ],
+      "page_rect_pt": [
+        0.0,
+        0.0,
+        842.04,
+        595.44
+      ],
+      "rotation": 0,
+      "raw_text": "",
+      "char_count": 0,
+      "non_whitespace_char_count": 0,
+      "image_xobject_count": 3,
+      "inline_image_detected": false,
+      "text_quality_metrics": {
+        "total_chars": 0,
+        "non_whitespace_chars": 0,
+        "alnum_chars": 0,
+        "valid_combining_chars": 0,
+        "vietnamese_diacritic_chars": 0,
+        "replacement_char_count": 0,
+        "pua_char_count": 0,
+        "control_char_count": 0,
+        "orphan_combining_count": 0,
+        "cid_pattern_count": 0,
+        "mojibake_signal_count": 0,
+        "alnum_ratio": 0.0,
+        "garbled_ratio": 0.0,
+        "span_count": 0
+      },
+      "spans": [],
+      "spans_truncated": false
+    },
+    {
+      "page_index": 9,
+      "page_number": 10,
+      "classification": "IMAGE_SCAN",
+      "reasons": [
+        "IMAGE_XOBJECT_PRESENT",
+        "NO_TEXT_LAYER_IMAGE_ONLY"
+      ],
+      "page_rect_pt": [
+        0.0,
+        0.0,
+        842.04,
+        595.44
+      ],
+      "rotation": 270,
+      "raw_text": "",
+      "char_count": 0,
+      "non_whitespace_char_count": 0,
+      "image_xobject_count": 3,
+      "inline_image_detected": false,
+      "text_quality_metrics": {
+        "total_chars": 0,
+        "non_whitespace_chars": 0,
+        "alnum_chars": 0,
+        "valid_combining_chars": 0,
+        "vietnamese_diacritic_chars": 0,
+        "replacement_char_count": 0,
+        "pua_char_count": 0,
+        "control_char_count": 0,
+        "orphan_combining_count": 0,
+        "cid_pattern_count": 0,
+        "mojibake_signal_count": 0,
+        "alnum_ratio": 0.0,
+        "garbled_ratio": 0.0,
+        "span_count": 0
+      },
+      "spans": [],
+      "spans_truncated": false
+    },
+    {
+      "page_index": 10,
+      "page_number": 11,
+      "classification": "IMAGE_SCAN",
+      "reasons": [
+        "IMAGE_XOBJECT_PRESENT",
+        "NO_TEXT_LAYER_IMAGE_ONLY"
+      ],
+      "page_rect_pt": [
+        0.0,
+        0.0,
+        842.04,
+        595.44
+      ],
+      "rotation": 270,
+      "raw_text": "",
+      "char_count": 0,
+      "non_whitespace_char_count": 0,
+      "image_xobject_count": 3,
+      "inline_image_detected": false,
+      "text_quality_metrics": {
+        "total_chars": 0,
+        "non_whitespace_chars": 0,
+        "alnum_chars": 0,
+        "valid_combining_chars": 0,
+        "vietnamese_diacritic_chars": 0,
+        "replacement_char_count": 0,
+        "pua_char_count": 0,
+        "control_char_count": 0,
+        "orphan_combining_count": 0,
+        "cid_pattern_count": 0,
+        "mojibake_signal_count": 0,
+        "alnum_ratio": 0.0,
+        "garbled_ratio": 0.0,
+        "span_count": 0
+      },
+      "spans": [],
+      "spans_truncated": false
+    },
+    {
+      "page_index": 11,
+      "page_number": 12,
+      "classification": "IMAGE_SCAN",
+      "reasons": [
+        "IMAGE_XOBJECT_PRESENT",
+        "NO_TEXT_LAYER_IMAGE_ONLY"
+      ],
+      "page_rect_pt": [
+        0.0,
+        0.0,
+        842.04,
+        595.44
+      ],
+      "rotation": 270,
+      "raw_text": "",
+      "char_count": 0,
+      "non_whitespace_char_count": 0,
+      "image_xobject_count": 3,
+      "inline_image_detected": false,
+      "text_quality_metrics": {
+        "total_chars": 0,
+        "non_whitespace_chars": 0,
+        "alnum_chars": 0,
+        "valid_combining_chars": 0,
+        "vietnamese_diacritic_chars": 0,
+        "replacement_char_count": 0,
+        "pua_char_count": 0,
+        "control_char_count": 0,
+        "orphan_combining_count": 0,
+        "cid_pattern_count": 0,
+        "mojibake_signal_count": 0,
+        "alnum_ratio": 0.0,
+        "garbled_ratio": 0.0,
+        "span_count": 0
+      },
+      "spans": [],
+      "spans_truncated": false
+    },
+    {
+      "page_index": 12,
+      "page_number": 13,
+      "classification": "IMAGE_SCAN",
+      "reasons": [
+        "IMAGE_XOBJECT_PRESENT",
+        "NO_TEXT_LAYER_IMAGE_ONLY"
+      ],
+      "page_rect_pt": [
+        0.0,
+        0.0,
+        842.04,
+        595.44
+      ],
+      "rotation": 270,
+      "raw_text": "",
+      "char_count": 0,
+      "non_whitespace_char_count": 0,
+      "image_xobject_count": 3,
+      "inline_image_detected": false,
+      "text_quality_metrics": {
+        "total_chars": 0,
+        "non_whitespace_chars": 0,
+        "alnum_chars": 0,
+        "valid_combining_chars": 0,
+        "vietnamese_diacritic_chars": 0,
+        "replacement_char_count": 0,
+        "pua_char_count": 0,
+        "control_char_count": 0,
+        "orphan_combining_count": 0,
+        "cid_pattern_count": 0,
+        "mojibake_signal_count": 0,
+        "alnum_ratio": 0.0,
+        "garbled_ratio": 0.0,
+        "span_count": 0
+      },
+      "spans": [],
+      "spans_truncated": false
+    },
+    {
+      "page_index": 13,
+      "page_number": 14,
+      "classification": "IMAGE_SCAN",
+      "reasons": [
+        "IMAGE_XOBJECT_PRESENT",
+        "NO_TEXT_LAYER_IMAGE_ONLY"
+      ],
+      "page_rect_pt": [
+        0.0,
+        0.0,
+        842.04,
+        595.44
+      ],
+      "rotation": 270,
+      "raw_text": "",
+      "char_count": 0,
+      "non_whitespace_char_count": 0,
+      "image_xobject_count": 3,
+      "inline_image_detected": false,
+      "text_quality_metrics": {
+        "total_chars": 0,
+        "non_whitespace_chars": 0,
+        "alnum_chars": 0,
+        "valid_combining_chars": 0,
+        "vietnamese_diacritic_chars": 0,
+        "replacement_char_count": 0,
+        "pua_char_count": 0,
+        "control_char_count": 0,
+        "orphan_combining_count": 0,
+        "cid_pattern_count": 0,
+        "mojibake_signal_count": 0,
+        "alnum_ratio": 0.0,
+        "garbled_ratio": 0.0,
+        "span_count": 0
+      },
+      "spans": [],
+      "spans_truncated": false
+    },
+    {
+      "page_index": 14,
+      "page_number": 15,
+      "classification": "IMAGE_SCAN",
+      "reasons": [
+        "IMAGE_XOBJECT_PRESENT",
+        "NO_TEXT_LAYER_IMAGE_ONLY"
+      ],
+      "page_rect_pt": [
+        0.0,
+        0.0,
+        842.04,
+        595.44
+      ],
+      "rotation": 270,
+      "raw_text": "",
+      "char_count": 0,
+      "non_whitespace_char_count": 0,
+      "image_xobject_count": 3,
+      "inline_image_detected": false,
+      "text_quality_metrics": {
+        "total_chars": 0,
+        "non_whitespace_chars": 0,
+        "alnum_chars": 0,
+        "valid_combining_chars": 0,
+        "vietnamese_diacritic_chars": 0,
+        "replacement_char_count": 0,
+        "pua_char_count": 0,
+        "control_char_count": 0,
+        "orphan_combining_count": 0,
+        "cid_pattern_count": 0,
+        "mojibake_signal_count": 0,
+        "alnum_ratio": 0.0,
+        "garbled_ratio": 0.0,
+        "span_count": 0
+      },
+      "spans": [],
+      "spans_truncated": false
+    },
+    {
+      "page_index": 15,
+      "page_number": 16,
+      "classification": "IMAGE_SCAN",
+      "reasons": [
+        "IMAGE_XOBJECT_PRESENT",
+        "NO_TEXT_LAYER_IMAGE_ONLY"
+      ],
+      "page_rect_pt": [
+        0.0,
+        0.0,
+        842.04,
+        595.44
+      ],
+      "rotation": 270,
+      "raw_text": "",
+      "char_count": 0,
+      "non_whitespace_char_count": 0,
+      "image_xobject_count": 3,
+      "inline_image_detected": false,
+      "text_quality_metrics": {
+        "total_chars": 0,
+        "non_whitespace_chars": 0,
+        "alnum_chars": 0,
+        "valid_combining_chars": 0,
+        "vietnamese_diacritic_chars": 0,
+        "replacement_char_count": 0,
+        "pua_char_count": 0,
+        "control_char_count": 0,
+        "orphan_combining_count": 0,
+        "cid_pattern_count": 0,
+        "mojibake_signal_count": 0,
+        "alnum_ratio": 0.0,
+        "garbled_ratio": 0.0,
+        "span_count": 0
+      },
+      "spans": [],
+      "spans_truncated": false
+    },
+    {
+      "page_index": 16,
+      "page_number": 17,
+      "classification": "IMAGE_SCAN",
+      "reasons": [
+        "IMAGE_XOBJECT_PRESENT",
+        "NO_TEXT_LAYER_IMAGE_ONLY"
+      ],
+      "page_rect_pt": [
+        0.0,
+        0.0,
+        842.04,
+        595.44
+      ],
+      "rotation": 270,
+      "raw_text": "",
+      "char_count": 0,
+      "non_whitespace_char_count": 0,
+      "image_xobject_count": 3,
+      "inline_image_detected": false,
+      "text_quality_metrics": {
+        "total_chars": 0,
+        "non_whitespace_chars": 0,
+        "alnum_chars": 0,
+        "valid_combining_chars": 0,
+        "vietnamese_diacritic_chars": 0,
+        "replacement_char_count": 0,
+        "pua_char_count": 0,
+        "control_char_count": 0,
+        "orphan_combining_count": 0,
+        "cid_pattern_count": 0,
+        "mojibake_signal_count": 0,
+        "alnum_ratio": 0.0,
+        "garbled_ratio": 0.0,
+        "span_count": 0
+      },
+      "spans": [],
+      "spans_truncated": false
+    },
+    {
+      "page_index": 17,
+      "page_number": 18,
+      "classification": "IMAGE_SCAN",
+      "reasons": [
+        "IMAGE_XOBJECT_PRESENT",
+        "NO_TEXT_LAYER_IMAGE_ONLY"
+      ],
+      "page_rect_pt": [
+        0.0,
+        0.0,
+        842.04,
+        595.44
+      ],
+      "rotation": 270,
+      "raw_text": "",
+      "char_count": 0,
+      "non_whitespace_char_count": 0,
+      "image_xobject_count": 3,
+      "inline_image_detected": false,
+      "text_quality_metrics": {
+        "total_chars": 0,
+        "non_whitespace_chars": 0,
+        "alnum_chars": 0,
+        "valid_combining_chars": 0,
+        "vietnamese_diacritic_chars": 0,
+        "replacement_char_count": 0,
+        "pua_char_count": 0,
+        "control_char_count": 0,
+        "orphan_combining_count": 0,
+        "cid_pattern_count": 0,
+        "mojibake_signal_count": 0,
+        "alnum_ratio": 0.0,
+        "garbled_ratio": 0.0,
+        "span_count": 0
+      },
+      "spans": [],
+      "spans_truncated": false
+    },
+    {
+      "page_index": 18,
+      "page_number": 19,
+      "classification": "IMAGE_SCAN",
+      "reasons": [
+        "IMAGE_XOBJECT_PRESENT",
+        "NO_TEXT_LAYER_IMAGE_ONLY"
+      ],
+      "page_rect_pt": [
+        0.0,
+        0.0,
+        842.04,
+        595.44
+      ],
+      "rotation": 270,
+      "raw_text": "",
+      "char_count": 0,
+      "non_whitespace_char_count": 0,
+      "image_xobject_count": 3,
+      "inline_image_detected": false,
+      "text_quality_metrics": {
+        "total_chars": 0,
+        "non_whitespace_chars": 0,
+        "alnum_chars": 0,
+        "valid_combining_chars": 0,
+        "vietnamese_diacritic_chars": 0,
+        "replacement_char_count": 0,
+        "pua_char_count": 0,
+        "control_char_count": 0,
+        "orphan_combining_count": 0,
+        "cid_pattern_count": 0,
+        "mojibake_signal_count": 0,
+        "alnum_ratio": 0.0,
+        "garbled_ratio": 0.0,
+        "span_count": 0
+      },
+      "spans": [],
+      "spans_truncated": false
+    },
+    {
+      "page_index": 19,
+      "page_number": 20,
+      "classification": "IMAGE_SCAN",
+      "reasons": [
+        "IMAGE_XOBJECT_PRESENT",
+        "NO_TEXT_LAYER_IMAGE_ONLY"
+      ],
+      "page_rect_pt": [
+        0.0,
+        0.0,
+        842.04,
+        595.44
+      ],
+      "rotation": 270,
+      "raw_text": "",
+      "char_count": 0,
+      "non_whitespace_char_count": 0,
+      "image_xobject_count": 3,
+      "inline_image_detected": false,
+      "text_quality_metrics": {
+        "total_chars": 0,
+        "non_whitespace_chars": 0,
+        "alnum_chars": 0,
+        "valid_combining_chars": 0,
+        "vietnamese_diacritic_chars": 0,
+        "replacement_char_count": 0,
+        "pua_char_count": 0,
+        "control_char_count": 0,
+        "orphan_combining_count": 0,
+        "cid_pattern_count": 0,
+        "mojibake_signal_count": 0,
+        "alnum_ratio": 0.0,
+        "garbled_ratio": 0.0,
+        "span_count": 0
+      },
+      "spans": [],
+      "spans_truncated": false
+    },
+    {
+      "page_index": 20,
+      "page_number": 21,
+      "classification": "IMAGE_SCAN",
+      "reasons": [
+        "IMAGE_XOBJECT_PRESENT",
+        "NO_TEXT_LAYER_IMAGE_ONLY"
+      ],
+      "page_rect_pt": [
+        0.0,
+        0.0,
+        842.04,
+        595.44
+      ],
+      "rotation": 270,
+      "raw_text": "",
+      "char_count": 0,
+      "non_whitespace_char_count": 0,
+      "image_xobject_count": 3,
+      "inline_image_detected": false,
+      "text_quality_metrics": {
+        "total_chars": 0,
+        "non_whitespace_chars": 0,
+        "alnum_chars": 0,
+        "valid_combining_chars": 0,
+        "vietnamese_diacritic_chars": 0,
+        "replacement_char_count": 0,
+        "pua_char_count": 0,
+        "control_char_count": 0,
+        "orphan_combining_count": 0,
+        "cid_pattern_count": 0,
+        "mojibake_signal_count": 0,
+        "alnum_ratio": 0.0,
+        "garbled_ratio": 0.0,
+        "span_count": 0
+      },
+      "spans": [],
+      "spans_truncated": false
+    },
+    {
+      "page_index": 21,
+      "page_number": 22,
+      "classification": "IMAGE_SCAN",
+      "reasons": [
+        "IMAGE_XOBJECT_PRESENT",
+        "NO_TEXT_LAYER_IMAGE_ONLY"
+      ],
+      "page_rect_pt": [
+        0.0,
+        0.0,
+        842.04,
+        595.44
+      ],
+      "rotation": 270,
+      "raw_text": "",
+      "char_count": 0,
+      "non_whitespace_char_count": 0,
+      "image_xobject_count": 3,
+      "inline_image_detected": false,
+      "text_quality_metrics": {
+        "total_chars": 0,
+        "non_whitespace_chars": 0,
+        "alnum_chars": 0,
+        "valid_combining_chars": 0,
+        "vietnamese_diacritic_chars": 0,
+        "replacement_char_count": 0,
+        "pua_char_count": 0,
+        "control_char_count": 0,
+        "orphan_combining_count": 0,
+        "cid_pattern_count": 0,
+        "mojibake_signal_count": 0,
+        "alnum_ratio": 0.0,
+        "garbled_ratio": 0.0,
+        "span_count": 0
+      },
+      "spans": [],
+      "spans_truncated": false
+    },
+    {
+      "page_index": 22,
+      "page_number": 23,
+      "classification": "IMAGE_SCAN",
+      "reasons": [
+        "IMAGE_XOBJECT_PRESENT",
+        "NO_TEXT_LAYER_IMAGE_ONLY"
+      ],
+      "page_rect_pt": [
+        0.0,
+        0.0,
+        842.04,
+        595.44
+      ],
+      "rotation": 270,
+      "raw_text": "",
+      "char_count": 0,
+      "non_whitespace_char_count": 0,
+      "image_xobject_count": 3,
+      "inline_image_detected": false,
+      "text_quality_metrics": {
+        "total_chars": 0,
+        "non_whitespace_chars": 0,
+        "alnum_chars": 0,
+        "valid_combining_chars": 0,
+        "vietnamese_diacritic_chars": 0,
+        "replacement_char_count": 0,
+        "pua_char_count": 0,
+        "control_char_count": 0,
+        "orphan_combining_count": 0,
+        "cid_pattern_count": 0,
+        "mojibake_signal_count": 0,
+        "alnum_ratio": 0.0,
+        "garbled_ratio": 0.0,
+        "span_count": 0
+      },
+      "spans": [],
+      "spans_truncated": false
+    },
+    {
+      "page_index": 23,
+      "page_number": 24,
+      "classification": "IMAGE_SCAN",
+      "reasons": [
+        "IMAGE_XOBJECT_PRESENT",
+        "NO_TEXT_LAYER_IMAGE_ONLY"
+      ],
+      "page_rect_pt": [
+        0.0,
+        0.0,
+        842.04,
+        595.44
+      ],
+      "rotation": 270,
+      "raw_text": "",
+      "char_count": 0,
+      "non_whitespace_char_count": 0,
+      "image_xobject_count": 3,
+      "inline_image_detected": false,
+      "text_quality_metrics": {
+        "total_chars": 0,
+        "non_whitespace_chars": 0,
+        "alnum_chars": 0,
+        "valid_combining_chars": 0,
+        "vietnamese_diacritic_chars": 0,
+        "replacement_char_count": 0,
+        "pua_char_count": 0,
+        "control_char_count": 0,
+        "orphan_combining_count": 0,
+        "cid_pattern_count": 0,
+        "mojibake_signal_count": 0,
+        "alnum_ratio": 0.0,
+        "garbled_ratio": 0.0,
+        "span_count": 0
+      },
+      "spans": [],
+      "spans_truncated": false
+    },
+    {
+      "page_index": 24,
+      "page_number": 25,
+      "classification": "IMAGE_SCAN",
+      "reasons": [
+        "IMAGE_XOBJECT_PRESENT",
+        "NO_TEXT_LAYER_IMAGE_ONLY"
+      ],
+      "page_rect_pt": [
+        0.0,
+        0.0,
+        842.04,
+        595.44
+      ],
+      "rotation": 270,
+      "raw_text": "",
+      "char_count": 0,
+      "non_whitespace_char_count": 0,
+      "image_xobject_count": 3,
+      "inline_image_detected": false,
+      "text_quality_metrics": {
+        "total_chars": 0,
+        "non_whitespace_chars": 0,
+        "alnum_chars": 0,
+        "valid_combining_chars": 0,
+        "vietnamese_diacritic_chars": 0,
+        "replacement_char_count": 0,
+        "pua_char_count": 0,
+        "control_char_count": 0,
+        "orphan_combining_count": 0,
+        "cid_pattern_count": 0,
+        "mojibake_signal_count": 0,
+        "alnum_ratio": 0.0,
+        "garbled_ratio": 0.0,
+        "span_count": 0
+      },
+      "spans": [],
+      "spans_truncated": false
+    },
+    {
+      "page_index": 25,
+      "page_number": 26,
+      "classification": "IMAGE_SCAN",
+      "reasons": [
+        "IMAGE_XOBJECT_PRESENT",
+        "NO_TEXT_LAYER_IMAGE_ONLY"
+      ],
+      "page_rect_pt": [
+        0.0,
+        0.0,
+        842.04,
+        595.44
+      ],
+      "rotation": 270,
+      "raw_text": "",
+      "char_count": 0,
+      "non_whitespace_char_count": 0,
+      "image_xobject_count": 3,
+      "inline_image_detected": false,
+      "text_quality_metrics": {
+        "total_chars": 0,
+        "non_whitespace_chars": 0,
+        "alnum_chars": 0,
+        "valid_combining_chars": 0,
+        "vietnamese_diacritic_chars": 0,
+        "replacement_char_count": 0,
+        "pua_char_count": 0,
+        "control_char_count": 0,
+        "orphan_combining_count": 0,
+        "cid_pattern_count": 0,
+        "mojibake_signal_count": 0,
+        "alnum_ratio": 0.0,
+        "garbled_ratio": 0.0,
+        "span_count": 0
+      },
+      "spans": [],
+      "spans_truncated": false
+    },
+    {
+      "page_index": 26,
+      "page_number": 27,
+      "classification": "IMAGE_SCAN",
+      "reasons": [
+        "IMAGE_XOBJECT_PRESENT",
+        "NO_TEXT_LAYER_IMAGE_ONLY"
+      ],
+      "page_rect_pt": [
+        0.0,
+        0.0,
+        842.04,
+        595.44
+      ],
+      "rotation": 270,
+      "raw_text": "",
+      "char_count": 0,
+      "non_whitespace_char_count": 0,
+      "image_xobject_count": 3,
+      "inline_image_detected": false,
+      "text_quality_metrics": {
+        "total_chars": 0,
+        "non_whitespace_chars": 0,
+        "alnum_chars": 0,
+        "valid_combining_chars": 0,
+        "vietnamese_diacritic_chars": 0,
+        "replacement_char_count": 0,
+        "pua_char_count": 0,
+        "control_char_count": 0,
+        "orphan_combining_count": 0,
+        "cid_pattern_count": 0,
+        "mojibake_signal_count": 0,
+        "alnum_ratio": 0.0,
+        "garbled_ratio": 0.0,
+        "span_count": 0
+      },
+      "spans": [],
+      "spans_truncated": false
+    },
+    {
+      "page_index": 27,
+      "page_number": 28,
+      "classification": "IMAGE_SCAN",
+      "reasons": [
+        "IMAGE_XOBJECT_PRESENT",
+        "NO_TEXT_LAYER_IMAGE_ONLY"
+      ],
+      "page_rect_pt": [
+        0.0,
+        0.0,
+        842.04,
+        595.44
+      ],
+      "rotation": 270,
+      "raw_text": "",
+      "char_count": 0,
+      "non_whitespace_char_count": 0,
+      "image_xobject_count": 3,
+      "inline_image_detected": false,
+      "text_quality_metrics": {
+        "total_chars": 0,
+        "non_whitespace_chars": 0,
+        "alnum_chars": 0,
+        "valid_combining_chars": 0,
+        "vietnamese_diacritic_chars": 0,
+        "replacement_char_count": 0,
+        "pua_char_count": 0,
+        "control_char_count": 0,
+        "orphan_combining_count": 0,
+        "cid_pattern_count": 0,
+        "mojibake_signal_count": 0,
+        "alnum_ratio": 0.0,
+        "garbled_ratio": 0.0,
+        "span_count": 0
+      },
+      "spans": [],
+      "spans_truncated": false
+    },
+    {
+      "page_index": 28,
+      "page_number": 29,
+      "classification": "IMAGE_SCAN",
+      "reasons": [
+        "IMAGE_XOBJECT_PRESENT",
+        "NO_TEXT_LAYER_IMAGE_ONLY"
+      ],
+      "page_rect_pt": [
+        0.0,
+        0.0,
+        842.04,
+        595.44
+      ],
+      "rotation": 0,
+      "raw_text": "",
+      "char_count": 0,
+      "non_whitespace_char_count": 0,
+      "image_xobject_count": 3,
+      "inline_image_detected": false,
+      "text_quality_metrics": {
+        "total_chars": 0,
+        "non_whitespace_chars": 0,
+        "alnum_chars": 0,
+        "valid_combining_chars": 0,
+        "vietnamese_diacritic_chars": 0,
+        "replacement_char_count": 0,
+        "pua_char_count": 0,
+        "control_char_count": 0,
+        "orphan_combining_count": 0,
+        "cid_pattern_count": 0,
+        "mojibake_signal_count": 0,
+        "alnum_ratio": 0.0,
+        "garbled_ratio": 0.0,
+        "span_count": 0
+      },
+      "spans": [],
+      "spans_truncated": false
+    },
+    {
+      "page_index": 29,
+      "page_number": 30,
+      "classification": "IMAGE_SCAN",
+      "reasons": [
+        "IMAGE_XOBJECT_PRESENT",
+        "NO_TEXT_LAYER_IMAGE_ONLY"
+      ],
+      "page_rect_pt": [
+        0.0,
+        0.0,
+        842.04,
+        595.44
+      ],
+      "rotation": 0,
+      "raw_text": "",
+      "char_count": 0,
+      "non_whitespace_char_count": 0,
+      "image_xobject_count": 3,
+      "inline_image_detected": false,
+      "text_quality_metrics": {
+        "total_chars": 0,
+        "non_whitespace_chars": 0,
+        "alnum_chars": 0,
+        "valid_combining_chars": 0,
+        "vietnamese_diacritic_chars": 0,
+        "replacement_char_count": 0,
+        "pua_char_count": 0,
+        "control_char_count": 0,
+        "orphan_combining_count": 0,
+        "cid_pattern_count": 0,
+        "mojibake_signal_count": 0,
+        "alnum_ratio": 0.0,
+        "garbled_ratio": 0.0,
+        "span_count": 0
+      },
+      "spans": [],
+      "spans_truncated": false
+    },
+    {
+      "page_index": 30,
+      "page_number": 31,
+      "classification": "IMAGE_SCAN",
+      "reasons": [
+        "IMAGE_XOBJECT_PRESENT",
+        "NO_TEXT_LAYER_IMAGE_ONLY"
+      ],
+      "page_rect_pt": [
+        0.0,
+        0.0,
+        842.04,
+        595.44
+      ],
+      "rotation": 270,
+      "raw_text": "",
+      "char_count": 0,
+      "non_whitespace_char_count": 0,
+      "image_xobject_count": 3,
+      "inline_image_detected": false,
+      "text_quality_metrics": {
+        "total_chars": 0,
+        "non_whitespace_chars": 0,
+        "alnum_chars": 0,
+        "valid_combining_chars": 0,
+        "vietnamese_diacritic_chars": 0,
+        "replacement_char_count": 0,
+        "pua_char_count": 0,
+        "control_char_count": 0,
+        "orphan_combining_count": 0,
+        "cid_pattern_count": 0,
+        "mojibake_signal_count": 0,
+        "alnum_ratio": 0.0,
+        "garbled_ratio": 0.0,
+        "span_count": 0
+      },
+      "spans": [],
+      "spans_truncated": false
+    },
+    {
+      "page_index": 31,
+      "page_number": 32,
+      "classification": "IMAGE_SCAN",
+      "reasons": [
+        "IMAGE_XOBJECT_PRESENT",
+        "NO_TEXT_LAYER_IMAGE_ONLY"
+      ],
+      "page_rect_pt": [
+        0.0,
+        0.0,
+        842.04,
+        595.44
+      ],
+      "rotation": 0,
+      "raw_text": "",
+      "char_count": 0,
+      "non_whitespace_char_count": 0,
+      "image_xobject_count": 3,
+      "inline_image_detected": false,
+      "text_quality_metrics": {
+        "total_chars": 0,
+        "non_whitespace_chars": 0,
+        "alnum_chars": 0,
+        "valid_combining_chars": 0,
+        "vietnamese_diacritic_chars": 0,
+        "replacement_char_count": 0,
+        "pua_char_count": 0,
+        "control_char_count": 0,
+        "orphan_combining_count": 0,
+        "cid_pattern_count": 0,
+        "mojibake_signal_count": 0,
+        "alnum_ratio": 0.0,
+        "garbled_ratio": 0.0,
+        "span_count": 0
+      },
+      "spans": [],
+      "spans_truncated": false
+    },
+    {
+      "page_index": 32,
+      "page_number": 33,
+      "classification": "IMAGE_SCAN",
+      "reasons": [
+        "IMAGE_XOBJECT_PRESENT",
+        "NO_TEXT_LAYER_IMAGE_ONLY"
+      ],
+      "page_rect_pt": [
+        0.0,
+        0.0,
+        842.04,
+        595.44
+      ],
+      "rotation": 0,
+      "raw_text": "",
+      "char_count": 0,
+      "non_whitespace_char_count": 0,
+      "image_xobject_count": 3,
+      "inline_image_detected": false,
+      "text_quality_metrics": {
+        "total_chars": 0,
+        "non_whitespace_chars": 0,
+        "alnum_chars": 0,
+        "valid_combining_chars": 0,
+        "vietnamese_diacritic_chars": 0,
+        "replacement_char_count": 0,
+        "pua_char_count": 0,
+        "control_char_count": 0,
+        "orphan_combining_count": 0,
+        "cid_pattern_count": 0,
+        "mojibake_signal_count": 0,
+        "alnum_ratio": 0.0,
+        "garbled_ratio": 0.0,
+        "span_count": 0
+      },
+      "spans": [],
+      "spans_truncated": false
+    },
+    {
+      "page_index": 33,
+      "page_number": 34,
+      "classification": "IMAGE_SCAN",
+      "reasons": [
+        "IMAGE_XOBJECT_PRESENT",
+        "NO_TEXT_LAYER_IMAGE_ONLY"
+      ],
+      "page_rect_pt": [
+        0.0,
+        0.0,
+        842.04,
+        595.44
+      ],
+      "rotation": 270,
+      "raw_text": "",
+      "char_count": 0,
+      "non_whitespace_char_count": 0,
+      "image_xobject_count": 3,
+      "inline_image_detected": false,
+      "text_quality_metrics": {
+        "total_chars": 0,
+        "non_whitespace_chars": 0,
+        "alnum_chars": 0,
+        "valid_combining_chars": 0,
+        "vietnamese_diacritic_chars": 0,
+        "replacement_char_count": 0,
+        "pua_char_count": 0,
+        "control_char_count": 0,
+        "orphan_combining_count": 0,
+        "cid_pattern_count": 0,
+        "mojibake_signal_count": 0,
+        "alnum_ratio": 0.0,
+        "garbled_ratio": 0.0,
+        "span_count": 0
+      },
+      "spans": [],
+      "spans_truncated": false
+    },
+    {
+      "page_index": 34,
+      "page_number": 35,
+      "classification": "IMAGE_SCAN",
+      "reasons": [
+        "IMAGE_XOBJECT_PRESENT",
+        "NO_TEXT_LAYER_IMAGE_ONLY"
+      ],
+      "page_rect_pt": [
+        0.0,
+        0.0,
+        842.04,
+        595.44
+      ],
+      "rotation": 0,
+      "raw_text": "",
+      "char_count": 0,
+      "non_whitespace_char_count": 0,
+      "image_xobject_count": 3,
+      "inline_image_detected": false,
+      "text_quality_metrics": {
+        "total_chars": 0,
+        "non_whitespace_chars": 0,
+        "alnum_chars": 0,
+        "valid_combining_chars": 0,
+        "vietnamese_diacritic_chars": 0,
+        "replacement_char_count": 0,
+        "pua_char_count": 0,
+        "control_char_count": 0,
+        "orphan_combining_count": 0,
+        "cid_pattern_count": 0,
+        "mojibake_signal_count": 0,
+        "alnum_ratio": 0.0,
+        "garbled_ratio": 0.0,
+        "span_count": 0
+      },
+      "spans": [],
+      "spans_truncated": false
+    },
+    {
+      "page_index": 35,
+      "page_number": 36,
+      "classification": "IMAGE_SCAN",
+      "reasons": [
+        "IMAGE_XOBJECT_PRESENT",
+        "NO_TEXT_LAYER_IMAGE_ONLY"
+      ],
+      "page_rect_pt": [
+        0.0,
+        0.0,
+        842.04,
+        595.44
+      ],
+      "rotation": 0,
+      "raw_text": "",
+      "char_count": 0,
+      "non_whitespace_char_count": 0,
+      "image_xobject_count": 3,
+      "inline_image_detected": false,
+      "text_quality_metrics": {
+        "total_chars": 0,
+        "non_whitespace_chars": 0,
+        "alnum_chars": 0,
+        "valid_combining_chars": 0,
+        "vietnamese_diacritic_chars": 0,
+        "replacement_char_count": 0,
+        "pua_char_count": 0,
+        "control_char_count": 0,
+        "orphan_combining_count": 0,
+        "cid_pattern_count": 0,
+        "mojibake_signal_count": 0,
+        "alnum_ratio": 0.0,
+        "garbled_ratio": 0.0,
+        "span_count": 0
+      },
+      "spans": [],
+      "spans_truncated": false
+    },
+    {
+      "page_index": 36,
+      "page_number": 37,
+      "classification": "IMAGE_SCAN",
+      "reasons": [
+        "IMAGE_XOBJECT_PRESENT",
+        "NO_TEXT_LAYER_IMAGE_ONLY"
+      ],
+      "page_rect_pt": [
+        0.0,
+        0.0,
+        842.04,
+        595.44
+      ],
+      "rotation": 270,
+      "raw_text": "",
+      "char_count": 0,
+      "non_whitespace_char_count": 0,
+      "image_xobject_count": 3,
+      "inline_image_detected": false,
+      "text_quality_metrics": {
+        "total_chars": 0,
+        "non_whitespace_chars": 0,
+        "alnum_chars": 0,
+        "valid_combining_chars": 0,
+        "vietnamese_diacritic_chars": 0,
+        "replacement_char_count": 0,
+        "pua_char_count": 0,
+        "control_char_count": 0,
+        "orphan_combining_count": 0,
+        "cid_pattern_count": 0,
+        "mojibake_signal_count": 0,
+        "alnum_ratio": 0.0,
+        "garbled_ratio": 0.0,
+        "span_count": 0
+      },
+      "spans": [],
+      "spans_truncated": false
+    },
+    {
+      "page_index": 37,
+      "page_number": 38,
+      "classification": "IMAGE_SCAN",
+      "reasons": [
+        "IMAGE_XOBJECT_PRESENT",
+        "NO_TEXT_LAYER_IMAGE_ONLY"
+      ],
+      "page_rect_pt": [
+        0.0,
+        0.0,
+        842.04,
+        595.44
+      ],
+      "rotation": 0,
+      "raw_text": "",
+      "char_count": 0,
+      "non_whitespace_char_count": 0,
+      "image_xobject_count": 3,
+      "inline_image_detected": false,
+      "text_quality_metrics": {
+        "total_chars": 0,
+        "non_whitespace_chars": 0,
+        "alnum_chars": 0,
+        "valid_combining_chars": 0,
+        "vietnamese_diacritic_chars": 0,
+        "replacement_char_count": 0,
+        "pua_char_count": 0,
+        "control_char_count": 0,
+        "orphan_combining_count": 0,
+        "cid_pattern_count": 0,
+        "mojibake_signal_count": 0,
+        "alnum_ratio": 0.0,
+        "garbled_ratio": 0.0,
+        "span_count": 0
+      },
+      "spans": [],
+      "spans_truncated": false
+    },
+    {
+      "page_index": 38,
+      "page_number": 39,
+      "classification": "IMAGE_SCAN",
+      "reasons": [
+        "IMAGE_XOBJECT_PRESENT",
+        "NO_TEXT_LAYER_IMAGE_ONLY"
+      ],
+      "page_rect_pt": [
+        0.0,
+        0.0,
+        842.04,
+        595.44
+      ],
+      "rotation": 270,
+      "raw_text": "",
+      "char_count": 0,
+      "non_whitespace_char_count": 0,
+      "image_xobject_count": 3,
+      "inline_image_detected": false,
+      "text_quality_metrics": {
+        "total_chars": 0,
+        "non_whitespace_chars": 0,
+        "alnum_chars": 0,
+        "valid_combining_chars": 0,
+        "vietnamese_diacritic_chars": 0,
+        "replacement_char_count": 0,
+        "pua_char_count": 0,
+        "control_char_count": 0,
+        "orphan_combining_count": 0,
+        "cid_pattern_count": 0,
+        "mojibake_signal_count": 0,
+        "alnum_ratio": 0.0,
+        "garbled_ratio": 0.0,
+        "span_count": 0
+      },
+      "spans": [],
+      "spans_truncated": false
+    },
+    {
+      "page_index": 39,
+      "page_number": 40,
+      "classification": "IMAGE_SCAN",
+      "reasons": [
+        "IMAGE_XOBJECT_PRESENT",
+        "NO_TEXT_LAYER_IMAGE_ONLY"
+      ],
+      "page_rect_pt": [
+        0.0,
+        0.0,
+        842.04,
+        595.44
+      ],
+      "rotation": 0,
+      "raw_text": "",
+      "char_count": 0,
+      "non_whitespace_char_count": 0,
+      "image_xobject_count": 3,
+      "inline_image_detected": false,
+      "text_quality_metrics": {
+        "total_chars": 0,
+        "non_whitespace_chars": 0,
+        "alnum_chars": 0,
+        "valid_combining_chars": 0,
+        "vietnamese_diacritic_chars": 0,
+        "replacement_char_count": 0,
+        "pua_char_count": 0,
+        "control_char_count": 0,
+        "orphan_combining_count": 0,
+        "cid_pattern_count": 0,
+        "mojibake_signal_count": 0,
+        "alnum_ratio": 0.0,
+        "garbled_ratio": 0.0,
+        "span_count": 0
+      },
+      "spans": [],
+      "spans_truncated": false
+    },
+    {
+      "page_index": 40,
+      "page_number": 41,
+      "classification": "IMAGE_SCAN",
+      "reasons": [
+        "IMAGE_XOBJECT_PRESENT",
+        "NO_TEXT_LAYER_IMAGE_ONLY"
+      ],
+      "page_rect_pt": [
+        0.0,
+        0.0,
+        842.04,
+        595.44
+      ],
+      "rotation": 270,
+      "raw_text": "",
+      "char_count": 0,
+      "non_whitespace_char_count": 0,
+      "image_xobject_count": 3,
+      "inline_image_detected": false,
+      "text_quality_metrics": {
+        "total_chars": 0,
+        "non_whitespace_chars": 0,
+        "alnum_chars": 0,
+        "valid_combining_chars": 0,
+        "vietnamese_diacritic_chars": 0,
+        "replacement_char_count": 0,
+        "pua_char_count": 0,
+        "control_char_count": 0,
+        "orphan_combining_count": 0,
+        "cid_pattern_count": 0,
+        "mojibake_signal_count": 0,
+        "alnum_ratio": 0.0,
+        "garbled_ratio": 0.0,
+        "span_count": 0
+      },
+      "spans": [],
+      "spans_truncated": false
+    },
+    {
+      "page_index": 41,
+      "page_number": 42,
+      "classification": "IMAGE_SCAN",
+      "reasons": [
+        "IMAGE_XOBJECT_PRESENT",
+        "NO_TEXT_LAYER_IMAGE_ONLY"
+      ],
+      "page_rect_pt": [
+        0.0,
+        0.0,
+        842.04,
+        595.44
+      ],
+      "rotation": 270,
+      "raw_text": "",
+      "char_count": 0,
+      "non_whitespace_char_count": 0,
+      "image_xobject_count": 3,
+      "inline_image_detected": false,
+      "text_quality_metrics": {
+        "total_chars": 0,
+        "non_whitespace_chars": 0,
+        "alnum_chars": 0,
+        "valid_combining_chars": 0,
+        "vietnamese_diacritic_chars": 0,
+        "replacement_char_count": 0,
+        "pua_char_count": 0,
+        "control_char_count": 0,
+        "orphan_combining_count": 0,
+        "cid_pattern_count": 0,
+        "mojibake_signal_count": 0,
+        "alnum_ratio": 0.0,
+        "garbled_ratio": 0.0,
+        "span_count": 0
+      },
+      "spans": [],
+      "spans_truncated": false
+    },
+    {
+      "page_index": 42,
+      "page_number": 43,
+      "classification": "IMAGE_SCAN",
+      "reasons": [
+        "IMAGE_XOBJECT_PRESENT",
+        "NO_TEXT_LAYER_IMAGE_ONLY"
+      ],
+      "page_rect_pt": [
+        0.0,
+        0.0,
+        842.04,
+        595.44
+      ],
+      "rotation": 0,
+      "raw_text": "",
+      "char_count": 0,
+      "non_whitespace_char_count": 0,
+      "image_xobject_count": 3,
+      "inline_image_detected": false,
+      "text_quality_metrics": {
+        "total_chars": 0,
+        "non_whitespace_chars": 0,
+        "alnum_chars": 0,
+        "valid_combining_chars": 0,
+        "vietnamese_diacritic_chars": 0,
+        "replacement_char_count": 0,
+        "pua_char_count": 0,
+        "control_char_count": 0,
+        "orphan_combining_count": 0,
+        "cid_pattern_count": 0,
+        "mojibake_signal_count": 0,
+        "alnum_ratio": 0.0,
+        "garbled_ratio": 0.0,
+        "span_count": 0
+      },
+      "spans": [],
+      "spans_truncated": false
+    },
+    {
+      "page_index": 43,
+      "page_number": 44,
+      "classification": "IMAGE_SCAN",
+      "reasons": [
+        "IMAGE_XOBJECT_PRESENT",
+        "NO_TEXT_LAYER_IMAGE_ONLY"
+      ],
+      "page_rect_pt": [
+        0.0,
+        0.0,
+        842.04,
+        595.44
+      ],
+      "rotation": 270,
+      "raw_text": "",
+      "char_count": 0,
+      "non_whitespace_char_count": 0,
+      "image_xobject_count": 3,
+      "inline_image_detected": false,
+      "text_quality_metrics": {
+        "total_chars": 0,
+        "non_whitespace_chars": 0,
+        "alnum_chars": 0,
+        "valid_combining_chars": 0,
+        "vietnamese_diacritic_chars": 0,
+        "replacement_char_count": 0,
+        "pua_char_count": 0,
+        "control_char_count": 0,
+        "orphan_combining_count": 0,
+        "cid_pattern_count": 0,
+        "mojibake_signal_count": 0,
+        "alnum_ratio": 0.0,
+        "garbled_ratio": 0.0,
+        "span_count": 0
+      },
+      "spans": [],
+      "spans_truncated": false
+    },
+    {
+      "page_index": 44,
+      "page_number": 45,
+      "classification": "IMAGE_SCAN",
+      "reasons": [
+        "IMAGE_XOBJECT_PRESENT",
+        "NO_TEXT_LAYER_IMAGE_ONLY"
+      ],
+      "page_rect_pt": [
+        0.0,
+        0.0,
+        842.04,
+        595.44
+      ],
+      "rotation": 270,
+      "raw_text": "",
+      "char_count": 0,
+      "non_whitespace_char_count": 0,
+      "image_xobject_count": 3,
+      "inline_image_detected": false,
+      "text_quality_metrics": {
+        "total_chars": 0,
+        "non_whitespace_chars": 0,
+        "alnum_chars": 0,
+        "valid_combining_chars": 0,
+        "vietnamese_diacritic_chars": 0,
+        "replacement_char_count": 0,
+        "pua_char_count": 0,
+        "control_char_count": 0,
+        "orphan_combining_count": 0,
+        "cid_pattern_count": 0,
+        "mojibake_signal_count": 0,
+        "alnum_ratio": 0.0,
+        "garbled_ratio": 0.0,
+        "span_count": 0
+      },
+      "spans": [],
+      "spans_truncated": false
+    },
+    {
+      "page_index": 45,
+      "page_number": 46,
+      "classification": "IMAGE_SCAN",
+      "reasons": [
+        "IMAGE_XOBJECT_PRESENT",
+        "NO_TEXT_LAYER_IMAGE_ONLY"
+      ],
+      "page_rect_pt": [
+        0.0,
+        0.0,
+        842.04,
+        595.44
+      ],
+      "rotation": 270,
+      "raw_text": "",
+      "char_count": 0,
+      "non_whitespace_char_count": 0,
+      "image_xobject_count": 3,
+      "inline_image_detected": false,
+      "text_quality_metrics": {
+        "total_chars": 0,
+        "non_whitespace_chars": 0,
+        "alnum_chars": 0,
+        "valid_combining_chars": 0,
+        "vietnamese_diacritic_chars": 0,
+        "replacement_char_count": 0,
+        "pua_char_count": 0,
+        "control_char_count": 0,
+        "orphan_combining_count": 0,
+        "cid_pattern_count": 0,
+        "mojibake_signal_count": 0,
+        "alnum_ratio": 0.0,
+        "garbled_ratio": 0.0,
+        "span_count": 0
+      },
+      "spans": [],
+      "spans_truncated": false
+    },
+    {
+      "page_index": 46,
+      "page_number": 47,
+      "classification": "IMAGE_SCAN",
+      "reasons": [
+        "IMAGE_XOBJECT_PRESENT",
+        "NO_TEXT_LAYER_IMAGE_ONLY"
+      ],
+      "page_rect_pt": [
+        0.0,
+        0.0,
+        842.04,
+        595.44
+      ],
+      "rotation": 270,
+      "raw_text": "",
+      "char_count": 0,
+      "non_whitespace_char_count": 0,
+      "image_xobject_count": 3,
+      "inline_image_detected": false,
+      "text_quality_metrics": {
+        "total_chars": 0,
+        "non_whitespace_chars": 0,
+        "alnum_chars": 0,
+        "valid_combining_chars": 0,
+        "vietnamese_diacritic_chars": 0,
+        "replacement_char_count": 0,
+        "pua_char_count": 0,
+        "control_char_count": 0,
+        "orphan_combining_count": 0,
+        "cid_pattern_count": 0,
+        "mojibake_signal_count": 0,
+        "alnum_ratio": 0.0,
+        "garbled_ratio": 0.0,
+        "span_count": 0
+      },
+      "spans": [],
+      "spans_truncated": false
+    },
+    {
+      "page_index": 47,
+      "page_number": 48,
+      "classification": "IMAGE_SCAN",
+      "reasons": [
+        "IMAGE_XOBJECT_PRESENT",
+        "NO_TEXT_LAYER_IMAGE_ONLY"
+      ],
+      "page_rect_pt": [
+        0.0,
+        0.0,
+        842.04,
+        595.44
+      ],
+      "rotation": 270,
+      "raw_text": "",
+      "char_count": 0,
+      "non_whitespace_char_count": 0,
+      "image_xobject_count": 3,
+      "inline_image_detected": false,
+      "text_quality_metrics": {
+        "total_chars": 0,
+        "non_whitespace_chars": 0,
+        "alnum_chars": 0,
+        "valid_combining_chars": 0,
+        "vietnamese_diacritic_chars": 0,
+        "replacement_char_count": 0,
+        "pua_char_count": 0,
+        "control_char_count": 0,
+        "orphan_combining_count": 0,
+        "cid_pattern_count": 0,
+        "mojibake_signal_count": 0,
+        "alnum_ratio": 0.0,
+        "garbled_ratio": 0.0,
+        "span_count": 0
+      },
+      "spans": [],
+      "spans_truncated": false
+    },
+    {
+      "page_index": 48,
+      "page_number": 49,
+      "classification": "IMAGE_SCAN",
+      "reasons": [
+        "IMAGE_XOBJECT_PRESENT",
+        "NO_TEXT_LAYER_IMAGE_ONLY"
+      ],
+      "page_rect_pt": [
+        0.0,
+        0.0,
+        842.04,
+        595.44
+      ],
+      "rotation": 270,
+      "raw_text": "",
+      "char_count": 0,
+      "non_whitespace_char_count": 0,
+      "image_xobject_count": 3,
+      "inline_image_detected": false,
+      "text_quality_metrics": {
+        "total_chars": 0,
+        "non_whitespace_chars": 0,
+        "alnum_chars": 0,
+        "valid_combining_chars": 0,
+        "vietnamese_diacritic_chars": 0,
+        "replacement_char_count": 0,
+        "pua_char_count": 0,
+        "control_char_count": 0,
+        "orphan_combining_count": 0,
+        "cid_pattern_count": 0,
+        "mojibake_signal_count": 0,
+        "alnum_ratio": 0.0,
+        "garbled_ratio": 0.0,
+        "span_count": 0
+      },
+      "spans": [],
+      "spans_truncated": false
+    },
+    {
+      "page_index": 49,
+      "page_number": 50,
+      "classification": "IMAGE_SCAN",
+      "reasons": [
+        "IMAGE_XOBJECT_PRESENT",
+        "NO_TEXT_LAYER_IMAGE_ONLY"
+      ],
+      "page_rect_pt": [
+        0.0,
+        0.0,
+        842.04,
+        595.44
+      ],
+      "rotation": 0,
+      "raw_text": "",
+      "char_count": 0,
+      "non_whitespace_char_count": 0,
+      "image_xobject_count": 3,
+      "inline_image_detected": false,
+      "text_quality_metrics": {
+        "total_chars": 0,
+        "non_whitespace_chars": 0,
+        "alnum_chars": 0,
+        "valid_combining_chars": 0,
+        "vietnamese_diacritic_chars": 0,
+        "replacement_char_count": 0,
+        "pua_char_count": 0,
+        "control_char_count": 0,
+        "orphan_combining_count": 0,
+        "cid_pattern_count": 0,
+        "mojibake_signal_count": 0,
+        "alnum_ratio": 0.0,
+        "garbled_ratio": 0.0,
+        "span_count": 0
+      },
+      "spans": [],
+      "spans_truncated": false
+    },
+    {
+      "page_index": 50,
+      "page_number": 51,
+      "classification": "IMAGE_SCAN",
+      "reasons": [
+        "IMAGE_XOBJECT_PRESENT",
+        "NO_TEXT_LAYER_IMAGE_ONLY"
+      ],
+      "page_rect_pt": [
+        0.0,
+        0.0,
+        842.04,
+        595.44
+      ],
+      "rotation": 0,
+      "raw_text": "",
+      "char_count": 0,
+      "non_whitespace_char_count": 0,
+      "image_xobject_count": 3,
+      "inline_image_detected": false,
+      "text_quality_metrics": {
+        "total_chars": 0,
+        "non_whitespace_chars": 0,
+        "alnum_chars": 0,
+        "valid_combining_chars": 0,
+        "vietnamese_diacritic_chars": 0,
+        "replacement_char_count": 0,
+        "pua_char_count": 0,
+        "control_char_count": 0,
+        "orphan_combining_count": 0,
+        "cid_pattern_count": 0,
+        "mojibake_signal_count": 0,
+        "alnum_ratio": 0.0,
+        "garbled_ratio": 0.0,
+        "span_count": 0
+      },
+      "spans": [],
+      "spans_truncated": false
+    },
+    {
+      "page_index": 51,
+      "page_number": 52,
+      "classification": "IMAGE_SCAN",
+      "reasons": [
+        "IMAGE_XOBJECT_PRESENT",
+        "NO_TEXT_LAYER_IMAGE_ONLY"
+      ],
+      "page_rect_pt": [
+        0.0,
+        0.0,
+        842.04,
+        595.44
+      ],
+      "rotation": 0,
+      "raw_text": "",
+      "char_count": 0,
+      "non_whitespace_char_count": 0,
+      "image_xobject_count": 3,
+      "inline_image_detected": false,
+      "text_quality_metrics": {
+        "total_chars": 0,
+        "non_whitespace_chars": 0,
+        "alnum_chars": 0,
+        "valid_combining_chars": 0,
+        "vietnamese_diacritic_chars": 0,
+        "replacement_char_count": 0,
+        "pua_char_count": 0,
+        "control_char_count": 0,
+        "orphan_combining_count": 0,
+        "cid_pattern_count": 0,
+        "mojibake_signal_count": 0,
+        "alnum_ratio": 0.0,
+        "garbled_ratio": 0.0,
+        "span_count": 0
+      },
+      "spans": [],
+      "spans_truncated": false
+    },
+    {
+      "page_index": 52,
+      "page_number": 53,
+      "classification": "IMAGE_SCAN",
+      "reasons": [
+        "IMAGE_XOBJECT_PRESENT",
+        "NO_TEXT_LAYER_IMAGE_ONLY"
+      ],
+      "page_rect_pt": [
+        0.0,
+        0.0,
+        842.04,
+        595.44
+      ],
+      "rotation": 0,
+      "raw_text": "",
+      "char_count": 0,
+      "non_whitespace_char_count": 0,
+      "image_xobject_count": 3,
+      "inline_image_detected": false,
+      "text_quality_metrics": {
+        "total_chars": 0,
+        "non_whitespace_chars": 0,
+        "alnum_chars": 0,
+        "valid_combining_chars": 0,
+        "vietnamese_diacritic_chars": 0,
+        "replacement_char_count": 0,
+        "pua_char_count": 0,
+        "control_char_count": 0,
+        "orphan_combining_count": 0,
+        "cid_pattern_count": 0,
+        "mojibake_signal_count": 0,
+        "alnum_ratio": 0.0,
+        "garbled_ratio": 0.0,
+        "span_count": 0
+      },
+      "spans": [],
+      "spans_truncated": false
+    },
+    {
+      "page_index": 53,
+      "page_number": 54,
+      "classification": "IMAGE_SCAN",
+      "reasons": [
+        "IMAGE_XOBJECT_PRESENT",
+        "NO_TEXT_LAYER_IMAGE_ONLY"
+      ],
+      "page_rect_pt": [
+        0.0,
+        0.0,
+        842.04,
+        595.44
+      ],
+      "rotation": 0,
+      "raw_text": "",
+      "char_count": 0,
+      "non_whitespace_char_count": 0,
+      "image_xobject_count": 3,
+      "inline_image_detected": false,
+      "text_quality_metrics": {
+        "total_chars": 0,
+        "non_whitespace_chars": 0,
+        "alnum_chars": 0,
+        "valid_combining_chars": 0,
+        "vietnamese_diacritic_chars": 0,
+        "replacement_char_count": 0,
+        "pua_char_count": 0,
+        "control_char_count": 0,
+        "orphan_combining_count": 0,
+        "cid_pattern_count": 0,
+        "mojibake_signal_count": 0,
+        "alnum_ratio": 0.0,
+        "garbled_ratio": 0.0,
+        "span_count": 0
+      },
+      "spans": [],
+      "spans_truncated": false
+    }
+  ],
+  "telemetry": {
+    "elapsed_seconds": 0.533856,
+    "peak_tracemalloc_bytes": 4610788,
+    "process_rss_bytes": 39501824,
+    "executed_in_subprocess": true
+  },
+  "errors": []
+}

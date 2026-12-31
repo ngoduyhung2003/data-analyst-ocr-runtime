@@ -1,0 +1,78 @@
+﻿python.exe : test_18_reg04_metadata_tampering_rejected_during_readback_and_admit 
+(test_admission_gate_r01.TestAdmissionGateR01.test_18_reg04_metadata_tampering_rejected_during_readback_and_admit) ... 
+ok
+At line:3 char:8
++ $out = & python -B -m unittest -v test_admission_gate_r01 2>&1
++        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (test_18_reg04_m...d_admit) ... ok:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+test_19_historical_orch07_cannot_be_admitted 
+(test_admission_gate_r01.TestAdmissionGateR01.test_19_historical_orch07_cannot_be_admitted) ... ok
+test_20_missing_proposal_rejected (test_admission_gate_r01.TestAdmissionGateR01.test_20_missing_proposal_rejected) ... 
+ok
+test_21_expired_proposal_rejected_by_trusted_clock 
+(test_admission_gate_r01.TestAdmissionGateR01.test_21_expired_proposal_rejected_by_trusted_clock) ... ok
+test_22_invalid_missing_or_regex_only_permit_rejected 
+(test_admission_gate_r01.TestAdmissionGateR01.test_22_invalid_missing_or_regex_only_permit_rejected) ... ok
+test_23_permit_bound_to_another_task_rejected 
+(test_admission_gate_r01.TestAdmissionGateR01.test_23_permit_bound_to_another_task_rejected) ... ok
+test_24_payload_or_canonical_digest_mismatch_rejected 
+(test_admission_gate_r01.TestAdmissionGateR01.test_24_payload_or_canonical_digest_mismatch_rejected) ... ok
+test_25_modified_proposal_in_db_after_permit_binding_rejected 
+(test_admission_gate_r01.TestAdmissionGateR01.test_25_modified_proposal_in_db_after_permit_binding_rejected) ... ok
+test_26_valid_synthetic_mock_authorization_produces_non_executable_candidate (test_admission_gate_r01.TestAdmissionGate
+R01.test_26_valid_synthetic_mock_authorization_produces_non_executable_candidate) ... ok
+test_27_duplicate_admission_and_permit_replay_rejected 
+(test_admission_gate_r01.TestAdmissionGateR01.test_27_duplicate_admission_and_permit_replay_rejected) ... ok
+test_28_concurrent_admission_permits_exactly_one_reservation 
+(test_admission_gate_r01.TestAdmissionGateR01.test_28_concurrent_admission_permits_exactly_one_reservation) ... ok
+test_29_replay_after_process_restart_rejected 
+(test_admission_gate_r01.TestAdmissionGateR01.test_29_replay_after_process_restart_rejected) ... ok
+test_30_transaction_failure_rolls_back_safely 
+(test_admission_gate_r01.TestAdmissionGateR01.test_30_transaction_failure_rolls_back_safely) ... ok
+test_31_crash_or_uncertain_state_fails_closed_no_retry 
+(test_admission_gate_r01.TestAdmissionGateR01.test_31_crash_or_uncertain_state_fails_closed_no_retry) ... ok
+test_32_authorization_injection_in_permit_rejected 
+(test_admission_gate_r01.TestAdmissionGateR01.test_32_authorization_injection_in_permit_rejected) ... ok
+test_00_r02_evidence_unchanged (test_admission_gate_r01.TestRegistryR02Preserved.test_00_r02_evidence_unchanged) ... ok
+test_01_valid_synthetic_proposal_staged_unapproved 
+(test_admission_gate_r01.TestRegistryR02Preserved.test_01_valid_synthetic_proposal_staged_unapproved) ... ok
+test_02_historical_orch07_evidence_only_never_executable 
+(test_admission_gate_r01.TestRegistryR02Preserved.test_02_historical_orch07_evidence_only_never_executable) ... ok
+test_03_duplicate_submission_rejected 
+(test_admission_gate_r01.TestRegistryR02Preserved.test_03_duplicate_submission_rejected) ... ok
+test_04_duplicate_after_process_restart_rejected 
+(test_admission_gate_r01.TestRegistryR02Preserved.test_04_duplicate_after_process_restart_rejected) ... ok
+test_05_same_task_id_changed_payload_valid_schema_rejected 
+(test_admission_gate_r01.TestRegistryR02Preserved.test_05_same_task_id_changed_payload_valid_schema_rejected) ... ok
+test_06_concurrent_duplicate_registration_exactly_one_wins 
+(test_admission_gate_r01.TestRegistryR02Preserved.test_06_concurrent_duplicate_registration_exactly_one_wins) ... ok
+test_07_expired_proposal_rejected (test_admission_gate_r01.TestRegistryR02Preserved.test_07_expired_proposal_rejected) 
+... ok
+test_08_invalid_repository_identity_rejected 
+(test_admission_gate_r01.TestRegistryR02Preserved.test_08_invalid_repository_identity_rejected) ... ok
+test_09_invalid_schema_duplicate_key_nan_and_digest_rejected 
+(test_admission_gate_r01.TestRegistryR02Preserved.test_09_invalid_schema_duplicate_key_nan_and_digest_rejected) ... ok
+test_10_live_or_dispatch_authorization_injection_rejected 
+(test_admission_gate_r01.TestRegistryR02Preserved.test_10_live_or_dispatch_authorization_injection_rejected) ... ok
+test_11_transaction_rollback_and_database_error_fail_closed 
+(test_admission_gate_r01.TestRegistryR02Preserved.test_11_transaction_rollback_and_database_error_fail_closed) ... ok
+test_12_reg01_historical_issue_id_modified_rejected 
+(test_admission_gate_r01.TestRegistryR02Preserved.test_12_reg01_historical_issue_id_modified_rejected) ... ok
+test_13_reg01_historical_task_id_reused_rejected 
+(test_admission_gate_r01.TestRegistryR02Preserved.test_13_reg01_historical_task_id_reused_rejected) ... ok
+test_14_reg01_historical_issue_number_reused_rejected 
+(test_admission_gate_r01.TestRegistryR02Preserved.test_14_reg01_historical_issue_number_reused_rejected) ... ok
+test_15_reg02_unknown_fields_rejected 
+(test_admission_gate_r01.TestRegistryR02Preserved.test_15_reg02_unknown_fields_rejected) ... ok
+test_16_reg03_invalid_meta_on_init_rejected 
+(test_admission_gate_r01.TestRegistryR02Preserved.test_16_reg03_invalid_meta_on_init_rejected) ... ok
+test_17_reg03_invalid_meta_after_init_rejected_on_register 
+(test_admission_gate_r01.TestRegistryR02Preserved.test_17_reg03_invalid_meta_after_init_rejected_on_register) ... ok
+
+----------------------------------------------------------------------
+Ran 33 tests in 1.596s
+
+OK
+ACTUAL_EXIT_CODE=0

@@ -1,0 +1,45 @@
+{
+  "run_id": "gw_sec_01_20261201_2030",
+  "task_id": "CAD-M1.3-GW-SEC-01",
+  "baseline_head": "9cabdfa44c9f49f6f0fc5a1e57a3c5d4af7ea557",
+  "timestamp_utc": "2026-12-01T13:36:20.151428+00:00",
+  "changed_files": [
+    {
+      "path": "mechcad/local_gateway.py",
+      "size": 12447,
+      "sha256": "8C34F1085B61FEFA8DA2F943F319D36A05D5F0071E731DB0A33B42FCECC6C8CA"
+    },
+    {
+      "path": "mechcad/ollama_lab.py",
+      "size": 8927,
+      "sha256": "29B062310468A81B44BB55880E744FFE2F9D2B0DD3688D790642AEB224F81E9F"
+    },
+    {
+      "path": "tests/test_gateway.py",
+      "size": 3149,
+      "sha256": "2AD5B0F755579DC1E0F706FC9BA14250BBF09D11623BA368DEDA4768250412AE"
+    },
+    {
+      "path": "tests/test_ollama_resilience.py",
+      "size": 2552,
+      "sha256": "01BA2ECD8EDA9CE679C6D9700AD88C9E9C8E8292C035016F6658DEE03931BFD0"
+    },
+    {
+      "path": "tests/test_gateway_security.py",
+      "size": 12305,
+      "sha256": "83A4A067CB73EB6E60A4BF0BE7347C56BD050B6D2765F0CE2D226D8EED6B2BC3"
+    },
+    {
+      "path": "docs/SECURITY.md",
+      "size": 2112,
+      "sha256": "27D2EA34B64E2D844066E7275223F3C6B453D06A11F2FF175F8D32AF70B1B0D3"
+    }
+  ],
+  "regression": {
+    "baseline": "25/25 PASS",
+    "security": "8/8 PASS",
+    "criteria_covered": 21,
+    "resource_warnings": 0
+  },
+  "checkpoint": "CANDIDATE_READY_FOR_INDEPENDENT_REVIEW"
+}

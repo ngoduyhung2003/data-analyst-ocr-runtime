@@ -1,0 +1,172 @@
+{
+  "task_id": "AB84D-R053-READONLY-PROJECTION-ADAPTER-R01",
+  "checkpoint": "Runtime R05.3 / Registry revision 1 / Schema v2 Design Baseline",
+  "final_status": "PARTIAL",
+  "final_status_rationale": "All 20/20 isolated Python tests PASS (exit code 0) and real read-only readback succeeded for Original Ledger attempts.db, Overlay recovery-overlay.db, GitHub Issue #6 snapshot, and Canonical Provenance V3 provenance.db. Reported PARTIAL per Section 6 because real host publisher-diagnostics-v1.db and real pre-generated Recovery Inspector JSON output do not exist on disk for historical Issue #6 (tested via isolated synthetic fixtures only).",
+  "before_after_source_integrity": {
+    "all_unchanged": true,
+    "r053_pycache_exists": false,
+    "per_source_unchanged": {
+      "design_evidence_zip": true,
+      "bridge_r01_zip": true,
+      "overlay_r01_zip": true,
+      "inspector_r01_zip": true,
+      "schema_v2_source": true,
+      "r053_manifest": true,
+      "real_original_ledger_db": true,
+      "real_canonical_provenance_db": true,
+      "real_canonical_provenance_anchor": true
+    },
+    "hashes": {
+      "design_evidence_zip": {
+        "path": "D:\\AI-SYSTEM\\AB84D_REGISTRY_SCHEMA_COMPATIBILITY_DESIGN_R01_EVIDENCE.zip",
+        "bytes": 39597,
+        "sha256": "d2515bff3b87287e32c71f8b1fd0ab08703912f5047c36b2930467cdb69205e1"
+      },
+      "bridge_r01_zip": {
+        "path": "C:\\Users\\Asus-FPT\\Downloads\\AB84D_PERSISTENT_REGISTRY_BRIDGE_R01.zip",
+        "bytes": 6721,
+        "sha256": "aeada8dfe98dabc541889b32b19286aea992fbf9c9f500efc707385339c5f7ab"
+      },
+      "overlay_r01_zip": {
+        "path": "C:\\Users\\Asus-FPT\\Downloads\\AB84D_PUBLICATION_RECOVERY_OVERLAY_R01.zip",
+        "bytes": 6762,
+        "sha256": "8972de644751c94ee7c21df44ddf50ec5fec6da0739e88d983fd74e93108cc65"
+      },
+      "inspector_r01_zip": {
+        "path": "C:\\Users\\Asus-FPT\\Downloads\\AB84D_RECOVERY_INSPECTOR_R01.zip",
+        "bytes": 29686,
+        "sha256": "4cf9f400fa2911659031c8d6115af7eb07aa15a61040d88765e710ef07d44643"
+      },
+      "schema_v2_source": {
+        "path": "D:\\AI-SYSTEM\\AB84D_REGISTRY_SCHEMA_COMPATIBILITY_DESIGN_R01\\registry_schema_v2.py",
+        "bytes": 35055,
+        "sha256": "18c3018e2dc1126454be81936244e02b999796629800a709e49baf4f2ca41c85"
+      },
+      "r053_manifest": {
+        "path": "D:\\AI-SYSTEM\\AB84D_D36C3B_PROVENANCE_LAUNCH_GATE_R05_3\\SHA256SUMS.txt",
+        "bytes": 24672,
+        "sha256": "962bad0970d849060c568c8fd4a375877345b308a643e758e901d9de3f4ae745"
+      },
+      "real_original_ledger_db": {
+        "path": "C:\\Users\\Asus-FPT\\AppData\\Local\\AB84D\\standalone-result-publisher-r01\\attempts.db",
+        "bytes": 12288,
+        "sha256": "d487f42d75223561fea4b18509aa596a0b722e9f5dc05d9b3cab3f95f43b986c"
+      },
+      "real_canonical_provenance_db": {
+        "path": "D:\\AI-SYSTEM\\AB84D_PROVENANCE_CANONICAL\\provenance.db",
+        "bytes": 65536,
+        "sha256": "7c6c6d45774b312c87837f67e5f73f415ecbb1a5c4f387d72ee729a5f0280bec"
+      },
+      "real_canonical_provenance_anchor": {
+        "path": "D:\\AI-SYSTEM\\AB84D_PROVENANCE_CANONICAL\\PROVENANCE_ANCHOR.json",
+        "bytes": 278,
+        "sha256": "4cbbcf36656f8d102611214a41a2cff93b45fbc4cbadb7acc74afc9c81018cd0"
+      }
+    }
+  },
+  "sqlite_readonly_verification": {
+    "uri_mode": "mode=ro",
+    "pragma_query_only": 1,
+    "write_attempt_blocked": true,
+    "write_error_message": "attempt to write a readonly database"
+  },
+  "real_issue6_projection_evidence": {
+    "evidence_class": "REAL_HOST_LEDGER_AND_ARCHIVED_SNAPSHOTS_WITH_ABSENT_DIAGNOSTICS_AND_INSPECTOR_JSON",
+    "record": {
+      "record_type": "RECOVERY_METADATA_RECORD",
+      "source_repo": "ngoduyhung2003/ai-agent-bridge-proposals",
+      "source_repo_id": 1507366094,
+      "issue_number": 6,
+      "issue_id": 7331443270,
+      "task_id": "AB84D-R053-MANIFEST-INTEGRITY-R01",
+      "attempt_body_sha256": "d1199bbc78cfe11b1137574573cf43c36d1ad2afd21447df4bed8278a0588532",
+      "comment_id": null,
+      "ledger_state": "POST_RESERVED",
+      "classification": "POST_OUTCOME_UNRESOLVED",
+      "recovery_decision": "HOLD_NO_POST",
+      "evidence_refs": {
+        "diagnostic_run_id": null,
+        "github_snapshot_sha256": "35ed030cf3151e5c47059d6764dbac1eab5909cc298274731d4fa88554c09b89",
+        "inspector_report_sha256": null,
+        "ledger_snapshot_sha256": "2a3551054c049c2d0796de87298467efd15f81741af6db527ae8d6d7255110dd",
+        "overlay_decision_id": "f616b8d797bc43d7ec21ec270be407d6312c57d7772c88750da3ba1693d48bf9"
+      },
+      "supersedes_record_id": null,
+      "observed_at": "2026-12-30T06:00:00Z",
+      "synthetic": false,
+      "executable": false,
+      "live_authorized": false,
+      "dispatch_authorized": false,
+      "record_id": "a9bff5486385e5c391334f227754700d30f3ba31caba2edb28cf9155669f76ce",
+      "payload_sha256": "f4661e0e46321dda21168ccef6545da068e9a3aa3dafa22ac06abf7e9019064d"
+    },
+    "record_id": "a9bff5486385e5c391334f227754700d30f3ba31caba2edb28cf9155669f76ce",
+    "payload_sha256": "f4661e0e46321dda21168ccef6545da068e9a3aa3dafa22ac06abf7e9019064d",
+    "source_digests": {
+      "original_ledger_db_sha256": "d487f42d75223561fea4b18509aa596a0b722e9f5dc05d9b3cab3f95f43b986c",
+      "diagnostic_journal_db_sha256": null,
+      "overlay_db_sha256": "0f3ba3738390a86bf9b116fed69645923527d8bedee75cd486729e583193a922",
+      "inspector_report_json_sha256": null,
+      "github_readback_snapshot_json_sha256": "35ed030cf3151e5c47059d6764dbac1eab5909cc298274731d4fa88554c09b89"
+    },
+    "reconciliation_report": {
+      "task_id": "AB84D-R053-MANIFEST-INTEGRITY-R01",
+      "classification": "POST_OUTCOME_UNRESOLVED",
+      "recovery_decision": "HOLD_NO_POST",
+      "duplicate_status": "NEW_CANDIDATE",
+      "conflicts": [],
+      "hold_no_post_does_not_prove_post_never_occurred": true,
+      "retry_authorized": false,
+      "publication_authorized": false,
+      "sources_present": {
+        "original_ledger_db": true,
+        "diagnostic_journal_db": false,
+        "overlay_db": true,
+        "inspector_report_json": false,
+        "github_readback_snapshot_json": true,
+        "canonical_provenance_v3": true
+      },
+      "diagnostic_request_ids": [],
+      "provenance_correlation": {
+        "verified": false,
+        "status": "PROVENANCE_CHAIN_INCOMPLETE_NON_OPERATIONAL_OR_UNADMITTED",
+        "anchor_sha256": "4cbbcf36656f8d102611214a41a2cff93b45fbc4cbadb7acc74afc9c81018cd0",
+        "task_id": "AB84D-R053-MANIFEST-INTEGRITY-R01",
+        "proposal_present": false,
+        "admission_present": false,
+        "handoff_present": false,
+        "max_handoff_seq": null
+      }
+    },
+    "duplicate_status": "NEW_CANDIDATE",
+    "authority_granted": false
+  },
+  "secret_hygiene_summary": {
+    "column_allowlists_enforced": true,
+    "broad_substring_redaction_removed": true,
+    "legitimate_body_hash_preserved": true,
+    "raw_body_or_secrets_exported": false,
+    "registry_cas_or_network_imported": false
+  },
+  "synthetic_vs_real_classification": {
+    "real_evidence_verified": [
+      "Original Ledger attempts.db (C:\\Users\\Asus-FPT\\AppData\\Local\\AB84D\\standalone-result-publisher-r01\\attempts.db)",
+      "Publication Recovery Overlay recovery-overlay.db (inside immutable AB84D_PUBLICATION_RECOVERY_OVERLAY_R01.zip)",
+      "GitHub Issue #6 Readback Snapshot github_issue6_readback_2026-12-29.json (inside immutable AB84D_RECOVERY_INSPECTOR_R01.zip)",
+      "Canonical Provenance V3 provenance.db + PROVENANCE_ANCHOR.json via frozen R05.3 read_provenance_readonly()"
+    ],
+    "synthetic_fixtures_only": [
+      "Publisher Diagnostic Journal publisher-diagnostics-v1.db (absent on host for historical Issue #6)",
+      "Pre-generated Recovery Inspector JSON report (absent on host)",
+      "POST_OUTCOME_CONFIRMED_READBACK (Issue #6 has 0 visible comments)",
+      "Conflict/quarantine, duplicate/supersedes, secret-leakage, and corrupt-source negative tests"
+    ]
+  },
+  "blockers_and_limitations": [
+    "Real publisher-diagnostics-v1.db is absent on host because historical Issue #6 POST predated diagnostic journal instrumentation.",
+    "No pre-generated real recovery_inspector.py JSON report exists on host disk.",
+    "Projection prototype emits validated DTOs in memory only; Registry CAS transport, GitHub writes, and Runtime R05.3 integration are intentionally excluded.",
+    "HOLD_NO_POST does not prove the historical Issue #6 POST never occurred."
+  ]
+}

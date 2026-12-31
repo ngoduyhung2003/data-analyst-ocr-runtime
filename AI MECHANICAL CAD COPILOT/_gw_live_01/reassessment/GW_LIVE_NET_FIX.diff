@@ -1,0 +1,56 @@
+--- run_gw_live_01.py.bak_orig
++++ run_gw_live_01.py
+@@ -43,6 +43,53 @@
+     h = subprocess.run([GIT, "-c", sd, "-C", str(REPO), "rev-parse", "HEAD"], capture_output=True, text=True, timeout=10)
+     s = subprocess.run([GIT, "-c", sd, "-C", str(REPO), "status", "--short"], capture_output=True, text=True, timeout=10)
+     return h.stdout.strip(), s.stdout.strip()
++
++
++def classify_gateway_sockets(gw_sockets: list[dict], gw_pid: int) -> tuple[bool, list[dict]]:
++    """Classify Gateway sockets, distinguishing Listen(2), Established(5), TimeWait(11), and Bound(100)."""
++    if not isinstance(gw_sockets, list):
++        return False, [{"type": "MALFORMED_INVENTORY"}]
++    valid, v_err = r04a.validate_network_records(gw_sockets)
++    if not valid:
++        return False, [{"type": "MALFORMED_RECORD", "detail": v_err}]
++
++    loopback = ("127.0.0.1", "::1")
++    est_by_key = {}
++    for s in gw_sockets:
++        if s["OwningProcess"] == gw_pid and s["State"] == 5:
++            fam = "v4" if "." in s["LocalAddress"] else "v6"
++            est_by_key.setdefault((s["OwningProcess"], fam, s["LocalPort"]), []).append(s)
++
++    violations = []
++    for s in gw_sockets:
++        pid = s["OwningProcess"]
++        la, lp, ra, rp, st = s["LocalAddress"], s["LocalPort"], s["RemoteAddress"], s["RemotePort"], s["State"]
++        if pid != gw_pid:
++            continue
++        if st == 2:  # Listen
++            if la not in loopback or lp != 8791:
++                violations.append({"type": "INVALID_LISTENER", "socket": s})
++        elif st == 5:  # Established
++            if la not in loopback or ra not in loopback:
++                violations.append({"type": "NON_LOOPBACK_ESTABLISHED", "socket": s})
++        elif st == 11:  # TimeWait
++            if la not in loopback or ra not in (loopback + ("0.0.0.0", "::")):
++                violations.append({"type": "NON_LOOPBACK_TIME_WAIT", "socket": s})
++        elif st == 100:  # Bound
++            if lp in (11434, 8791):
++                violations.append({"type": "BOUND_ON_SERVICE_PORT", "socket": s})
++            elif la in loopback and ra in ("0.0.0.0", "::") and rp == 0:
++                pass
++            elif la in ("0.0.0.0", "::") and ra == la and rp == 0:
++                fam = "v4" if la == "0.0.0.0" else "v6"
++                matches = est_by_key.get((pid, fam, lp), [])
++                if not matches or not all(m["LocalAddress"] in loopback and m["RemoteAddress"] in loopback for m in matches):
++                    violations.append({"type": "UNCORRELATED_WILDCARD_BOUND", "socket": s})
++            else:
++                violations.append({"type": "INVALID_BOUND_SOCKET", "socket": s})
++        else:
++            violations.append({"type": "UNEXPECTED_TCP_STATE", "socket": s})
++    return len(violations) == 0, violations
+ 
+ 
+ def gw_call(opener, url: str, *, token: str | None = None, payload: dict | None = None, timeout: float = 135.0):

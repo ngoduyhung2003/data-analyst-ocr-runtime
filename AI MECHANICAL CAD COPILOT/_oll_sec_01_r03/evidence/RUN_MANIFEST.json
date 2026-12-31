@@ -1,0 +1,19 @@
+{
+  "task_id": "CAD-M1.3-OLL-SEC-01-RUNTIME-R03",
+  "start_utc": "2026-12-03T09:38:19.922068+00:00",
+  "end_utc": "2026-12-03T09:38:26.118973+00:00",
+  "new_pid": null,
+  "primary_error": "RuntimeError: RAM free 622862336 < 2 GiB",
+  "cleanup_error": null,
+  "acceptance_gates": {
+    "preflight_ok": false,
+    "cloud_disabled_verified": false,
+    "loopback_verified": false,
+    "api_ready": false,
+    "model_inventory_verified": false,
+    "network_ok": false,
+    "cleanup_clean": true
+  },
+  "final_gate": "PARTIAL",
+  "os_level_network_isolation": "NOT_VERIFIED"
+}

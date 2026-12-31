@@ -1,0 +1,43 @@
+{
+  "git_apply_rc": 0,
+  "line_ending_policy": "LF",
+  "all_exact_match": true,
+  "files": [
+    {
+      "path": "mechcad/local_gateway.py",
+      "candidate_sha256": "030e1579d3663d444c4243d2c8696a05d9962fcd0cf46963882f014e88791ede",
+      "reconstructed_sha256": "030e1579d3663d444c4243d2c8696a05d9962fcd0cf46963882f014e88791ede",
+      "exact_match": true
+    },
+    {
+      "path": "mechcad/ollama_lab.py",
+      "candidate_sha256": "2a879ad8539094ddef046357a917b6bfbeb6bfe0ccc14aefd268e0f66b88c849",
+      "reconstructed_sha256": "2a879ad8539094ddef046357a917b6bfbeb6bfe0ccc14aefd268e0f66b88c849",
+      "exact_match": true
+    },
+    {
+      "path": "tests/test_gateway.py",
+      "candidate_sha256": "2ad5b0f755579dc1e0f706fc9ba14250bbf09d11623ba368deda4768250412ae",
+      "reconstructed_sha256": "2ad5b0f755579dc1e0f706fc9ba14250bbf09d11623ba368deda4768250412ae",
+      "exact_match": true
+    },
+    {
+      "path": "tests/test_ollama_resilience.py",
+      "candidate_sha256": "01ba2ecd8eda9ce679c6d9700ad88c9e9c8e8292c035016f6658dee03931bfd0",
+      "reconstructed_sha256": "01ba2ecd8eda9ce679c6d9700ad88c9e9c8e8292c035016f6658dee03931bfd0",
+      "exact_match": true
+    },
+    {
+      "path": "tests/test_gateway_security.py",
+      "candidate_sha256": "7a7c5b4507e8713376f7c7a535e827b0a9de0809af192e45ce117009a8357f20",
+      "reconstructed_sha256": "7a7c5b4507e8713376f7c7a535e827b0a9de0809af192e45ce117009a8357f20",
+      "exact_match": true
+    },
+    {
+      "path": "docs/SECURITY.md",
+      "candidate_sha256": "2c26d5db0b4710757713c997e80f6e929cbbbc119de2eb599e87386942e85163",
+      "reconstructed_sha256": "2c26d5db0b4710757713c997e80f6e929cbbbc119de2eb599e87386942e85163",
+      "exact_match": true
+    }
+  ]
+}

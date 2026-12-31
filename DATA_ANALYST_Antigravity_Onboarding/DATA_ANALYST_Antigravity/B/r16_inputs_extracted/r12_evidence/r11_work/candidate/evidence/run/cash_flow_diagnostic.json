@@ -1,0 +1,9 @@
+{
+  "rule": "TT99_B03A_LABEL_CODE_CONFLICT_DIAGNOSTIC_V1",
+  "status": "UNRESOLVED",
+  "financial_status": "NEEDS_REVIEW",
+  "verification_status": "NOT_PERFORMED",
+  "normalized_value_vnd": null,
+  "document_sha256": "f8961bd4d8fcee2256af4c51e798ef389cee1dc033b408d53e4c552b4efae3ac",
+  "reason": "TT99_B03A_FORM_UNRESOLVED"
+}

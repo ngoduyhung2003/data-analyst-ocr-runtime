@@ -1,0 +1,86 @@
+# PRIOR AGENT REVIEW — 30/11/2026
+Nguồn gốc: Pasted markdown(20261130-101542).md. Nội dung báo cáo Antigravity bên dưới giữ nguyên; các nhận định CVE, Render, phiên bản vá và VEX chưa được xác minh độc lập bằng advisory gốc. Báo cáo này từng thiếu artifact run 46377044063. Nay nguồn 05 trích từ run 46426420328 (mới hơn), cần đối chiếu lại trước kết luận. Không mặc định các đề xuất M4/VEX đã duyệt.
+
+# **DATA ANALYST — M3 SECURITY APPLICABILITY REVIEW**
+
+## **1. Kết luận**
+
+- **Trạng thái: PARTIAL.** Chưa advisory nào đủ điều kiện để áp VEX ngay. Nếu ChatGPT phê duyệt, 6/15 advisory có thể đề xuất NOT_AFFECTED (có điều kiện cho 4 cái); 9/15 cần một phép thử nhỏ hoặc một thay đổi kỹ thuật.
+- **BLOCKED:** artifact của run 46377044063 (Trivy JSON sau vá, `container_inventory.log`, `ldd`, `NoNewPrivs`) không có trong workspace hay thư mục upload. Mọi truy vết bên dưới dựa trên SBOM của run 46253943044. Image đó chưa vá libzstd và còn pip. Các gói của 15 advisory khớp 55 bản ghi, nhưng tôi chưa đối chiếu từng bản ghi với run mới.
+- **Phát hiện chính:** nhiều biện pháp bảo vệ trong VEX draft M3 chỉ được chứng minh bằng cờ Docker của CI (`--cap-drop=ALL`, `--read-only`, `--network none`, `no-new-privileges`). Render không cấu hình được các cờ này. Biện pháp mang sang Render được là các cơ chế nằm trong code hoặc image.
+
+## **2. Docker CI so với Render**
+
+| Biện pháp                                                  | Chứng minh trong CI   | Mang sang Render?                                                                                                                                                                                            |
+| ---------------------------------------------------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `USER 10001` trong Dockerfile                              | Có                    | Dockerfile áp dụng được; chưa đối chiếu tài liệu Render gốc                                                                                                                                                  |
+| `PR_SET_NO_NEW_PRIVS` và `dumpable=0` trong app.py         | Chưa chứng minh riêng | **Có thể**: do app tự đặt, tiến trình con kế thừa, và app fail-closed nếu `prctl` bị chặn. Nhưng CI hiện luôn chạy kèm `--security-opt=no-new-privileges`, nên không phân biệt được cờ Docker với cờ của app |
+| `--cap-drop=ALL`, `--read-only`, `--network none`, seccomp | Có                    | **Không** (Render không cho cấu hình các cờ này)                                                                                                                                                             |
+| Ghim SHA-256 PDF và hash body trước khi parse              | Có (46/46)            | Có, nhưng chỉ là ràng buộc của sandbox, không phải chính sách đầu vào chung                                                                                                                                  |
+| Giới hạn tài nguyên                                        | 512 MB, 1 CPU         | Render free khoảng 512 MB, 0,1 CPU (theo tóm tắt tìm kiếm, chưa đọc trang gốc). `OCR_AS_MB=0` mặc định, nên DoS bộ nhớ có thể làm OOM cả instance                                                            |
+
+## **3. Bảng quyết định 15 advisory**
+
+**A. NOT_AFFECTED đủ cơ sở (component không có mặt)**
+
+| Advisory       | Gói (bản ghi) | Chứng cứ truy vết                                                                                                                          |
+| -------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| CVE-2026-52490 | libtiff6 (1)  | Lỗi nằm ở `process_command_opts()` của CLI `tiffcrop`. `libtiff-tools` và tệp `tiffcrop` không có trong SBOM (0 khớp).                     |
+| CVE-2026-9538  | perl-base (1) | Lỗi nằm ở module `Archive::Tar`. SBOM liệt kê tệp thuộc dpkg và có 0 tệp `Archive/Tar`. `perl-base` chỉ bị gắn cờ vì trùng source package. |
+
+**B. NOT_AFFECTED có điều kiện (còn một bước xác nhận nguồn gốc, không cần chạy CI)**
+
+| Advisory                         | Gói (bản ghi)                                    | Chứng cứ truy vết                                                                                                                                                 | Điều kiện                                                                  |
+| -------------------------------- | ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| CVE-2025-69720                   | ncurses ×4 (4)                                   | Hàm lỗi `analyze_string` ở `progs/infocmp.c`, chỉ khi gọi `infocmp -i`. Các thư viện không chứa hàm này. `infocmp` có trong image nhưng không tiến trình nào gọi. | Cần đọc advisory/commit gốc. Tóm tắt tìm kiếm ghi bản vá ở `6.5-20251213`. |
+| CVE-2026-16742                   | libsystemd0, libudev1 (2)                        | `systemd` và `systemd-homed` không có trong SBOM; chỉ có thư viện.                                                                                                | Cần xác nhận mã lỗi không nằm trong `libsystemd0`.                         |
+| CVE-2026-107494, CVE-2026-124709 | libssl3t64, openssl, openssl-provider-legacy (6) | Lỗi nằm ở API QUIC của OpenSSL, là tính năng opt-in. Uvicorn chỉ phục vụ HTTP/1.1 qua TCP. Không có HTTP/3.                                                       | Hạn dùng ngắn, vì Debian ghi `fix_deferred`.                               |
+
+**C. Chưa đủ chứng cứ (cần một kiểm tra nhỏ)**
+
+| Advisory                                          | Gói (bản ghi)    | Chứng cứ truy vết                                                                                             | Điểm còn thiếu                                                                                                         |
+| ------------------------------------------------- | ---------------- | ------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| CVE-2026-119373, CVE-2026-119374, CVE-2026-119379 | libsqlite3-0 (3) | `libsqlite3-0` do `liblastlog2-2` (util-linux) kéo vào theo đồ thị SBOM. Code runtime không import `sqlite3`. | Chưa chứng minh 16 gói trong venv không import `sqlite3`, vì SBOM không liệt kê file mã. Cần `grep` trong `/opt/venv`. |
+| CVE-2026-54369                                    | libacl1 (1)      | `libacl1` do coreutils, tar, sed, passwd dùng. App không gọi các công cụ này.                                 | Chưa tìm được hàm lỗi trong tài liệu gốc. Phụ thuộc điều kiện không có tiến trình đặc quyền gọi `libacl`.              |
+
+**D. Cần thay đổi kỹ thuật (VEX một mình là không bền)**
+
+| Advisory                            | Gói (bản ghi)          | Lý do                                                                                                                                                                                                                                                                                                                                                                                               |
+| ----------------------------------- | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **CVE-2026-36849**                  | libtiff6 (1)           | Xem phần 4.                                                                                                                                                                                                                                                                                                                                                                                         |
+| CVE-2026-76642, 78408, 78409, 78410 | util-linux ×9 gói (36) | Mã lỗi **có mặt**: `mount` và `nsenter`. Image còn nhiều file setuid: `mount`, `umount`, `su`, `passwd`, `chsh`, `newgrp`, `gpasswd`, `chfn`, `chage`, `expiry`, `unix_chkpwd`. Lỗi là leo thang cục bộ, cần chạy được lệnh trong container trước. Có thể đề xuất `inline_mitigations_already_exist` nếu tiến trình con thật sự kế thừa NNP từ app, nhưng điều đó chưa được chứng minh trên Render. |
+
+## **4. CVE-2026-36849 (libtiff6)**
+
+- **Hiện diện:** `libtiff6` chỉ do `libleptonica6` kéo vào, theo đồ thị SBOM. `libleptonica6` do chính Dockerfile cài. Thư viện được nạp vào mọi tiến trình Tesseract.
+- **Đường tới mã decode TIFF:** page_ocr.py chỉ cho Tesseract đọc `render.png`, do Pillow ghi từ bitmap PDFium. Leptonica chọn decoder theo byte đầu của tệp, không theo đuôi tệp (theo tóm tắt tìm kiếm, chưa đọc tài liệu leptonica.org). Vì vậy tác nhân kiểm soát PDF không đặt được magic TIFF vào tệp đó. Đây là bằng chứng mã nguồn, chưa được CI kiểm chứng.
+- **Mức độ:** Debian ghi `ignored` (minor) cho Trixie. Đây là DoS; không có thực thi mã.
+- **Khuyến nghị:** `will_not_fix` nghĩa là VEX sẽ phải gia hạn vô thời hạn. Nên loại thành phần khỏi image thay vì dùng VEX.
+
+## **5. Phản biện VEX draft M3**
+
+- Draft ghi `vulnerable_code_not_in_execute_path` cho util-linux và ncurses. Với util-linux là sai: mã có mặt. Lý do đúng là `inline_mitigations_already_exist`.
+- Phần `impact_statement` viện dẫn `--cap-drop`, `--read-only`. Hai cờ này không có trên Render, cần viết lại.
+- Phát biểu "không import sqlite3" chưa được chứng minh cho 16 gói.
+- Mọi VEX nên gắn với hash của `page_ocr.py` (`139b1aac…`) và `app.py` (`b1306199…`), và hết hạn khi bỏ ghim PDF.
+
+## **6. Giả định chưa được chứng minh**
+
+- Render cho phép `prctl(PR_SET_NO_NEW_PRIVS)` và `PR_SET_DUMPABLE`. Chưa deploy nên chưa kiểm tra.
+- Tiến trình con thật sự mang `NoNewPrivs=1`. CI hiện bị che bởi cờ Docker.
+- Các thư viện native không có trong Trivy: `libpdfium.so` (`hash=null`), thư viện C đóng gói trong wheel Pillow/pydantic_core. Có thể lớn hơn mọi finding Debian, nhưng chưa được quét.
+- Tóm tắt tìm kiếm cho Debian, Render, leptonica và ncurses chưa được đối chiếu với trang gốc.
+
+## **7. Một đề xuất kỹ thuật tiếp theo**
+
+Một ứng viên M4 "Render-portable hardening", chỉ chuẩn bị offline:
+
+1. Build Leptonica 1.84.1 từ nguồn upstream với `ENABLE_TIFF`, `ENABLE_WEBP`, `ENABLE_JPEG`, `ENABLE_GIF`, `ENABLE_OPENJPEG` đặt OFF (chỉ giữ PNG). Link Tesseract với bản này và bỏ `libleptonica6`. Việc này loại `libtiff6` và các thư viện ảnh khỏi runtime. Cần tra tag, commit và SHA-256 chính thức. Hiện chưa có, tôi không tự điền.
+2. Bỏ bit setuid/setgid trên toàn image và ghi danh sách `find / -xdev -perm /6000` vào inventory.
+3. Thêm một lượt synthetic chạy với cờ giống Render (không `--cap-drop`, không `--read-only`, không `no-new-privileges`). Kiểm `NoNewPrivs=1` ở uvicorn, `page_ocr.py` và tesseract. Chạy thêm `grep` import `sqlite3` trong `/opt/venv`.
+
+Kết quả mong đợi: `ldd tesseract` không còn tiff/jpeg/webp/gif/openjp2, Trivy còn 53 bản ghi, và CVE-2026-36849 được giải quyết bằng loại bỏ.
+
+## **8. Xác nhận**
+
+Chỉ đọc artifact đã có và tài liệu công khai. Không chạy CI, build, push, deploy, không áp VEX, không ghi vào workspace hay Luồng A, chi phí 0 USD. Quyết định cuối thuộc ChatGPT Master Supervisor.

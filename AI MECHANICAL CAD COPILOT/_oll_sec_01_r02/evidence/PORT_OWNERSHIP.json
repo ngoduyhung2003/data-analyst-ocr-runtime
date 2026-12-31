@@ -1,0 +1,15 @@
+{
+  "utc": "2026-12-03T09:16:28.229867+00:00",
+  "expected_pid": 16588,
+  "listeners_11434": [
+    {
+      "LocalAddress": "127.0.0.1",
+      "LocalPort": 11434,
+      "RemoteAddress": "0.0.0.0",
+      "RemotePort": 0,
+      "State": 2,
+      "OwningProcess": 16588
+    }
+  ],
+  "port_8791": []
+}

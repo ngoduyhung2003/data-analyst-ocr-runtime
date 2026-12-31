@@ -1,0 +1,24 @@
+{
+  "failures": [],
+  "status": "PASS",
+  "trivy_db_metadata": {
+    "DownloadedAt": "2026-12-21T14:29:05.238642777Z",
+    "NextUpdate": "2026-12-22T13:07:03.888668461Z",
+    "UpdatedAt": "2026-12-21T13:07:03.888668872Z",
+    "Version": 2
+  },
+  "trivy_version_output": "Version: 0.76.2",
+  "vex_applied": false,
+  "vulnerability_db_hash_order": [
+    "metadata.json",
+    "trivy.db"
+  ],
+  "vulnerability_db_sha256_after": [
+    "5a852918d1ccd8e71df4fdc744acbd7850745cc69d0797916445a2be5a991507",
+    "2febfe575b7d71eeab0f8e7aba7146740eae025cff1e4769d85047405d8168dc"
+  ],
+  "vulnerability_db_sha256_before": [
+    "5a852918d1ccd8e71df4fdc744acbd7850745cc69d0797916445a2be5a991507",
+    "2febfe575b7d71eeab0f8e7aba7146740eae025cff1e4769d85047405d8168dc"
+  ]
+}

@@ -1,0 +1,103 @@
+{
+  "schema_version": 1,
+  "task_id": "DA-A2-R02-GAS-FIXTURE-R01",
+  "authorization": "OFFLINE_ONLY",
+  "generated_at": "2026-12-26T20:47:00+07:00",
+  "status": "PASS_ISOLATED",
+  "production_patch_created": false,
+  "historical_35_tests_rerun": false,
+  "historical_checkpoint": {
+    "baseline_provenance": "PASS_ISOLATED",
+    "r02_patch_binding": "PASS_ISOLATED",
+    "candidate_integrity": "SUPERVISOR_VERIFIED_9_OF_9",
+    "historical_tests": "PASS_35_OF_35"
+  },
+  "gate_status": {
+    "B01_properties_namespace_isolation": "CLOSED_OFFLINE_PASS_ISOLATED",
+    "B02_network_ssi_gemini_block_synthetic_transport": "CLOSED_OFFLINE_PASS_ISOLATED",
+    "B03_sheets_bounded_scratch_no_insert": "CLOSED_OFFLINE_PASS_ISOLATED",
+    "G1_executable_gas_fixture": "PASS_ISOLATED_PENDING_SANDBOX_EXECUTION",
+    "G2_rollback_ownership_guard_readback": "PASS_ISOLATED_PENDING_SANDBOX_EXECUTION",
+    "SANDBOX_ACCEPTANCE": "NOT_STARTED_REQUIRES_WORK_A2_EXECUTION",
+    "PRODUCTION": "UNTOUCHED_BLOCKED"
+  },
+  "input_provenance": {
+    "baseline_zip_sha256": "d6d5dc007b04f9ca63c9bc2724509e2ee4cffbae64d0844d3ce71c0bcb4ea5f3",
+    "r02_candidate_zip_sha256": "43921e01d3cac3308e667ff49429b5dce7820a6dc8d4062ee4e3f2685dda0bc1",
+    "baseline_ma_raw_sha256": "3ec177bb1db430fd26a9bde68282d8cf11909cf8d145d4e542222a506c1c71cb",
+    "baseline_sangloc_raw_sha256": "7749592aa7b79c5b439e6ca0f59d30274e127a81046189bb4a358c8c0c6052d9",
+    "patch_from_owner_source_sha256": "22b59d9a4e34d5fc34676bc05b43ac313f2bd4fc48d5659828973048a4f02c2b",
+    "normalized_ma_unchanged_sha256": "0d6bcf7abe307c264634bc4e6163918a502e728c36ebcd2f5c968cfeef6425f0",
+    "r02_normalized_sangloc_sha256": "08477bffaa47ba5d4cd0580140436a1539306076dfe7765d06087725bb8fb6ba"
+  },
+  "offline_test_summary": {
+    "runtime": "Node v24.24.0",
+    "total_tests": 15,
+    "passed_tests": 15,
+    "failed_tests": 0,
+    "measured": {
+      "directory_records": 2269,
+      "directory_chunks": 5,
+      "directory_bytes": 29679,
+      "invocation_1_ohlc_requests": 2,
+      "invocation_2_ohlc_requests": 6,
+      "total_simulated_ohlc_requests": 8,
+      "finished_symbols": 7,
+      "fresh_candidates": 7,
+      "checkpoint_bytes": 3603,
+      "ohlc_run_rows": 2,
+      "summary_rows": 1,
+      "network_calls": 0,
+      "ssi_auth_calls": 0,
+      "gemini_calls": 0,
+      "sheets_created": 0,
+      "rows_inserted": 0
+    },
+    "fail_closed_verified": [
+      "missing_chunk",
+      "wrong_hash",
+      "wrong_day",
+      "namespace_collision",
+      "scratch_range_collision",
+      "insufficient_capacity_properties_and_sheets",
+      "unexpected_network_ssi_gemini_external",
+      "rollback_ownership_guard_denied",
+      "rollback_readback_failure_detected"
+    ]
+  },
+  "deliverable_files": {
+    "ACCEPTANCE_PROCEDURE.md": {
+      "bytes": 5065,
+      "sha256": "1375b8d98ceb884ea9ebba47193f832babc9d367f7c9bf5eec31164dcf248fb5"
+    },
+    "DA_A2_R02_GasFixture.gs": {
+      "bytes": 82072,
+      "sha256": "b11f967bd6ea8d70617c39bc7f87b7c8aa4aa7d71e4c922ba91ce3396bc3f34e"
+    },
+    "PREFLIGHT_CHECKLIST.md": {
+      "bytes": 3281,
+      "sha256": "2607dbd94646b220a7d0286fe22ad797461940f9fb6723382240322852ae0b7c"
+    },
+    "README_FIRST.md": {
+      "bytes": 3790,
+      "sha256": "4bab6f881e0562d2a6c76a966ebc674f7b4c9ae16b57130c1ed989ee08e9364f"
+    },
+    "dependency_map.json": {
+      "bytes": 15370,
+      "sha256": "6dc3892d803ca3c5ccf861e3cc5f937de33a69426ecaa2d0ef46c772f870d258"
+    },
+    "test_execution.log": {
+      "bytes": 1814,
+      "sha256": "81861ccc89d8e2e0bca7150853b078d234d4a9b4daf89f307080275fea0462a2"
+    },
+    "test_gas_fixture_r01.cjs": {
+      "bytes": 35045,
+      "sha256": "9bfefe4ea095d2ccf73e78c3ac31d876548364808e05474631adbf67260fc647"
+    }
+  },
+  "remaining_conditions_for_ready_for_approval": [
+    "Supervisor verification of DATA_ANALYST_A2_R02_GAS_FIXTURE_R01_CANDIDATE.zip SHA-256 and MANIFEST.json.",
+    "Independent provenance match of live SANDBOX Ma.gs and SangLocThiTruong.gs HEAD (owner-supplied source not independently matched offline).",
+    "Work A2 execution of PREFLIGHT_CHECKLIST.md and ACCEPTANCE_PROCEDURE.md (Preflight -> Persist -> independent Resume -> Rollback) on real SANDBOX GAS runtime with real Script Properties capacity and real Google Sheets Date/JSON + rollback readback evidence."
+  ]
+}

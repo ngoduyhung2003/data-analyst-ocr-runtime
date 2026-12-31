@@ -1,0 +1,47 @@
+--- OP_R03/operational_https_transport.py
++++ ACK_R01/operational_https_transport.py
+@@ -209,8 +209,21 @@
+             self.attempts += 1
+             conn.request(method, target, body=data, headers=headers)
+             with conn.getresponse() as response:
+-                need(not response.getheader('Location'), 'OPERATIONAL_REDIRECT_FORBIDDEN')
++                self.last_http_status = response.status
+                 need(response.status == (200 if method == 'GET' else 201), 'OPERATIONAL_HTTP_STATUS')
++                loc = response.getheader('Location')
++                if loc:
++                    # RFC 9110 / GitHub REST API v3 201 Created includes Location for the created resource.
++                    # Reject any Location on GET/non-201, and on 201 strictly pin host + repo issues prefix.
++                    need(
++                        method == 'POST'
++                        and response.status == 201
++                        and loc.startswith(f'{BASE}/issues/')
++                        and '#' not in loc
++                        and '?' not in loc
++                        and not any(c.isspace() for c in loc),
++                        'OPERATIONAL_REDIRECT_FORBIDDEN',
++                    )
+                 need((response.getheader('Content-Encoding') or 'identity').lower() == 'identity', 'OPERATIONAL_ENCODING')
+                 raw = response.read(MAX_BYTES + 1)
+                 need(len(raw) <= MAX_BYTES, 'OPERATIONAL_RESPONSE_LIMIT')
+--- OP_R03/unified_live_candidate.py
++++ ACK_R01/unified_live_candidate.py
+@@ -1581,7 +1581,18 @@
+                 self.j.settle(seq)
+             except Exception:
+                 pass
+-            raise Invalid(redact_text('HTTP_UNCERTAIN_NO_RETRY:' + type(e).__name__, [self._token])) from None
++            raw_code = str(e) if isinstance(e, Invalid) else ''
++            safe_code = raw_code if re.fullmatch(r'[A-Z0-9_]{3,64}', raw_code) else ''
++            http_status = getattr(self.w, 'last_http_status', None)
++            self.last_uncertain_diagnostic = {
++                'seq': seq,
++                'kind': kind,
++                'error_type': type(e).__name__,
++                'error_code': safe_code or None,
++                'http_status': http_status if type(http_status) is int else None,
++            }
++            suffix = f':{safe_code}' if safe_code else ''
++            raise Invalid(redact_text('HTTP_UNCERTAIN_NO_RETRY:' + type(e).__name__ + suffix, [self._token])) from None
+ 
+     def metered_get(self, n=None):
+         if n is None:

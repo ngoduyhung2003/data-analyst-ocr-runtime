@@ -1,0 +1,25 @@
+{
+  "input_zips": {
+    "DATA_ANALYST_B_GRID_EXTRACTION_R15_CANDIDATE.zip": {
+      "size_bytes": 1183984,
+      "sha256": "858491da290dfba0e33a675c3632c5fcf753366677953486a93f28ce9b419fb1"
+    },
+    "DATA_ANALYST_B_LIVE_OCR_BRIDGE_R03_CANDIDATE (1).zip": {
+      "size_bytes": 642314,
+      "sha256": "254b0310f0f1fecee4b4b4e26a26236667584920a88571b82ee4004bfc712bb4"
+    },
+    "DATA_ANALYST_B_REAL_DOCUMENT_DIAGNOSTIC_R12_EVIDENCE.zip": {
+      "size_bytes": 25002859,
+      "sha256": "747a95bb8505d638188ed00c5fd19a4e2d2311473eaa9df2e2842a589ecc13f9"
+    }
+  },
+  "source_and_document_baselines": {
+    "r14_coordinate_binder.py": "9b5c6fafd4ef8e5d28839b3baac3b9db3f55b5ebb3bcabdbd135c2891601ea5a",
+    "r15_grid_table.py": "6e1ed987e1bf30cf36a7cecf879b8ed52f92ae761f021b115ce03f5ff03f8395",
+    "r15_merge_grid.py": "aa2f57b6f8f82ae17ecb75b9d25f5fdb43e88fe18433ced8c1aa207f90fb6768",
+    "r03_coordinate_binder_r08.py": "ea473beeb964e2649da4715951b08d36ea31b7097142239daaef101016a5270d",
+    "CEO_PDF_PINNED_SHA256": "d1ad7df8fcee42331e9c0381ea568ad729e1d35dd503ebf53cb7f25f64c6a601",
+    "KDC_PDF_PINNED_SHA256": "40013ea1bf1e990e144a5e9e6a404197d792c810af5c13f1e5c14c4c05697352",
+    "GMD_PDF_PINNED_SHA256": "f8961bd4d8fcee2256af4c51e798ef389cee1dc033b408d53e4c552b4efae3ac"
+  }
+}

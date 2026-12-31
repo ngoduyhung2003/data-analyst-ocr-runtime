@@ -1,0 +1,89 @@
+{
+  "baseline": {
+    "dxf": "21aa8b75d98da49ebc6e94ae4cf9b9fc417410d22e9e1b88652ff93ae062baac",
+    "r04a_harness": "27acd70d6c14f3a20be21bd2004c985706b5efccb6ddd85cd99044c68096a0fd",
+    "gateway": "3fc331729eccfa56ee832a964d8a3a10acfe6d832dad3a0f71bf2ff98eb95213",
+    "git_head": "2387e8c00a8ece71ca75c0b27c796ab30b7d82ef"
+  },
+  "session_local_override": {
+    "original_EXPECTED_VER": "0.40.20",
+    "session_EXPECTED_VER": "0.40.21",
+    "module_binding": "run_oll_sec_01_r04a.EXPECTED_VER"
+  },
+  "total_inference_consumed": 1,
+  "ram_free_gib_preflight": 2.9,
+  "readiness": {
+    "api_ready": true,
+    "reason": "API_READY",
+    "last_probe": {
+      "probe": 1,
+      "utc": "2026-12-08T13:16:40.983110+00:00",
+      "timeout_s": 5.0,
+      "duration_s": 3.566,
+      "http_status": 200,
+      "result": "API_READY",
+      "data": {
+        "version": "0.40.21"
+      }
+    }
+  },
+  "model_inventory_qwen3_1_7b": {
+    "name": "qwen3:1.7b",
+    "model": "qwen3:1.7b",
+    "modified_at": "2026-11-23T15:50:29.3168404+07:00",
+    "size": 1359293444,
+    "digest": "8f68893c685c3ddff2aa3fffce2aa60a30bb2da65ca488b61fff134a4d1730e7",
+    "details": {
+      "parent_model": "",
+      "format": "gguf",
+      "family": "qwen3",
+      "families": [
+        "qwen3"
+      ],
+      "parameter_size": "2.0B",
+      "quantization_level": "Q4_K_M",
+      "context_length": 40960,
+      "embedding_length": 2048,
+      "runner": "ggml"
+    },
+    "capabilities": [
+      "completion",
+      "tools",
+      "thinking"
+    ]
+  },
+  "verified_handles": {
+    "0.00mm": "D8 (MTEXT, layer 0, raw=0, effective=0)",
+    "0.18mm": "345 (LINE, layer 0, raw=18, effective=18)",
+    "0.70mm": "7F (LINE, layer 0, raw=70, effective=70)",
+    "UNRESOLVED_DEFAULT": "2A4 (LWPOLYLINE, layer 0, raw=-1/BYLAYER, layer=-3/DEFAULT)"
+  },
+  "exact_question": "Bản vẽ có tỷ lệ lineweight lớn nhất/nhỏ nhất dương bằng 3,889. Dựa trên dữ liệu CAD và hai thẻ tri thức được cung cấp, có đủ căn cứ kết luận bản vẽ tuân thủ quy tắc nét đậm/nét mảnh hay không? Hãy giải thích ý nghĩa của các đối tượng có lineweight bằng 0 và DEFAULT, đồng thời xác định dữ liệu cần bổ sung để kết luận.",
+  "request_payload_redacted": {
+    "question": "Dữ liệu CAD thực tế (bản test AI copilot.dxf, 17675 đối tượng, đơn vị mm): Lineweight RESOLVED=17130 (0.00mm=131 [handle D8], 0.18mm=394 [handle 345], 0.25mm=15777, 0.35mm=240, 0.50mm=568, 0.70mm=20 [handle 7F]), UNRESOLVED_DEFAULT=545 [handle 2A4, BYLAYER->DEFAULT -3]. Bản vẽ có tỷ lệ lineweight lớn nhất/nhỏ nhất dương bằng 3,889. Dựa trên dữ liệu CAD và hai thẻ tri thức được cung cấp, có đủ căn cứ kết luận bản vẽ tuân thủ quy tắc nét đậm/nét mảnh hay không? Hãy giải thích ý nghĩa của các đối tượng có lineweight bằng 0 và DEFAULT, đồng thời xác định dữ liệu cần bổ sung để kết luận. Hãy trả lời ngắn gọn, chỉ dùng dữ liệu được cung cấp và viện dẫn mã knowledge card khi vận dụng quy tắc.",
+    "mode": "rag"
+  },
+  "question_char_len": 694,
+  "selected_card_ids": [
+    "VKT1-NET-02",
+    "VKT1-TL-01",
+    "VKT1-NET-04"
+  ],
+  "evidence_sent_by_rag": "[VKT1-NET-02] Theo giáo trình, khi nét đậm và nét mảnh được sử dụng cùng nhau, tỉ số chiều rộng nét đậm/nét mảnh không nhỏ hơn 2:1. | giới hạn: Là quy tắc được trình bày trong giáo trình nguồn; không khẳng định thay thế cho tiêu chuẩn dự án hoặc bản TCVN/ISO mới. | VKT1 mục 1.4.2 trang in 10\n[VKT1-TL-01] Kích thước ghi trên bản vẽ thể hiện giá trị kích thước thực của vật thể; tỷ lệ hình vẽ chỉ quy định mức phóng to/thu nhỏ hình biểu diễn. | giới hạn: Trường hợp áp dụng tiêu chuẩn vẽ kỹ thuật cơ khí và ghi kích thước thông thường; cần kiểm tra đơn vị/ngoại lệ trong bản vẽ. | VKT1 mục 1.3 và 1.6 trang in 18\n[VKT1-NET-04] Quy tắc biểu diễn trong giáo trình ưu tiên đường bao/cạnh thấy so với cạnh khuất khi trùng hình học trong cùng hình chiếu. | giới hạn: Chỉ khi đã xác nhận hai yếu tố thực sự trùng hình chiếu; không tự xóa đối tượng trên CAD nếu thiếu bối cảnh. | VKT1 mục 1.4.3, thứ tự ưu tiên nét trang in 10",
+  "evidence_char_len": 919,
+  "http_status": 200,
+  "duration_s": 8.282,
+  "response": {
+    "model": "qwen3:1.7b",
+    "mode": "rag",
+    "answer": "**Kết luận:** KHÔNG ĐẠT\n\n**Giải thích kỹ thuật:**  \n- Quy tắc về tỉ số chiều rộng nét đậm/nét mảnh (không nhỏ hơn 2:1) không được tuân thủ vì tỉ số giữa nét đậm (0.00mm) và nét mảnh (0.18mm) là 0, không đáp ứng điều kiện tỉ số ≥ 2:1.  \n- Đối tượng có lineweight bằng 0 (không có nét) không tuân thủ quy tắc biểu diễn cơ bản (phải có nét đậm hoặc mảnh).",
+    "status": "unverified_ai_response"
+  },
+  "cleanup_evidence": {
+    "restored_EXPECTED_VER": "0.40.20",
+    "ollama_procs_after": 0,
+    "port_11434_after": "READY",
+    "port_8791_after": "READY",
+    "post_hashes_match": true
+  }
+}

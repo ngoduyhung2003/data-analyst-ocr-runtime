@@ -1,0 +1,24 @@
+PASS REAL_ROOT is strictly null and baseline Range-206 modules are byte-identical
+PASS E2E HTTP 200 self-observing capture -> immutable SQLite -> signed receipt -> custody & R01 verify
+PASS E2E HTTP 200 with bounded 302 redirect -> verified end-to-end
+MEASURE e2e_range_206_capture_and_verify bytes=7868701 parts=16 elapsedMs=2246
+PASS E2E HTTP 206 Range 16-part (7,868,701 bytes, strong ETag + If-Match) capture -> sign -> verify
+PASS ADVERSARIAL [1/8] forged receipt: bad signature, wrong signer, non-canonical JSON, tampered envelope
+PASS ADVERSARIAL [2/8] collector self-authorization & blind signing rejected fail-closed
+PASS ADVERSARIAL [3/8] trust root substitution & Windows DPAPI/CNG/TPM/Owner/Synthetic REAL_ROOT promotion blocked
+PASS ADVERSARIAL [4/8] post-signing tamper of SQLite proof store or receipt bytes fails closed
+PASS ADVERSARIAL [5/8] replay detection, cross-row swap, >24h staleness, and future publication blocked
+PASS ADVERSARIAL [6/8] runtime confusion: mismatched runtimeCodePin, mutable GAS HEAD, and lane mismatch blocked
+PASS ADVERSARIAL [7/8] scope escalation from Exchange Document Authority to Issuer Authority blocked
+PASS ADVERSARIAL [8/8] verified Exchange Document Authority cannot bypass Provider or Queue Admission
+PASS RED-TEAM [1/4] capture runtime refuses future-dated publication BEFORE creating SQLite or signing
+PASS RED-TEAM [2/4] Range-206 mid-stream ETag switch aborts capture with 0 SQLite created
+PASS RED-TEAM [3/4] split-brain lane confusion (SYNTHETIC envelope + SANDBOX receipt) blocked fail-closed
+PASS RED-TEAM [4/4] non-quiescent SQLite sidecar (-wal) and reused captureNonce across distinct receipts blocked
+PASS TC-E06 full receipt cannot replay after verifier restart
+PASS TC-E06 missing persistent ledger after verifier open denies valid receipt and never recreates DB
+PASS TC-E07 omitted configuration and injected replay storage are forbidden
+PASS TC-E07 externally configured runtime ID mismatch denies valid synthetic receipt
+PASS TC-E07 transitive verifier source drift after capture is detected without touching original
+PASS TC-E06 clock rollback denies receipt before consuming ledger
+TOTAL 22/22

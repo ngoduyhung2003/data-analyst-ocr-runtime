@@ -1,0 +1,20 @@
+{
+  "task_id": "CAD-M1.3-GW-LIVE-01",
+  "start_utc": "2026-12-04T13:58:58.326294+00:00",
+  "end_utc": "2026-12-04T13:59:15.980689+00:00",
+  "ollama_pid": 5556,
+  "gateway_pid": 21024,
+  "primary_error": null,
+  "dimensions": {
+    "RUNTIME_STARTUP": "PASS",
+    "AUTHENTICATION": "PASS",
+    "API_CONTRACT": "PASS",
+    "INFERENCE_COMPLETION": "PASS",
+    "CREDENTIAL_LEAKAGE_CHECK": "PASS",
+    "NETWORK_OBSERVATION": "FAIL",
+    "CLEANUP": "PASS",
+    "SOURCE_INTEGRITY": "PASS"
+  },
+  "final_gate": "FAIL",
+  "os_level_network_isolation": "NOT_VERIFIED"
+}

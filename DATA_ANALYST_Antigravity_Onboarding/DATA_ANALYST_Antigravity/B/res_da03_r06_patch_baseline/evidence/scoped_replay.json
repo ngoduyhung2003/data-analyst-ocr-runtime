@@ -1,0 +1,1953 @@
+{
+  "schema": "b-financial-table-binder-r06-da03-r01-v1",
+  "fixture_type": "SYNTHETIC_COORDINATE_TOKENS_WITH_TRANSCRIBED_CEO_LABELS_AND_VALUES_NOT_OCR",
+  "pdf_identity_sha256": "d1ad7df8fcee42331e9c0381ea568ad729e1d35dd503ebf53cb7f25f64c6a601",
+  "assets": {
+    "indicator_key": "TOTAL_ASSETS",
+    "indicator_name_vi": "Tổng tài sản",
+    "status": "PENDING",
+    "verification_status": "NOT_PERFORMED",
+    "provenance_tier": "REPORTED",
+    "reasons": [],
+    "statement_type": "BALANCE_SHEET",
+    "scope": "SEPARATE",
+    "period_type": null,
+    "column_role": "CLOSE",
+    "column_header_text": "Số cuối quý",
+    "period_date": "2026-09-30",
+    "period_start": null,
+    "period_basis": "POINT_IN_TIME",
+    "period_evidence": [
+      {
+        "kinds": [
+          "POINT"
+        ],
+        "page": 1,
+        "text": "Tại ngày 30 tháng 09 năm 2026",
+        "token_ids": [
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          30
+        ],
+        "min_conf": 95.0
+      },
+      {
+        "kind": "BOUND_COLUMN",
+        "page": 1,
+        "tokens": [
+          {
+            "id": 34,
+            "text": "Số",
+            "x": 860,
+            "y": 290,
+            "w": 30,
+            "h": 24,
+            "conf": 95.0,
+            "raw_bbox": [
+              860,
+              290,
+              30,
+              24
+            ],
+            "norm_bbox": [
+              860,
+              290,
+              30,
+              24
+            ]
+          },
+          {
+            "id": 35,
+            "text": "cuối",
+            "x": 898,
+            "y": 290,
+            "w": 48,
+            "h": 24,
+            "conf": 95.0,
+            "raw_bbox": [
+              898,
+              290,
+              48,
+              24
+            ],
+            "norm_bbox": [
+              898,
+              290,
+              48,
+              24
+            ]
+          },
+          {
+            "id": 36,
+            "text": "quý",
+            "x": 954,
+            "y": 290,
+            "w": 48,
+            "h": 24,
+            "conf": 95.0,
+            "raw_bbox": [
+              954,
+              290,
+              48,
+              24
+            ],
+            "norm_bbox": [
+              954,
+              290,
+              48,
+              24
+            ]
+          }
+        ],
+        "parent_tokens": []
+      }
+    ],
+    "asset_profile": {
+      "form": "b01a-dn",
+      "regime": "99/2025/tt-btc",
+      "asset_code": "280",
+      "status": "DECLARED",
+      "evidence": [
+        {
+          "kinds": [
+            "FORM"
+          ],
+          "page": 1,
+          "text": "Mẫu số B 01a - DN",
+          "token_ids": [
+            12,
+            13,
+            14,
+            15,
+            16,
+            17
+          ],
+          "min_conf": 95.0
+        },
+        {
+          "kinds": [
+            "REGIME"
+          ],
+          "page": 1,
+          "text": "(Kèm theo Thông tư số 99/2025/TT-BTC)",
+          "token_ids": [
+            18,
+            19,
+            20,
+            21,
+            22,
+            23
+          ],
+          "min_conf": 95.0
+        }
+      ]
+    },
+    "row_label_tokens": [
+      {
+        "id": 49,
+        "text": "TỔNG",
+        "x": 30,
+        "y": 500,
+        "w": 28,
+        "h": 20,
+        "conf": 95.0,
+        "raw_bbox": [
+          30,
+          500,
+          28,
+          20
+        ],
+        "norm_bbox": [
+          30,
+          500,
+          28,
+          20
+        ]
+      },
+      {
+        "id": 50,
+        "text": "CỘNG",
+        "x": 62,
+        "y": 500,
+        "w": 28,
+        "h": 20,
+        "conf": 95.0,
+        "raw_bbox": [
+          62,
+          500,
+          28,
+          20
+        ],
+        "norm_bbox": [
+          62,
+          500,
+          28,
+          20
+        ]
+      },
+      {
+        "id": 51,
+        "text": "TÀI",
+        "x": 94,
+        "y": 500,
+        "w": 21,
+        "h": 20,
+        "conf": 95.0,
+        "raw_bbox": [
+          94,
+          500,
+          21,
+          20
+        ],
+        "norm_bbox": [
+          94,
+          500,
+          21,
+          20
+        ]
+      },
+      {
+        "id": 52,
+        "text": "SẢN",
+        "x": 119,
+        "y": 500,
+        "w": 21,
+        "h": 20,
+        "conf": 95.0,
+        "raw_bbox": [
+          119,
+          500,
+          21,
+          20
+        ],
+        "norm_bbox": [
+          119,
+          500,
+          21,
+          20
+        ]
+      },
+      {
+        "id": 53,
+        "text": "(280=100+200)",
+        "x": 144,
+        "y": 500,
+        "w": 91,
+        "h": 20,
+        "conf": 95.0,
+        "raw_bbox": [
+          144,
+          500,
+          91,
+          20
+        ],
+        "norm_bbox": [
+          144,
+          500,
+          91,
+          20
+        ]
+      }
+    ],
+    "adjacent_label_tokens": [],
+    "page": 1,
+    "continuation_from_page": null,
+    "row_code": "280",
+    "row_label": "TỔNG CỘNG TÀI SẢN (280=100+200)",
+    "raw_value": "7.088.010.821.550",
+    "parsed_value": 7088010821550,
+    "unit_raw": "Đơn vị tính: VND",
+    "unit_code": "VND",
+    "unit_multiplier": 1,
+    "normalized_value_vnd": 7088010821550,
+    "bbox_raw": [
+      850,
+      500,
+      150,
+      24
+    ],
+    "bbox_normalized": [
+      850,
+      500,
+      150,
+      24
+    ],
+    "confidence": 95.0
+  },
+  "missing_date": {
+    "indicator_key": "TOTAL_ASSETS",
+    "indicator_name_vi": "Tổng tài sản",
+    "status": "NEEDS_REVIEW",
+    "verification_status": "NOT_PERFORMED",
+    "provenance_tier": "UNVERIFIED",
+    "reasons": [
+      "PERIOD_DATE_MISSING"
+    ],
+    "statement_type": "BALANCE_SHEET",
+    "scope": "SEPARATE",
+    "period_type": null,
+    "column_role": "CLOSE",
+    "column_header_text": "Số cuối quý",
+    "period_date": null,
+    "period_start": null,
+    "period_basis": null,
+    "period_evidence": [
+      {
+        "kind": "BOUND_COLUMN",
+        "page": 1,
+        "tokens": [
+          {
+            "id": 27,
+            "text": "Số",
+            "x": 860,
+            "y": 290,
+            "w": 30,
+            "h": 24,
+            "conf": 95.0,
+            "raw_bbox": [
+              860,
+              290,
+              30,
+              24
+            ],
+            "norm_bbox": [
+              860,
+              290,
+              30,
+              24
+            ]
+          },
+          {
+            "id": 28,
+            "text": "cuối",
+            "x": 898,
+            "y": 290,
+            "w": 48,
+            "h": 24,
+            "conf": 95.0,
+            "raw_bbox": [
+              898,
+              290,
+              48,
+              24
+            ],
+            "norm_bbox": [
+              898,
+              290,
+              48,
+              24
+            ]
+          },
+          {
+            "id": 29,
+            "text": "quý",
+            "x": 954,
+            "y": 290,
+            "w": 48,
+            "h": 24,
+            "conf": 95.0,
+            "raw_bbox": [
+              954,
+              290,
+              48,
+              24
+            ],
+            "norm_bbox": [
+              954,
+              290,
+              48,
+              24
+            ]
+          }
+        ],
+        "parent_tokens": []
+      }
+    ],
+    "asset_profile": {
+      "form": "b01a-dn",
+      "regime": "99/2025/tt-btc",
+      "asset_code": "280",
+      "status": "DECLARED",
+      "evidence": [
+        {
+          "kinds": [
+            "FORM"
+          ],
+          "page": 1,
+          "text": "Mẫu số B 01a - DN",
+          "token_ids": [
+            12,
+            13,
+            14,
+            15,
+            16,
+            17
+          ],
+          "min_conf": 95.0
+        },
+        {
+          "kinds": [
+            "REGIME"
+          ],
+          "page": 1,
+          "text": "(Kèm theo Thông tư số 99/2025/TT-BTC)",
+          "token_ids": [
+            18,
+            19,
+            20,
+            21,
+            22,
+            23
+          ],
+          "min_conf": 95.0
+        }
+      ]
+    },
+    "row_label_tokens": [
+      {
+        "id": 33,
+        "text": "TỔNG",
+        "x": 30,
+        "y": 400,
+        "w": 28,
+        "h": 20,
+        "conf": 95.0,
+        "raw_bbox": [
+          30,
+          400,
+          28,
+          20
+        ],
+        "norm_bbox": [
+          30,
+          400,
+          28,
+          20
+        ]
+      },
+      {
+        "id": 34,
+        "text": "CỘNG",
+        "x": 62,
+        "y": 400,
+        "w": 28,
+        "h": 20,
+        "conf": 95.0,
+        "raw_bbox": [
+          62,
+          400,
+          28,
+          20
+        ],
+        "norm_bbox": [
+          62,
+          400,
+          28,
+          20
+        ]
+      },
+      {
+        "id": 35,
+        "text": "TÀI",
+        "x": 94,
+        "y": 400,
+        "w": 21,
+        "h": 20,
+        "conf": 95.0,
+        "raw_bbox": [
+          94,
+          400,
+          21,
+          20
+        ],
+        "norm_bbox": [
+          94,
+          400,
+          21,
+          20
+        ]
+      },
+      {
+        "id": 36,
+        "text": "SẢN",
+        "x": 119,
+        "y": 400,
+        "w": 21,
+        "h": 20,
+        "conf": 95.0,
+        "raw_bbox": [
+          119,
+          400,
+          21,
+          20
+        ],
+        "norm_bbox": [
+          119,
+          400,
+          21,
+          20
+        ]
+      },
+      {
+        "id": 37,
+        "text": "(280=100+200)",
+        "x": 144,
+        "y": 400,
+        "w": 91,
+        "h": 20,
+        "conf": 95.0,
+        "raw_bbox": [
+          144,
+          400,
+          91,
+          20
+        ],
+        "norm_bbox": [
+          144,
+          400,
+          91,
+          20
+        ]
+      }
+    ],
+    "adjacent_label_tokens": [],
+    "page": 1,
+    "continuation_from_page": null,
+    "row_code": "280",
+    "row_label": "TỔNG CỘNG TÀI SẢN (280=100+200)",
+    "raw_value": "7.088.010.821.550",
+    "parsed_value": 7088010821550,
+    "unit_raw": "Đơn vị tính: VND",
+    "unit_code": "VND",
+    "unit_multiplier": 1,
+    "normalized_value_vnd": null,
+    "bbox_raw": [
+      850,
+      400,
+      150,
+      24
+    ],
+    "bbox_normalized": [
+      850,
+      400,
+      150,
+      24
+    ],
+    "confidence": 95.0
+  },
+  "qualified_cf": {
+    "indicator_key": "OPERATING_CASH_FLOW",
+    "indicator_name_vi": "Lưu chuyển tiền thuần từ hoạt động kinh doanh",
+    "status": "NEEDS_REVIEW",
+    "verification_status": "NOT_PERFORMED",
+    "provenance_tier": "UNVERIFIED",
+    "reasons": [
+      "SEMANTIC_LABEL_REVIEW_REQUIRED"
+    ],
+    "statement_type": "CASH_FLOW",
+    "scope": "SEPARATE",
+    "period_type": null,
+    "column_role": "YTD_CURRENT",
+    "column_header_text": "Lũy kế từ đầu năm đến cuối quý này - Năm nay",
+    "period_date": "2026-09-30",
+    "period_start": "2026-01-01",
+    "period_basis": "YTD",
+    "period_evidence": [
+      {
+        "kinds": [
+          "RANGE"
+        ],
+        "page": 1,
+        "text": "Kỳ kế toán từ ngày 01/01/2026 đến ngày 30/09/2026",
+        "token_ids": [
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20
+        ],
+        "min_conf": 95.0
+      },
+      {
+        "kind": "BOUND_COLUMN",
+        "page": 1,
+        "tokens": [
+          {
+            "id": 24,
+            "text": "Năm",
+            "x": 860,
+            "y": 290,
+            "w": 48,
+            "h": 24,
+            "conf": 95.0,
+            "raw_bbox": [
+              860,
+              290,
+              48,
+              24
+            ],
+            "norm_bbox": [
+              860,
+              290,
+              48,
+              24
+            ]
+          },
+          {
+            "id": 25,
+            "text": "nay",
+            "x": 914,
+            "y": 290,
+            "w": 42,
+            "h": 24,
+            "conf": 95.0,
+            "raw_bbox": [
+              914,
+              290,
+              42,
+              24
+            ],
+            "norm_bbox": [
+              914,
+              290,
+              42,
+              24
+            ]
+          }
+        ],
+        "parent_tokens": [
+          {
+            "id": 28,
+            "text": "Lũy",
+            "x": 940,
+            "y": 250,
+            "w": 21,
+            "h": 20,
+            "conf": 95.0,
+            "raw_bbox": [
+              940,
+              250,
+              21,
+              20
+            ],
+            "norm_bbox": [
+              940,
+              250,
+              21,
+              20
+            ]
+          },
+          {
+            "id": 29,
+            "text": "kế",
+            "x": 965,
+            "y": 250,
+            "w": 20,
+            "h": 20,
+            "conf": 95.0,
+            "raw_bbox": [
+              965,
+              250,
+              20,
+              20
+            ],
+            "norm_bbox": [
+              965,
+              250,
+              20,
+              20
+            ]
+          },
+          {
+            "id": 30,
+            "text": "từ",
+            "x": 989,
+            "y": 250,
+            "w": 20,
+            "h": 20,
+            "conf": 95.0,
+            "raw_bbox": [
+              989,
+              250,
+              20,
+              20
+            ],
+            "norm_bbox": [
+              989,
+              250,
+              20,
+              20
+            ]
+          },
+          {
+            "id": 31,
+            "text": "đầu",
+            "x": 1013,
+            "y": 250,
+            "w": 21,
+            "h": 20,
+            "conf": 95.0,
+            "raw_bbox": [
+              1013,
+              250,
+              21,
+              20
+            ],
+            "norm_bbox": [
+              1013,
+              250,
+              21,
+              20
+            ]
+          },
+          {
+            "id": 32,
+            "text": "năm",
+            "x": 1038,
+            "y": 250,
+            "w": 21,
+            "h": 20,
+            "conf": 95.0,
+            "raw_bbox": [
+              1038,
+              250,
+              21,
+              20
+            ],
+            "norm_bbox": [
+              1038,
+              250,
+              21,
+              20
+            ]
+          },
+          {
+            "id": 33,
+            "text": "đến",
+            "x": 1063,
+            "y": 250,
+            "w": 21,
+            "h": 20,
+            "conf": 95.0,
+            "raw_bbox": [
+              1063,
+              250,
+              21,
+              20
+            ],
+            "norm_bbox": [
+              1063,
+              250,
+              21,
+              20
+            ]
+          },
+          {
+            "id": 34,
+            "text": "cuối",
+            "x": 1088,
+            "y": 250,
+            "w": 28,
+            "h": 20,
+            "conf": 95.0,
+            "raw_bbox": [
+              1088,
+              250,
+              28,
+              20
+            ],
+            "norm_bbox": [
+              1088,
+              250,
+              28,
+              20
+            ]
+          },
+          {
+            "id": 35,
+            "text": "quý",
+            "x": 1120,
+            "y": 250,
+            "w": 21,
+            "h": 20,
+            "conf": 95.0,
+            "raw_bbox": [
+              1120,
+              250,
+              21,
+              20
+            ],
+            "norm_bbox": [
+              1120,
+              250,
+              21,
+              20
+            ]
+          },
+          {
+            "id": 36,
+            "text": "này",
+            "x": 1145,
+            "y": 250,
+            "w": 21,
+            "h": 20,
+            "conf": 95.0,
+            "raw_bbox": [
+              1145,
+              250,
+              21,
+              20
+            ],
+            "norm_bbox": [
+              1145,
+              250,
+              21,
+              20
+            ]
+          }
+        ]
+      }
+    ],
+    "asset_profile": null,
+    "row_label_tokens": [
+      {
+        "id": 37,
+        "text": "Lưu",
+        "x": 30,
+        "y": 400,
+        "w": 21,
+        "h": 20,
+        "conf": 95.0,
+        "raw_bbox": [
+          30,
+          400,
+          21,
+          20
+        ],
+        "norm_bbox": [
+          30,
+          400,
+          21,
+          20
+        ]
+      },
+      {
+        "id": 38,
+        "text": "chuyển",
+        "x": 55,
+        "y": 400,
+        "w": 42,
+        "h": 20,
+        "conf": 95.0,
+        "raw_bbox": [
+          55,
+          400,
+          42,
+          20
+        ],
+        "norm_bbox": [
+          55,
+          400,
+          42,
+          20
+        ]
+      },
+      {
+        "id": 39,
+        "text": "tiền",
+        "x": 101,
+        "y": 400,
+        "w": 28,
+        "h": 20,
+        "conf": 95.0,
+        "raw_bbox": [
+          101,
+          400,
+          28,
+          20
+        ],
+        "norm_bbox": [
+          101,
+          400,
+          28,
+          20
+        ]
+      },
+      {
+        "id": 40,
+        "text": "thuần",
+        "x": 133,
+        "y": 400,
+        "w": 35,
+        "h": 20,
+        "conf": 95.0,
+        "raw_bbox": [
+          133,
+          400,
+          35,
+          20
+        ],
+        "norm_bbox": [
+          133,
+          400,
+          35,
+          20
+        ]
+      },
+      {
+        "id": 41,
+        "text": "từ",
+        "x": 172,
+        "y": 400,
+        "w": 20,
+        "h": 20,
+        "conf": 95.0,
+        "raw_bbox": [
+          172,
+          400,
+          20,
+          20
+        ],
+        "norm_bbox": [
+          172,
+          400,
+          20,
+          20
+        ]
+      },
+      {
+        "id": 42,
+        "text": "hoạt",
+        "x": 196,
+        "y": 400,
+        "w": 28,
+        "h": 20,
+        "conf": 95.0,
+        "raw_bbox": [
+          196,
+          400,
+          28,
+          20
+        ],
+        "norm_bbox": [
+          196,
+          400,
+          28,
+          20
+        ]
+      },
+      {
+        "id": 43,
+        "text": "động",
+        "x": 228,
+        "y": 400,
+        "w": 28,
+        "h": 20,
+        "conf": 95.0,
+        "raw_bbox": [
+          228,
+          400,
+          28,
+          20
+        ],
+        "norm_bbox": [
+          228,
+          400,
+          28,
+          20
+        ]
+      },
+      {
+        "id": 44,
+        "text": "kinh",
+        "x": 260,
+        "y": 400,
+        "w": 28,
+        "h": 20,
+        "conf": 95.0,
+        "raw_bbox": [
+          260,
+          400,
+          28,
+          20
+        ],
+        "norm_bbox": [
+          260,
+          400,
+          28,
+          20
+        ]
+      },
+      {
+        "id": 45,
+        "text": "doanh",
+        "x": 292,
+        "y": 400,
+        "w": 35,
+        "h": 20,
+        "conf": 95.0,
+        "raw_bbox": [
+          292,
+          400,
+          35,
+          20
+        ],
+        "norm_bbox": [
+          292,
+          400,
+          35,
+          20
+        ]
+      },
+      {
+        "id": 46,
+        "text": "trước",
+        "x": 331,
+        "y": 400,
+        "w": 35,
+        "h": 20,
+        "conf": 95.0,
+        "raw_bbox": [
+          331,
+          400,
+          35,
+          20
+        ],
+        "norm_bbox": [
+          331,
+          400,
+          35,
+          20
+        ]
+      },
+      {
+        "id": 47,
+        "text": "thay",
+        "x": 370,
+        "y": 400,
+        "w": 28,
+        "h": 20,
+        "conf": 95.0,
+        "raw_bbox": [
+          370,
+          400,
+          28,
+          20
+        ],
+        "norm_bbox": [
+          370,
+          400,
+          28,
+          20
+        ]
+      },
+      {
+        "id": 48,
+        "text": "đổi",
+        "x": 402,
+        "y": 400,
+        "w": 21,
+        "h": 20,
+        "conf": 95.0,
+        "raw_bbox": [
+          402,
+          400,
+          21,
+          20
+        ],
+        "norm_bbox": [
+          402,
+          400,
+          21,
+          20
+        ]
+      },
+      {
+        "id": 49,
+        "text": "vốn",
+        "x": 427,
+        "y": 400,
+        "w": 21,
+        "h": 20,
+        "conf": 95.0,
+        "raw_bbox": [
+          427,
+          400,
+          21,
+          20
+        ],
+        "norm_bbox": [
+          427,
+          400,
+          21,
+          20
+        ]
+      },
+      {
+        "id": 50,
+        "text": "lưu",
+        "x": 452,
+        "y": 400,
+        "w": 21,
+        "h": 20,
+        "conf": 95.0,
+        "raw_bbox": [
+          452,
+          400,
+          21,
+          20
+        ],
+        "norm_bbox": [
+          452,
+          400,
+          21,
+          20
+        ]
+      },
+      {
+        "id": 51,
+        "text": "động",
+        "x": 477,
+        "y": 400,
+        "w": 28,
+        "h": 20,
+        "conf": 95.0,
+        "raw_bbox": [
+          477,
+          400,
+          28,
+          20
+        ],
+        "norm_bbox": [
+          477,
+          400,
+          28,
+          20
+        ]
+      }
+    ],
+    "adjacent_label_tokens": [],
+    "page": 1,
+    "continuation_from_page": null,
+    "row_code": "20",
+    "row_label": "Lưu chuyển tiền thuần từ hoạt động kinh doanh trước thay đổi vốn lưu động",
+    "raw_value": "(4.880.610.655)",
+    "parsed_value": -4880610655,
+    "unit_raw": "Đơn vị tính: VND",
+    "unit_code": "VND",
+    "unit_multiplier": 1,
+    "normalized_value_vnd": null,
+    "bbox_raw": [
+      850,
+      400,
+      150,
+      24
+    ],
+    "bbox_normalized": [
+      850,
+      400,
+      150,
+      24
+    ],
+    "confidence": 95.0
+  },
+  "canonical_cf_positive": {
+    "indicator_key": "OPERATING_CASH_FLOW",
+    "indicator_name_vi": "Lưu chuyển tiền thuần từ hoạt động kinh doanh",
+    "status": "PENDING",
+    "verification_status": "NOT_PERFORMED",
+    "provenance_tier": "REPORTED",
+    "reasons": [],
+    "statement_type": "CASH_FLOW",
+    "scope": "SEPARATE",
+    "period_type": null,
+    "column_role": "YTD_CURRENT",
+    "column_header_text": "Lũy kế từ đầu năm đến cuối quý này - Năm nay",
+    "period_date": "2026-09-30",
+    "period_start": "2026-01-01",
+    "period_basis": "YTD",
+    "period_evidence": [
+      {
+        "kinds": [
+          "RANGE"
+        ],
+        "page": 1,
+        "text": "Kỳ kế toán từ ngày 01/01/2026 đến ngày 30/09/2026",
+        "token_ids": [
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20
+        ],
+        "min_conf": 95.0
+      },
+      {
+        "kind": "BOUND_COLUMN",
+        "page": 1,
+        "tokens": [
+          {
+            "id": 24,
+            "text": "Năm",
+            "x": 860,
+            "y": 290,
+            "w": 48,
+            "h": 24,
+            "conf": 95.0,
+            "raw_bbox": [
+              860,
+              290,
+              48,
+              24
+            ],
+            "norm_bbox": [
+              860,
+              290,
+              48,
+              24
+            ]
+          },
+          {
+            "id": 25,
+            "text": "nay",
+            "x": 914,
+            "y": 290,
+            "w": 42,
+            "h": 24,
+            "conf": 95.0,
+            "raw_bbox": [
+              914,
+              290,
+              42,
+              24
+            ],
+            "norm_bbox": [
+              914,
+              290,
+              42,
+              24
+            ]
+          }
+        ],
+        "parent_tokens": [
+          {
+            "id": 28,
+            "text": "Lũy",
+            "x": 940,
+            "y": 250,
+            "w": 21,
+            "h": 20,
+            "conf": 95.0,
+            "raw_bbox": [
+              940,
+              250,
+              21,
+              20
+            ],
+            "norm_bbox": [
+              940,
+              250,
+              21,
+              20
+            ]
+          },
+          {
+            "id": 29,
+            "text": "kế",
+            "x": 965,
+            "y": 250,
+            "w": 20,
+            "h": 20,
+            "conf": 95.0,
+            "raw_bbox": [
+              965,
+              250,
+              20,
+              20
+            ],
+            "norm_bbox": [
+              965,
+              250,
+              20,
+              20
+            ]
+          },
+          {
+            "id": 30,
+            "text": "từ",
+            "x": 989,
+            "y": 250,
+            "w": 20,
+            "h": 20,
+            "conf": 95.0,
+            "raw_bbox": [
+              989,
+              250,
+              20,
+              20
+            ],
+            "norm_bbox": [
+              989,
+              250,
+              20,
+              20
+            ]
+          },
+          {
+            "id": 31,
+            "text": "đầu",
+            "x": 1013,
+            "y": 250,
+            "w": 21,
+            "h": 20,
+            "conf": 95.0,
+            "raw_bbox": [
+              1013,
+              250,
+              21,
+              20
+            ],
+            "norm_bbox": [
+              1013,
+              250,
+              21,
+              20
+            ]
+          },
+          {
+            "id": 32,
+            "text": "năm",
+            "x": 1038,
+            "y": 250,
+            "w": 21,
+            "h": 20,
+            "conf": 95.0,
+            "raw_bbox": [
+              1038,
+              250,
+              21,
+              20
+            ],
+            "norm_bbox": [
+              1038,
+              250,
+              21,
+              20
+            ]
+          },
+          {
+            "id": 33,
+            "text": "đến",
+            "x": 1063,
+            "y": 250,
+            "w": 21,
+            "h": 20,
+            "conf": 95.0,
+            "raw_bbox": [
+              1063,
+              250,
+              21,
+              20
+            ],
+            "norm_bbox": [
+              1063,
+              250,
+              21,
+              20
+            ]
+          },
+          {
+            "id": 34,
+            "text": "cuối",
+            "x": 1088,
+            "y": 250,
+            "w": 28,
+            "h": 20,
+            "conf": 95.0,
+            "raw_bbox": [
+              1088,
+              250,
+              28,
+              20
+            ],
+            "norm_bbox": [
+              1088,
+              250,
+              28,
+              20
+            ]
+          },
+          {
+            "id": 35,
+            "text": "quý",
+            "x": 1120,
+            "y": 250,
+            "w": 21,
+            "h": 20,
+            "conf": 95.0,
+            "raw_bbox": [
+              1120,
+              250,
+              21,
+              20
+            ],
+            "norm_bbox": [
+              1120,
+              250,
+              21,
+              20
+            ]
+          },
+          {
+            "id": 36,
+            "text": "này",
+            "x": 1145,
+            "y": 250,
+            "w": 21,
+            "h": 20,
+            "conf": 95.0,
+            "raw_bbox": [
+              1145,
+              250,
+              21,
+              20
+            ],
+            "norm_bbox": [
+              1145,
+              250,
+              21,
+              20
+            ]
+          }
+        ]
+      }
+    ],
+    "asset_profile": null,
+    "row_label_tokens": [
+      {
+        "id": 37,
+        "text": "Lưu",
+        "x": 30,
+        "y": 400,
+        "w": 21,
+        "h": 20,
+        "conf": 95.0,
+        "raw_bbox": [
+          30,
+          400,
+          21,
+          20
+        ],
+        "norm_bbox": [
+          30,
+          400,
+          21,
+          20
+        ]
+      },
+      {
+        "id": 38,
+        "text": "chuyển",
+        "x": 55,
+        "y": 400,
+        "w": 42,
+        "h": 20,
+        "conf": 95.0,
+        "raw_bbox": [
+          55,
+          400,
+          42,
+          20
+        ],
+        "norm_bbox": [
+          55,
+          400,
+          42,
+          20
+        ]
+      },
+      {
+        "id": 39,
+        "text": "tiền",
+        "x": 101,
+        "y": 400,
+        "w": 28,
+        "h": 20,
+        "conf": 95.0,
+        "raw_bbox": [
+          101,
+          400,
+          28,
+          20
+        ],
+        "norm_bbox": [
+          101,
+          400,
+          28,
+          20
+        ]
+      },
+      {
+        "id": 40,
+        "text": "thuần",
+        "x": 133,
+        "y": 400,
+        "w": 35,
+        "h": 20,
+        "conf": 95.0,
+        "raw_bbox": [
+          133,
+          400,
+          35,
+          20
+        ],
+        "norm_bbox": [
+          133,
+          400,
+          35,
+          20
+        ]
+      },
+      {
+        "id": 41,
+        "text": "từ",
+        "x": 172,
+        "y": 400,
+        "w": 20,
+        "h": 20,
+        "conf": 95.0,
+        "raw_bbox": [
+          172,
+          400,
+          20,
+          20
+        ],
+        "norm_bbox": [
+          172,
+          400,
+          20,
+          20
+        ]
+      },
+      {
+        "id": 42,
+        "text": "hoạt",
+        "x": 196,
+        "y": 400,
+        "w": 28,
+        "h": 20,
+        "conf": 95.0,
+        "raw_bbox": [
+          196,
+          400,
+          28,
+          20
+        ],
+        "norm_bbox": [
+          196,
+          400,
+          28,
+          20
+        ]
+      },
+      {
+        "id": 43,
+        "text": "động",
+        "x": 228,
+        "y": 400,
+        "w": 28,
+        "h": 20,
+        "conf": 95.0,
+        "raw_bbox": [
+          228,
+          400,
+          28,
+          20
+        ],
+        "norm_bbox": [
+          228,
+          400,
+          28,
+          20
+        ]
+      },
+      {
+        "id": 44,
+        "text": "kinh",
+        "x": 260,
+        "y": 400,
+        "w": 28,
+        "h": 20,
+        "conf": 95.0,
+        "raw_bbox": [
+          260,
+          400,
+          28,
+          20
+        ],
+        "norm_bbox": [
+          260,
+          400,
+          28,
+          20
+        ]
+      },
+      {
+        "id": 45,
+        "text": "doanh",
+        "x": 292,
+        "y": 400,
+        "w": 35,
+        "h": 20,
+        "conf": 95.0,
+        "raw_bbox": [
+          292,
+          400,
+          35,
+          20
+        ],
+        "norm_bbox": [
+          292,
+          400,
+          35,
+          20
+        ]
+      }
+    ],
+    "adjacent_label_tokens": [],
+    "page": 1,
+    "continuation_from_page": null,
+    "row_code": "20",
+    "row_label": "Lưu chuyển tiền thuần từ hoạt động kinh doanh",
+    "raw_value": "(4.880.610.655)",
+    "parsed_value": -4880610655,
+    "unit_raw": "Đơn vị tính: VND",
+    "unit_code": "VND",
+    "unit_multiplier": 1,
+    "normalized_value_vnd": -4880610655,
+    "bbox_raw": [
+      850,
+      400,
+      150,
+      24
+    ],
+    "bbox_normalized": [
+      850,
+      400,
+      150,
+      24
+    ],
+    "confidence": 95.0
+  },
+  "quarter_title_only": {
+    "indicator_key": "OPERATING_CASH_FLOW",
+    "indicator_name_vi": "Lưu chuyển tiền thuần từ hoạt động kinh doanh",
+    "status": "NEEDS_REVIEW",
+    "verification_status": "NOT_PERFORMED",
+    "provenance_tier": "UNVERIFIED",
+    "reasons": [
+      "PERIOD_RANGE_MISSING"
+    ],
+    "statement_type": "CASH_FLOW",
+    "scope": "SEPARATE",
+    "period_type": "QUARTERLY",
+    "column_role": "CURRENT",
+    "column_header_text": "Năm nay",
+    "period_date": null,
+    "period_start": null,
+    "period_basis": null,
+    "period_evidence": [
+      {
+        "kinds": [
+          "QUARTER"
+        ],
+        "page": 1,
+        "text": "Quý 3 Năm 2026",
+        "token_ids": [
+          12,
+          13,
+          14,
+          15
+        ],
+        "min_conf": 95.0
+      },
+      {
+        "kind": "BOUND_COLUMN",
+        "page": 1,
+        "tokens": [
+          {
+            "id": 19,
+            "text": "Năm",
+            "x": 860,
+            "y": 290,
+            "w": 48,
+            "h": 24,
+            "conf": 95.0,
+            "raw_bbox": [
+              860,
+              290,
+              48,
+              24
+            ],
+            "norm_bbox": [
+              860,
+              290,
+              48,
+              24
+            ]
+          },
+          {
+            "id": 20,
+            "text": "nay",
+            "x": 914,
+            "y": 290,
+            "w": 42,
+            "h": 24,
+            "conf": 95.0,
+            "raw_bbox": [
+              914,
+              290,
+              42,
+              24
+            ],
+            "norm_bbox": [
+              914,
+              290,
+              42,
+              24
+            ]
+          }
+        ],
+        "parent_tokens": []
+      }
+    ],
+    "asset_profile": null,
+    "row_label_tokens": [
+      {
+        "id": 23,
+        "text": "Lưu",
+        "x": 30,
+        "y": 400,
+        "w": 21,
+        "h": 20,
+        "conf": 95.0,
+        "raw_bbox": [
+          30,
+          400,
+          21,
+          20
+        ],
+        "norm_bbox": [
+          30,
+          400,
+          21,
+          20
+        ]
+      },
+      {
+        "id": 24,
+        "text": "chuyển",
+        "x": 55,
+        "y": 400,
+        "w": 42,
+        "h": 20,
+        "conf": 95.0,
+        "raw_bbox": [
+          55,
+          400,
+          42,
+          20
+        ],
+        "norm_bbox": [
+          55,
+          400,
+          42,
+          20
+        ]
+      },
+      {
+        "id": 25,
+        "text": "tiền",
+        "x": 101,
+        "y": 400,
+        "w": 28,
+        "h": 20,
+        "conf": 95.0,
+        "raw_bbox": [
+          101,
+          400,
+          28,
+          20
+        ],
+        "norm_bbox": [
+          101,
+          400,
+          28,
+          20
+        ]
+      },
+      {
+        "id": 26,
+        "text": "thuần",
+        "x": 133,
+        "y": 400,
+        "w": 35,
+        "h": 20,
+        "conf": 95.0,
+        "raw_bbox": [
+          133,
+          400,
+          35,
+          20
+        ],
+        "norm_bbox": [
+          133,
+          400,
+          35,
+          20
+        ]
+      },
+      {
+        "id": 27,
+        "text": "từ",
+        "x": 172,
+        "y": 400,
+        "w": 20,
+        "h": 20,
+        "conf": 95.0,
+        "raw_bbox": [
+          172,
+          400,
+          20,
+          20
+        ],
+        "norm_bbox": [
+          172,
+          400,
+          20,
+          20
+        ]
+      },
+      {
+        "id": 28,
+        "text": "hoạt",
+        "x": 196,
+        "y": 400,
+        "w": 28,
+        "h": 20,
+        "conf": 95.0,
+        "raw_bbox": [
+          196,
+          400,
+          28,
+          20
+        ],
+        "norm_bbox": [
+          196,
+          400,
+          28,
+          20
+        ]
+      },
+      {
+        "id": 29,
+        "text": "động",
+        "x": 228,
+        "y": 400,
+        "w": 28,
+        "h": 20,
+        "conf": 95.0,
+        "raw_bbox": [
+          228,
+          400,
+          28,
+          20
+        ],
+        "norm_bbox": [
+          228,
+          400,
+          28,
+          20
+        ]
+      },
+      {
+        "id": 30,
+        "text": "kinh",
+        "x": 260,
+        "y": 400,
+        "w": 28,
+        "h": 20,
+        "conf": 95.0,
+        "raw_bbox": [
+          260,
+          400,
+          28,
+          20
+        ],
+        "norm_bbox": [
+          260,
+          400,
+          28,
+          20
+        ]
+      },
+      {
+        "id": 31,
+        "text": "doanh",
+        "x": 292,
+        "y": 400,
+        "w": 35,
+        "h": 20,
+        "conf": 95.0,
+        "raw_bbox": [
+          292,
+          400,
+          35,
+          20
+        ],
+        "norm_bbox": [
+          292,
+          400,
+          35,
+          20
+        ]
+      }
+    ],
+    "adjacent_label_tokens": [],
+    "page": 1,
+    "continuation_from_page": null,
+    "row_code": "20",
+    "row_label": "Lưu chuyển tiền thuần từ hoạt động kinh doanh",
+    "raw_value": "(4.880.610.655)",
+    "parsed_value": -4880610655,
+    "unit_raw": "Đơn vị tính: VND",
+    "unit_code": "VND",
+    "unit_multiplier": 1,
+    "normalized_value_vnd": null,
+    "bbox_raw": [
+      850,
+      400,
+      150,
+      24
+    ],
+    "bbox_normalized": [
+      850,
+      400,
+      150,
+      24
+    ],
+    "confidence": 95.0
+  }
+}

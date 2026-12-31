@@ -1,0 +1,10 @@
+﻿handle,layout,type,layer,linetype,lineweight,color_index,bbox_min,bbox_max
+8C,Model,LINE,NET_THAY,BYLAYER,-1,256,"[0.0, 0.0, 0.0]","[100.0, 0.0, 0.0]"
+8D,Model,LINE,NET_THAY,BYLAYER,-1,256,"[0.0, 0.0, 0.0]","[100.0, 0.0, 0.0]"
+8E,Model,LINE,NET_THAY,BYLAYER,-1,256,"[100.0, 0.0, 0.0]","[100.0, 40.0, 0.0]"
+8F,Model,LINE,NET_KHUAT,BYLAYER,-1,256,"[0.0, 40.0, 0.0]","[100.0, 40.0, 0.0]"
+90,Model,CIRCLE,NET_THAY,BYLAYER,-1,256,"[40.0, 10.0, 0.0]","[60.0, 30.0, 0.0]"
+91,Model,ARC,NET_THAY,BYLAYER,-1,256,"[50.0, 20.0, 0.0]","[65.0, 35.0, 0.0]"
+92,Model,TEXT,0,BYLAYER,-1,256,"[0.0, 48.9885598923284, 0.0]","[109.26985195154778, 52.95558546433378, 0.0]"
+93,Model,LWPOLYLINE,NET_THAY,BYLAYER,-1,256,"[0.0, 0.0, 0.0]","[10.0, 10.0, 0.0]"
+98,Model,INSERT,0,BYLAYER,-1,256,"[108.0, 38.0, 0.0]","[112.0, 42.0, 0.0]"

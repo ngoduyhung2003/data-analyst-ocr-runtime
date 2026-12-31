@@ -1,0 +1,4 @@
+Local gateway: http://127.0.0.1:8791 (chỉ trên PC này)
+Xác thực: sử dụng AI_CAD_API_TOKEN từ môi trường tiến trình con (không hiển thị token).
+Công cụ: GET /health, GET /models, POST /ask. Không sửa CAD, không huấn luyện, không shell.
+Nhấn Ctrl+C để dừng.

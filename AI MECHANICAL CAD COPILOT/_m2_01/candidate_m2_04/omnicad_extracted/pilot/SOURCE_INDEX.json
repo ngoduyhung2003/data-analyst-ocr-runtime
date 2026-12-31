@@ -1,0 +1,90 @@
+{
+  "source_zip": "OmniCAD-Skill-main (cad skill).zip",
+  "source_sha256": "71057627d28f385b4ccfd0b96665b6bd39036631636b6e662b1a5aa69b74c06b",
+  "upstream_ref": "f717b5b64c79ae8d09d4aa793aac70e9698e6696",
+  "upstream_ref_scope": "previously verified remote HEAD; not a full archive equivalence claim",
+  "license": "MIT",
+  "cad_reference_commit": "2387e8c00a8ece71ca75c0b27c796ab30b7d82ef",
+  "files": [
+    {
+      "upstream_path": "LICENSE",
+      "local_path": "reference/omnicad/LICENSE",
+      "sha256": "8841847f8132e634e340946fb808a6a48c68a4b728961197c33bdb5cd6c49d8f",
+      "git_blob_sha1": "163435a474f106200b17a76c44fe402edb75eecc",
+      "size": 1083,
+      "status": "REFERENCE_ONLY"
+    },
+    {
+      "upstream_path": "src/omnicad/dimensions.py",
+      "local_path": "reference/omnicad/src/omnicad/dimensions.py",
+      "sha256": "d5e09e53e5e9d7bc24c6e9ab2a7561ff9b74c30e6d391e710ff26f8e6a691ba2",
+      "git_blob_sha1": "b16b943a2a0eedee7bc7210ebe629d2706bd1c99",
+      "size": 5833,
+      "status": "REFERENCE_ONLY"
+    },
+    {
+      "upstream_path": "src/omnicad/units.py",
+      "local_path": "reference/omnicad/src/omnicad/units.py",
+      "sha256": "bb83263026e346c0cbd2f897d60765719ff7e3a13f2b31e270f0a3a44952b080",
+      "git_blob_sha1": "f5d3e10a193222452fefc710b380fc6cce98d9ab",
+      "size": 560,
+      "status": "REFERENCE_ONLY"
+    },
+    {
+      "upstream_path": "src/omnicad/dxf.py",
+      "local_path": "reference/omnicad/src/omnicad/dxf.py",
+      "sha256": "2357a21a331e5d4ef093c148bf1cc36420729aee20dd76764966d20d8ce78cb3",
+      "git_blob_sha1": "cbab6434679c95ae9b45955dc9eb888faf4323a7",
+      "size": 14085,
+      "status": "REFERENCE_ONLY"
+    },
+    {
+      "upstream_path": "src/omnicad/draft_audit.py",
+      "local_path": "reference/omnicad/src/omnicad/draft_audit.py",
+      "sha256": "6883456afcf55a0a4e316bbb5f315d6c363dd1849aa11d3f1f922785a696ee72",
+      "git_blob_sha1": "d11e08531b9aba5937a2397760feef1b47b9aa97",
+      "size": 12538,
+      "status": "REFERENCE_ONLY"
+    },
+    {
+      "upstream_path": "src/omnicad/draft_layout.py",
+      "local_path": "reference/omnicad/src/omnicad/draft_layout.py",
+      "sha256": "2916782d2d762175bce8c2f470d9649be74300540e729ddc4dd3eb138eccbd0b",
+      "git_blob_sha1": "aa8d7e130af2d3194355bbf039d2eb704cf9d892",
+      "size": 15318,
+      "status": "REFERENCE_ONLY"
+    },
+    {
+      "upstream_path": "src/omnicad/acceptance.py",
+      "local_path": "reference/omnicad/src/omnicad/acceptance.py",
+      "sha256": "efcfa84ce924b779125a7b6d9d0420557ef7e8219ace0f8c200b5fc7e5c9d534",
+      "git_blob_sha1": "8ff49dbc483fbc433caec78af36214644e1349fc",
+      "size": 7569,
+      "status": "REFERENCE_ONLY"
+    },
+    {
+      "upstream_path": "src/omnicad/records.py",
+      "local_path": "reference/omnicad/src/omnicad/records.py",
+      "sha256": "8d02b851a831a5ae875674c61bf3a045dd7bb126efa19cf805d89fb07677eb0c",
+      "git_blob_sha1": "feaefa28a3ef89198aa83bcee10cefe9030d8dc2",
+      "size": 6914,
+      "status": "REFERENCE_ONLY"
+    },
+    {
+      "upstream_path": "src/omnicad/backend.py",
+      "local_path": "reference/omnicad/src/omnicad/backend.py",
+      "sha256": "fdf9485f9365f91c93e2d34f8a8753daab285dd753c82aa919402578de5de868",
+      "git_blob_sha1": "a7bd75c18ecef36eb0edf67f81b4f2c9092d0f07",
+      "size": 20608,
+      "status": "REFERENCE_ONLY"
+    },
+    {
+      "upstream_path": "src/omnicad/supervisor.py",
+      "local_path": "reference/omnicad/src/omnicad/supervisor.py",
+      "sha256": "4461dfd7870e4b7e17f56d32e50ae8c897092ec8d9ed479186bd7cbbc3ffb364",
+      "git_blob_sha1": "c6af789948af74cc252ed6668a833707b6d92fd7",
+      "size": 10068,
+      "status": "REFERENCE_ONLY"
+    }
+  ]
+}

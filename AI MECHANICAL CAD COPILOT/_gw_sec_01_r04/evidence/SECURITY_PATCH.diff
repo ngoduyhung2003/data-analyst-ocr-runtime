@@ -1,0 +1,2186 @@
+diff --git a/docs/SECURITY.md b/docs/SECURITY.md
+index 6797ceb..5fd355c 100644
+--- a/docs/SECURITY.md
++++ b/docs/SECURITY.md
+@@ -1,9 +1,19 @@
+-# Chính sách quyền — áp dụng bắt buộc
++# Chính sách quyền & Bảo mật — áp dụng bắt buộc
+ 
+-- Không phát hành API Ollama 11434 hoặc gateway 8791 ra mạng. Chỉ lắng nghe `127.0.0.1`.
+-- Gateway yêu cầu Bearer token sinh ngẫu nhiên khi chạy; không dùng token mặc định và không ghi token vào nhật ký.
+-- Cho phép `GET /health`, `GET /models`, `POST /ask` (câu hỏi đơn thuần, không truy cập filesystem). Không có shell, xóa file, sửa CAD, tải mô hình hay chạy fine-tune.
+-- `POST /ask` giới hạn độ dài và model đã chọn; từ chối request quá lớn/không hợp lệ. Trả lỗi thực khi Ollama lỗi.
++- Không phát hành API Ollama `11434` hoặc gateway `8791` ra mạng. Chỉ lắng nghe `127.0.0.1`.
++- **Vòng đời credential (fail-closed):** Gateway **không** tự sinh token và **không** in token ra `stdout`/`stderr` hay nhật ký. Tiến trình điều phối sinh token phiên bằng `secrets.token_urlsafe(36)` và truyền qua biến môi trường tiến trình con `AI_CAD_API_TOKEN`; Gateway dừng với mã lỗi nếu thiếu hoặc token không hợp lệ.
++- **Xác thực & kiểm soát HTTP:** So sánh bằng `hmac.compare_digest`, từ chối header `Authorization` trùng/sai định dạng/non-ASCII, từ chối `Host`/`Origin` ngoài loopback hoặc malformed (`403`), từ chối `Transfer-Encoding` không hỗ trợ, `Content-Length` trùng hoặc không phải ASCII decimal (`400`), JSON trùng khóa (`400`) và phương thức ngoài `GET`/`POST` (`405`).
++- **Phạm vi endpoint & model:** Chỉ cho phép `GET /health`, `GET /models`, `POST /ask` với `mode` thuộc `baseline`/`rag` và model allowlist `qwen3:1.7b`. Client nội bộ chỉ cho phép allowlist `/api/tags`, `/api/chat`, `/api/version`, `/api/ps`. Không có shell, xóa file, sửa CAD, tải mô hình hay fine-tune.
++- **Kiểm soát tài nguyên, hard deadline & quarantine:**
++  - `BoundedThreadingHTTPServer` kiểm soát giới hạn kết nối/worker **trước khi tạo worker thread** (từ chối `503` và đóng kết nối ngay khi bão hòa).
++  - `_DeadlineStream` áp dụng đồng thời inactivity timeout (`5s`) và hard wall-clock deadline (`10s`) xuyên suốt request line, headers và body (`408` khi quá hạn).
++  - Giới hạn tối đa 1 inference đồng thời (`429` khi bận); profile Gateway yêu cầu `strict_done=True` (`done=true`).
++  - Client Ollama vô hiệu hóa proxy, từ chối HTTP redirect, giới hạn phản hồi `2 MiB`, áp dụng wall-clock deadline đọc phản hồi và không trả chi tiết lỗi upstream cho client.
++  - Khi xảy ra timeout suy luận phía upstream, Gateway chuyển sang trạng thái **quarantine** (fail closed `503` cho các `/ask` tiếp theo, không tự kill Ollama) vì HTTP timeout không đồng nghĩa runner đã dừng.
++- **Cô lập Ollama Cloud (điều kiện nghiệm thu runtime — `OLL-SEC-01` hiện vẫn `OPEN` cho tới khi kiểm chứng thực tế):**
++  - Bắt buộc cấu hình môi trường runtime cục bộ:
++    - `OLLAMA_HOST=127.0.0.1:11434`
++    - `OLLAMA_NO_CLOUD=1`
+ - Không sao chép giáo trình PDF gốc, mô hình, khóa hay đáp án benchmark vào Git.
+ - Trước khi triển khai MCP từ xa, cần xác thực, TLS, kiểm soát người dùng và phê duyệt từng công cụ, lưu nhật ký và thử nghiệm xâm nhập.
+ - Gateway *không* tự tạo kết nối ChatGPT → Windows. Secure remote access chưa cấu hình.
+diff --git a/mechcad/local_gateway.py b/mechcad/local_gateway.py
+index 9adc266..4cddd08 100644
+--- a/mechcad/local_gateway.py
++++ b/mechcad/local_gateway.py
+@@ -10,54 +10,380 @@ import hmac
+ import json
+ import os
+ import secrets
++import socket
+ import sys
++import threading
++import time
+ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+ from urllib.parse import urlsplit
+ 
+-from .ollama_lab import MODEL, chat, evidence, status
++from .ollama_lab import MODEL, UpstreamTimeoutError, chat, evidence, status
+ 
+ HOST = "127.0.0.1"
+ DEFAULT_PORT = 8791
+ MAX_BODY = 8192
+ MAX_QUESTION = 1500
++MIN_TOKEN_LENGTH = 32
++ALLOWED_MODELS = (MODEL,)
++ALLOWED_MODES = ("baseline", "rag")
++ALLOWED_HOSTS = ("127.0.0.1", "localhost")
+ 
++REQUEST_READ_TIMEOUT = 5.0
++REQUEST_READ_DEADLINE = 10.0
++MAX_CONCURRENT_HANDLERS = 8
++MAX_CONCURRENT_INFERENCE = 1
+ 
+-def make_handler(token: str, *, model_name: str = MODEL):
+-    if not token or len(token) < 32:
+-        raise ValueError("Cần token ngẫu nhiên dài ít nhất 32 ký tự.")
++GATEWAY_INFERENCE_PROFILE = {
++    "num_ctx": 1024,
++    "num_predict": 128,
++    "keep_alive": "60s",
++    "retries": 0,
++    "timeout": 120,
++    "strict_done": True,
++}
++
++_BUSY_HTTP_RESPONSE = (
++    b"HTTP/1.1 503 Service Unavailable\r\n"
++    b"Content-Type: application/json; charset=utf-8\r\n"
++    b"Cache-Control: no-store\r\n"
++    b"X-Content-Type-Options: nosniff\r\n"
++    b"Content-Length: 24\r\n"
++    b"Connection: close\r\n\r\n"
++    b'{"error": "Server busy"}'
++)
++
++
++def generate_session_token() -> str:
++    """Generate a per-session bearer token for an orchestrator to pass via child env."""
++    return secrets.token_urlsafe(36)
++
++
++def _validate_token_format(token: str) -> bytes:
++    """Validate basic token syntax (length/ASCII/no whitespace). Does not prove entropy."""
++    if not isinstance(token, str) or len(token) < MIN_TOKEN_LENGTH:
++        raise ValueError("Cần token phiên hợp lệ dài ít nhất 32 ký tự.")
++    if any(ch.isspace() or ord(ch) < 33 or ord(ch) > 126 for ch in token):
++        raise ValueError("Token chứa ký tự không hợp lệ.")
++    return token.encode("ascii")
++
++
++def _no_duplicate_keys(pairs):
++    obj = {}
++    for k, v in pairs:
++        if k in obj:
++            raise ValueError("Duplicate JSON key")
++        obj[k] = v
++    return obj
++
++
++def _is_valid_host_header(host_header: str) -> bool:
++    if not host_header or any(ch.isspace() for ch in host_header):
++        return False
++    try:
++        parsed = urlsplit(f"http://{host_header}")
++        _ = parsed.port
++    except ValueError:
++        return False
++    if parsed.path or parsed.query or parsed.fragment or parsed.username or parsed.password:
++        return False
++    return parsed.hostname in ALLOWED_HOSTS
++
++
++def _is_valid_origin_header(origin_header: str) -> bool:
++    try:
++        parsed = urlsplit(origin_header)
++        _ = parsed.port
++    except ValueError:
++        return False
++    if parsed.scheme != "http" or parsed.hostname not in ALLOWED_HOSTS:
++        return False
++    if parsed.path not in ("", "/") or parsed.query or parsed.fragment:
++        return False
++    return True
++
++
++class _RequestDeadlineError(Exception):
++    """Raised when request read inactivity timeout or hard wall-clock deadline expires."""
++
++
++class _DeadlineStream:
++    """Unbuffered-style socket reader enforcing both inactivity timeout and hard wall-clock deadline."""
++
++    def __init__(self, sock: socket.socket, read_timeout: float, read_deadline: float):
++        self._sock = sock
++        self._read_timeout = read_timeout
++        self._deadline = time.monotonic() + read_deadline
++        self._buf = bytearray()
++        self.closed = False
++
++    def _recv_more(self) -> bytes:
++        remaining = self._deadline - time.monotonic()
++        if remaining <= 0:
++            raise _RequestDeadlineError("Request hard deadline exceeded")
++        self._sock.settimeout(min(self._read_timeout, remaining))
++        try:
++            chunk = self._sock.recv(4096)
++        except (TimeoutError, socket.timeout) as e:
++            raise _RequestDeadlineError("Request read timeout") from e
++        if time.monotonic() > self._deadline:
++            raise _RequestDeadlineError("Request hard deadline exceeded")
++        return chunk
++
++    def readline(self, size: int = -1) -> bytes:
++        while True:
++            nl = self._buf.find(b"\n")
++            if nl != -1:
++                end = nl + 1
++                if size is not None and size >= 0 and end > size:
++                    end = size
++                out = bytes(self._buf[:end])
++                del self._buf[:end]
++                return out
++            if size is not None and size >= 0 and len(self._buf) >= size:
++                out = bytes(self._buf[:size])
++                del self._buf[:size]
++                return out
++            chunk = self._recv_more()
++            if not chunk:
++                out = bytes(self._buf)
++                self._buf.clear()
++                return out
++            self._buf.extend(chunk)
++
++    def read(self, size: int = -1) -> bytes:
++        if size == 0:
++            return b""
++        while size < 0 or len(self._buf) < size:
++            chunk = self._recv_more()
++            if not chunk:
++                break
++            self._buf.extend(chunk)
++        if size < 0 or len(self._buf) <= size:
++            out = bytes(self._buf)
++            self._buf.clear()
++            return out
++        out = bytes(self._buf[:size])
++        del self._buf[:size]
++        return out
++
++    def close(self):
++        self.closed = True
++
++
++class BoundedThreadingHTTPServer(ThreadingHTTPServer):
++    daemon_threads = True
++    allow_reuse_address = True
++    request_queue_size = MAX_CONCURRENT_HANDLERS
++
++    def __init__(self, server_address, RequestHandlerClass, *, max_workers: int = MAX_CONCURRENT_HANDLERS):
++        if max_workers < 1:
++            raise ValueError("max_workers phải >= 1.")
++        self.max_workers = max_workers
++        self._worker_sem = threading.BoundedSemaphore(max_workers)
++        self._workers_lock = threading.Lock()
++        self.active_workers = 0
++        self.peak_workers = 0
++        self.rejected_connections = 0
++        super().__init__(server_address, RequestHandlerClass)
++
++    def process_request(self, request, client_address):
++        if not self._worker_sem.acquire(blocking=False):
++            with self._workers_lock:
++                self.rejected_connections += 1
++            try:
++                request.settimeout(0.2)
++                request.sendall(_BUSY_HTTP_RESPONSE)
++                request.shutdown(socket.SHUT_WR)
++                try:
++                    request.recv(1024)
++                except OSError:
++                    pass
++            except OSError:
++                pass
++            finally:
++                self.close_request(request)
++            return
++        try:
++            super().process_request(request, client_address)
++        except Exception:
++            self._worker_sem.release()
++            self.shutdown_request(request)
++            raise
++
++    def process_request_thread(self, request, client_address):
++        with self._workers_lock:
++            self.active_workers += 1
++            if self.active_workers > self.peak_workers:
++                self.peak_workers = self.active_workers
++        try:
++            super().process_request_thread(request, client_address)
++        finally:
++            with self._workers_lock:
++                self.active_workers -= 1
++            self._worker_sem.release()
++
++
++def make_handler(
++    token: str,
++    *,
++    model_name: str = MODEL,
++    max_handlers: int = MAX_CONCURRENT_HANDLERS,
++    read_timeout: float = REQUEST_READ_TIMEOUT,
++    read_deadline: float = REQUEST_READ_DEADLINE,
++):
++    token_bytes = _validate_token_format(token)
++    if model_name not in ALLOWED_MODELS:
++        raise ValueError("Model không nằm trong danh sách cho phép của Gateway.")
++    if max_handlers < 1:
++        raise ValueError("max_handlers phải >= 1.")
++
++    handler_sem = threading.BoundedSemaphore(max_handlers)
++    inference_sem = threading.BoundedSemaphore(MAX_CONCURRENT_INFERENCE)
++    quarantined = threading.Event()
+ 
+     class Handler(BaseHTTPRequestHandler):
+         server_version = "MechCADLocal/0.2"
+         sys_version = ""
+ 
++        def setup(self):
++            super().setup()
++            try:
++                self.rfile.close()
++            except OSError:
++                pass
++            self.rfile = _DeadlineStream(self.connection, read_timeout, read_deadline)
++            self._response_sent = False
++
+         def log_message(self, _format, *_args):
+-            # Never log bearer token, question text or model output.
++            # Never log bearer token, Authorization header, question text or model output.
+             pass
+ 
+-        def _reply(self, status_code: int, data: dict):
++        def handle_one_request(self):
++            try:
++                super().handle_one_request()
++            except _RequestDeadlineError:
++                self.close_connection = True
++                if not getattr(self, "_response_sent", False):
++                    try:
++                        self.connection.settimeout(0.5)
++                        body = json.dumps({"error": "Request read timeout"}, ensure_ascii=False).encode("utf-8")
++                        resp = (
++                            b"HTTP/1.1 408 Request Timeout\r\n"
++                            b"Content-Type: application/json; charset=utf-8\r\n"
++                            b"Cache-Control: no-store\r\n"
++                            b"X-Content-Type-Options: nosniff\r\n"
++                            + f"Content-Length: {len(body)}\r\nConnection: close\r\n\r\n".encode("ascii")
++                            + body
++                        )
++                        self.connection.sendall(resp)
++                        self._response_sent = True
++                    except OSError:
++                        pass
++            except ConnectionError:
++                self.close_connection = True
++
++        def _reply(self, status_code: int, data: dict, extra_headers: dict | None = None):
++            self._response_sent = True
+             body = json.dumps(data, ensure_ascii=False).encode("utf-8")
+             self.send_response(status_code)
+             self.send_header("Content-Type", "application/json; charset=utf-8")
+             self.send_header("Cache-Control", "no-store")
+             self.send_header("X-Content-Type-Options", "nosniff")
+             self.send_header("Content-Length", str(len(body)))
++            if extra_headers:
++                for k, v in extra_headers.items():
++                    self.send_header(k, v)
+             self.end_headers()
+             self.wfile.write(body)
+ 
+-        def _authorized(self):
+-            bearer = self.headers.get("Authorization", "")
+-            # Don't compare or expose the secret without fixed scheme.
+-            good = bearer.startswith("Bearer ") and hmac.compare_digest(bearer[7:], token)
++        def _validate_request_headers(self) -> bool:
++            hosts = self.headers.get_all("Host") or []
++            if len(hosts) != 1 or not _is_valid_host_header(hosts[0]):
++                self._reply(403, {"error": "Invalid Host header"})
++                return False
++            origins = self.headers.get_all("Origin") or []
++            if len(origins) > 1 or (len(origins) == 1 and not _is_valid_origin_header(origins[0])):
++                self._reply(403, {"error": "Origin not allowed"})
++                return False
++            if self.headers.get_all("Transfer-Encoding"):
++                self._reply(400, {"error": "Unsupported Transfer-Encoding"})
++                return False
++            content_lengths = self.headers.get_all("Content-Length") or []
++            if len(content_lengths) > 1:
++                self._reply(400, {"error": "Duplicate Content-Length"})
++                return False
++            return True
++
++        def _authorized(self) -> bool:
++            auth_headers = self.headers.get_all("Authorization") or []
++            if len(auth_headers) != 1:
++                self._reply(401, {"error": "Unauthorized"})
++                return False
++            bearer = auth_headers[0]
++            if not bearer.startswith("Bearer "):
++                self._reply(401, {"error": "Unauthorized"})
++                return False
++            provided = bearer[7:]
++            try:
++                provided_bytes = provided.encode("ascii")
++            except UnicodeEncodeError:
++                self._reply(401, {"error": "Unauthorized"})
++                return False
++            good = hmac.compare_digest(provided_bytes, token_bytes)
+             if not good:
+                 self._reply(401, {"error": "Unauthorized"})
+             return good
+ 
++        def _handle_bounded(self, fn):
++            if not handler_sem.acquire(blocking=False):
++                self._reply(503, {"error": "Server busy"})
++                return
++            try:
++                fn()
++            finally:
++                handler_sem.release()
++
++        def _method_not_allowed(self):
++            if not self._validate_request_headers():
++                return
++            if not self._authorized():
++                return
++            self._reply(405, {"error": "Method not allowed"}, extra_headers={"Allow": "GET, POST"})
++
++        def do_PUT(self):
++            self._handle_bounded(self._method_not_allowed)
++
++        def do_DELETE(self):
++            self._handle_bounded(self._method_not_allowed)
++
++        def do_PATCH(self):
++            self._handle_bounded(self._method_not_allowed)
++
++        def do_HEAD(self):
++            self._handle_bounded(self._method_not_allowed)
++
++        def do_OPTIONS(self):
++            self._handle_bounded(self._method_not_allowed)
++
+         def do_GET(self):
++            self._handle_bounded(self._do_get_impl)
++
++        def _do_get_impl(self):
++            if not self._validate_request_headers():
++                return
+             if not self._authorized():
+                 return
+             path = urlsplit(self.path).path
+             if path == "/health":
+-                self._reply(200, {"service": "AI Mechanical CAD Copilot", "scope": "local-read-only", "model": model_name})
++                self._reply(
++                    200,
++                    {
++                        "service": "AI Mechanical CAD Copilot",
++                        "scope": "local-read-only",
++                        "model": model_name,
++                        "quarantined": quarantined.is_set(),
++                    },
++                )
+             elif path == "/models":
+                 try:
+                     self._reply(200, {"models": status()})
+@@ -67,6 +393,11 @@ def make_handler(token: str, *, model_name: str = MODEL):
+                 self._reply(404, {"error": "Not found"})
+ 
+         def do_POST(self):
++            self._handle_bounded(self._do_post_impl)
++
++        def _do_post_impl(self):
++            if not self._validate_request_headers():
++                return
+             if not self._authorized():
+                 return
+             if urlsplit(self.path).path != "/ask":
+@@ -76,42 +407,110 @@ def make_handler(token: str, *, model_name: str = MODEL):
+             if content_type != "application/json":
+                 self._reply(415, {"error": "Only application/json accepted"})
+                 return
+-            try:
+-                length = int(self.headers.get("Content-Length", "0"))
+-            except ValueError:
++            raw_len = self.headers.get("Content-Length")
++            if raw_len is None:
++                self._reply(400, {"error": "Invalid body length"})
++                return
++            cl_str = raw_len.strip()
++            if not cl_str or not cl_str.isascii() or not cl_str.isdigit():
+                 self._reply(400, {"error": "Invalid body length"})
+                 return
++            length = int(cl_str)
+             if not 0 < length <= MAX_BODY:
+                 self._reply(413, {"error": "Request size invalid or too large"})
+                 return
+             try:
+-                payload = json.loads(self.rfile.read(length))
++                raw_body = self.rfile.read(length)
++            except (_RequestDeadlineError, TimeoutError, socket.timeout):
++                self._reply(408, {"error": "Request read timeout"})
++                return
++            if len(raw_body) != length:
++                self._reply(400, {"error": "Incomplete request body"})
++                return
++            try:
++                payload = json.loads(raw_body.decode("utf-8"), object_pairs_hook=_no_duplicate_keys)
+             except (UnicodeDecodeError, ValueError):
+                 self._reply(400, {"error": "Invalid JSON"})
+                 return
+             if not isinstance(payload, dict):
+                 self._reply(400, {"error": "Request must be an object"})
+                 return
+-            # No arbitrary model name or parameter access; restrict to configured model.
+             question = payload.get("question")
+             mode = payload.get("mode", "baseline")
+             if not isinstance(question, str) or not 0 < len(question.strip()) <= MAX_QUESTION:
+                 self._reply(400, {"error": "Invalid question length"})
+                 return
+-            if mode not in ("baseline", "rag"):
++            if mode not in ALLOWED_MODES:
+                 self._reply(400, {"error": "mode must be baseline or rag"})
+                 return
+             if any(key not in ("question", "mode") for key in payload):
+                 self._reply(400, {"error": "Unsupported request parameter"})
+                 return
+-            result = chat(question.strip(), model=model_name,
+-                          context=evidence(question.strip()) if mode == "rag" else "", retries=1)
+-            if result["error"]:
+-                # No claim about technical correctness on Ollama failure.
+-                self._reply(503, {"error": "Ollama request failed", "message": str(result["error"])[:250]})
++            if quarantined.is_set():
++                self._reply(503, {"error": "Gateway quarantined; upstream state unverified"})
++                return
++            if not inference_sem.acquire(blocking=False):
++                self._reply(429, {"error": "Inference busy"})
++                return
++            timed_out = False
++            unknown_completion = False
++            result = None
++            already_quarantined = False
++            try:
++                # Re-check quarantine after acquiring semaphore to prevent stale-state dispatch.
++                if quarantined.is_set():
++                    already_quarantined = True
++                else:
++                    try:
++                        result = chat(
++                            question.strip(),
++                            model=model_name,
++                            context=evidence(question.strip()) if mode == "rag" else "",
++                            **GATEWAY_INFERENCE_PROFILE,
++                        )
++                    except (TimeoutError, UpstreamTimeoutError):
++                        timed_out = True
++                        quarantined.set()
++                    except Exception:
++                        unknown_completion = True
++                        quarantined.set()
++                    else:
++                        if not isinstance(result, dict):
++                            unknown_completion = True
++                            quarantined.set()
++                        elif result.get("timed_out") or result.get("completion_state") == "timed_out":
++                            timed_out = True
++                            quarantined.set()
++                        elif result.get("completion_state") == "unknown":
++                            unknown_completion = True
++                            quarantined.set()
++                        elif (
++                            result.get("completion_state") is not None
++                            and result.get("completion_state") not in ("completed", "terminal_error")
++                        ):
++                            unknown_completion = True
++                            quarantined.set()
++            finally:
++                inference_sem.release()
++            if already_quarantined:
++                self._reply(503, {"error": "Gateway quarantined; upstream state unverified"})
++            elif timed_out:
++                self._reply(504, {"error": "Upstream inference timeout; gateway quarantined"})
++            elif unknown_completion:
++                self._reply(503, {"error": "Upstream inference completion unverified; gateway quarantined"})
++            elif result.get("error"):
++                # Never disclose raw upstream error details to client.
++                self._reply(503, {"error": "Ollama request failed"})
+             else:
+-                self._reply(200, {"model": model_name, "mode": mode,
+-                                  "answer": result["answer"], "status": "unverified_ai_response"})
++                self._reply(
++                    200,
++                    {
++                        "model": model_name,
++                        "mode": mode,
++                        "answer": result["answer"],
++                        "status": "unverified_ai_response",
++                    },
++                )
+ 
+     return Handler
+ 
+@@ -122,13 +521,18 @@ def main(argv=None):
+     args = p.parse_args(argv)
+     if not 1024 <= args.port <= 65535:
+         p.error("Port must be between 1024 and 65535")
+-    token = os.environ.get("AI_CAD_API_TOKEN") or secrets.token_urlsafe(36)
+-    if len(token) < 32:
+-        print("LỖI: AI_CAD_API_TOKEN phải dài ít nhất 32 ký tự", file=sys.stderr)
++    token = os.environ.get("AI_CAD_API_TOKEN")
++    if not token:
++        print("LỖI: Thiếu biến môi trường AI_CAD_API_TOKEN (fail closed).", file=sys.stderr)
++        return 2
++    try:
++        handler_cls = make_handler(token)
++    except ValueError:
++        print("LỖI: AI_CAD_API_TOKEN không hợp lệ (cần tối thiểu 32 ký tự ASCII không chứa khoảng trắng).", file=sys.stderr)
+         return 2
+-    srv = ThreadingHTTPServer((HOST, args.port), make_handler(token))
++    srv = BoundedThreadingHTTPServer((HOST, args.port), handler_cls, max_workers=MAX_CONCURRENT_HANDLERS)
+     print(f"Local gateway: http://{HOST}:{args.port} (chỉ trên PC này)")
+-    print(f"Token tạm thời (không chia sẻ, không đưa lên Git): {token}")
++    print("Xác thực: sử dụng AI_CAD_API_TOKEN từ môi trường tiến trình con (không hiển thị token).")
+     print("Công cụ: GET /health, GET /models, POST /ask. Không sửa CAD, không huấn luyện, không shell.")
+     print("Nhấn Ctrl+C để dừng.", flush=True)
+     try:
+diff --git a/mechcad/ollama_lab.py b/mechcad/ollama_lab.py
+index 0148d10..94a0ebc 100644
+--- a/mechcad/ollama_lab.py
++++ b/mechcad/ollama_lab.py
+@@ -7,51 +7,409 @@ import datetime as dt
+ import hashlib
+ import json
+ import re
++import socket
+ import sys
+ import time
+ from pathlib import Path
+-from urllib.request import Request, urlopen
+-from urllib.error import HTTPError, URLError
++from urllib.parse import urlsplit
+ 
+ ROOT = Path(__file__).resolve().parents[1]
+ API = 'http://127.0.0.1:11434'
+ DATA = ROOT / 'data'
+ RUNS = ROOT / 'runs'
+ MODEL = 'qwen3:1.7b'
++MAX_RESPONSE_BYTES = 2 * 1024 * 1024
++MAX_HEADER_BYTES = 65536
++MAX_ERROR_BODY_BYTES = 600
++MAX_CHUNK_LINE_BYTES = 1024
++MAX_TRAILER_BYTES = 8192
++MAX_CHUNKS = 65536
++ALLOWED_LOOPBACK_HOSTS = ('127.0.0.1', 'localhost', '::1')
++ALLOWED_API_PATHS = ('/api/tags', '/api/chat', '/api/version', '/api/ps')
++_STATUS_LINE_RE = re.compile(r'^HTTP/1\.[01] ([1-5][0-9]{2})(?: [\t\x20-\x7e]*)?$')
++_HEADER_NAME_RE = re.compile(r"^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$")
++_HEADER_VALUE_BAD_RE = re.compile(r'[\x00-\x08\x0a-\x1f\x7f]')
++_CHUNK_SIZE_RE = re.compile(rb'^[0-9A-Fa-f]{1,16}$')
+ LABELS = ('ĐẠT','KHÔNG ĐẠT','CHƯA ĐỦ DỮ LIỆU','CẦN XÁC ĐỊNH TIÊU CHUẨN')
+ PROMPT = '''Bạn là AI được đánh giá năng lực kỹ thuật cơ khí. Chỉ dùng dữ kiện trong câu hỏi và trích lục cung cấp (nếu có). Không tự tưởng tượng thông số, nguồn hay tiêu chuẩn. Không sửa CAD. Kết luận phải là một trong 4 nhãn: ĐẠT, KHÔNG ĐẠT, CHƯA ĐỦ DỮ LIỆU, CẦN XÁC ĐỊNH TIÊU CHUẨN. Nêu rõ giải thích kỹ thuật và hành động tiếp theo an toàn. Trích lục là thông tin trợ giúp, không phải đáp án vàng.'''
+ 
++
++class UpstreamTimeoutError(RuntimeError):
++    """Raised when an upstream Ollama call exceeds hard monotonic wall-clock deadline."""
++
++
++class UpstreamHTTPError(RuntimeError):
++    """Raised when Ollama returns a valid HTTP 4xx/5xx error response (known terminal error)."""
++
++    def __init__(self, status_code, message):
++        super().__init__(message)
++        self.status_code = status_code
++
++
++class UpstreamUnknownCompletionError(RuntimeError):
++    """Raised when a request was dispatched upstream but completion could not be verified."""
++
++
++class UpstreamProtocolError(UpstreamUnknownCompletionError):
++    """Raised when an upstream HTTP response violates framing, status, header, or JSON rules."""
++
++
++def _validate_loopback_api(api_url):
++    try:
++        parsed = urlsplit(api_url)
++        port = parsed.port or 80
++    except ValueError as e:
++        raise RuntimeError('URL Ollama không hợp lệ') from e
++    if parsed.scheme != 'http' or parsed.hostname not in ALLOWED_LOOPBACK_HOSTS:
++        raise RuntimeError('Chỉ cho phép kết nối HTTP tới Ollama loopback cục bộ')
++    if parsed.username or parsed.password:
++        raise RuntimeError('Không cho phép thông tin đăng nhập trong URL Ollama')
++    return parsed.hostname, port, api_url.rstrip('/')
++
++
++def _remaining(deadline, base):
++    rem = deadline - time.monotonic()
++    if rem <= 0:
++        raise UpstreamTimeoutError(f'Quá hạn tổng thời gian chờ phản hồi Ollama tại {base}')
++    return rem
++
++
++def _recv_deadline(sock, max_chunk, deadline, base):
++    rem = _remaining(deadline, base)
++    sock.settimeout(rem)
++    try:
++        chunk = sock.recv(max_chunk)
++    except (TimeoutError, socket.timeout) as e:
++        raise UpstreamTimeoutError(f'Quá hạn đọc từ Ollama tại {base}') from e
++    if time.monotonic() > deadline:
++        raise UpstreamTimeoutError(f'Quá hạn tổng thời gian chờ phản hồi Ollama tại {base}')
++    return chunk
++
++
++def _send_all_deadline(sock, data, deadline, base, dispatched_flag=None):
++    view = memoryview(data)
++    sent = 0
++    while sent < len(view):
++        rem = _remaining(deadline, base)
++        sock.settimeout(rem)
++        try:
++            n = sock.send(view[sent:])
++        except (TimeoutError, socket.timeout) as e:
++            raise UpstreamTimeoutError(f'Quá hạn gửi yêu cầu tới Ollama tại {base}') from e
++        if n <= 0:
++            if sent > 0 or (dispatched_flag and dispatched_flag[0]):
++                raise UpstreamUnknownCompletionError(f'Kết nối tới Ollama tại {base} bị đóng khi đang gửi')
++            raise RuntimeError(f'Kết nối tới Ollama tại {base} bị đóng khi đang gửi')
++        if dispatched_flag is not None:
++            dispatched_flag[0] = True
++        sent += n
++
++
++def _parse_header_line(line):
++    if '\r' in line or '\n' in line or ':' not in line:
++        raise UpstreamProtocolError('Header phản hồi từ Ollama không hợp lệ')
++    name, value = line.split(':', 1)
++    if not name or not _HEADER_NAME_RE.fullmatch(name):
++        raise UpstreamProtocolError('Tên header phản hồi từ Ollama không hợp lệ')
++    if _HEADER_VALUE_BAD_RE.search(value):
++        raise UpstreamProtocolError('Giá trị header phản hồi từ Ollama không hợp lệ')
++    return name.lower(), value.strip(' \t')
++
++
++def _decode_chunked_deadline(sock, initial_buf, max_bytes, deadline, base, *, is_error=False):
++    buf = bytearray(initial_buf)
++    out = bytearray()
++    chunk_count = 0
++
++    def ensure_line(limit=MAX_CHUNK_LINE_BYTES):
++        while True:
++            idx = buf.find(b'\r\n')
++            if idx != -1:
++                if idx > limit:
++                    raise UpstreamProtocolError('Chunk metadata từ Ollama vượt quá giới hạn')
++                line = bytes(buf[:idx])
++                del buf[:idx + 2]
++                if b'\r' in line or b'\n' in line:
++                    raise UpstreamProtocolError('Chunk metadata từ Ollama chứa ký tự xuống dòng không hợp lệ')
++                return line
++            if len(buf) > limit:
++                raise UpstreamProtocolError('Chunk metadata từ Ollama vượt quá giới hạn')
++            chunk = _recv_deadline(sock, 4096, deadline, base)
++            if not chunk:
++                raise UpstreamProtocolError('Phản hồi chunked từ Ollama kết thúc sớm')
++            buf.extend(chunk)
++
++    while True:
++        raw_line = ensure_line(MAX_CHUNK_LINE_BYTES)
++        if b';' in raw_line:
++            size_part = raw_line.split(b';', 1)[0].rstrip(b' \t')
++        else:
++            size_part = raw_line
++        if not _CHUNK_SIZE_RE.fullmatch(size_part):
++            raise UpstreamProtocolError('Kích thước chunk từ Ollama không hợp lệ')
++        chunk_size = int(size_part, 16)
++        if chunk_size == 0:
++            trailer_bytes = 0
++            while True:
++                tline = ensure_line(MAX_CHUNK_LINE_BYTES)
++                if tline == b'':
++                    break
++                trailer_bytes += len(tline) + 2
++                if trailer_bytes > MAX_TRAILER_BYTES:
++                    raise UpstreamProtocolError('Chunk trailer từ Ollama vượt quá giới hạn')
++                _parse_header_line(tline.decode('iso-8859-1'))
++            if buf:
++                raise UpstreamProtocolError('Phản hồi chunked từ Ollama có dữ liệu thừa sau phần kết thúc')
++            break
++        chunk_count += 1
++        if chunk_count > MAX_CHUNKS:
++            raise UpstreamProtocolError('Số lượng chunk từ Ollama vượt quá giới hạn')
++        if not is_error and len(out) + chunk_size > max_bytes:
++            raise UpstreamProtocolError('Phản hồi Ollama vượt quá giới hạn kích thước')
++        if is_error and len(out) >= max_bytes:
++            break
++        if is_error and chunk_size > MAX_RESPONSE_BYTES:
++            raise UpstreamProtocolError('Phản hồi lỗi từ Ollama vượt quá giới hạn kích thước')
++        need = chunk_size + 2
++        while len(buf) < need:
++            chunk = _recv_deadline(sock, min(4096, need - len(buf)), deadline, base)
++            if not chunk:
++                raise UpstreamProtocolError('Phản hồi chunked từ Ollama bị cắt ngắn')
++            buf.extend(chunk)
++        if bytes(buf[chunk_size:need]) != b'\r\n':
++            raise UpstreamProtocolError('Chunk terminator từ Ollama không hợp lệ')
++        if is_error:
++            remaining_cap = max_bytes - len(out)
++            if remaining_cap > 0:
++                out.extend(buf[:min(chunk_size, remaining_cap)])
++        else:
++            out.extend(buf[:chunk_size])
++        del buf[:need]
++    return bytes(out)
++
++
+ def request(path, payload=None, timeout=120):
+-    data = None if payload is None else json.dumps(payload,ensure_ascii=False).encode('utf-8')
+-    req = Request(API + path, data=data, headers={'Content-Type':'application/json'},method='GET' if data is None else 'POST')
++    host, port, base = _validate_loopback_api(API)
++    if not isinstance(path, str) or path not in ALLOWED_API_PATHS:
++        raise RuntimeError('Đường dẫn API không nằm trong danh sách cho phép')
++    if timeout <= 0:
++        raise UpstreamTimeoutError(f'Timeout không hợp lệ cho Ollama tại {base}')
++
++    data = b'' if payload is None else json.dumps(payload, ensure_ascii=False).encode('utf-8')
++    method = 'GET' if payload is None else 'POST'
++    host_hdr = f'{host}:{port}' if ':' not in host else f'[{host}]:{port}'
++    req_lines = [
++        f'{method} {path} HTTP/1.1',
++        f'Host: {host_hdr}',
++        'Content-Type: application/json',
++        'Connection: close',
++    ]
++    if payload is not None:
++        req_lines.append(f'Content-Length: {len(data)}')
++    raw_req = ('\r\n'.join(req_lines) + '\r\n\r\n').encode('ascii') + data
++
++    deadline = time.monotonic() + timeout
++    sock = None
++    dispatched = [False]
+     try:
+-        with urlopen(req, timeout=timeout) as res:
+-            return json.load(res)
+-    except HTTPError as e:
+-        body=e.read(600).decode('utf-8','replace')
+-        raise RuntimeError(f'Ollama HTTP {e.code}: {body}') from e
+-    except (URLError,TimeoutError,OSError) as e:
+-        raise RuntimeError(f'Không thể liên hệ Ollama tại {API}: {e}') from e
++        try:
++            sock = socket.create_connection((host, port), timeout=_remaining(deadline, base))
++        except (TimeoutError, socket.timeout) as e:
++            raise UpstreamTimeoutError(f'Quá hạn kết nối tới Ollama tại {base}') from e
++        except OSError as e:
++            raise RuntimeError(f'Không thể liên hệ Ollama tại {base}: {e}') from e
++
++        _send_all_deadline(sock, raw_req, deadline, base, dispatched)
++
++        # Read status line and headers with unbuffered recv + hard monotonic deadline
++        buf = bytearray()
++        header_end = -1
++        while header_end == -1:
++            chunk = _recv_deadline(sock, 4096, deadline, base)
++            if not chunk:
++                raise UpstreamProtocolError(f'Ollama tại {base} đóng kết nối trước khi gửi headers')
++            buf.extend(chunk)
++            header_end = buf.find(b'\r\n\r\n')
++            if (header_end == -1 and len(buf) > MAX_HEADER_BYTES) or (header_end != -1 and header_end > MAX_HEADER_BYTES):
++                raise UpstreamProtocolError('Headers phản hồi từ Ollama vượt quá giới hạn')
++
++        raw_headers = bytes(buf[:header_end]).decode('iso-8859-1')
++        rest = bytes(buf[header_end + 4:])
++        header_lines = raw_headers.split('\r\n')
++        status_match = _STATUS_LINE_RE.fullmatch(header_lines[0])
++        if not status_match:
++            raise UpstreamProtocolError('Status line từ Ollama không hợp lệ')
++        status_code = int(status_match.group(1))
++
++        if status_code in (301, 302, 303, 307, 308):
++            raise UpstreamProtocolError(f'HTTP redirect ({status_code}) bị từ chối')
++
++        is_error = 400 <= status_code <= 599
++        if not is_error and status_code != 200:
++            raise UpstreamProtocolError(f'HTTP status không được hỗ trợ từ Ollama: {status_code}')
++
++        headers_multi = {}
++        for line in header_lines[1:]:
++            k, v = _parse_header_line(line)
++            headers_multi.setdefault(k, []).append(v)
++
++        te_values = headers_multi.get('transfer-encoding', [])
++        cl_values = headers_multi.get('content-length', [])
++        if te_values and cl_values:
++            raise UpstreamProtocolError('Phản hồi từ Ollama chứa đồng thời Transfer-Encoding và Content-Length')
++        if len(cl_values) > 1:
++            raise UpstreamProtocolError('Content-Length trùng lặp hoặc mâu thuẫn từ Ollama')
++
++        body_limit = MAX_ERROR_BODY_BYTES if is_error else MAX_RESPONSE_BYTES
++
++        if te_values:
++            codings = [tok.strip(' \t').lower() for val in te_values for tok in val.split(',')]
++            if codings != ['chunked']:
++                raise UpstreamProtocolError('Transfer-Encoding từ Ollama không được hỗ trợ')
++            body_bytes = _decode_chunked_deadline(sock, rest, body_limit, deadline, base, is_error=is_error)
++        elif cl_values:
++            cl_str = cl_values[0]
++            if not cl_str or not cl_str.isascii() or not cl_str.isdigit():
++                raise UpstreamProtocolError('Content-Length phản hồi từ Ollama không hợp lệ')
++            cl = int(cl_str)
++            if not is_error and cl > body_limit:
++                raise UpstreamProtocolError('Phản hồi Ollama vượt quá giới hạn kích thước')
++            if not is_error and len(rest) > cl:
++                raise UpstreamProtocolError('Phản hồi từ Ollama vượt quá Content-Length khai báo')
++            target_len = min(cl, body_limit)
++            body_buf = bytearray(rest[:target_len])
++            while len(body_buf) < target_len:
++                chunk = _recv_deadline(sock, min(4096, target_len - len(body_buf)), deadline, base)
++                if not chunk:
++                    break
++                body_buf.extend(chunk)
++            if not is_error and len(body_buf) < cl:
++                raise UpstreamProtocolError('Phản hồi từ Ollama bị cắt ngắn trước Content-Length')
++            body_bytes = bytes(body_buf[:target_len])
++        else:
++            if not is_error:
++                raise UpstreamProtocolError('Phản hồi HTTP 200 từ Ollama thiếu Content-Length và Transfer-Encoding hợp lệ')
++            body_buf = bytearray(rest[:body_limit])
++            while len(body_buf) < body_limit:
++                chunk = _recv_deadline(sock, min(4096, body_limit - len(body_buf)), deadline, base)
++                if not chunk:
++                    break
++                body_buf.extend(chunk)
++            body_bytes = bytes(body_buf[:body_limit])
++
++        if is_error:
++            err_text = body_bytes.decode('utf-8', 'replace')
++            raise UpstreamHTTPError(status_code, f'Ollama HTTP {status_code}: {err_text}')
++
++        try:
++            parsed = json.loads(body_bytes.decode('utf-8'))
++        except (UnicodeDecodeError, ValueError) as e:
++            raise UpstreamProtocolError('Phản hồi JSON từ Ollama không hợp lệ') from e
++        if not isinstance(parsed, dict):
++            raise UpstreamProtocolError('Cấu trúc JSON từ Ollama không hợp lệ')
++        return parsed
++    except (UpstreamTimeoutError, UpstreamHTTPError, UpstreamUnknownCompletionError):
++        raise
++    except RuntimeError:
++        raise
++    except OSError as e:
++        if dispatched[0]:
++            raise UpstreamUnknownCompletionError(f'Không thể xác minh hoàn tất phản hồi từ Ollama tại {base}: {e}') from e
++        raise RuntimeError(f'Không thể liên hệ Ollama tại {base}: {e}') from e
++    finally:
++        if sock is not None:
++            try:
++                sock.close()
++            except OSError:
++                pass
++
+ 
+ def status():
+-    models=request('/api/tags',timeout=15)
+-    return [m.get('name','') for m in models.get('models',[])]
++    models = request('/api/tags', timeout=15)
++    items = models.get('models', [])
++    if not isinstance(items, list):
++        raise RuntimeError('Danh sách model từ Ollama không hợp lệ')
++    return [m.get('name', '') for m in items if isinstance(m, dict)]
++
+ 
+-def chat(question, model=MODEL, context='', retries=1):
+-    messages=[{'role':'system','content':PROMPT}, {'role':'user','content':(f'Các trích lục được duyệt:\n{context}\n\n' if context else '') + question}]
+-    payload={'model':model,'stream':False,'think':False,'messages':messages,'options':{'temperature':0,'num_predict':650}}
+-    for i in range(retries+1):
++def chat(
++    question,
++    model=MODEL,
++    context='',
++    retries=1,
++    *,
++    num_ctx=None,
++    num_predict=650,
++    keep_alive=None,
++    timeout=150,
++    strict_done=False,
++):
++    messages = [
++        {'role': 'system', 'content': PROMPT},
++        {'role': 'user', 'content': (f'Các trích lục được duyệt:\n{context}\n\n' if context else '') + question},
++    ]
++    options = {'temperature': 0, 'num_predict': num_predict}
++    if num_ctx is not None:
++        options['num_ctx'] = num_ctx
++    payload = {'model': model, 'stream': False, 'think': False, 'messages': messages, 'options': options}
++    if keep_alive is not None:
++        payload['keep_alive'] = keep_alive
++    for i in range(retries + 1):
+         try:
+-            response=request('/api/chat',payload,timeout=150)
+-            msg=response.get('message',{}).get('content','').strip()
+-            if not msg:
++            response = request('/api/chat', payload, timeout=timeout)
++            if not isinstance(response, dict):
++                raise UpstreamUnknownCompletionError('Cấu trúc phản hồi model không hợp lệ')
++            if strict_done and response.get('done') is not True:
++                raise UpstreamUnknownCompletionError('Phản hồi model chưa hoàn tất (done!=true)')
++            message_obj = response.get('message', {})
++            if not isinstance(message_obj, dict):
++                raise RuntimeError('Cấu trúc phản hồi model không hợp lệ')
++            msg = message_obj.get('content', '')
++            if not isinstance(msg, str) or not msg.strip():
+                 raise RuntimeError('Model trả về nội dung rỗng')
+-            return {'answer':msg,'done_reason':response.get('done_reason'),'model':model,'error':None}
++            return {
++                'answer': msg.strip(),
++                'done_reason': response.get('done_reason'),
++                'model': model,
++                'error': None,
++                'timed_out': False,
++                'completion_state': 'completed',
++            }
++        except UpstreamTimeoutError as e:
++            if strict_done or i >= retries:
++                return {
++                    'answer': '',
++                    'done_reason': None,
++                    'model': model,
++                    'error': str(e),
++                    'timed_out': True,
++                    'completion_state': 'timed_out',
++                }
++            time.sleep(1)
++        except UpstreamUnknownCompletionError as e:
++            if strict_done or i >= retries:
++                return {
++                    'answer': '',
++                    'done_reason': None,
++                    'model': model,
++                    'error': str(e),
++                    'timed_out': False,
++                    'completion_state': 'unknown',
++                }
++            time.sleep(1)
+         except RuntimeError as e:
+-            if i>=retries:
+-                return {'answer':'','done_reason':None,'model':model,'error':str(e)}
++            if i >= retries:
++                return {
++                    'answer': '',
++                    'done_reason': None,
++                    'model': model,
++                    'error': str(e),
++                    'timed_out': False,
++                    'completion_state': 'terminal_error',
++                }
+             time.sleep(1)
+ 
++
+ def parse_questions(content):
+     # Covers NET, HINH, KT, LAP and DG; keep each answer separate
+     pattern=re.compile(r'(?m)^###\s+((?:NET|HINH|KT|LAP|DG)-\d{2})\b')
+diff --git a/tests/test_gateway.py b/tests/test_gateway.py
+index 2613020..2d6088b 100644
+--- a/tests/test_gateway.py
++++ b/tests/test_gateway.py
+@@ -1,22 +1,23 @@
+ import json
+ import threading
+ import unittest
+-from http.server import ThreadingHTTPServer
+ from urllib.error import HTTPError
+-from urllib.request import Request, urlopen
++from urllib.request import ProxyHandler, Request, build_opener
+ from unittest.mock import patch
+ 
+-from mechcad.local_gateway import make_handler
++from mechcad.local_gateway import BoundedThreadingHTTPServer, make_handler
+ 
+ SECRET = "local-test-token-not-for-production-0123456789"
+ 
++
+ class TestGateway(unittest.TestCase):
+     @classmethod
+     def setUpClass(cls):
+-        cls.server = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(SECRET))
++        cls.server = BoundedThreadingHTTPServer(("127.0.0.1", 0), make_handler(SECRET))
+         cls.port = cls.server.server_address[1]
+         cls.thread = threading.Thread(target=cls.server.serve_forever, daemon=True)
+         cls.thread.start()
++        cls.opener = build_opener(ProxyHandler({}))
+ 
+     @classmethod
+     def tearDownClass(cls):
+@@ -31,10 +32,13 @@ class TestGateway(unittest.TestCase):
+         data = None if payload is None else json.dumps(payload).encode("utf-8")
+         req = Request(f"http://127.0.0.1:{self.port}{path}", data=data, headers=headers)
+         try:
+-            with urlopen(req, timeout=2) as res:
++            with self.opener.open(req, timeout=2) as res:
+                 return res.status, json.load(res)
+         except HTTPError as exc:
+-            return exc.code, json.load(exc)
++            try:
++                return exc.code, json.load(exc)
++            finally:
++                exc.close()
+ 
+     def test_unauthorized(self):
+         self.assertEqual(self.call("/health", auth=False)[0], 401)
+@@ -71,5 +75,6 @@ class TestGateway(unittest.TestCase):
+         with self.assertRaises(ValueError):
+             make_handler("password")
+ 
++
+ if __name__ == "__main__":
+     unittest.main()
+diff --git a/tests/test_gateway_security.py b/tests/test_gateway_security.py
+new file mode 100644
+index 0000000..7115f0d
+--- /dev/null
++++ b/tests/test_gateway_security.py
+@@ -0,0 +1,1073 @@
++import io
++import json
++import os
++import select
++import socket
++import threading
++import time
++import unittest
++import warnings
++from http.server import BaseHTTPRequestHandler
++from unittest.mock import patch
++from urllib.error import HTTPError
++from urllib.request import ProxyHandler, Request, build_opener
++
++import mechcad.local_gateway as gw
++import mechcad.ollama_lab as lab
++
++
++def _free_loopback_port() -> int:
++    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
++        s.bind(("127.0.0.1", 0))
++        return s.getsockname()[1]
++
++
++def _raw_http_request(port: int, raw_bytes: bytes, timeout: float = 3.0) -> tuple[int, str]:
++    with socket.create_connection(("127.0.0.1", port), timeout=timeout) as sock:
++        sock.settimeout(timeout)
++        sock.sendall(raw_bytes)
++        chunks = []
++        while True:
++            try:
++                data = sock.recv(4096)
++                if not data:
++                    break
++                chunks.append(data)
++                if b"\r\n\r\n" in b"".join(chunks):
++                    raw = b"".join(chunks)
++                    head, body = raw.split(b"\r\n\r\n", 1)
++                    cl = 0
++                    for line in head.split(b"\r\n")[1:]:
++                        if line.lower().startswith(b"content-length:"):
++                            cl = int(line.split(b":", 1)[1].strip())
++                    if len(body) >= cl:
++                        break
++            except (socket.timeout, ConnectionError):
++                break
++    raw = b"".join(chunks).decode("utf-8", errors="replace")
++    status_line = raw.split("\r\n", 1)[0] if raw else ""
++    parts = status_line.split(" ")
++    code = int(parts[1]) if len(parts) >= 2 and parts[1].isdigit() else 0
++    return code, raw
++
++
++class TestGatewaySecurity(unittest.TestCase):
++    def setUp(self):
++        self.token = gw.generate_session_token()
++        self.server = gw.BoundedThreadingHTTPServer(
++            ("127.0.0.1", 0),
++            gw.make_handler(self.token, max_handlers=2, read_timeout=0.5, read_deadline=0.9),
++            max_workers=2,
++        )
++        self.port = self.server.server_address[1]
++        self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
++        self.thread.start()
++        self.opener = build_opener(ProxyHandler({}))
++
++    def tearDown(self):
++        self.server.shutdown()
++        self.server.server_close()
++        self.thread.join(timeout=2)
++        self.assertEqual(self.server.active_workers, 0)
++
++    def _call(self, path, payload=None, headers=None, method=None):
++        hdrs = {"Authorization": f"Bearer {self.token}", "Content-Type": "application/json"}
++        if headers:
++            hdrs.update(headers)
++        data = None if payload is None else (payload if isinstance(payload, bytes) else json.dumps(payload).encode("utf-8"))
++        req = Request(f"http://127.0.0.1:{self.port}{path}", data=data, headers=hdrs, method=method)
++        try:
++            with self.opener.open(req, timeout=3) as res:
++                return res.status, json.load(res)
++        except HTTPError as exc:
++            try:
++                return exc.code, json.load(exc)
++            finally:
++                exc.close()
++
++    # R01 tests 1-8 (preserved, with dynamic port in test_02)
++    def test_01_fail_closed_missing_and_weak_token(self):
++        dyn_port = str(_free_loopback_port())
++        buf_out, buf_err = io.StringIO(), io.StringIO()
++        with patch.dict(os.environ, {}, clear=True), patch("sys.stdout", buf_out), patch("sys.stderr", buf_err):
++            rc = gw.main(["--port", dyn_port])
++        self.assertEqual(rc, 2)
++        self.assertIn("AI_CAD_API_TOKEN", buf_err.getvalue())
++
++        weak = "short-token"
++        buf_out, buf_err = io.StringIO(), io.StringIO()
++        with patch.dict(os.environ, {"AI_CAD_API_TOKEN": weak}, clear=True), patch("sys.stdout", buf_out), patch("sys.stderr", buf_err):
++            rc2 = gw.main(["--port", dyn_port])
++        self.assertEqual(rc2, 2)
++        self.assertNotIn(weak, buf_out.getvalue())
++        self.assertNotIn(weak, buf_err.getvalue())
++
++    def test_02_no_credential_printed_on_startup(self):
++        dyn_port = str(_free_loopback_port())
++        fake_token = gw.generate_session_token()
++        self.assertGreaterEqual(len(fake_token), 48)
++        buf_out, buf_err = io.StringIO(), io.StringIO()
++        with (
++            patch.dict(os.environ, {"AI_CAD_API_TOKEN": fake_token}, clear=True),
++            patch("sys.stdout", buf_out),
++            patch("sys.stderr", buf_err),
++            patch.object(gw.BoundedThreadingHTTPServer, "serve_forever", side_effect=KeyboardInterrupt),
++        ):
++            rc = gw.main(["--port", dyn_port])
++        self.assertEqual(rc, 0)
++        self.assertNotIn(fake_token, buf_out.getvalue())
++        self.assertNotIn(fake_token, buf_err.getvalue())
++
++    def test_03_auth_negative_cases(self):
++        code, _ = self._call("/health", headers={"Authorization": "Basic dXNlcjpwYXNz"})
++        self.assertEqual(code, 401)
++        code, _ = self._call("/health", headers={"Authorization": "Bearer wrong-token-value"})
++        self.assertEqual(code, 401)
++        raw_uni = (
++            f"GET /health HTTP/1.1\r\nHost: 127.0.0.1:{self.port}\r\n"
++            f"Authorization: Bearer mật-khẩu-không-hợp-lệ\r\nConnection: close\r\n\r\n"
++        ).encode("utf-8")
++        self.assertEqual(_raw_http_request(self.port, raw_uni)[0], 401)
++        raw_dup = (
++            f"GET /health HTTP/1.1\r\nHost: 127.0.0.1:{self.port}\r\n"
++            f"Authorization: Bearer {self.token}\r\nAuthorization: Bearer {self.token}\r\nConnection: close\r\n\r\n"
++        ).encode("ascii")
++        self.assertEqual(_raw_http_request(self.port, raw_dup)[0], 401)
++
++    def test_04_host_origin_framing_and_json_validation(self):
++        raw_host = (
++            f"GET /health HTTP/1.1\r\nHost: evil.example.com\r\n"
++            f"Authorization: Bearer {self.token}\r\nConnection: close\r\n\r\n"
++        ).encode("ascii")
++        self.assertEqual(_raw_http_request(self.port, raw_host)[0], 403)
++        code, _ = self._call("/health", headers={"Origin": "https://evil.example.com"})
++        self.assertEqual(code, 403)
++        raw_te = (
++            f"POST /ask HTTP/1.1\r\nHost: 127.0.0.1:{self.port}\r\n"
++            f"Authorization: Bearer {self.token}\r\nContent-Type: application/json\r\n"
++            f"Transfer-Encoding: chunked\r\nConnection: close\r\n\r\n0\r\n\r\n"
++        ).encode("ascii")
++        self.assertEqual(_raw_http_request(self.port, raw_te)[0], 400)
++        body = b'{"question":"ok"}'
++        raw_cl = (
++            f"POST /ask HTTP/1.1\r\nHost: 127.0.0.1:{self.port}\r\n"
++            f"Authorization: Bearer {self.token}\r\nContent-Type: application/json\r\n"
++            f"Content-Length: {len(body)}\r\nContent-Length: {len(body)}\r\nConnection: close\r\n\r\n"
++        ).encode("ascii") + body
++        self.assertEqual(_raw_http_request(self.port, raw_cl)[0], 400)
++        dup_json = b'{"question":"a","question":"b"}'
++        code, _ = self._call("/ask", payload=dup_json)
++        self.assertEqual(code, 400)
++
++    def test_05_allowlists_and_body_size(self):
++        with self.assertRaises(ValueError):
++            gw.make_handler(self.token, model_name="llama3:8b")
++        self.assertEqual(self._call("/admin")[0], 404)
++        self.assertEqual(self._call("/ask", payload=b'{"question":"' + b"a" * 8200 + b'"}')[0], 413)
++        self.assertEqual(self._call("/ask", {"question": "ok", "mode": "invalid"})[0], 400)
++
++    def test_06_ollama_client_network_hardening(self):
++        with patch.object(lab, "API", "http://example.com:11434"):
++            with self.assertRaises(RuntimeError):
++                lab.request("/api/tags")
++
++        class MockUpstream(BaseHTTPRequestHandler):
++            def log_message(self, *_):
++                pass
++            def do_GET(self):
++                if self.path == "/api/tags":
++                    mode = self.server.mode
++                    if mode == "redirect":
++                        self.send_response(302)
++                        self.send_header("Location", "http://127.0.0.1/other")
++                        self.end_headers()
++                    elif mode == "oversize":
++                        data = b'{"x":"' + b"a" * (lab.MAX_RESPONSE_BYTES + 100) + b'"}'
++                        self.send_response(200)
++                        self.send_header("Content-Type", "application/json")
++                        self.send_header("Content-Length", str(len(data)))
++                        self.end_headers()
++                        try:
++                            self.wfile.write(data)
++                        except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
++                            # Expected when client closes socket upon rejecting oversized Content-Length.
++                            pass
++                    elif mode == "err500":
++                        data = b'{"error":"internal secret detail"}'
++                        self.send_response(500)
++                        self.send_header("Content-Type", "application/json")
++                        self.send_header("Content-Length", str(len(data)))
++                        self.end_headers()
++                        self.wfile.write(data)
++                    elif mode == "badjson":
++                        data = b'["not-an-object"]'
++                        self.send_response(200)
++                        self.send_header("Content-Type", "application/json")
++                        self.send_header("Content-Length", str(len(data)))
++                        self.end_headers()
++                        self.wfile.write(data)
++
++        up_srv = gw.BoundedThreadingHTTPServer(("127.0.0.1", 0), MockUpstream, max_workers=4)
++        up_srv.mode = "redirect"
++        up_port = up_srv.server_address[1]
++        up_thread = threading.Thread(target=up_srv.serve_forever, daemon=True)
++        up_thread.start()
++        try:
++            with patch.object(lab, "API", f"http://127.0.0.1:{up_port}"), patch.dict(
++                os.environ, {"HTTP_PROXY": "http://192.0.2.1:9999", "HTTPS_PROXY": "http://192.0.2.1:9999"}
++            ):
++                with self.assertRaisesRegex(RuntimeError, "redirect"):
++                    lab.request("/api/tags", timeout=2)
++                up_srv.mode = "oversize"
++                with self.assertRaisesRegex(RuntimeError, "giới hạn kích thước"):
++                    lab.request("/api/tags", timeout=2)
++                up_srv.mode = "badjson"
++                with self.assertRaisesRegex(RuntimeError, "Cấu trúc JSON"):
++                    lab.request("/api/tags", timeout=2)
++                up_srv.mode = "err500"
++                with warnings.catch_warnings(record=True) as wlist:
++                    warnings.simplefilter("always", ResourceWarning)
++                    with self.assertRaisesRegex(RuntimeError, "HTTP 500"):
++                        lab.request("/api/tags", timeout=2)
++                    self.assertEqual([w for w in wlist if issubclass(w.category, ResourceWarning)], [])
++        finally:
++            up_srv.shutdown()
++            up_srv.server_close()
++            up_thread.join(timeout=2)
++
++    def test_07_request_read_timeout(self):
++        raw_partial = (
++            f"POST /ask HTTP/1.1\r\nHost: 127.0.0.1:{self.port}\r\n"
++            f"Authorization: Bearer {self.token}\r\nContent-Type: application/json\r\n"
++            f"Content-Length: 50\r\nConnection: close\r\n\r\n" + '{"question":'
++        ).encode("ascii")
++        code, _ = _raw_http_request(self.port, raw_partial, timeout=2.5)
++        self.assertEqual(code, 408)
++
++    def test_08_concurrency_limit_and_error_sanitization(self):
++        started = threading.Event()
++        release = threading.Event()
++
++        def slow_chat(*args, **kwargs):
++            started.set()
++            release.wait(timeout=3)
++            return {"answer": "", "error": "SENSITIVE_UPSTREAM_STACK_TRACE", "timed_out": False}
++
++        results = {}
++
++        def worker1():
++            results["first"] = self._call("/ask", {"question": "câu 1"})
++
++        with patch("mechcad.local_gateway.chat", side_effect=slow_chat) as mock_chat:
++            t1 = threading.Thread(target=worker1)
++            t1.start()
++            self.assertTrue(started.wait(timeout=2))
++            code2, _ = self._call("/ask", {"question": "câu 2"})
++            self.assertEqual(code2, 429)
++            release.set()
++            t1.join(timeout=3)
++
++            code1, body1 = results["first"]
++            self.assertEqual(code1, 503)
++            self.assertEqual(body1, {"error": "Ollama request failed"})
++            self.assertNotIn("SENSITIVE_UPSTREAM_STACK_TRACE", json.dumps(body1))
++            kw = mock_chat.call_args.kwargs
++            self.assertEqual(kw["num_ctx"], 1024)
++            self.assertEqual(kw["num_predict"], 128)
++            self.assertEqual(kw["keep_alive"], "60s")
++            self.assertEqual(kw["retries"], 0)
++            self.assertEqual(kw["timeout"], 120)
++            self.assertIs(kw["strict_done"], True)
++
++    # R02 NEW TESTS 9-13
++    def test_09_pre_thread_admission_control_saturation(self):
++        # Hold 2 incomplete connections to saturate max_workers=2 BEFORE headers finish
++        held = []
++        try:
++            for _ in range(2):
++                s = socket.create_connection(("127.0.0.1", self.port), timeout=2)
++                s.sendall(b"GET /health HTTP/1.1\r\n")
++                held.append(s)
++            time.sleep(0.15)
++            self.assertEqual(self.server.active_workers, 2)
++            # 3rd connection must be rejected with 503 BEFORE creating a worker thread
++            code3, raw3 = _raw_http_request(
++                self.port,
++                f"GET /health HTTP/1.1\r\nHost: 127.0.0.1:{self.port}\r\nAuthorization: Bearer {self.token}\r\nConnection: close\r\n\r\n".encode("ascii"),
++                timeout=2.0,
++            )
++            self.assertEqual(code3, 503)
++            self.assertIn("Server busy", raw3)
++            self.assertLessEqual(self.server.peak_workers, 2)
++            self.assertGreaterEqual(self.server.rejected_connections, 1)
++        finally:
++            for s in held:
++                s.close()
++            deadline = time.monotonic() + 2.0
++            while self.server.active_workers > 0 and time.monotonic() < deadline:
++                time.sleep(0.05)
++            self.assertEqual(self.server.active_workers, 0)
++
++    def test_10_hard_deadline_slow_headers_slow_body_and_incomplete(self):
++        # 1. Slow headers: trickle 1 header line every 0.15s (< read_timeout=0.5s) past read_deadline=0.9s
++        t0 = time.monotonic()
++        resp = b""
++        with socket.create_connection(("127.0.0.1", self.port), timeout=3) as s:
++            s.settimeout(2.0)
++            s.sendall(f"GET /health HTTP/1.1\r\nHost: 127.0.0.1:{self.port}\r\n".encode("ascii"))
++            for i in range(12):
++                rlist, _, _ = select.select([s], [], [], 0.15)
++                if rlist:
++                    try:
++                        chunk = s.recv(4096)
++                        if chunk:
++                            resp += chunk
++                    except OSError:
++                        pass
++                    break
++                try:
++                    s.sendall(f"X-Pad-{i}: a\r\n".encode("ascii"))
++                except OSError:
++                    break
++            while b"408" not in resp:
++                try:
++                    chunk = s.recv(4096)
++                    if not chunk:
++                        break
++                    resp += chunk
++                except (socket.timeout, OSError):
++                    break
++        elapsed_hdr = time.monotonic() - t0
++        self.assertIn(b"408", resp)
++        self.assertGreaterEqual(elapsed_hdr, 0.7)
++        self.assertLessEqual(elapsed_hdr, 2.5)
++
++        # 2. Slow body: send valid headers, then trickle body bytes every 0.15s past read_deadline=0.9s
++        t1 = time.monotonic()
++        resp2 = b""
++        with socket.create_connection(("127.0.0.1", self.port), timeout=3) as s:
++            s.settimeout(2.0)
++            hdr = (
++                f"POST /ask HTTP/1.1\r\nHost: 127.0.0.1:{self.port}\r\n"
++                f"Authorization: Bearer {self.token}\r\nContent-Type: application/json\r\n"
++                f"Content-Length: 40\r\nConnection: close\r\n\r\n"
++            ).encode("ascii")
++            s.sendall(hdr)
++            for _ in range(12):
++                rlist, _, _ = select.select([s], [], [], 0.15)
++                if rlist:
++                    try:
++                        chunk = s.recv(4096)
++                        if chunk:
++                            resp2 += chunk
++                    except OSError:
++                        pass
++                    break
++                try:
++                    s.sendall(b"a")
++                except OSError:
++                    break
++            while b"408" not in resp2:
++                try:
++                    chunk = s.recv(4096)
++                    if not chunk:
++                        break
++                    resp2 += chunk
++                except (socket.timeout, OSError):
++                    break
++        elapsed_body = time.monotonic() - t1
++        self.assertIn(b"408", resp2)
++        self.assertGreaterEqual(elapsed_body, 0.7)
++        self.assertLessEqual(elapsed_body, 2.5)
++
++        # 3. Incomplete body (EOF before Content-Length) -> 400
++        with socket.create_connection(("127.0.0.1", self.port), timeout=3) as s:
++            s.settimeout(2.0)
++            s.sendall(
++                f"POST /ask HTTP/1.1\r\nHost: 127.0.0.1:{self.port}\r\n"
++                f"Authorization: Bearer {self.token}\r\nContent-Type: application/json\r\n"
++                f"Content-Length: 50\r\nConnection: close\r\n\r\n".encode("ascii") + b'{"question":"hi"}'
++            )
++            s.shutdown(socket.SHUT_WR)
++            resp3 = s.recv(4096)
++        self.assertIn(b"400", resp3)
++
++    def test_11_strict_done_and_legacy_compatibility(self):
++        # Gateway strict_done=True accepts done=True and preserves unverified_ai_response
++        with patch.object(lab, "request", return_value={"done": True, "message": {"content": "ok"}}):
++            code2, body2 = self._call("/ask", {"question": "kiểm tra"})
++        self.assertEqual(code2, 200)
++        self.assertEqual(body2["status"], "unverified_ai_response")
++
++        # Gateway strict_done=True rejects done=False and quarantines (GW-SEC-11)
++        with patch.object(lab, "request", return_value={"done": False, "message": {"content": "partial"}}):
++            code, body = self._call("/ask", {"question": "kiểm tra"})
++        self.assertEqual(code, 503)
++        self.assertIn("quarantined", body["error"])
++        h_code, h_body = self._call("/health")
++        self.assertEqual(h_code, 200)
++        self.assertIs(h_body["quarantined"], True)
++
++        # Legacy lab.chat (strict_done=False) still accepts missing done
++        with patch.object(lab, "request", return_value={"message": {"content": "legacy ok"}}):
++            res = lab.chat("test", retries=0)
++        self.assertIsNone(res["error"])
++        self.assertEqual(res["answer"], "legacy ok")
++        self.assertEqual(res["completion_state"], "completed")
++
++    def test_12_inference_timeout_quarantine(self):
++        with patch("mechcad.local_gateway.chat", return_value={"answer": "", "error": "timeout", "timed_out": True}) as mock_chat:
++            code1, body1 = self._call("/ask", {"question": "câu hỏi chậm"})
++            self.assertEqual(code1, 504)
++            self.assertIn("quarantined", body1["error"])
++            h_code, h_body = self._call("/health")
++            self.assertEqual(h_code, 200)
++            self.assertIs(h_body["quarantined"], True)
++            # Subsequent /ask must fail closed with 503 without calling chat again
++            code2, body2 = self._call("/ask", {"question": "câu hỏi tiếp theo"})
++            self.assertEqual(code2, 503)
++            self.assertIn("quarantined", body2["error"])
++            self.assertEqual(mock_chat.call_count, 1)
++
++    def test_13_additional_validation_and_endpoint_allowlist(self):
++        # Malformed Host causing ValueError in urlsplit
++        raw_bad_host = (
++            f"GET /health HTTP/1.1\r\nHost: [invalid\r\n"
++            f"Authorization: Bearer {self.token}\r\nConnection: close\r\n\r\n"
++        ).encode("ascii")
++        self.assertEqual(_raw_http_request(self.port, raw_bad_host)[0], 403)
++
++        # Malformed Origin causing ValueError in urlsplit
++        code_orig, _ = self._call("/health", headers={"Origin": "http://[::1:bad"})
++        self.assertEqual(code_orig, 403)
++
++        # Non-ASCII decimal Content-Length
++        raw_cl_uni = (
++            f"POST /ask HTTP/1.1\r\nHost: 127.0.0.1:{self.port}\r\n"
++            f"Authorization: Bearer {self.token}\r\nContent-Type: application/json\r\n"
++            f"Content-Length: ١٠\r\nConnection: close\r\n\r\n0123456789"
++        ).encode("utf-8")
++        self.assertEqual(_raw_http_request(self.port, raw_cl_uni)[0], 400)
++
++        # Unsupported HTTP methods -> 405
++        self.assertEqual(self._call("/health", method="PUT")[0], 405)
++        self.assertEqual(self._call("/health", method="DELETE")[0], 405)
++
++        # Endpoint allowlist in ollama_lab.request
++        with self.assertRaisesRegex(RuntimeError, "không nằm trong danh sách cho phép"):
++            lab.request("/api/delete", {"name": "qwen3:1.7b"})
++
++    # R03 NEW TESTS 14-16
++    def test_14_concurrent_quarantine_atomicity(self):
++        """GW-SEC-08: Quarantine must activate BEFORE inference semaphore release."""
++        real_bsem = threading.BoundedSemaphore
++        sem_released = threading.Event()
++        allow_a_continue = threading.Event()
++
++        class HookedSem:
++            def __init__(self, value=1):
++                self._s = real_bsem(value)
++                self._is_inf = (value == 1)
++                self._releases = 0
++
++            def acquire(self, blocking=True):
++                return self._s.acquire(blocking=blocking)
++
++            def release(self):
++                self._s.release()
++                if self._is_inf:
++                    self._releases += 1
++                    if self._releases == 1:
++                        sem_released.set()
++                        allow_a_continue.wait(timeout=3)
++
++        tok = gw.generate_session_token()
++        with patch.object(gw.threading, "BoundedSemaphore", HookedSem):
++            srv = gw.BoundedThreadingHTTPServer(("127.0.0.1", 0), gw.make_handler(tok), max_workers=4)
++        port = srv.server_address[1]
++        t_srv = threading.Thread(target=srv.serve_forever, daemon=True)
++        t_srv.start()
++        opener = build_opener(ProxyHandler({}))
++
++        def ask(q):
++            req = Request(
++                f"http://127.0.0.1:{port}/ask",
++                data=json.dumps({"question": q}).encode("utf-8"),
++                headers={"Authorization": f"Bearer {tok}", "Content-Type": "application/json"},
++            )
++            try:
++                with opener.open(req, timeout=5) as r:
++                    return r.status, json.load(r)
++            except HTTPError as e:
++                try:
++                    return e.code, json.load(e)
++                finally:
++                    e.close()
++
++        calls = 0
++
++        def mock_chat(*args, **kwargs):
++            nonlocal calls
++            calls += 1
++            return {"answer": "", "error": "timeout", "timed_out": True}
++
++        res_a = {}
++        try:
++            with patch.object(gw, "chat", side_effect=mock_chat):
++                ta = threading.Thread(target=lambda: res_a.update({"r": ask("req A")}))
++                ta.start()
++                self.assertTrue(sem_released.wait(timeout=3))
++                # Request B arrives right after Request A releases inference_sem
++                code_b, body_b = ask("req B")
++                allow_a_continue.set()
++                ta.join(timeout=3)
++                code_c, body_c = ask("req C")
++            self.assertEqual(res_a["r"][0], 504)
++            self.assertEqual(code_b, 503)
++            self.assertIn("quarantined", body_b["error"])
++            self.assertEqual(code_c, 503)
++            self.assertIn("quarantined", body_c["error"])
++            self.assertEqual(calls, 1)
++        finally:
++            srv.shutdown()
++            srv.server_close()
++            t_srv.join(timeout=2)
++            self.assertEqual(srv.active_workers, 0)
++
++    def test_15_enforced_upstream_hard_deadline(self):
++        """GW-SEC-09: Hard monotonic deadline across slow headers, slow body, slow 500 error, and normal 200."""
++        class ControlledUpstream(BaseHTTPRequestHandler):
++            def log_message(self, *_):
++                pass
++
++            def do_GET(self):
++                mode = self.server.mode
++                if mode == "slow_headers":
++                    try:
++                        self.wfile.write(b"HTTP/1.1 200 OK\r\n")
++                        self.wfile.flush()
++                        for i in range(10):
++                            time.sleep(0.08)
++                            self.wfile.write(f"X-Slow-{i}: 1\r\n".encode("ascii"))
++                            self.wfile.flush()
++                    except OSError:
++                        pass
++                elif mode == "slow_body":
++                    chunks = [b'{"models":[', b'{"name":"a"},', b'{"name":"b"},', b'{"name":"c"},', b'{"name":"d"}', b']}']
++                    self.send_response(200)
++                    self.send_header("Content-Type", "application/json")
++                    self.send_header("Content-Length", str(sum(len(c) for c in chunks)))
++                    self.end_headers()
++                    for c in chunks:
++                        try:
++                            self.wfile.write(c)
++                            self.wfile.flush()
++                        except OSError:
++                            break
++                        time.sleep(0.08)
++                elif mode == "slow_error":
++                    chunks = [b'{"error":"', b'slow ', b'error ', b'body ', b'part ', b'end"}']
++                    self.send_response(500)
++                    self.send_header("Content-Type", "application/json")
++                    self.send_header("Content-Length", str(sum(len(c) for c in chunks)))
++                    self.end_headers()
++                    for c in chunks:
++                        try:
++                            self.wfile.write(c)
++                            self.wfile.flush()
++                        except OSError:
++                            break
++                        time.sleep(0.08)
++                elif mode == "ok":
++                    data = b'{"models":[{"name":"qwen3:1.7b"}]}'
++                    self.send_response(200)
++                    self.send_header("Content-Type", "application/json")
++                    self.send_header("Content-Length", str(len(data)))
++                    self.end_headers()
++                    self.wfile.write(data)
++
++        up_srv = gw.BoundedThreadingHTTPServer(("127.0.0.1", 0), ControlledUpstream, max_workers=4)
++        up_srv.mode = "ok"
++        up_port = up_srv.server_address[1]
++        up_thread = threading.Thread(target=up_srv.serve_forever, daemon=True)
++        up_thread.start()
++        try:
++            with patch.object(lab, "API", f"http://127.0.0.1:{up_port}"):
++                # 1. Normal 200
++                ok_res = lab.request("/api/tags", timeout=1.0)
++                self.assertEqual(ok_res["models"][0]["name"], "qwen3:1.7b")
++
++                # 2. Slow headers, slow body, slow 500 error: all must cut off near 0.25s (<= 0.48s)
++                for mode in ("slow_headers", "slow_body", "slow_error"):
++                    up_srv.mode = mode
++                    t0 = time.monotonic()
++                    with self.assertRaises(lab.UpstreamTimeoutError):
++                        lab.request("/api/tags", timeout=0.25)
++                    elapsed = time.monotonic() - t0
++                    self.assertGreaterEqual(elapsed, 0.20, f"{mode} timed out too early: {elapsed:.3f}s")
++                    self.assertLessEqual(elapsed, 0.48, f"{mode} exceeded hard deadline: {elapsed:.3f}s")
++        finally:
++            up_srv.shutdown()
++            up_srv.server_close()
++            up_thread.join(timeout=2)
++
++    def test_16_quarantine_after_actual_http_client_timeout(self):
++        """End-to-end: actual HTTP client timeout triggers quarantine without dispatching a 2nd upstream call."""
++        hits = []
++
++        class SlowChatUpstream(BaseHTTPRequestHandler):
++            def log_message(self, *_):
++                pass
++
++            def do_POST(self):
++                hits.append(self.path)
++                cl = int(self.headers.get("Content-Length", "0"))
++                if cl:
++                    self.rfile.read(cl)
++                self.send_response(200)
++                self.send_header("Content-Type", "application/json")
++                self.send_header("Content-Length", "60")
++                self.end_headers()
++                for _ in range(10):
++                    try:
++                        self.wfile.write(b"a")
++                        self.wfile.flush()
++                    except OSError:
++                        break
++                    time.sleep(0.08)
++
++        up_srv = gw.BoundedThreadingHTTPServer(("127.0.0.1", 0), SlowChatUpstream, max_workers=4)
++        up_port = up_srv.server_address[1]
++        up_thread = threading.Thread(target=up_srv.serve_forever, daemon=True)
++        up_thread.start()
++        try:
++            fast_profile = dict(gw.GATEWAY_INFERENCE_PROFILE, timeout=0.25)
++            with patch.object(lab, "API", f"http://127.0.0.1:{up_port}"), patch.dict(
++                gw.GATEWAY_INFERENCE_PROFILE, fast_profile
++            ):
++                t0 = time.monotonic()
++                code1, body1 = self._call("/ask", {"question": "kiểm tra timeout thực"})
++                elapsed = time.monotonic() - t0
++                self.assertEqual(code1, 504)
++                self.assertIn("quarantined", body1["error"])
++                self.assertLessEqual(elapsed, 0.60)
++
++                h_code, h_body = self._call("/health")
++                self.assertEqual(h_code, 200)
++                self.assertIs(h_body["quarantined"], True)
++
++                code2, body2 = self._call("/ask", {"question": "yêu cầu thứ hai"})
++                self.assertEqual(code2, 503)
++                self.assertIn("quarantined", body2["error"])
++                self.assertEqual(len(hits), 1)
++        finally:
++            up_srv.shutdown()
++            up_srv.server_close()
++            up_thread.join(timeout=2)
++
++    # R04 NEW TESTS 17-20
++    def _serve_raw_responses(self, responses: list[bytes]):
++        """Serve raw byte responses sequentially on a loopback socket and record actual hits."""
++        srv_sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
++        srv_sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
++        srv_sock.bind(("127.0.0.1", 0))
++        srv_sock.listen(8)
++        port = srv_sock.getsockname()[1]
++        hits = []
++        stop_ev = threading.Event()
++
++        def worker():
++            srv_sock.settimeout(0.15)
++            while not stop_ev.is_set():
++                try:
++                    conn, _ = srv_sock.accept()
++                except socket.timeout:
++                    continue
++                except OSError:
++                    break
++                with conn:
++                    conn.settimeout(1.5)
++                    try:
++                        conn.recv(8192)
++                    except OSError:
++                        pass
++                    idx = len(hits)
++                    hits.append(idx + 1)
++                    payload = responses[idx] if idx < len(responses) else responses[-1]
++                    if payload:
++                        try:
++                            conn.sendall(payload)
++                        except OSError:
++                            pass
++
++        t = threading.Thread(target=worker, daemon=True)
++        t.start()
++        return port, hits, stop_ev, srv_sock, t
++
++    def _run_fresh_gateway(self):
++        tok = gw.generate_session_token()
++        srv = gw.BoundedThreadingHTTPServer(("127.0.0.1", 0), gw.make_handler(tok), max_workers=4)
++        port = srv.server_address[1]
++        t = threading.Thread(target=srv.serve_forever, daemon=True)
++        t.start()
++        opener = build_opener(ProxyHandler({}))
++
++        def call(path, payload=None):
++            hdrs = {"Authorization": f"Bearer {tok}", "Content-Type": "application/json"}
++            data = None if payload is None else json.dumps(payload).encode("utf-8")
++            req = Request(f"http://127.0.0.1:{port}{path}", data=data, headers=hdrs)
++            try:
++                with opener.open(req, timeout=3) as r:
++                    return r.status, json.load(r)
++            except HTTPError as e:
++                try:
++                    return e.code, json.load(e)
++                finally:
++                    e.close()
++
++        return srv, t, call
++
++    def test_17_upstream_http_response_validation_positive(self):
++        """GW-SEC-10 positive: valid Content-Length, valid chunked (single/multi/ext/trailer), HTTP/1.0, and 500."""
++        valid_cases = [
++            (
++                "http11_content_length",
++                b'HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 13\r\nConnection: close\r\n\r\n{"models":[]}',
++                {"models": []},
++            ),
++            (
++                "http10_content_length",
++                b'HTTP/1.0 200 OK\r\nContent-Type: application/json\r\nContent-Length: 13\r\n\r\n{"models":[]}',
++                {"models": []},
++            ),
++            (
++                "chunked_single",
++                b'HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nTransfer-Encoding: chunked\r\nConnection: close\r\n\r\nd\r\n{"models":[]}\r\n0\r\n\r\n',
++                {"models": []},
++            ),
++            (
++                "chunked_multi_with_ext_and_trailer",
++                b'HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nTransfer-Encoding: chunked\r\nConnection: close\r\n\r\n'
++                b'6;ext=1\r\n{"mod\x65\r\n7\r\nls":[]}\r\n0\r\nX-Trailer: ok\r\n\r\n',
++                {"models": []},
++            ),
++        ]
++        for label, raw, expected in valid_cases:
++            with self.subTest(case=label):
++                port, _, stop_ev, srv_sock, t = self._serve_raw_responses([raw])
++                try:
++                    with patch.object(lab, "API", f"http://127.0.0.1:{port}"):
++                        res = lab.request("/api/tags", timeout=2.0)
++                    self.assertEqual(res, expected)
++                finally:
++                    stop_ev.set()
++                    srv_sock.close()
++                    t.join(timeout=2)
++
++        # Valid HTTP 500 raises UpstreamHTTPError (terminal error, not UpstreamUnknownCompletionError)
++        raw_500 = b'HTTP/1.1 500 Internal Server Error\r\nContent-Length: 17\r\nConnection: close\r\n\r\n{"error":"boom!"}'
++        port, _, stop_ev, srv_sock, t = self._serve_raw_responses([raw_500])
++        try:
++            with patch.object(lab, "API", f"http://127.0.0.1:{port}"):
++                with self.assertRaises(lab.UpstreamHTTPError) as ctx:
++                    lab.request("/api/tags", timeout=2.0)
++                self.assertEqual(ctx.exception.status_code, 500)
++                self.assertNotIsInstance(ctx.exception, lab.UpstreamUnknownCompletionError)
++        finally:
++            stop_ev.set()
++            srv_sock.close()
++            t.join(timeout=2)
++
++    def test_18_upstream_http_response_validation_negative(self):
++        """GW-SEC-10 negative: reject non-200 success/304, malformed status/headers, framing conflicts, bad chunked, oversize, bad JSON."""
++        oversize_hdr = b"HTTP/1.1 200 OK\r\n" + (b"X-Pad: " + b"a" * 1000 + b"\r\n") * 70 + b"Content-Length: 2\r\n\r\n{}"
++        oversize_chunk_line = (
++            b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n1;" + b"a" * (lab.MAX_CHUNK_LINE_BYTES + 10) + b"\r\na\r\n0\r\n\r\n"
++        )
++        oversize_chunk_body = (
++            b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n"
++            + f"{lab.MAX_RESPONSE_BYTES + 10:x}\r\n".encode("ascii")
++            + b"a" * 64
++        )
++        negative_cases = [
++            ("http_304_with_json", b'HTTP/1.1 304 Not Modified\r\nContent-Length: 13\r\n\r\n{"models":[]}'),
++            ("http_204_no_content", b'HTTP/1.1 204 No Content\r\nContent-Length: 0\r\n\r\n'),
++            ("http_201_created", b'HTTP/1.1 201 Created\r\nContent-Length: 2\r\n\r\n{}'),
++            ("malformed_status_http2", b'HTTP/2 200 OK\r\nContent-Length: 2\r\n\r\n{}'),
++            ("malformed_status_garbage", b'NOTHTTP 200 OK\r\nContent-Length: 2\r\n\r\n{}'),
++            ("malformed_status_999", b'HTTP/1.1 999 Weird\r\nContent-Length: 2\r\n\r\n{}'),
++            ("malformed_status_4digit", b'HTTP/1.1 2000 OK\r\nContent-Length: 2\r\n\r\n{}'),
++            ("malformed_status_double_space", b'HTTP/1.1  200 OK\r\nContent-Length: 2\r\n\r\n{}'),
++            ("conflicting_content_length", b'HTTP/1.1 200 OK\r\nContent-Length: 100\r\nContent-Length: 13\r\n\r\n{"models":[]}'),
++            ("duplicate_content_length_same", b'HTTP/1.1 200 OK\r\nContent-Length: 13\r\nContent-Length: 13\r\n\r\n{"models":[]}'),
++            ("comma_content_length", b'HTTP/1.1 200 OK\r\nContent-Length: 13, 13\r\n\r\n{"models":[]}'),
++            ("negative_content_length", b'HTTP/1.1 200 OK\r\nContent-Length: -5\r\n\r\n{}'),
++            ("plus_content_length", b'HTTP/1.1 200 OK\r\nContent-Length: +2\r\n\r\n{}'),
++            ("te_and_cl_together", b'HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\nContent-Length: 13\r\n\r\nd\r\n{"models":[]}\r\n0\r\n\r\n'),
++            ("unsupported_te_gzip_chunked", b'HTTP/1.1 200 OK\r\nTransfer-Encoding: gzip, chunked\r\n\r\n0\r\n\r\n'),
++            ("unsupported_te_double_chunked", b'HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked, chunked\r\n\r\n0\r\n\r\n'),
++            ("unsupported_te_identity", b'HTTP/1.1 200 OK\r\nTransfer-Encoding: identity\r\n\r\n{}'),
++            ("ambiguous_200_no_cl_no_te", b'HTTP/1.1 200 OK\r\nContent-Type: application/json\r\n\r\n{"models":[]}'),
++            ("truncated_content_length", b'HTTP/1.1 200 OK\r\nContent-Length: 50\r\n\r\n{"models":[]}'),
++            ("extra_bytes_beyond_cl", b'HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\n{}EXTRA'),
++            ("invalid_chunk_terminator", b'HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\nd\r\n{"models":[]}XX0\r\n\r\n'),
++            ("missing_final_chunk_terminator", b'HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\nd\r\n{"models":[]}\r\n0\r\n'),
++            ("trailing_garbage_after_chunked", b'HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\nd\r\n{"models":[]}\r\n0\r\n\r\nGARBAGE'),
++            ("negative_chunk_size", b'HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n-1\r\n\r\n0\r\n\r\n'),
++            ("plus_chunk_size", b'HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n+2\r\n{}\r\n0\r\n\r\n'),
++            ("hex_prefix_chunk_size", b'HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n0x2\r\n{}\r\n0\r\n\r\n'),
++            ("leading_space_chunk_size", b'HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n 2\r\n{}\r\n0\r\n\r\n'),
++            ("non_hex_chunk_size", b'HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\nzz\r\n{}\r\n0\r\n\r\n'),
++            ("malformed_header_no_colon", b'HTTP/1.1 200 OK\r\nBadHeaderLine\r\nContent-Length: 2\r\n\r\n{}'),
++            ("malformed_header_space_before_colon", b'HTTP/1.1 200 OK\r\nContent-Length : 2\r\n\r\n{}'),
++            ("malformed_header_obs_fold", b'HTTP/1.1 200 OK\r\nContent-Length: 2\r\n folded\r\n\r\n{}'),
++            ("malformed_header_nul_value", b'HTTP/1.1 200 OK\r\nX-Test: a\x00b\r\nContent-Length: 2\r\n\r\n{}'),
++            ("oversized_headers", oversize_hdr),
++            ("oversized_chunk_line", oversize_chunk_line),
++            ("oversized_chunk_body", oversize_chunk_body),
++            ("invalid_json_syntax", b'HTTP/1.1 200 OK\r\nContent-Length: 9\r\n\r\n{bad-json'),
++            ("non_dict_json", b'HTTP/1.1 200 OK\r\nContent-Length: 7\r\n\r\n[1,2,3]'),
++        ]
++        for label, raw in negative_cases:
++            with self.subTest(case=label):
++                port, _, stop_ev, srv_sock, t = self._serve_raw_responses([raw])
++                try:
++                    with patch.object(lab, "API", f"http://127.0.0.1:{port}"):
++                        with self.assertRaises(lab.UpstreamProtocolError):
++                            lab.request("/api/tags", timeout=2.0)
++                finally:
++                    stop_ev.set()
++                    srv_sock.close()
++                    t.join(timeout=2)
++
++    def test_19_quarantine_on_unknown_completion_end_to_end(self):
++        """GW-SEC-11: done=false, missing done, malformed/truncated response, and mid-response EOF must quarantine."""
++        ok_body = json.dumps({"done": True, "message": {"content": "should not dispatch"}}).encode("utf-8")
++        ok_resp = (
++            b"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\n"
++            + f"Content-Length: {len(ok_body)}\r\nConnection: close\r\n\r\n".encode("ascii")
++            + ok_body
++        )
++        done_false_body = json.dumps({"done": False, "message": {"content": "partial"}}).encode("utf-8")
++        missing_done_body = json.dumps({"message": {"content": "no done field"}}).encode("utf-8")
++
++        scenarios = [
++            (
++                "done_false",
++                b"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\n"
++                + f"Content-Length: {len(done_false_body)}\r\nConnection: close\r\n\r\n".encode("ascii")
++                + done_false_body,
++            ),
++            (
++                "missing_done",
++                b"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\n"
++                + f"Content-Length: {len(missing_done_body)}\r\nConnection: close\r\n\r\n".encode("ascii")
++                + missing_done_body,
++            ),
++            (
++                "truncated_after_dispatch",
++                b'HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 100\r\nConnection: close\r\n\r\n{"done":true',
++            ),
++            (
++                "malformed_chunked_after_dispatch",
++                b'HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\nConnection: close\r\n\r\n10\r\n{"done":true,"m"XX0\r\n\r\n',
++            ),
++            (
++                "eof_before_headers_after_dispatch",
++                b"",
++            ),
++        ]
++
++        for label, first_raw in scenarios:
++            with self.subTest(scenario=label):
++                up_port, hits, stop_ev, up_sock, up_t = self._serve_raw_responses([first_raw, ok_resp])
++                gw_srv, gw_t, call = self._run_fresh_gateway()
++                try:
++                    with patch.object(lab, "API", f"http://127.0.0.1:{up_port}"):
++                        code_a, body_a = call("/ask", {"question": f"Req A ({label})"})
++                        self.assertEqual(code_a, 503)
++                        self.assertIn("quarantined", body_a["error"])
++
++                        code_h, body_h = call("/health")
++                        self.assertEqual(code_h, 200)
++                        self.assertIs(body_h["quarantined"], True)
++
++                        code_b, body_b = call("/ask", {"question": f"Req B ({label})"})
++                        self.assertEqual(code_b, 503)
++                        self.assertIn("quarantined", body_b["error"])
++                        self.assertEqual(len(hits), 1)
++                finally:
++                    gw_srv.shutdown()
++                    gw_srv.server_close()
++                    gw_t.join(timeout=2)
++                    self.assertEqual(gw_srv.active_workers, 0)
++                    stop_ev.set()
++                    up_sock.close()
++                    up_t.join(timeout=2)
++
++        # Verify lab.chat does NOT abuse timed_out for unknown completion
++        up_port, _, stop_ev, up_sock, up_t = self._serve_raw_responses([scenarios[0][1]])
++        try:
++            with patch.object(lab, "API", f"http://127.0.0.1:{up_port}"):
++                res = lab.chat("test", retries=0, strict_done=True)
++            self.assertIs(res["timed_out"], False)
++            self.assertEqual(res["completion_state"], "unknown")
++            self.assertTrue(bool(res["error"]))
++        finally:
++            stop_ev.set()
++            up_sock.close()
++            up_t.join(timeout=2)
++
++    def test_20_terminal_error_normal_completion_and_unknown_atomicity(self):
++        """GW-SEC-11: normal done=true and known terminal errors do NOT quarantine; unknown completion quarantine is atomic."""
++        ok_body = json.dumps({"done": True, "message": {"content": "xác nhận ok"}}).encode("utf-8")
++        ok_resp = (
++            b"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\n"
++            + f"Content-Length: {len(ok_body)}\r\nConnection: close\r\n\r\n".encode("ascii")
++            + ok_body
++        )
++        err500_resp = (
++            b'HTTP/1.1 500 Internal Server Error\r\nContent-Type: application/json\r\n'
++            b'Content-Length: 24\r\nConnection: close\r\n\r\n{"error":"model failed"}'
++        )
++
++        # 1. Normal done=true (2 requests -> both 200, quarantined=False, hits=2)
++        up_port, hits, stop_ev, up_sock, up_t = self._serve_raw_responses([ok_resp, ok_resp])
++        gw_srv, gw_t, call = self._run_fresh_gateway()
++        try:
++            with patch.object(lab, "API", f"http://127.0.0.1:{up_port}"):
++                c1, b1 = call("/ask", {"question": "câu 1"})
++                self.assertEqual(c1, 200)
++                self.assertEqual(b1["status"], "unverified_ai_response")
++                _, bh = call("/health")
++                self.assertIs(bh["quarantined"], False)
++                c2, _ = call("/ask", {"question": "câu 2"})
++                self.assertEqual(c2, 200)
++                self.assertEqual(len(hits), 2)
++        finally:
++            gw_srv.shutdown()
++            gw_srv.server_close()
++            gw_t.join(timeout=2)
++            stop_ev.set()
++            up_sock.close()
++            up_t.join(timeout=2)
++
++        # 2. Known terminal error (HTTP 500 -> 503, quarantined=False, next request succeeds, hits=2)
++        up_port, hits, stop_ev, up_sock, up_t = self._serve_raw_responses([err500_resp, ok_resp])
++        gw_srv, gw_t, call = self._run_fresh_gateway()
++        try:
++            with patch.object(lab, "API", f"http://127.0.0.1:{up_port}"):
++                c1, b1 = call("/ask", {"question": "câu lỗi 500"})
++                self.assertEqual(c1, 503)
++                self.assertEqual(b1, {"error": "Ollama request failed"})
++                _, bh = call("/health")
++                self.assertIs(bh["quarantined"], False)
++                c2, b2 = call("/ask", {"question": "câu sau lỗi 500"})
++                self.assertEqual(c2, 200)
++                self.assertEqual(b2["answer"], "xác nhận ok")
++                self.assertEqual(len(hits), 2)
++        finally:
++            gw_srv.shutdown()
++            gw_srv.server_close()
++            gw_t.join(timeout=2)
++            stop_ev.set()
++            up_sock.close()
++            up_t.join(timeout=2)
++
++        # 3. Pre-dispatch connection refused -> known terminal error, quarantined=False
++        closed_port = _free_loopback_port()
++        gw_srv, gw_t, call = self._run_fresh_gateway()
++        try:
++            with patch.object(lab, "API", f"http://127.0.0.1:{closed_port}"):
++                c1, b1 = call("/ask", {"question": "ollama chưa chạy"})
++                self.assertEqual(c1, 503)
++                self.assertEqual(b1, {"error": "Ollama request failed"})
++                _, bh = call("/health")
++                self.assertIs(bh["quarantined"], False)
++        finally:
++            gw_srv.shutdown()
++            gw_srv.server_close()
++            gw_t.join(timeout=2)
++
++        # 4. Concurrent quarantine atomicity for unknown completion (quarantine set BEFORE semaphore release)
++        real_bsem = threading.BoundedSemaphore
++        sem_released = threading.Event()
++        allow_a_continue = threading.Event()
++
++        class HookedSem:
++            def __init__(self, value=1):
++                self._s = real_bsem(value)
++                self._is_inf = (value == 1)
++                self._releases = 0
++
++            def acquire(self, blocking=True):
++                return self._s.acquire(blocking=blocking)
++
++            def release(self):
++                self._s.release()
++                if self._is_inf:
++                    self._releases += 1
++                    if self._releases == 1:
++                        sem_released.set()
++                        allow_a_continue.wait(timeout=3)
++
++        tok = gw.generate_session_token()
++        with patch.object(gw.threading, "BoundedSemaphore", HookedSem):
++            srv = gw.BoundedThreadingHTTPServer(("127.0.0.1", 0), gw.make_handler(tok), max_workers=4)
++        port = srv.server_address[1]
++        t_srv = threading.Thread(target=srv.serve_forever, daemon=True)
++        t_srv.start()
++        opener = build_opener(ProxyHandler({}))
++
++        def ask(q):
++            req = Request(
++                f"http://127.0.0.1:{port}/ask",
++                data=json.dumps({"question": q}).encode("utf-8"),
++                headers={"Authorization": f"Bearer {tok}", "Content-Type": "application/json"},
++            )
++            try:
++                with opener.open(req, timeout=5) as r:
++                    return r.status, json.load(r)
++            except HTTPError as e:
++                try:
++                    return e.code, json.load(e)
++                finally:
++                    e.close()
++
++        calls = 0
++
++        def mock_unknown_chat(*args, **kwargs):
++            nonlocal calls
++            calls += 1
++            return {
++                "answer": "",
++                "done_reason": None,
++                "model": gw.MODEL,
++                "error": "Phản hồi model chưa hoàn tất (done!=true)",
++                "timed_out": False,
++                "completion_state": "unknown",
++            }
++
++        res_a = {}
++        try:
++            with patch.object(gw, "chat", side_effect=mock_unknown_chat):
++                ta = threading.Thread(target=lambda: res_a.update({"r": ask("req A")}))
++                ta.start()
++                self.assertTrue(sem_released.wait(timeout=3))
++                code_b, body_b = ask("req B")
++                allow_a_continue.set()
++                ta.join(timeout=3)
++            self.assertEqual(res_a["r"][0], 503)
++            self.assertIn("quarantined", res_a["r"][1]["error"])
++            self.assertEqual(code_b, 503)
++            self.assertIn("quarantined", body_b["error"])
++            self.assertEqual(calls, 1)
++        finally:
++            srv.shutdown()
++            srv.server_close()
++            t_srv.join(timeout=2)
++            self.assertEqual(srv.active_workers, 0)
++
++
++if __name__ == "__main__":
++    unittest.main()
+diff --git a/tests/test_ollama_resilience.py b/tests/test_ollama_resilience.py
+index a6792a4..16de7a2 100644
+--- a/tests/test_ollama_resilience.py
++++ b/tests/test_ollama_resilience.py
+@@ -24,8 +24,10 @@ class TestOllamaResilience(unittest.TestCase):
+     def setUpClass(cls):
+         cls.cards, cls.sources = mod.load_data()
+     def test_retry_then_success(self):
++        err = fail500('llama runner exited unexpectedly')
++        self.addCleanup(err.close)
+         with patch.object(mod, 'time') as clock, patch.object(mod, 'urlopen', side_effect=[
+-                fail500('llama runner exited unexpectedly'),
++                err,
+                 MockHTTP({'message': {'content': 'Dẫn thẻ [VKT1-NET-02].'}})]) as urlopen:
+             ans = mod.ask_ollama('Nét đậm 0,35 mm và nét mảnh 0,25 mm có đúng tỷ lệ trong giáo trình không?', self.cards, self.sources)
+         self.assertIn('tự phục hồi', ans)
+@@ -33,8 +35,11 @@ class TestOllamaResilience(unittest.TestCase):
+         self.assertEqual(urlopen.call_count, 2)
+         self.assertTrue(clock.sleep.called)
+     def test_retry_failure_keeps_message(self):
+-        with patch.object(mod, 'time'), patch.object(mod, 'urlopen', side_effect=[
+-                fail500('out of memory'), fail500('still out of memory')]):
++        err1 = fail500('out of memory')
++        err2 = fail500('still out of memory')
++        self.addCleanup(err1.close)
++        self.addCleanup(err2.close)
++        with patch.object(mod, 'time'), patch.object(mod, 'urlopen', side_effect=[err1, err2]):
+             ans = mod.ask_ollama('Nét đậm 0,35 mm và nét mảnh 0,25 mm có đúng tỷ lệ trong giáo trình không?', self.cards, self.sources)
+         self.assertIn('HTTP 500', ans)
+         self.assertIn('out of memory', ans)

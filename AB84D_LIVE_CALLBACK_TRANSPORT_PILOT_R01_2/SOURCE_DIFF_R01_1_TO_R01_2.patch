@@ -1,0 +1,29 @@
+--- a/run_callback_transport_pilot_r01_1.py (R01.1)
++++ b/run_callback_transport_pilot_r01_1.py (R01.2)
+@@ -97,7 +97,7 @@
+     out_file = outbox_dir / f'{task_id}.callback.json'
+     sha_file = outbox_dir / f'{task_id}.sha256'
+     env_sha = hashlib.sha256(env_bytes).hexdigest()
+-    sha_bytes = f'{env_sha}  {out_file.name}\\n'.encode('ascii')
++    sha_bytes = f'{env_sha}  {out_file.name}\n'.encode('ascii')
+     created: list[tuple[Path, bytes]] = []
+     try:
+         with out_file.open('xb') as fh:
+
+--- a/test_callback_transport_pilot_r01_1.py (R01.1)
++++ b/test_callback_transport_pilot_r01_1.py (R01.2)
+@@ -35,12 +35,12 @@
+ class TestCallbackPairPublisher(unittest.TestCase):
+     def test_exact_owner_approved_filenames_and_hash(self):
+         with tempfile.TemporaryDirectory() as td:
+-            payload = b'{"synthetic":true,"live_authorized":false}\\n'
++            payload = b'{"synthetic":true,"live_authorized":false}\n'
+             env, sha, digest = pilot._publish_callback_pair(Path(td), "SYNTH-LIVE-CBK-PILOT-R01-001", payload)
+             self.assertEqual(env.name, "SYNTH-LIVE-CBK-PILOT-R01-001.callback.json")
+             self.assertEqual(sha.name, "SYNTH-LIVE-CBK-PILOT-R01-001.sha256")
+             self.assertEqual(hashlib.sha256(env.read_bytes()).hexdigest(), digest)
+-            self.assertEqual(sha.read_text("ascii"), f"{digest}  {env.name}\\n")
++            self.assertEqual(sha.read_text("ascii"), f"{digest}  {env.name}\n")
+ 
+     def test_existing_envelope_blocks_without_overwrite(self):
+         with tempfile.TemporaryDirectory() as td:

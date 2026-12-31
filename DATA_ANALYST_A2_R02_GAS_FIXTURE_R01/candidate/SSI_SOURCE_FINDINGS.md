@@ -1,0 +1,6 @@
+# Source documentation — 26/12/2026
+Public documentation checked only; no authenticated SSI requests.
+- https://developers.ssi.com.vn/en/docs/getting-started/terms-and-environments — rate headers describe the active rate-limit cycle, not a proven daily entitlement. X-RATELIMIT-RESET is reset time. Retain all three values; do not assume format, reset period, or daily quota.
+- https://developers.ssi.com.vn/en/docs/api-reference/data-ohlc — symbol-specific daily OHLC endpoint; current 8 OHLC request cap imposes at most 8 symbols, less if paging/errors.
+- https://developers.ssi.com.vn/docs/api-reference/data-marketFileDownload — the linked data-marketFile contract describes Parquet daily export as one full-history file **per symbol**, requires scope data:file:get, plus an authenticated download. Not a verified market-wide feed, not a request-count solution for daily cross-section. Documented fields omit turnover/value needed by the existing price-unit validation. Do not probe, expand scope, substitute format, or open a separate worker.
+- https://developers.google.com/apps-script/guides/services/quotas — 9 KB per Properties value, 500 KB per store. R02 uses bounded own keys; actual remaining project capacity not measured.

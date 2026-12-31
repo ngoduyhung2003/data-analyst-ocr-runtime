@@ -1,0 +1,155 @@
+--- R01/proposal_registry.py
++++ R02/proposal_registry.py
+@@ -1,9 +1,13 @@
+-"""Durable Proposal Registry R01 (Isolated, Offline, Stdlib + SQLite).
+-
+-Separates untrusted proposal ingestion/deduplication from Controller admission.
+-- Historical ORCH07 Issue #1 is pinned as HISTORICAL_TRANSPORT_EVIDENCE_ONLY.
+-- Valid future synthetic proposals are staged strictly as UNAPPROVED_PROPOSAL.
+-- No proposal can directly authorize execution or dispatch.
++"""Durable Proposal Registry R02 (Isolated, Offline, Stdlib + SQLite).
++
++Closes REG-01 (historical identity reservation), REG-02 (exact allowed payload fields &
++no non-standard JSON constants), and REG-03 (registry_meta validation on init & tx).
++
++Trust boundary:
++- expected_payload_sha256 is an optional caller-supplied integrity check, NOT authentication.
++- now_utc is caller-supplied for offline/deterministic evaluation; future Controller
++  admission MUST re-verify expiry against a trusted clock.
++- Every registered proposal has executable=False and cannot directly authorize dispatch.
+ """
+ from __future__ import annotations
+ 
+@@ -17,16 +21,24 @@
+ SCHEMA_VERSION = '1.0'
+ PROPOSAL_REPO_ID = 1507366094
+ ORCH07_ISSUE_ID = 7189786023
++ORCH07_ISSUE_NUMBER = 1
+ ORCH07_TASK_ID = 'RES-AB-DOT-ORCH07'
+ ORCH07_PAYLOAD_SHA256 = '587b130d2815201660107651098cf605c37300a6cbff58c4e6c86f12e62b88aa'
+ 
++ALLOWED_HISTORICAL_FIELDS = frozenset({
++    'task_id', 'operation', 'synthetic', 'live_authorized', 'dispatch_authorized',
++})
++ALLOWED_PROPOSAL_FIELDS = frozenset({
++    'task_id', 'operation', 'synthetic', 'live_authorized', 'dispatch_authorized', 'expires_at',
++})
++
+ 
+ class ProposalError(ValueError):
+     """Fail-closed validation or deduplication error."""
+ 
+ 
+ class ProposalDatabaseError(RuntimeError):
+-    """Fail-closed SQLite / transaction error."""
++    """Fail-closed SQLite / transaction / metadata error."""
+ 
+ 
+ def _no_dup_pairs(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+@@ -38,9 +50,17 @@
+     return obj
+ 
+ 
++def _reject_constant(val: str) -> Any:
++    raise ProposalError(f'NON_STANDARD_JSON_CONSTANT:{val}')
++
++
+ def strict_json_loads(raw_bytes: bytes) -> Any:
+     try:
+-        return json.loads(raw_bytes.decode('utf-8'), object_pairs_hook=_no_dup_pairs)
++        return json.loads(
++            raw_bytes.decode('utf-8'),
++            object_pairs_hook=_no_dup_pairs,
++            parse_constant=_reject_constant,
++        )
+     except ProposalError:
+         raise
+     except (UnicodeDecodeError, ValueError) as exc:
+@@ -78,6 +98,12 @@
+             return conn
+         except sqlite3.Error as exc:
+             raise ProposalDatabaseError(f'DB_CONNECT_FAILED:{type(exc).__name__}') from None
++
++    @staticmethod
++    def _verify_registry_meta(conn: sqlite3.Connection) -> None:
++        rows = conn.execute('SELECT id, schema_version, repository_id FROM registry_meta;').fetchall()
++        if len(rows) != 1 or rows[0] != (1, SCHEMA_VERSION, PROPOSAL_REPO_ID):
++            raise ProposalDatabaseError('REGISTRY_META_MISMATCH')
+ 
+     def _init_db(self) -> None:
+         conn = self._connect()
+@@ -115,7 +141,14 @@
+                 'INSERT OR IGNORE INTO registry_meta (id, schema_version, repository_id) VALUES (1, ?, ?);',
+                 (SCHEMA_VERSION, PROPOSAL_REPO_ID),
+             )
++            self._verify_registry_meta(conn)
+             conn.execute('COMMIT;')
++        except ProposalDatabaseError:
++            try:
++                conn.execute('ROLLBACK;')
++            except sqlite3.Error:
++                pass
++            raise
+         except sqlite3.Error as exc:
+             try:
+                 conn.execute('ROLLBACK;')
+@@ -163,17 +196,34 @@
+         if payload.get('live_authorized') is not False or payload.get('dispatch_authorized') is not False:
+             raise ProposalError('UNAUTHORIZED_EXECUTION_FLAG')
+ 
+-        is_orch07_historical = (
++        # REG-01: Reserve historical ORCH07 identities (issue_id, issue_number, task_id)
++        touches_historical = (
+             issue_id == ORCH07_ISSUE_ID
+-            and issue_number == 1
++            or issue_number == ORCH07_ISSUE_NUMBER
++            or task_id == ORCH07_TASK_ID
++        )
++        exact_orch07 = (
++            issue_id == ORCH07_ISSUE_ID
++            and issue_number == ORCH07_ISSUE_NUMBER
+             and task_id == ORCH07_TASK_ID
+             and actual_sha == ORCH07_PAYLOAD_SHA256
+         )
+-
+-        if is_orch07_historical:
++        if touches_historical and not exact_orch07:
++            raise ProposalError('RESERVED_HISTORICAL_IDENTITY_CONFLICT')
++
++        # REG-02: Enforce exact allowed payload fields
++        keys = set(payload.keys())
++        if exact_orch07:
++            if keys != ALLOWED_HISTORICAL_FIELDS:
++                raise ProposalError('UNKNOWN_PAYLOAD_FIELD')
+             status = 'HISTORICAL_TRANSPORT_EVIDENCE_ONLY'
+             expires_at = None
+         else:
++            if keys != ALLOWED_PROPOSAL_FIELDS:
++                unknown = keys - ALLOWED_PROPOSAL_FIELDS
++                if unknown:
++                    raise ProposalError('UNKNOWN_PAYLOAD_FIELD')
++                raise ProposalError('MISSING_REQUIRED_FIELD')
+             expires_at = payload.get('expires_at')
+             exp_dt = parse_utc(expires_at)
+             if exp_dt <= now_dt:
+@@ -184,6 +234,7 @@
+         conn = self._connect()
+         try:
+             conn.execute('BEGIN IMMEDIATE;')
++            self._verify_registry_meta(conn)
+             row = conn.execute(
+                 'SELECT task_id, payload_sha256, status FROM proposals WHERE task_id = ?;',
+                 (task_id,),
+@@ -217,7 +268,11 @@
+                 ),
+             )
+             conn.execute('COMMIT;')
+-        except ProposalError:
++        except (ProposalError, ProposalDatabaseError):
++            try:
++                conn.execute('ROLLBACK;')
++            except sqlite3.Error:
++                pass
+             raise
+         except sqlite3.Error as exc:
+             try:

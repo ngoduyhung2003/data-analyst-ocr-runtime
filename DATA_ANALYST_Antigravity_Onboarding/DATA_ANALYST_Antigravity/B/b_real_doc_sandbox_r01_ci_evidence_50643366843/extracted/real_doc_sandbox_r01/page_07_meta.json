@@ -1,0 +1,45 @@
+{
+  "page": 7,
+  "pdf_rotate_deg": 270,
+  "pdfium_applied_pdf_rotate": true,
+  "pixel_orientation_correction_ccw_deg": 0,
+  "binder_coordinate_rotation_deg": 0,
+  "page_rect_pt": [
+    0,
+    0,
+    595.4400024414062,
+    842.0399780273438
+  ],
+  "render_dimensions": [
+    2482,
+    3509
+  ],
+  "render_sha256": "3e44da7313f7c59e15b03f6e9a244e18865d92080b3c62449b9d67e95bf8d6fd",
+  "tsv_sha256": "e8fe8d2675ff3c1b090ee11027abb1ddb000aa4a5ac9d12ac929b7ef8270f281",
+  "ocr_seconds": 3.147,
+  "elapsed_seconds": 4.068,
+  "self_vmhwm_kib": 105572,
+  "tesseract_vmhwm_kib": 145496,
+  "traineddata_sha256": {
+    "vie": "79df64caf7bcfb2a27df5042ecb6121e196eada34da774956995747636d5bfa1",
+    "eng": "7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2"
+  },
+  "tesseract": "tesseract 5.5.5",
+  "pypdfium2": "5.15.2",
+  "pdfium": "159.0.8149.0@sourcebuild-toolchained",
+  "readability": {
+    "word_count": 564,
+    "conf60_count": 515,
+    "bctc_cue_count": 4,
+    "bctc_cues": [
+      "luu chuyen tien te",
+      "loi nhuan",
+      "don vi tinh",
+      "nam nay"
+    ],
+    "header_resolved": false,
+    "is_notes_start": false,
+    "score": 675
+  },
+  "orientation_fallback_attempted": false
+}

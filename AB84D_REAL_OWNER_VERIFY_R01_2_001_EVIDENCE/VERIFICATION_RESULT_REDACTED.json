@@ -1,0 +1,63 @@
+{
+  "attempt_consumed": true,
+  "authority_store_post_check": {
+    "active_reservation": null,
+    "permit": null,
+    "status": "READY_NO_DISPATCH"
+  },
+  "independent_readback": {
+    "binding_sha256": "e3cadae45d3148a242eda6ef2b7fcfe0240d0b8b6aca10531db785e5b98466de",
+    "consent_id": "CNS-48f597e2c23d5e8a3f879d1e",
+    "readback_ok": true,
+    "receipt_sha256": "eec4699e5ef902bfaf6920dfbc66496aa079dbf34cfe475dc35501cb3c1edab0",
+    "scope": {
+      "controller_execution": false,
+      "dispatch_authorized": false,
+      "executable": false,
+      "live_authorized": false,
+      "operational_authority": false,
+      "worker_execution": false
+    },
+    "state": "CONSUMED",
+    "verification_source": "WINDOWS_FOREGROUND_CONSOLE"
+  },
+  "receipt": {
+    "accepted_by_r04_as_authority": false,
+    "binding": {
+      "authority_db_uuid": "3bd1d1ee-e874-4e93-89fb-84710ae68499",
+      "candidate_sha256": "05ca1ec41e52d0ed9a7d1911abd6d0994964a600854a18a859df4bc10a689326",
+      "canonical_digest": "37ce44babaeb1dfa5dec2fd7756a3f565434c9701ff5b212f2e2850c19c00da2",
+      "issue_id": 990001,
+      "issue_number": 901,
+      "payload_sha256": "a47c6e56e46a24d573f26a678deb2d5e93c949f0535bddbd2dd4526e3dafcd12",
+      "plan_sha256": "9090cef6df688042a4d4d3d39c4c56879531fd923896de55ada3797ac384f1df",
+      "proposal_expires_at": "2026-12-24T16:25:11Z",
+      "proposal_repository_id": 1507366094,
+      "session_id": "80e60bd9-d41e-4f6a-a4e9-cf6d09e6c8f5",
+      "task_id": "AB84D-REAL-OWNER-VERIFY-R01-2-001"
+    },
+    "binding_sha256": "e3cadae45d3148a242eda6ef2b7fcfe0240d0b8b6aca10531db785e5b98466de",
+    "challenge_id": "14fd3c8375b6c8fbc47ca7ed1d9d6e06",
+    "consent_id": "CNS-48f597e2c23d5e8a3f879d1e",
+    "consent_type": "OWNER_FOREGROUND_VERIFICATION_ONLY",
+    "console_session_id": 3,
+    "cryptographic_host_attestation": false,
+    "domain": "AB84D/OWNER_FOREGROUND_VERIFICATION_ONLY/v1",
+    "owner_account_sha256": "a9c4aaccd95efa80c02eabfd7a8491998847f86d5ebee46e26bddb9868210f47",
+    "receipt_expires_at": "2026-12-24T16:06:21Z",
+    "receipt_schema_version": "1.0",
+    "receipt_sha256": "eec4699e5ef902bfaf6920dfbc66496aa079dbf34cfe475dc35501cb3c1edab0",
+    "scope": {
+      "controller_execution": false,
+      "dispatch_authorized": false,
+      "executable": false,
+      "live_authorized": false,
+      "operational_authority": false,
+      "worker_execution": false
+    },
+    "verification_source": "WINDOWS_FOREGROUND_CONSOLE",
+    "verified_at": "2026-12-24T15:56:21Z"
+  },
+  "retry_allowed": false,
+  "status": "VERIFICATION_ONLY_CONFIRMED"
+}

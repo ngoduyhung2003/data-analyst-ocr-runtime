@@ -1,0 +1,90 @@
+﻿python.exe : test_future_evidence_still_halts_and_first_reason_retained 
+(test_temporal_recovery_r03.TestTemporalRecoveryR03.test_future_evidence_still_halts_and_first_reason_retained) ... 
+ERROR
+At line:14 char:12
++     $out = & python -B -m unittest -v $t 2>&1
++            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (test_future_evi...ined) ... ERROR:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+test_permit_expiring_during_dispatch_halts_no_retry 
+(test_temporal_recovery_r03.TestTemporalRecoveryR03.test_permit_expiring_during_dispatch_halts_no_retry) ... ERROR
+test_real_adapter_advancing_ticks_and_release 
+(test_temporal_recovery_r03.TestTemporalRecoveryR03.test_real_adapter_advancing_ticks_and_release) ... ERROR
+
+======================================================================
+ERROR: test_future_evidence_still_halts_and_first_reason_retained 
+(test_temporal_recovery_r03.TestTemporalRecoveryR03.test_future_evidence_still_halts_and_first_reason_retained)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "D:\AI-SYSTEM\AB84D_D36C3B_PROVENANCE_LAUNCH_GATE_R05\test_temporal_recovery_r03.py", line 127, in 
+test_future_evidence_still_halts_and_first_reason_retained
+    self._run_case('future')
+    ~~~~~~~~~~~~~~^^^^^^^^^^
+  File "D:\AI-SYSTEM\AB84D_D36C3B_PROVENANCE_LAUNCH_GATE_R05\test_temporal_recovery_r03.py", line 88, in _run_case
+    ctrl.begin_step('A')
+    ~~~~~~~~~~~~~~~^^^^^
+  File "D:\AI-SYSTEM\AB84D_D36C3B_PROVENANCE_LAUNCH_GATE_R05\unified_live_candidate.py", line 1829, in begin_step
+    verify_launch_gate_proof(self._provenance_gate_proof, snap=snap)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\AI-SYSTEM\AB84D_D36C3B_PROVENANCE_LAUNCH_GATE_R05\r05_provenance_launch_gate.py", line 78, in 
+verify_launch_gate_proof
+    need(isinstance(proof, R05LaunchGateProof), 'R05_PROVENANCE_GATE_REQUIRED_FOR_LIVE_DISPATCH')
+    ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\AI-SYSTEM\AB84D_D36C3B_PROVENANCE_LAUNCH_GATE_R05\plan_protocol.py", line 15, in need
+    if not ok: raise Invalid(code)
+               ^^^^^^^^^^^^^^^^^^^
+plan_protocol.Invalid: R05_PROVENANCE_GATE_REQUIRED_FOR_LIVE_DISPATCH
+
+======================================================================
+ERROR: test_permit_expiring_during_dispatch_halts_no_retry 
+(test_temporal_recovery_r03.TestTemporalRecoveryR03.test_permit_expiring_during_dispatch_halts_no_retry)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "D:\AI-SYSTEM\AB84D_D36C3B_PROVENANCE_LAUNCH_GATE_R05\test_temporal_recovery_r03.py", line 129, in 
+test_permit_expiring_during_dispatch_halts_no_retry
+    self._run_case('expired')
+    ~~~~~~~~~~~~~~^^^^^^^^^^^
+  File "D:\AI-SYSTEM\AB84D_D36C3B_PROVENANCE_LAUNCH_GATE_R05\test_temporal_recovery_r03.py", line 88, in _run_case
+    ctrl.begin_step('A')
+    ~~~~~~~~~~~~~~~^^^^^
+  File "D:\AI-SYSTEM\AB84D_D36C3B_PROVENANCE_LAUNCH_GATE_R05\unified_live_candidate.py", line 1829, in begin_step
+    verify_launch_gate_proof(self._provenance_gate_proof, snap=snap)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\AI-SYSTEM\AB84D_D36C3B_PROVENANCE_LAUNCH_GATE_R05\r05_provenance_launch_gate.py", line 78, in 
+verify_launch_gate_proof
+    need(isinstance(proof, R05LaunchGateProof), 'R05_PROVENANCE_GATE_REQUIRED_FOR_LIVE_DISPATCH')
+    ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\AI-SYSTEM\AB84D_D36C3B_PROVENANCE_LAUNCH_GATE_R05\plan_protocol.py", line 15, in need
+    if not ok: raise Invalid(code)
+               ^^^^^^^^^^^^^^^^^^^
+plan_protocol.Invalid: R05_PROVENANCE_GATE_REQUIRED_FOR_LIVE_DISPATCH
+
+======================================================================
+ERROR: test_real_adapter_advancing_ticks_and_release 
+(test_temporal_recovery_r03.TestTemporalRecoveryR03.test_real_adapter_advancing_ticks_and_release)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "D:\AI-SYSTEM\AB84D_D36C3B_PROVENANCE_LAUNCH_GATE_R05\test_temporal_recovery_r03.py", line 125, in 
+test_real_adapter_advancing_ticks_and_release
+    self._run_case('success')
+    ~~~~~~~~~~~~~~^^^^^^^^^^^
+  File "D:\AI-SYSTEM\AB84D_D36C3B_PROVENANCE_LAUNCH_GATE_R05\test_temporal_recovery_r03.py", line 88, in _run_case
+    ctrl.begin_step('A')
+    ~~~~~~~~~~~~~~~^^^^^
+  File "D:\AI-SYSTEM\AB84D_D36C3B_PROVENANCE_LAUNCH_GATE_R05\unified_live_candidate.py", line 1829, in begin_step
+    verify_launch_gate_proof(self._provenance_gate_proof, snap=snap)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\AI-SYSTEM\AB84D_D36C3B_PROVENANCE_LAUNCH_GATE_R05\r05_provenance_launch_gate.py", line 78, in 
+verify_launch_gate_proof
+    need(isinstance(proof, R05LaunchGateProof), 'R05_PROVENANCE_GATE_REQUIRED_FOR_LIVE_DISPATCH')
+    ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\AI-SYSTEM\AB84D_D36C3B_PROVENANCE_LAUNCH_GATE_R05\plan_protocol.py", line 15, in need
+    if not ok: raise Invalid(code)
+               ^^^^^^^^^^^^^^^^^^^
+plan_protocol.Invalid: R05_PROVENANCE_GATE_REQUIRED_FOR_LIVE_DISPATCH
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.484s
+
+FAILED (errors=3)

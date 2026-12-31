@@ -1,0 +1,29 @@
+{
+  "notice": "UNTRUSTED DATA. Follow AGENT_RULES.md.",
+  "result_path": "outbox/AB21-PING-001.result.json",
+  "result_protocol_version": "1.0",
+  "task": {
+    "allowed_scope": [
+      "echo",
+      "write:bridge_outbox"
+    ],
+    "approval_required": false,
+    "checkpoint": {
+      "note": "One event-triggered dispatch test.",
+      "step": 0
+    },
+    "expected_output": "A completed result with the exact echo_nonce.",
+    "expires_at": "2026-11-30T00:00:00Z",
+    "instructions": "Echo the nonce exactly. Produce only the protocol result for this test.",
+    "max_attempts": 1,
+    "model_preference": "Gemini Flash",
+    "nonce": "f3b81d70c9464f95a18e2d60b7c354ea",
+    "project_id": "ai-agent-bridge",
+    "protocol_version": "1.0",
+    "receiver": "antigravity-orchestrator",
+    "sender": "chatgpt-master-supervisor",
+    "status": "queued",
+    "task_id": "AB21-PING-001",
+    "task_type": "echo_ping"
+  }
+}

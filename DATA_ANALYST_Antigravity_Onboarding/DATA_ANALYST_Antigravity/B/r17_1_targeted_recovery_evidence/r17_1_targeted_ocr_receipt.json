@@ -1,0 +1,730 @@
+{
+  "schema": "b-r17-1-targeted-ocr-recovery-v1",
+  "runtime_scope": "LOCAL_DEVELOPMENT_RUNTIME",
+  "r05_wolfi_attested": false,
+  "pdf_sha256": "e32a7edba4e40fd08af58587abaf8b95c9c7b70cd120c14e5f33b6153b1c9e14",
+  "min_conf": 70.0,
+  "additional_ocr_attempts_used": 6,
+  "max_additional_ocr_attempts_budget": 6,
+  "before_r17_1_pending": 3,
+  "after_r17_1_pending": 3,
+  "verified_count": 0,
+  "targets": [
+    {
+      "target_id": 1,
+      "indicator": "OPERATING_CASH_FLOW",
+      "kind": "ROW_LABEL",
+      "page": 10,
+      "row_code": "20",
+      "crop_bbox": [
+        389,
+        1866,
+        751,
+        90
+      ],
+      "crop_sha256": "c2a6bd32faf638fdacf65170a7c4dcf2548f44f48bf0cd532eddedb4cbdab4d9",
+      "original_tokens": [
+        {
+          "id": 325,
+          "text": "TC",
+          "x": 401,
+          "y": 1880,
+          "w": 51,
+          "h": 48,
+          "conf": 8.979454
+        },
+        {
+          "id": 326,
+          "text": "TY",
+          "x": 463,
+          "y": 1877,
+          "w": 101,
+          "h": 30,
+          "conf": 17.990021
+        },
+        {
+          "id": 327,
+          "text": "tery",
+          "x": 573,
+          "y": 1880,
+          "w": 54,
+          "h": 21,
+          "conf": 28.439346
+        },
+        {
+          "id": 328,
+          "text": "nua",
+          "x": 637,
+          "y": 1877,
+          "w": 81,
+          "h": 24,
+          "conf": 0.0
+        },
+        {
+          "id": 329,
+          "text": "iY,",
+          "x": 729,
+          "y": 1874,
+          "w": 46,
+          "h": 31,
+          "conf": 12.756844
+        },
+        {
+          "id": 330,
+          "text": "(su",
+          "x": 780,
+          "y": 1875,
+          "w": 45,
+          "h": 30,
+          "conf": 33.909973
+        },
+        {
+          "id": 331,
+          "text": "dupe",
+          "x": 834,
+          "y": 1875,
+          "w": 69,
+          "h": 30,
+          "conf": 42.549896
+        },
+        {
+          "id": 332,
+          "text": "veo)",
+          "x": 912,
+          "y": 1874,
+          "w": 61,
+          "h": 31,
+          "conf": 75.852913
+        },
+        {
+          "id": 333,
+          "text": "(oat",
+          "x": 984,
+          "y": 1875,
+          "w": 65,
+          "h": 29,
+          "conf": 30.11998
+        },
+        {
+          "id": 334,
+          "text": "No",
+          "x": 1058,
+          "y": 1874,
+          "w": 70,
+          "h": 30,
+          "conf": 29.411766
+        },
+        {
+          "id": 339,
+          "text": "kinh",
+          "x": 401,
+          "y": 1923,
+          "w": 57,
+          "h": 25,
+          "conf": 85.3647
+        },
+        {
+          "id": 340,
+          "text": "doanh",
+          "x": 470,
+          "y": 1923,
+          "w": 86,
+          "h": 25,
+          "conf": 96.296768
+        }
+      ],
+      "attempts": [
+        {
+          "recipe": "up2",
+          "lang": "vie+eng",
+          "psm": 6,
+          "scale": 2,
+          "image_sha256": "132ee2f2a6fb2d3b0295781ee6f996d281a5aeb7a34981e0e0b5e5e53d331cb5",
+          "tsv_sha256": "6b45722e91fba391ce051524a39a1caf2da2e44aeb973be2087df910808b89ff",
+          "returncode": 0,
+          "seconds": 0.557,
+          "joined_text": "Lưu chuyển tiền thuần từ/(sử dụng vào) hoạt động kinh doanh",
+          "min_conf": 80.750587,
+          "tokens": [
+            {
+              "text": "Lưu",
+              "conf": 96.214233,
+              "bbox_in_variant": [
+                40,
+                43,
+                103,
+                43
+              ],
+              "bbox_original_page": [
+                401,
+                1879,
+                52,
+                22
+              ]
+            },
+            {
+              "text": "chuyển",
+              "conf": 96.437767,
+              "bbox_in_variant": [
+                163,
+                31,
+                202,
+                67
+              ],
+              "bbox_original_page": [
+                462,
+                1873,
+                102,
+                34
+              ]
+            },
+            {
+              "text": "tiền",
+              "conf": 96.401306,
+              "bbox_in_variant": [
+                383,
+                31,
+                108,
+                55
+              ],
+              "bbox_original_page": [
+                572,
+                1873,
+                55,
+                28
+              ]
+            },
+            {
+              "text": "thuần",
+              "conf": 93.304626,
+              "bbox_in_variant": [
+                512,
+                31,
+                163,
+                55
+              ],
+              "bbox_original_page": [
+                637,
+                1873,
+                82,
+                28
+              ]
+            },
+            {
+              "text": "từ/(sử",
+              "conf": 91.246643,
+              "bbox_in_variant": [
+                696,
+                31,
+                192,
+                64
+              ],
+              "bbox_original_page": [
+                729,
+                1873,
+                96,
+                33
+              ]
+            },
+            {
+              "text": "dụng",
+              "conf": 96.339203,
+              "bbox_in_variant": [
+                905,
+                34,
+                139,
+                61
+              ],
+              "bbox_original_page": [
+                833,
+                1875,
+                70,
+                31
+              ]
+            },
+            {
+              "text": "vào)",
+              "conf": 80.750587,
+              "bbox_in_variant": [
+                1062,
+                31,
+                123,
+                64
+              ],
+              "bbox_original_page": [
+                912,
+                1873,
+                62,
+                33
+              ]
+            },
+            {
+              "text": "hoạt",
+              "conf": 96.521324,
+              "bbox_in_variant": [
+                1206,
+                34,
+                130,
+                58
+              ],
+              "bbox_original_page": [
+                984,
+                1875,
+                65,
+                29
+              ]
+            },
+            {
+              "text": "động",
+              "conf": 96.51165,
+              "bbox_in_variant": [
+                1353,
+                31,
+                141,
+                61
+              ],
+              "bbox_original_page": [
+                1057,
+                1873,
+                71,
+                31
+              ]
+            },
+            {
+              "text": "kinh",
+              "conf": 96.615677,
+              "bbox_in_variant": [
+                40,
+                130,
+                115,
+                49
+              ],
+              "bbox_original_page": [
+                401,
+                1923,
+                58,
+                25
+              ]
+            },
+            {
+              "text": "doanh",
+              "conf": 96.562431,
+              "bbox_in_variant": [
+                178,
+                130,
+                172,
+                49
+              ],
+              "bbox_original_page": [
+                470,
+                1923,
+                86,
+                25
+              ]
+            }
+          ]
+        },
+        {
+          "recipe": "auto3",
+          "lang": "vie+eng",
+          "psm": 6,
+          "scale": 3,
+          "image_sha256": "72eb037fdaa1afd23ae23ade5fb7315a0b4f41ba9965d67a4b3bf2da1eb707b6",
+          "tsv_sha256": "c17183cc25d80cbf29e913a79f775845ece3378e2b99c606743b05256b7a71c0",
+          "returncode": 0,
+          "seconds": 0.556,
+          "joined_text": "Lưu chuyển tiền thuần từ/(sử dụng vào} hoạt động kinh doanh",
+          "min_conf": 81.095772,
+          "tokens": [
+            {
+              "text": "Lưu",
+              "conf": 96.817375,
+              "bbox_in_variant": [
+                52,
+                57,
+                154,
+                64
+              ],
+              "bbox_original_page": [
+                401,
+                1879,
+                52,
+                22
+              ]
+            },
+            {
+              "text": "chuyển",
+              "conf": 96.71003,
+              "bbox_in_variant": [
+                237,
+                39,
+                302,
+                100
+              ],
+              "bbox_original_page": [
+                462,
+                1873,
+                102,
+                34
+              ]
+            },
+            {
+              "text": "tiền",
+              "conf": 96.708725,
+              "bbox_in_variant": [
+                566,
+                39,
+                163,
+                82
+              ],
+              "bbox_original_page": [
+                572,
+                1873,
+                55,
+                28
+              ]
+            },
+            {
+              "text": "thuần",
+              "conf": 93.264412,
+              "bbox_in_variant": [
+                760,
+                39,
+                244,
+                82
+              ],
+              "bbox_original_page": [
+                637,
+                1873,
+                82,
+                28
+              ]
+            },
+            {
+              "text": "từ/(sử",
+              "conf": 81.095772,
+              "bbox_in_variant": [
+                1035,
+                39,
+                289,
+                95
+              ],
+              "bbox_original_page": [
+                728,
+                1873,
+                97,
+                33
+              ]
+            },
+            {
+              "text": "dụng",
+              "conf": 96.995163,
+              "bbox_in_variant": [
+                1350,
+                43,
+                208,
+                91
+              ],
+              "bbox_original_page": [
+                833,
+                1875,
+                70,
+                31
+              ]
+            },
+            {
+              "text": "vào}",
+              "conf": 90.122116,
+              "bbox_in_variant": [
+                1585,
+                39,
+                185,
+                95
+              ],
+              "bbox_original_page": [
+                912,
+                1873,
+                62,
+                33
+              ]
+            },
+            {
+              "text": "hoạt",
+              "conf": 96.191444,
+              "bbox_in_variant": [
+                1801,
+                43,
+                194,
+                87
+              ],
+              "bbox_original_page": [
+                984,
+                1875,
+                65,
+                29
+              ]
+            },
+            {
+              "text": "động",
+              "conf": 96.794472,
+              "bbox_in_variant": [
+                2022,
+                39,
+                212,
+                91
+              ],
+              "bbox_original_page": [
+                1057,
+                1873,
+                72,
+                31
+              ]
+            },
+            {
+              "text": "kinh",
+              "conf": 95.126091,
+              "bbox_in_variant": [
+                52,
+                188,
+                172,
+                73
+              ],
+              "bbox_original_page": [
+                401,
+                1923,
+                58,
+                25
+              ]
+            },
+            {
+              "text": "doanh",
+              "conf": 95.60244,
+              "bbox_in_variant": [
+                259,
+                188,
+                258,
+                73
+              ],
+              "bbox_original_page": [
+                470,
+                1923,
+                86,
+                25
+              ]
+            }
+          ]
+        }
+      ],
+      "status": "NOT_RECOVERED",
+      "reason": "CFO_LABEL_NOT_CANONICAL"
+    },
+    {
+      "target_id": 2,
+      "indicator": "TOTAL_LIABILITIES",
+      "kind": "NUMERIC_CELL_DIAGNOSTIC",
+      "page": 5,
+      "row_code": "300",
+      "crop_bbox": [
+        1511,
+        707,
+        324,
+        42
+      ],
+      "crop_sha256": "d8eb451dd42db2a124c2f1f262743fc0e832f5b054c3fceac623c43f9a63a27e",
+      "original_token": {
+        "id": 91,
+        "text": "31,280.111.378.462",
+        "x": 1523,
+        "y": 715,
+        "w": 300,
+        "h": 26,
+        "conf": 79.797607
+      },
+      "attempts": [
+        {
+          "recipe": "up2",
+          "lang": "eng",
+          "psm": 7,
+          "scale": 2,
+          "image_sha256": "9955934e96c8d1f84ff233fd9a9695b42693b61c5bb29d2523253899cc9957c4",
+          "tsv_sha256": "f3c015fe99f24d1e3fdccab9fbba51dd7e2a17a826e2095db2ec6252f2e88b30",
+          "returncode": 0,
+          "seconds": 0.236,
+          "joined_text": "21,.290.111.378.462",
+          "min_conf": 0.951622,
+          "tokens": [
+            {
+              "text": "21,.290.111.378.462",
+              "conf": 0.951622,
+              "bbox_in_variant": [
+                41,
+                32,
+                598,
+                51
+              ],
+              "bbox_original_page": [
+                1523,
+                715,
+                300,
+                26
+              ]
+            }
+          ]
+        },
+        {
+          "recipe": "auto3",
+          "lang": "eng",
+          "psm": 7,
+          "scale": 3,
+          "image_sha256": "65f238eb02deabadcc96efb1939f9a3962ef64073007b12b68a1c4a98e482d3f",
+          "tsv_sha256": "666f7b1e2d4f6a65f3691a8bd37d744f0436a82193324b697182e9a0e8d76490",
+          "returncode": 0,
+          "seconds": 0.251,
+          "joined_text": "217 ,.290.111.378.462",
+          "min_conf": 33.740685,
+          "tokens": [
+            {
+              "text": "217",
+              "conf": 33.740685,
+              "bbox_in_variant": [
+                53,
+                44,
+                92,
+                71
+              ],
+              "bbox_original_page": [
+                1523,
+                716,
+                31,
+                24
+              ]
+            },
+            {
+              "text": ",.290.111.378.462",
+              "conf": 33.740685,
+              "bbox_in_variant": [
+                172,
+                39,
+                779,
+                78
+              ],
+              "bbox_original_page": [
+                1563,
+                714,
+                260,
+                27
+              ]
+            }
+          ]
+        }
+      ],
+      "status": "NOT_RECOVERED",
+      "reason": "NUMERIC_DIGIT_SEQUENCE_CONFLICT_WITH_RAW",
+      "digit_conflict_detail": {
+        "raw_full_page_text": "31,280.111.378.462",
+        "raw_full_page_conf": 79.797607,
+        "raw_digits": "31280111378462",
+        "regional_readings": [
+          [
+            "up2",
+            "21,.290.111.378.462",
+            0.95,
+            "21290111378462"
+          ],
+          [
+            "auto3",
+            "217 ,.290.111.378.462",
+            33.74,
+            "217290111378462"
+          ]
+        ]
+      }
+    },
+    {
+      "target_id": 3,
+      "indicator": "NET_PROFIT_AFTER_TAX",
+      "kind": "CODE_CELL_READONLY_DIAGNOSTIC_NEVER_APPLIED",
+      "page": 7,
+      "crop_bbox": [
+        1416,
+        1868,
+        59,
+        41
+      ],
+      "crop_sha256": "7001f467c68d3434a27af53b4fd70dffc511095156efa49394224e75c2663c88",
+      "original_token": {
+        "id": 346,
+        "text": "69",
+        "x": 1428,
+        "y": 1876,
+        "w": 35,
+        "h": 25,
+        "conf": 81.111252
+      },
+      "attempts": [
+        {
+          "recipe": "up2",
+          "lang": "eng",
+          "psm": 7,
+          "scale": 2,
+          "image_sha256": "ac29bb8ae7caa772f9c3763c538466c38e6916f3f4698ed4619d961233ecb078",
+          "tsv_sha256": "36ca2c2ed7b6f407326c13ac7cf81da5cacae35dd6344e0be9f0e925eef635fc",
+          "returncode": 0,
+          "seconds": 0.241,
+          "joined_text": "69",
+          "min_conf": 89.429619,
+          "tokens": [
+            {
+              "text": "69",
+              "conf": 89.429619,
+              "bbox_in_variant": [
+                39,
+                33,
+                70,
+                48
+              ],
+              "bbox_original_page": [
+                1427,
+                1876,
+                36,
+                25
+              ]
+            }
+          ]
+        },
+        {
+          "recipe": "auto3",
+          "lang": "eng",
+          "psm": 7,
+          "scale": 3,
+          "image_sha256": "9c27d25b6ca93297ee007903c93e614f31290b9100fa4e36d55c3afd98dc6568",
+          "tsv_sha256": "67efda6e31588f959ed53a01538d266e5a79916aa991424d7a7120f256117e52",
+          "returncode": 0,
+          "seconds": 0.208,
+          "joined_text": "59",
+          "min_conf": 67.925629,
+          "tokens": [
+            {
+              "text": "59",
+              "conf": 67.925629,
+              "bbox_in_variant": [
+                51,
+                41,
+                105,
+                73
+              ],
+              "bbox_original_page": [
+                1427,
+                1876,
+                36,
+                25
+              ]
+            }
+          ]
+        }
+      ],
+      "status": "BLOCKED_HIGH_CONF_CODE_CONFLICT_NO_REWRITE",
+      "reason": "NO_SPECULATIVE_CODE_REWRITE_HIGH_CONF_RAW"
+    }
+  ]
+}

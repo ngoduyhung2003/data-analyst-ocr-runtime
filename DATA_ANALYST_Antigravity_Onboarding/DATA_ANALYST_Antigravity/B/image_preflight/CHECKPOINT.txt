@@ -1,0 +1,7 @@
+BLOCKED_IMAGE_RUNTIME
+No local container build tool or accessible default Docker/Podman socket found.
+0 local builds, 0 Render builds, 0 deploys, 0 GitHub repository creations, 0 USD.
+Source ancestry was verified by walking the contiguous parent chain in the official Gitiles log for chromium/8149. The user-provided CVE-to-commit mapping is recorded in source-ancestry.json.
+The locked wheel matches the immutable GitHub release asset. The native metadata has hash=null, so there is no binary-level tie to the Gitiles branch tip or individual fixes in this evidence.
+Tesseract 5.5.5 upstream verified tag resolves to 4292f6890aa86ef64eba32090358f40f69dd6d28.
+Dockerfile.handoff is the original candidate reference. It still targets Bookworm apt Tesseract and the original requirements. The previously verified lock is included separately. No image digest, SBOM, OS/native audit or image OCR result was generated.

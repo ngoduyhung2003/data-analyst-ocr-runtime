@@ -1,0 +1,24 @@
+test_01_sha256_vectors (test_standalone_result_publisher.Tests.test_01_sha256_vectors) ... ok
+test_02_unauthorized (test_standalone_result_publisher.Tests.test_02_unauthorized) ... ok
+test_03_valid_publish_and_independent_duplicate (test_standalone_result_publisher.Tests.test_03_valid_publish_and_independent_duplicate) ... ok
+test_04_repo_wrong (test_standalone_result_publisher.Tests.test_04_repo_wrong) ... ok
+test_05_wrong_issue (test_standalone_result_publisher.Tests.test_05_wrong_issue) ... ok
+test_06_executable_issue (test_standalone_result_publisher.Tests.test_06_executable_issue) ... ok
+test_07_conflicting_comment (test_standalone_result_publisher.Tests.test_07_conflicting_comment) ... ok
+test_08_wrong_comment_author (test_standalone_result_publisher.Tests.test_08_wrong_comment_author) ... ok
+test_09_wrong_comment_url (test_standalone_result_publisher.Tests.test_09_wrong_comment_url) ... ok
+test_10_multiple_comments (test_standalone_result_publisher.Tests.test_10_multiple_comments) ... ok
+test_11_invalid_report (test_standalone_result_publisher.Tests.test_11_invalid_report) ... ok
+test_12_lost_post_response_no_retry (test_standalone_result_publisher.Tests.test_12_lost_post_response_no_retry) ... ok
+test_13_lost_readback_no_retry (test_standalone_result_publisher.Tests.test_13_lost_readback_no_retry) ... ok
+test_14_concurrent_two_processes (test_standalone_result_publisher.Tests.test_14_concurrent_two_processes) ... ok
+test_15_interrupted_after_reservation (test_standalone_result_publisher.Tests.test_15_interrupted_after_reservation) ... ok
+test_16_target_and_transport_scope (test_standalone_result_publisher.Tests.test_16_target_and_transport_scope) ... ok
+test_17_strict_json (test_standalone_result_publisher.Tests.test_17_strict_json) ... ok
+test_18_http_adapter_rejects_redirect_and_pagination (test_standalone_result_publisher.Tests.test_18_http_adapter_rejects_redirect_and_pagination) ... ok
+test_19_readback_mismatch (test_standalone_result_publisher.Tests.test_19_readback_mismatch) ... ok
+
+----------------------------------------------------------------------
+Ran 19 tests in 0.424s
+
+OK

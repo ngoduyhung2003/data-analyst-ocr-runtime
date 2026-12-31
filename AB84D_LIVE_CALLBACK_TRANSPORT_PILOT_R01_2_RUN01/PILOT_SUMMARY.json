@@ -1,0 +1,15 @@
+{
+  "ack_id": "ACK-52c3c64571a76f5e4d5a8252",
+  "callback_id": "CBK-e55a52ccacc41c9e80e20e63",
+  "dispatch_authorized": false,
+  "envelope_bytes": 832,
+  "envelope_path": "C:\\Users\\Asus-FPT\\OneDrive\\AB84D_CALLBACK_PILOT_R01\\SYNTH-LIVE-CBK-PILOT-R01-001.callback.json",
+  "envelope_sha256": "7b7e9683e54c10575c6794b75035a2f5609779e3d8c8488f15f5558d02ef3b22",
+  "idempotent_ack_verified": true,
+  "live_authorized": false,
+  "result_sha256": "9caf2949ef6df7b5e7a8248b0ea017e86641d7be3f306479d66941c8f5aa910f",
+  "session_id": "3c3f54ae-4641-4ec8-927d-5e88d0f6c852",
+  "sha256_path": "C:\\Users\\Asus-FPT\\OneDrive\\AB84D_CALLBACK_PILOT_R01\\SYNTH-LIVE-CBK-PILOT-R01-001.sha256",
+  "task_id": "SYNTH-LIVE-CBK-PILOT-R01-001",
+  "worker_execution_count": 1
+}

@@ -1,0 +1,1 @@
+{"decision": "allow", "hookEventName": "PreToolUse", "policyRuleId": "RULE_ALLOW_SANDBOX_WRITE", "policyVersion": "1.2.0-r02-offline-candidate", "reasonCode": "SANDBOX_WRITE_ALLOWED", "timestamp": "2026-12-16T09:51:21.445572+00:00", "toolCallIdHash": "sha256:6f9874947610ce66", "toolName": "write_file"}

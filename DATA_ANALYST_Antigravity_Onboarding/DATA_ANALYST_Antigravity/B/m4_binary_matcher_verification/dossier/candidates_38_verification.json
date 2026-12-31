@@ -1,0 +1,2626 @@
+{
+  "summary": {
+    "checkpoint": {
+      "repository": "ngoduyhung2003/data-analyst-ocr-runtime",
+      "commit": "504464987a087540f9de506cae5ce3fe588015e0",
+      "ci_run": 46654109002,
+      "image_config_id": "sha256:6f98ab2dbd5e69d3b03a05c1442c3f4259f8e71a2187c75909333bfe63a31d8a",
+      "oci_manifest_digest": "UNAVAILABLE_LOCAL_BUILD (Metadata.RepoDigests is None; image_config_id is Docker config SHA-256, NOT OCI manifest digest)",
+      "approved_vex": 0,
+      "active_findings_preserved": 55
+    },
+    "final_decisions": {
+      "BINARY_APPLICABILITY": "PARTIAL",
+      "BINARY_APPLICABILITY_SCOPE_NOTE": "PASS_ISOLATED on exact Debian Trixie .deb + Sources.xz cryptographic verification (20/20 installed packages, 100% file SHA-256 parity across all attributed M4 SPDX files including perl-base tar hardlink). 35/38 candidates substantiated for vulnerable_code_not_present at binary-package scope; 3/38 (util-linux on CVE-2026-76642, CVE-2026-78409, CVE-2026-78410) rejected/retained due to Pre-Depends + DT_NEEDED=libmount.so.1 runtime loading and SBOM-gate shadowing. Marked PARTIAL conservatively because 3/38 remain ineligible, libtiff commit b04e935cb is an umbrella commit also touching libtiff/tif_*.c, and M4 artifact contains 2,834-file SPDX hashes rather than a full exported container rootfs tarball.",
+      "TRIVY_MATCHER": "PASS_ISOLATED",
+      "TRIVY_MATCHER_SCOPE_NOTE": "Executed genuine official portable Trivy 0.76.2 (SHA-256 verified against trivy_0.76.2_checksums.txt) across 35 isolated baseline/positive/negative/hazard test runs on a synthetic Debian 13.8 image archive (55/55 exact PURL parity with live M4 trivy_image.json) and copies of M4 sbom.cdx.json & sbom.spdx.json, corroborated by v0.76.2 Go source (pkg/purl/purl.go, pkg/vex/vex.go, pkg/vex/openvex.go, pkg/sbom/io/encode.go). Confirmed OpenVEX container product scope (pkg:oci/... + subcomponents) cannot match local unpushed images (RepoDigests=None) or any `trivy sbom` scan (ArtifactType=cyclonedx -> root PURL nil).",
+      "OVERALL_STATUS": "PARTIAL"
+    },
+    "counts": {
+      "total_m4_findings": 55,
+      "candidates_evaluated": 38,
+      "priority_candidates_substantiated": 4,
+      "fanout_candidates_substantiated": 31,
+      "total_candidates_substantiated_vulnerable_code_not_present": 35,
+      "candidates_retained_not_eligible": 3,
+      "out_of_scope_findings_retained_unchanged": 17,
+      "approved_vex_count": 0
+    }
+  },
+  "candidates": [
+    {
+      "index": 1,
+      "group": "FANOUT_34",
+      "cve": "CVE-2025-69720",
+      "package": "libncursesw6",
+      "installed_version": "6.5+20250216-2",
+      "architecture": "amd64",
+      "source_package": "ncurses (6.5+20250216-2)",
+      "image_purl": "pkg:deb/debian/libncursesw6@6.5%2B20250216-2?arch=amd64&distro=debian-13.8",
+      "sbom_purl": "pkg:deb/debian/libncursesw6@6.5%2B20250216-2?arch=amd64&distro=debian-13.8&upstream=ncurses",
+      "cdx_bom_ref": "pkg:deb/debian/libncursesw6@6.5%2B20250216-2?arch=amd64&distro=debian-13.8&package-id=212a71fa16031fdf&upstream=ncurses",
+      "advisory_and_upstream_urls": [
+        "https://security-tracker.debian.org/tracker/CVE-2025-69720",
+        "https://invisible-island.net/ncurses/NEWS.html#index-t20251213"
+      ],
+      "vulnerable_component_upstream": "progs/infocmp.c:848 (analyze_string() stack buffer overflow in infocmp CLI)",
+      "sibling_owner_in_debian": "ncurses-bin (/usr/bin/infocmp) — installed in M4 and RETAINED in 17 active findings",
+      "debian_deb_url": "https://deb.debian.org/debian/pool/main/n/ncurses/libncursesw6_6.5+20250216-2_amd64.deb",
+      "debian_deb_sha256": "47baa2e11579583654583a066b69bd5a5d2f22423081f707ed6c0c3ba6d538b7",
+      "debian_deb_size_bytes": 135484,
+      "spdx_hash_verification": {
+        "spdx_owned_files": 4,
+        "deb_regular_sha256_matches": 4,
+        "deb_hardlink_sha256_matches": 0,
+        "total_verified_matches": 4,
+        "mismatches": 0
+      },
+      "elf_binary_count": 4,
+      "elf_dt_needed_union": [
+        "libc.so.6",
+        "libncursesw.so.6",
+        "libtinfo.so.6"
+      ],
+      "sample_elf_sha256": [
+        {
+          "path": "/usr/lib/x86_64-linux-gnu/libformw.so.6.5",
+          "sha256": "10b2e85c3e0ebb8ebc6ef72892260bbede80bfaa4a89ecee6019513d879a25de",
+          "size": 81296
+        },
+        {
+          "path": "/usr/lib/x86_64-linux-gnu/libmenuw.so.6.5",
+          "sha256": "3b2893222b8e5bb847a11162e0e24e6be523abbd575f1c5ce5ebc63ab9f360f4",
+          "size": 43416
+        },
+        {
+          "path": "/usr/lib/x86_64-linux-gnu/libncursesw.so.6.5",
+          "sha256": "ea1e3fea29b3d3f35e240f626e5e783885d1d17f7915e7840f2a1542058c154c",
+          "size": 235520
+        }
+      ],
+      "applicability_category": "VULNERABLE_CODE_NOT_PRESENT_IN_BINARY_PACKAGE",
+      "eligible_for_vex_not_affected": true,
+      "proposed_justification": "vulnerable_code_not_present",
+      "applicability_rationale": "Verified in ncurses_6.5+20250216.orig.tar.gz: analyze_string() is static to progs/infocmp.c and linked by progs/Makefile.in solely into /usr/bin/infocmp (ncurses-bin); absent from libncursesw6, libtinfo6 (libtinfo/libtic), and ncurses-base (0 ELF binaries, 47 terminfo data files). Verified ELF DT_NEEDED=['libc.so.6', 'libncursesw.so.6', 'libtinfo.so.6'] (zero linkage to vulnerable component).",
+      "invalidation_conditions": "Invalidated immediately if: (1) image_config_id changes from sha256:6f98ab2dbd5e69d3b03a05c1442c3f4259f8e71a2187c75909333bfe63a31d8a without re-verifying SPDX hashes; (2) libncursesw6 version/epoch/arch changes from 6.5+20250216-2 (amd64); (3) sibling package owning vulnerable component (ncurses-bin (/usr/bin/infocmp)) is installed or copied into rootfs; (4) scanner changes from Trivy 0.76.2 or VEX statement omits version, arch, distro, or epoch qualifiers.",
+      "trivy_0762_matcher": {
+        "image_purl_matches_trivy_0762_image_scan": true,
+        "sbom_purl_matches_trivy_0762_image_scan": false,
+        "image_purl_matches_trivy_0762_syft_cdx": true,
+        "sbom_purl_matches_trivy_0762_syft_cdx": true,
+        "dual_exact_purl_matches_both_scans": true,
+        "detected_in_raw_m4_sbom_cdx_gate": false,
+        "qualifier_differences": {
+          "upstream": [
+            null,
+            "ncurses"
+          ]
+        },
+        "matcher_limitation": "OpenVEX container product scope (pkg:oci/... + subcomponents) evaluates to 0 matches in current M4 local image scan (RepoDigests=None) and in all Trivy 0.76.2 `trivy sbom` scans (ArtifactType=cyclonedx -> root PURL nil); package-scope OpenVEX requires external CI guard on Metadata.ImageID and exact version+arch+distro(+epoch) qualifiers."
+      },
+      "approved_vex": false
+    },
+    {
+      "index": 2,
+      "group": "FANOUT_34",
+      "cve": "CVE-2025-69720",
+      "package": "libtinfo6",
+      "installed_version": "6.5+20250216-2",
+      "architecture": "amd64",
+      "source_package": "ncurses (6.5+20250216-2)",
+      "image_purl": "pkg:deb/debian/libtinfo6@6.5%2B20250216-2?arch=amd64&distro=debian-13.8",
+      "sbom_purl": "pkg:deb/debian/libtinfo6@6.5%2B20250216-2?arch=amd64&distro=debian-13.8&upstream=ncurses",
+      "cdx_bom_ref": "pkg:deb/debian/libtinfo6@6.5%2B20250216-2?arch=amd64&distro=debian-13.8&package-id=7402a3d31bb024db&upstream=ncurses",
+      "advisory_and_upstream_urls": [
+        "https://security-tracker.debian.org/tracker/CVE-2025-69720",
+        "https://invisible-island.net/ncurses/NEWS.html#index-t20251213"
+      ],
+      "vulnerable_component_upstream": "progs/infocmp.c:848 (analyze_string() stack buffer overflow in infocmp CLI)",
+      "sibling_owner_in_debian": "ncurses-bin (/usr/bin/infocmp) — installed in M4 and RETAINED in 17 active findings",
+      "debian_deb_url": "https://deb.debian.org/debian/pool/main/n/ncurses/libtinfo6_6.5+20250216-2_amd64.deb",
+      "debian_deb_sha256": "8b9f6a7983e9418564e48a627518de4c03917b56efe68d7f3e93bd8fffa1cc10",
+      "debian_deb_size_bytes": 348380,
+      "spdx_hash_verification": {
+        "spdx_owned_files": 3,
+        "deb_regular_sha256_matches": 3,
+        "deb_hardlink_sha256_matches": 0,
+        "total_verified_matches": 3,
+        "mismatches": 0
+      },
+      "elf_binary_count": 2,
+      "elf_dt_needed_union": [
+        "libc.so.6",
+        "libtinfo.so.6"
+      ],
+      "sample_elf_sha256": [
+        {
+          "path": "/usr/lib/x86_64-linux-gnu/libtic.so.6.5",
+          "sha256": "120c0d6252a56295db06db3a0a615ddffecf39c2989b82653b29efd2d1e7ec6e",
+          "size": 71768
+        },
+        {
+          "path": "/usr/lib/x86_64-linux-gnu/libtinfo.so.6.5",
+          "sha256": "4013e7651ac68f547d8333517def25b2366c97eec7de7f06e105dbf3444ffebf",
+          "size": 220464
+        }
+      ],
+      "applicability_category": "VULNERABLE_CODE_NOT_PRESENT_IN_BINARY_PACKAGE",
+      "eligible_for_vex_not_affected": true,
+      "proposed_justification": "vulnerable_code_not_present",
+      "applicability_rationale": "Verified in ncurses_6.5+20250216.orig.tar.gz: analyze_string() is static to progs/infocmp.c and linked by progs/Makefile.in solely into /usr/bin/infocmp (ncurses-bin); absent from libncursesw6, libtinfo6 (libtinfo/libtic), and ncurses-base (0 ELF binaries, 47 terminfo data files). Verified ELF DT_NEEDED=['libc.so.6', 'libtinfo.so.6'] (zero linkage to vulnerable component).",
+      "invalidation_conditions": "Invalidated immediately if: (1) image_config_id changes from sha256:6f98ab2dbd5e69d3b03a05c1442c3f4259f8e71a2187c75909333bfe63a31d8a without re-verifying SPDX hashes; (2) libtinfo6 version/epoch/arch changes from 6.5+20250216-2 (amd64); (3) sibling package owning vulnerable component (ncurses-bin (/usr/bin/infocmp)) is installed or copied into rootfs; (4) scanner changes from Trivy 0.76.2 or VEX statement omits version, arch, distro, or epoch qualifiers.",
+      "trivy_0762_matcher": {
+        "image_purl_matches_trivy_0762_image_scan": true,
+        "sbom_purl_matches_trivy_0762_image_scan": false,
+        "image_purl_matches_trivy_0762_syft_cdx": true,
+        "sbom_purl_matches_trivy_0762_syft_cdx": true,
+        "dual_exact_purl_matches_both_scans": true,
+        "detected_in_raw_m4_sbom_cdx_gate": false,
+        "qualifier_differences": {
+          "upstream": [
+            null,
+            "ncurses"
+          ]
+        },
+        "matcher_limitation": "OpenVEX container product scope (pkg:oci/... + subcomponents) evaluates to 0 matches in current M4 local image scan (RepoDigests=None) and in all Trivy 0.76.2 `trivy sbom` scans (ArtifactType=cyclonedx -> root PURL nil); package-scope OpenVEX requires external CI guard on Metadata.ImageID and exact version+arch+distro(+epoch) qualifiers."
+      },
+      "approved_vex": false
+    },
+    {
+      "index": 3,
+      "group": "FANOUT_34",
+      "cve": "CVE-2025-69720",
+      "package": "ncurses-base",
+      "installed_version": "6.5+20250216-2",
+      "architecture": "all",
+      "source_package": "ncurses (6.5+20250216-2)",
+      "image_purl": "pkg:deb/debian/ncurses-base@6.5%2B20250216-2?arch=all&distro=debian-13.8",
+      "sbom_purl": "pkg:deb/debian/ncurses-base@6.5%2B20250216-2?arch=all&distro=debian-13.8&upstream=ncurses",
+      "cdx_bom_ref": "pkg:deb/debian/ncurses-base@6.5%2B20250216-2?arch=all&distro=debian-13.8&package-id=3f9378db54aaac9e&upstream=ncurses",
+      "advisory_and_upstream_urls": [
+        "https://security-tracker.debian.org/tracker/CVE-2025-69720",
+        "https://invisible-island.net/ncurses/NEWS.html#index-t20251213"
+      ],
+      "vulnerable_component_upstream": "progs/infocmp.c:848 (analyze_string() stack buffer overflow in infocmp CLI)",
+      "sibling_owner_in_debian": "ncurses-bin (/usr/bin/infocmp) — installed in M4 and RETAINED in 17 active findings",
+      "debian_deb_url": "https://deb.debian.org/debian/pool/main/n/ncurses/ncurses-base_6.5+20250216-2_all.deb",
+      "debian_deb_sha256": "190e775260a38973c415a36ae99f33ad1b37ea6ca99929d7c5d53843fc23e914",
+      "debian_deb_size_bytes": 273216,
+      "spdx_hash_verification": {
+        "spdx_owned_files": 47,
+        "deb_regular_sha256_matches": 47,
+        "deb_hardlink_sha256_matches": 0,
+        "total_verified_matches": 47,
+        "mismatches": 0
+      },
+      "elf_binary_count": 0,
+      "elf_dt_needed_union": [],
+      "sample_elf_sha256": [],
+      "applicability_category": "VULNERABLE_CODE_NOT_PRESENT_IN_BINARY_PACKAGE",
+      "eligible_for_vex_not_affected": true,
+      "proposed_justification": "vulnerable_code_not_present",
+      "applicability_rationale": "Verified in ncurses_6.5+20250216.orig.tar.gz: analyze_string() is static to progs/infocmp.c and linked by progs/Makefile.in solely into /usr/bin/infocmp (ncurses-bin); absent from libncursesw6, libtinfo6 (libtinfo/libtic), and ncurses-base (0 ELF binaries, 47 terminfo data files). Package contains 0 ELF binaries (data/script files only).",
+      "invalidation_conditions": "Invalidated immediately if: (1) image_config_id changes from sha256:6f98ab2dbd5e69d3b03a05c1442c3f4259f8e71a2187c75909333bfe63a31d8a without re-verifying SPDX hashes; (2) ncurses-base version/epoch/arch changes from 6.5+20250216-2 (all); (3) sibling package owning vulnerable component (ncurses-bin (/usr/bin/infocmp)) is installed or copied into rootfs; (4) scanner changes from Trivy 0.76.2 or VEX statement omits version, arch, distro, or epoch qualifiers.",
+      "trivy_0762_matcher": {
+        "image_purl_matches_trivy_0762_image_scan": true,
+        "sbom_purl_matches_trivy_0762_image_scan": false,
+        "image_purl_matches_trivy_0762_syft_cdx": true,
+        "sbom_purl_matches_trivy_0762_syft_cdx": true,
+        "dual_exact_purl_matches_both_scans": true,
+        "detected_in_raw_m4_sbom_cdx_gate": false,
+        "qualifier_differences": {
+          "upstream": [
+            null,
+            "ncurses"
+          ]
+        },
+        "matcher_limitation": "OpenVEX container product scope (pkg:oci/... + subcomponents) evaluates to 0 matches in current M4 local image scan (RepoDigests=None) and in all Trivy 0.76.2 `trivy sbom` scans (ArtifactType=cyclonedx -> root PURL nil); package-scope OpenVEX requires external CI guard on Metadata.ImageID and exact version+arch+distro(+epoch) qualifiers."
+      },
+      "approved_vex": false
+    },
+    {
+      "index": 4,
+      "group": "FANOUT_34",
+      "cve": "CVE-2026-107494",
+      "package": "openssl-provider-legacy",
+      "installed_version": "3.5.9-1~deb13u1",
+      "architecture": "amd64",
+      "source_package": "openssl (3.5.9-1~deb13u1)",
+      "image_purl": "pkg:deb/debian/openssl-provider-legacy@3.5.9-1~deb13u1?arch=amd64&distro=debian-13.8",
+      "sbom_purl": "pkg:deb/debian/openssl-provider-legacy@3.5.9-1~deb13u1?arch=amd64&distro=debian-13.8&upstream=openssl",
+      "cdx_bom_ref": "pkg:deb/debian/openssl-provider-legacy@3.5.9-1~deb13u1?arch=amd64&distro=debian-13.8&package-id=c687a0c04a84a305&upstream=openssl",
+      "advisory_and_upstream_urls": [
+        "https://security-tracker.debian.org/tracker/CVE-2026-107494",
+        "https://openssl-library.org/news/secadv/20261124.txt",
+        "https://github.com/openssl/openssl/commit/734c6cd7444bdbf589bfec917e47598c1b21ddd3"
+      ],
+      "vulnerable_component_upstream": "ssl/quic/quic_channel.c (unbounded RETIRE_CONNECTION_ID frame queueing in OpenSSL QUIC stack)",
+      "sibling_owner_in_debian": "libssl3t64 (/usr/lib/x86_64-linux-gnu/libssl.so.3) & openssl — installed in M4 and RETAINED in 17 active findings",
+      "debian_deb_url": "https://deb.debian.org/debian/pool/main/o/openssl/openssl-provider-legacy_3.5.9-1~deb13u1_amd64.deb",
+      "debian_deb_sha256": "67c70904c8d494b4631e136a6bdb692cbb44515757d63c55e7bd1d2016f9f09f",
+      "debian_deb_size_bytes": 322440,
+      "spdx_hash_verification": {
+        "spdx_owned_files": 2,
+        "deb_regular_sha256_matches": 2,
+        "deb_hardlink_sha256_matches": 0,
+        "total_verified_matches": 2,
+        "mismatches": 0
+      },
+      "elf_binary_count": 1,
+      "elf_dt_needed_union": [
+        "libc.so.6",
+        "libcrypto.so.3"
+      ],
+      "sample_elf_sha256": [
+        {
+          "path": "/usr/lib/x86_64-linux-gnu/ossl-modules/legacy.so",
+          "sha256": "47af7436924d44b49719792780eaee3c472df720908cb969f00c940c219cba45",
+          "size": 141224
+        }
+      ],
+      "applicability_category": "VULNERABLE_CODE_NOT_PRESENT_IN_BINARY_PACKAGE",
+      "eligible_for_vex_not_affected": true,
+      "proposed_justification": "vulnerable_code_not_present",
+      "applicability_rationale": "Upstream commit 734c6cd7 modifies only ssl/quic/quic_channel.c & headers; openssl-3.5.9 ssl/quic/build.info assigns all QUIC sources exclusively to SOURCE[$LIBSSL] (libssl.so.3); openssl-provider-legacy ships only ossl-modules/legacy.so (DT_NEEDED: libc.so.6, libcrypto.so.3). Verified ELF DT_NEEDED=['libc.so.6', 'libcrypto.so.3'] (zero linkage to vulnerable component).",
+      "invalidation_conditions": "Invalidated immediately if: (1) image_config_id changes from sha256:6f98ab2dbd5e69d3b03a05c1442c3f4259f8e71a2187c75909333bfe63a31d8a without re-verifying SPDX hashes; (2) openssl-provider-legacy version/epoch/arch changes from 3.5.9-1~deb13u1 (amd64); (3) sibling package owning vulnerable component (libssl3t64 (/usr/lib/x86_64-linux-gnu/libssl.so.3) & openssl) is installed or copied into rootfs; (4) scanner changes from Trivy 0.76.2 or VEX statement omits version, arch, distro, or epoch qualifiers.",
+      "trivy_0762_matcher": {
+        "image_purl_matches_trivy_0762_image_scan": true,
+        "sbom_purl_matches_trivy_0762_image_scan": false,
+        "image_purl_matches_trivy_0762_syft_cdx": true,
+        "sbom_purl_matches_trivy_0762_syft_cdx": true,
+        "dual_exact_purl_matches_both_scans": true,
+        "detected_in_raw_m4_sbom_cdx_gate": false,
+        "qualifier_differences": {
+          "upstream": [
+            null,
+            "openssl"
+          ]
+        },
+        "matcher_limitation": "OpenVEX container product scope (pkg:oci/... + subcomponents) evaluates to 0 matches in current M4 local image scan (RepoDigests=None) and in all Trivy 0.76.2 `trivy sbom` scans (ArtifactType=cyclonedx -> root PURL nil); package-scope OpenVEX requires external CI guard on Metadata.ImageID and exact version+arch+distro(+epoch) qualifiers."
+      },
+      "approved_vex": false
+    },
+    {
+      "index": 5,
+      "group": "FANOUT_34",
+      "cve": "CVE-2026-124709",
+      "package": "openssl-provider-legacy",
+      "installed_version": "3.5.9-1~deb13u1",
+      "architecture": "amd64",
+      "source_package": "openssl (3.5.9-1~deb13u1)",
+      "image_purl": "pkg:deb/debian/openssl-provider-legacy@3.5.9-1~deb13u1?arch=amd64&distro=debian-13.8",
+      "sbom_purl": "pkg:deb/debian/openssl-provider-legacy@3.5.9-1~deb13u1?arch=amd64&distro=debian-13.8&upstream=openssl",
+      "cdx_bom_ref": "pkg:deb/debian/openssl-provider-legacy@3.5.9-1~deb13u1?arch=amd64&distro=debian-13.8&package-id=c687a0c04a84a305&upstream=openssl",
+      "advisory_and_upstream_urls": [
+        "https://security-tracker.debian.org/tracker/CVE-2026-124709",
+        "https://openssl-library.org/news/secadv/20261117.txt",
+        "https://github.com/openssl/openssl/commit/22291a6af12f158fbb13bfbd572a33dbdbf290d2",
+        "https://github.com/openssl/openssl/commit/f3acb0a3328046741479482c51cec815839e1b05"
+      ],
+      "vulnerable_component_upstream": "ssl/quic/quic_stream_map.c (QUIC server rejected stream state memory leak on peer RESET_STREAM)",
+      "sibling_owner_in_debian": "libssl3t64 (/usr/lib/x86_64-linux-gnu/libssl.so.3) & openssl — installed in M4 and RETAINED in 17 active findings",
+      "debian_deb_url": "https://deb.debian.org/debian/pool/main/o/openssl/openssl-provider-legacy_3.5.9-1~deb13u1_amd64.deb",
+      "debian_deb_sha256": "67c70904c8d494b4631e136a6bdb692cbb44515757d63c55e7bd1d2016f9f09f",
+      "debian_deb_size_bytes": 322440,
+      "spdx_hash_verification": {
+        "spdx_owned_files": 2,
+        "deb_regular_sha256_matches": 2,
+        "deb_hardlink_sha256_matches": 0,
+        "total_verified_matches": 2,
+        "mismatches": 0
+      },
+      "elf_binary_count": 1,
+      "elf_dt_needed_union": [
+        "libc.so.6",
+        "libcrypto.so.3"
+      ],
+      "sample_elf_sha256": [
+        {
+          "path": "/usr/lib/x86_64-linux-gnu/ossl-modules/legacy.so",
+          "sha256": "47af7436924d44b49719792780eaee3c472df720908cb969f00c940c219cba45",
+          "size": 141224
+        }
+      ],
+      "applicability_category": "VULNERABLE_CODE_NOT_PRESENT_IN_BINARY_PACKAGE",
+      "eligible_for_vex_not_affected": true,
+      "proposed_justification": "vulnerable_code_not_present",
+      "applicability_rationale": "Upstream commits 22291a6a & f3acb0a3 modify only ssl/quic/quic_stream_map.c; compiled exclusively into libssl.so.3 (libssl3t64); absent from legacy.so in openssl-provider-legacy. Verified ELF DT_NEEDED=['libc.so.6', 'libcrypto.so.3'] (zero linkage to vulnerable component).",
+      "invalidation_conditions": "Invalidated immediately if: (1) image_config_id changes from sha256:6f98ab2dbd5e69d3b03a05c1442c3f4259f8e71a2187c75909333bfe63a31d8a without re-verifying SPDX hashes; (2) openssl-provider-legacy version/epoch/arch changes from 3.5.9-1~deb13u1 (amd64); (3) sibling package owning vulnerable component (libssl3t64 (/usr/lib/x86_64-linux-gnu/libssl.so.3) & openssl) is installed or copied into rootfs; (4) scanner changes from Trivy 0.76.2 or VEX statement omits version, arch, distro, or epoch qualifiers.",
+      "trivy_0762_matcher": {
+        "image_purl_matches_trivy_0762_image_scan": true,
+        "sbom_purl_matches_trivy_0762_image_scan": false,
+        "image_purl_matches_trivy_0762_syft_cdx": true,
+        "sbom_purl_matches_trivy_0762_syft_cdx": true,
+        "dual_exact_purl_matches_both_scans": true,
+        "detected_in_raw_m4_sbom_cdx_gate": false,
+        "qualifier_differences": {
+          "upstream": [
+            null,
+            "openssl"
+          ]
+        },
+        "matcher_limitation": "OpenVEX container product scope (pkg:oci/... + subcomponents) evaluates to 0 matches in current M4 local image scan (RepoDigests=None) and in all Trivy 0.76.2 `trivy sbom` scans (ArtifactType=cyclonedx -> root PURL nil); package-scope OpenVEX requires external CI guard on Metadata.ImageID and exact version+arch+distro(+epoch) qualifiers."
+      },
+      "approved_vex": false
+    },
+    {
+      "index": 6,
+      "group": "PRIORITY_4",
+      "cve": "CVE-2026-16742",
+      "package": "libsystemd0",
+      "installed_version": "257.13-1~deb13u1",
+      "architecture": "amd64",
+      "source_package": "systemd (257.13-1~deb13u1)",
+      "image_purl": "pkg:deb/debian/libsystemd0@257.13-1~deb13u1?arch=amd64&distro=debian-13.8",
+      "sbom_purl": "pkg:deb/debian/libsystemd0@257.13-1~deb13u1?arch=amd64&distro=debian-13.8&upstream=systemd",
+      "cdx_bom_ref": "pkg:deb/debian/libsystemd0@257.13-1~deb13u1?arch=amd64&distro=debian-13.8&package-id=8bfae933fd40ea5d&upstream=systemd",
+      "advisory_and_upstream_urls": [
+        "https://security-tracker.debian.org/tracker/CVE-2026-16742",
+        "https://github.com/systemd/systemd/security/advisories/GHSA-jm29-p7hh-vjhv",
+        "https://github.com/systemd/systemd/commit/8735bb63b7902b6824f4d171bca994252eb04a71",
+        "https://github.com/systemd/systemd/commit/04cba0a78da9d161c2f6426751d0460fb8193263"
+      ],
+      "vulnerable_component_upstream": "src/home/homed-home.c (systemd-homed missing home-record signature verification on authenticate path)",
+      "sibling_owner_in_debian": "systemd-homed (/usr/lib/systemd/systemd-homed, homectl, pam_systemd_home.so) — NOT installed in M4 image",
+      "debian_deb_url": "https://deb.debian.org/debian/pool/main/s/systemd/libsystemd0_257.13-1~deb13u1_amd64.deb",
+      "debian_deb_sha256": "ab0d4127b5e46e6f8c015a1db15a62ba9ae274cdefa150083adf90ada0600ea1",
+      "debian_deb_size_bytes": 454648,
+      "spdx_hash_verification": {
+        "spdx_owned_files": 2,
+        "deb_regular_sha256_matches": 2,
+        "deb_hardlink_sha256_matches": 0,
+        "total_verified_matches": 2,
+        "mismatches": 0
+      },
+      "elf_binary_count": 1,
+      "elf_dt_needed_union": [
+        "ld-linux-x86-64.so.2",
+        "libc.so.6",
+        "libcap.so.2",
+        "libm.so.6"
+      ],
+      "sample_elf_sha256": [
+        {
+          "path": "/usr/lib/x86_64-linux-gnu/libsystemd.so.0.40.0",
+          "sha256": "c59f9015342de9c2dcb2decccb3d83218849fe3e4388c723a6528254fd7606f0",
+          "size": 1131784
+        }
+      ],
+      "applicability_category": "VULNERABLE_CODE_NOT_PRESENT_IN_BINARY_PACKAGE",
+      "eligible_for_vex_not_affected": true,
+      "proposed_justification": "vulnerable_code_not_present",
+      "applicability_rationale": "Upstream patches touch only src/home/homed-home.c; systemd v257 src/home/meson.build compiles homed-home.c solely into systemd_homed_sources (packaged in systemd-homed); src/libsystemd/meson.build and src/libudev/meson.build include zero src/home/* translation units. Verified ELF DT_NEEDED=['ld-linux-x86-64.so.2', 'libc.so.6', 'libcap.so.2', 'libm.so.6'] (zero linkage to vulnerable component).",
+      "invalidation_conditions": "Invalidated immediately if: (1) image_config_id changes from sha256:6f98ab2dbd5e69d3b03a05c1442c3f4259f8e71a2187c75909333bfe63a31d8a without re-verifying SPDX hashes; (2) libsystemd0 version/epoch/arch changes from 257.13-1~deb13u1 (amd64); (3) sibling package owning vulnerable component (systemd-homed (/usr/lib/systemd/systemd-homed, homectl, pam_systemd_home.so)) is installed or copied into rootfs; (4) scanner changes from Trivy 0.76.2 or VEX statement omits version, arch, distro, or epoch qualifiers.",
+      "trivy_0762_matcher": {
+        "image_purl_matches_trivy_0762_image_scan": true,
+        "sbom_purl_matches_trivy_0762_image_scan": false,
+        "image_purl_matches_trivy_0762_syft_cdx": true,
+        "sbom_purl_matches_trivy_0762_syft_cdx": true,
+        "dual_exact_purl_matches_both_scans": true,
+        "detected_in_raw_m4_sbom_cdx_gate": false,
+        "qualifier_differences": {
+          "upstream": [
+            null,
+            "systemd"
+          ]
+        },
+        "matcher_limitation": "OpenVEX container product scope (pkg:oci/... + subcomponents) evaluates to 0 matches in current M4 local image scan (RepoDigests=None) and in all Trivy 0.76.2 `trivy sbom` scans (ArtifactType=cyclonedx -> root PURL nil); package-scope OpenVEX requires external CI guard on Metadata.ImageID and exact version+arch+distro(+epoch) qualifiers."
+      },
+      "approved_vex": false
+    },
+    {
+      "index": 7,
+      "group": "PRIORITY_4",
+      "cve": "CVE-2026-16742",
+      "package": "libudev1",
+      "installed_version": "257.13-1~deb13u1",
+      "architecture": "amd64",
+      "source_package": "systemd (257.13-1~deb13u1)",
+      "image_purl": "pkg:deb/debian/libudev1@257.13-1~deb13u1?arch=amd64&distro=debian-13.8",
+      "sbom_purl": "pkg:deb/debian/libudev1@257.13-1~deb13u1?arch=amd64&distro=debian-13.8&upstream=systemd",
+      "cdx_bom_ref": "pkg:deb/debian/libudev1@257.13-1~deb13u1?arch=amd64&distro=debian-13.8&package-id=4468281f476fc994&upstream=systemd",
+      "advisory_and_upstream_urls": [
+        "https://security-tracker.debian.org/tracker/CVE-2026-16742",
+        "https://github.com/systemd/systemd/security/advisories/GHSA-jm29-p7hh-vjhv",
+        "https://github.com/systemd/systemd/commit/8735bb63b7902b6824f4d171bca994252eb04a71",
+        "https://github.com/systemd/systemd/commit/04cba0a78da9d161c2f6426751d0460fb8193263"
+      ],
+      "vulnerable_component_upstream": "src/home/homed-home.c (systemd-homed missing home-record signature verification on authenticate path)",
+      "sibling_owner_in_debian": "systemd-homed (/usr/lib/systemd/systemd-homed, homectl, pam_systemd_home.so) — NOT installed in M4 image",
+      "debian_deb_url": "https://deb.debian.org/debian/pool/main/s/systemd/libudev1_257.13-1~deb13u1_amd64.deb",
+      "debian_deb_sha256": "5d41c284f5a93b05bc7d648b61a02dd2bb9ff05b2261ad1a8b7d96044a0cfa88",
+      "debian_deb_size_bytes": 152300,
+      "spdx_hash_verification": {
+        "spdx_owned_files": 2,
+        "deb_regular_sha256_matches": 2,
+        "deb_hardlink_sha256_matches": 0,
+        "total_verified_matches": 2,
+        "mismatches": 0
+      },
+      "elf_binary_count": 1,
+      "elf_dt_needed_union": [
+        "ld-linux-x86-64.so.2",
+        "libc.so.6",
+        "libcap.so.2"
+      ],
+      "sample_elf_sha256": [
+        {
+          "path": "/usr/lib/x86_64-linux-gnu/libudev.so.1.7.10",
+          "sha256": "902fd5e300dacfd8f8292ce18fb8aca4775d67218cb44414a2a6fd89e09cc9a9",
+          "size": 280936
+        }
+      ],
+      "applicability_category": "VULNERABLE_CODE_NOT_PRESENT_IN_BINARY_PACKAGE",
+      "eligible_for_vex_not_affected": true,
+      "proposed_justification": "vulnerable_code_not_present",
+      "applicability_rationale": "Upstream patches touch only src/home/homed-home.c; systemd v257 src/home/meson.build compiles homed-home.c solely into systemd_homed_sources (packaged in systemd-homed); src/libsystemd/meson.build and src/libudev/meson.build include zero src/home/* translation units. Verified ELF DT_NEEDED=['ld-linux-x86-64.so.2', 'libc.so.6', 'libcap.so.2'] (zero linkage to vulnerable component).",
+      "invalidation_conditions": "Invalidated immediately if: (1) image_config_id changes from sha256:6f98ab2dbd5e69d3b03a05c1442c3f4259f8e71a2187c75909333bfe63a31d8a without re-verifying SPDX hashes; (2) libudev1 version/epoch/arch changes from 257.13-1~deb13u1 (amd64); (3) sibling package owning vulnerable component (systemd-homed (/usr/lib/systemd/systemd-homed, homectl, pam_systemd_home.so)) is installed or copied into rootfs; (4) scanner changes from Trivy 0.76.2 or VEX statement omits version, arch, distro, or epoch qualifiers.",
+      "trivy_0762_matcher": {
+        "image_purl_matches_trivy_0762_image_scan": true,
+        "sbom_purl_matches_trivy_0762_image_scan": false,
+        "image_purl_matches_trivy_0762_syft_cdx": true,
+        "sbom_purl_matches_trivy_0762_syft_cdx": true,
+        "dual_exact_purl_matches_both_scans": true,
+        "detected_in_raw_m4_sbom_cdx_gate": false,
+        "qualifier_differences": {
+          "upstream": [
+            null,
+            "systemd"
+          ]
+        },
+        "matcher_limitation": "OpenVEX container product scope (pkg:oci/... + subcomponents) evaluates to 0 matches in current M4 local image scan (RepoDigests=None) and in all Trivy 0.76.2 `trivy sbom` scans (ArtifactType=cyclonedx -> root PURL nil); package-scope OpenVEX requires external CI guard on Metadata.ImageID and exact version+arch+distro(+epoch) qualifiers."
+      },
+      "approved_vex": false
+    },
+    {
+      "index": 8,
+      "group": "PRIORITY_4",
+      "cve": "CVE-2026-52490",
+      "package": "libtiff6",
+      "installed_version": "4.7.0-3+deb13u3",
+      "architecture": "amd64",
+      "source_package": "tiff (4.7.0-3+deb13u3)",
+      "image_purl": "pkg:deb/debian/libtiff6@4.7.0-3%2Bdeb13u3?arch=amd64&distro=debian-13.8",
+      "sbom_purl": "pkg:deb/debian/libtiff6@4.7.0-3%2Bdeb13u3?arch=amd64&distro=debian-13.8&upstream=tiff",
+      "cdx_bom_ref": "pkg:deb/debian/libtiff6@4.7.0-3%2Bdeb13u3?arch=amd64&distro=debian-13.8&package-id=e2c0cfe2f366c89d&upstream=tiff",
+      "advisory_and_upstream_urls": [
+        "https://security-tracker.debian.org/tracker/CVE-2026-52490",
+        "https://gitlab.com/libtiff/libtiff/-/work_items/846",
+        "https://gitlab.com/libtiff/libtiff/-/commit/b04e935cb6242f22cc8b63c99a372cf3ea825e4e"
+      ],
+      "vulnerable_component_upstream": "tools/tiffcrop.c (process_command_opts() & writeImageSections() -S cols*rows 32-bit overflow)",
+      "sibling_owner_in_debian": "libtiff-tools (/usr/bin/tiffcrop) — NOT installed in M4 image",
+      "debian_deb_url": "https://deb.debian.org/debian/pool/main/t/tiff/libtiff6_4.7.0-3+deb13u3_amd64.deb",
+      "debian_deb_sha256": "6bb2038f36817ae1ee6d33df03917b21835dcc2e0f3e3e80a71390e83c171173",
+      "debian_deb_size_bytes": 345492,
+      "spdx_hash_verification": {
+        "spdx_owned_files": 2,
+        "deb_regular_sha256_matches": 2,
+        "deb_hardlink_sha256_matches": 0,
+        "total_verified_matches": 2,
+        "mismatches": 0
+      },
+      "elf_binary_count": 1,
+      "elf_dt_needed_union": [
+        "libLerc.so.4",
+        "libc.so.6",
+        "libdeflate.so.0",
+        "libjbig.so.0",
+        "libjpeg.so.62",
+        "liblzma.so.5",
+        "libm.so.6",
+        "libwebp.so.7",
+        "libz.so.1",
+        "libzstd.so.1"
+      ],
+      "sample_elf_sha256": [
+        {
+          "path": "/usr/lib/x86_64-linux-gnu/libtiff.so.6.1.0",
+          "sha256": "7f2309b13404f98171b54c07f75ad7c54673cec26ecaa874ac5273feda916c6f",
+          "size": 604168
+        }
+      ],
+      "applicability_category": "VULNERABLE_CODE_NOT_PRESENT_IN_BINARY_PACKAGE",
+      "eligible_for_vex_not_affected": true,
+      "proposed_justification": "vulnerable_code_not_present",
+      "applicability_rationale": "debian/libtiff6.install installs only usr/lib/*/libtiff.so.*; tools/tiffcrop.c compiles exclusively into /usr/bin/tiffcrop in libtiff-tools. Caveat: upstream fix commit b04e935cb is an umbrella commit also hardening libtiff/tif_*.c; libtiff6 remains actively tracked under retained CVE-2026-36849. Note: upstream commit b04e935cb bundled fixes across tools/tiffcrop.c (GitLab #846 = CVE-2026-52490) and general integer hardening in libtiff/tif_*.c; libtiff6 remains actively monitored via retained CVE-2026-36849.",
+      "invalidation_conditions": "Invalidated immediately if: (1) image_config_id changes from sha256:6f98ab2dbd5e69d3b03a05c1442c3f4259f8e71a2187c75909333bfe63a31d8a without re-verifying SPDX hashes; (2) libtiff6 version/epoch/arch changes from 4.7.0-3+deb13u3 (amd64); (3) sibling package owning vulnerable component (libtiff-tools (/usr/bin/tiffcrop)) is installed or copied into rootfs; (4) scanner changes from Trivy 0.76.2 or VEX statement omits version, arch, distro, or epoch qualifiers.",
+      "trivy_0762_matcher": {
+        "image_purl_matches_trivy_0762_image_scan": true,
+        "sbom_purl_matches_trivy_0762_image_scan": false,
+        "image_purl_matches_trivy_0762_syft_cdx": true,
+        "sbom_purl_matches_trivy_0762_syft_cdx": true,
+        "dual_exact_purl_matches_both_scans": true,
+        "detected_in_raw_m4_sbom_cdx_gate": false,
+        "qualifier_differences": {
+          "upstream": [
+            null,
+            "tiff"
+          ]
+        },
+        "matcher_limitation": "OpenVEX container product scope (pkg:oci/... + subcomponents) evaluates to 0 matches in current M4 local image scan (RepoDigests=None) and in all Trivy 0.76.2 `trivy sbom` scans (ArtifactType=cyclonedx -> root PURL nil); package-scope OpenVEX requires external CI guard on Metadata.ImageID and exact version+arch+distro(+epoch) qualifiers."
+      },
+      "approved_vex": false
+    },
+    {
+      "index": 9,
+      "group": "FANOUT_34",
+      "cve": "CVE-2026-76642",
+      "package": "bsdutils",
+      "installed_version": "1:2.41.5-0+deb13u1",
+      "architecture": "amd64",
+      "source_package": "util-linux (2.41.5-0+deb13u1)",
+      "image_purl": "pkg:deb/debian/bsdutils@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&epoch=1",
+      "sbom_purl": "pkg:deb/debian/bsdutils@1%3A2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&upstream=util-linux%402.41.5-0%2Bdeb13u1",
+      "cdx_bom_ref": "pkg:deb/debian/bsdutils@1%3A2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&package-id=f5152615a12aeb3d&upstream=util-linux%402.41.5-0%2Bdeb13u1",
+      "advisory_and_upstream_urls": [
+        "https://security-tracker.debian.org/tracker/CVE-2026-76642",
+        "https://github.com/util-linux/util-linux/security/advisories/GHSA-m25x-3hj9-m26f",
+        "https://github.com/util-linux/util-linux/commit/a15c00a9e545"
+      ],
+      "vulnerable_component_upstream": "libmount/src/context_mount.c & libmount/src/hook_loopdev.c (exec_helper() running privileged X-mount post-hooks after helper failure)",
+      "sibling_owner_in_debian": "libmount1 (/usr/lib/x86_64-linux-gnu/libmount.so.1.1.0) & mount (/usr/bin/mount) — installed in M4 and RETAINED in 17 active findings",
+      "debian_deb_url": "https://deb.debian.org/debian/pool/main/u/util-linux/bsdutils_2.41.5-0+deb13u1_amd64.deb",
+      "debian_deb_sha256": "d935a5102752a1108bdf1e815c89a84ac88d1949bf049a784178f946a09b14da",
+      "debian_deb_size_bytes": 110208,
+      "spdx_hash_verification": {
+        "spdx_owned_files": 13,
+        "deb_regular_sha256_matches": 13,
+        "deb_hardlink_sha256_matches": 0,
+        "total_verified_matches": 13,
+        "mismatches": 0
+      },
+      "elf_binary_count": 6,
+      "elf_dt_needed_union": [
+        "libc.so.6",
+        "libsystemd.so.0"
+      ],
+      "sample_elf_sha256": [
+        {
+          "path": "/usr/bin/logger",
+          "sha256": "b28505b94cfb79e02f60ddf66a29ff2665d0a06c9111924d1dd68efb05030f9c",
+          "size": 60392
+        },
+        {
+          "path": "/usr/bin/renice",
+          "sha256": "2822892a5ff9e912b1abe69c4e2d763cba36f2c0f825da3d794f21d2fbcdc157",
+          "size": 14720
+        },
+        {
+          "path": "/usr/bin/script",
+          "sha256": "f8a06924c5f5ef0047609e0a1b4f69543a96ce03709932f94f65a5debcfa9760",
+          "size": 80264
+        }
+      ],
+      "applicability_category": "VULNERABLE_CODE_NOT_PRESENT_IN_BINARY_PACKAGE",
+      "eligible_for_vex_not_affected": true,
+      "proposed_justification": "vulnerable_code_not_present",
+      "applicability_rationale": "Upstream v2.41.6 fix commit a15c00a9e545 modifies only libmount/src/context_mount.c & hook_loopdev.c, compiled solely into libmount.so.1.1.0 (libmount1). Verified ELF DT_NEEDED=['libc.so.6', 'libsystemd.so.0'] (zero linkage to vulnerable component).",
+      "invalidation_conditions": "Invalidated immediately if: (1) image_config_id changes from sha256:6f98ab2dbd5e69d3b03a05c1442c3f4259f8e71a2187c75909333bfe63a31d8a without re-verifying SPDX hashes; (2) bsdutils version/epoch/arch changes from 1:2.41.5-0+deb13u1 (amd64); (3) sibling package owning vulnerable component (libmount1 (/usr/lib/x86_64-linux-gnu/libmount.so.1.1.0) & mount (/usr/bin/mount)) is installed or copied into rootfs; (4) scanner changes from Trivy 0.76.2 or VEX statement omits version, arch, distro, or epoch qualifiers.",
+      "trivy_0762_matcher": {
+        "image_purl_matches_trivy_0762_image_scan": true,
+        "sbom_purl_matches_trivy_0762_image_scan": false,
+        "image_purl_matches_trivy_0762_syft_cdx": false,
+        "sbom_purl_matches_trivy_0762_syft_cdx": true,
+        "dual_exact_purl_matches_both_scans": true,
+        "detected_in_raw_m4_sbom_cdx_gate": false,
+        "qualifier_differences": {
+          "epoch": [
+            "1",
+            null
+          ],
+          "upstream": [
+            null,
+            "util-linux@2.41.5-0+deb13u1"
+          ]
+        },
+        "matcher_limitation": "OpenVEX container product scope (pkg:oci/... + subcomponents) evaluates to 0 matches in current M4 local image scan (RepoDigests=None) and in all Trivy 0.76.2 `trivy sbom` scans (ArtifactType=cyclonedx -> root PURL nil); package-scope OpenVEX requires external CI guard on Metadata.ImageID and exact version+arch+distro(+epoch) qualifiers."
+      },
+      "approved_vex": false
+    },
+    {
+      "index": 10,
+      "group": "FANOUT_34",
+      "cve": "CVE-2026-76642",
+      "package": "libblkid1",
+      "installed_version": "2.41.5-0+deb13u1",
+      "architecture": "amd64",
+      "source_package": "util-linux (2.41.5-0+deb13u1)",
+      "image_purl": "pkg:deb/debian/libblkid1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8",
+      "sbom_purl": "pkg:deb/debian/libblkid1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&upstream=util-linux",
+      "cdx_bom_ref": "pkg:deb/debian/libblkid1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&package-id=5c8cb5d5c2e5df78&upstream=util-linux",
+      "advisory_and_upstream_urls": [
+        "https://security-tracker.debian.org/tracker/CVE-2026-76642",
+        "https://github.com/util-linux/util-linux/security/advisories/GHSA-m25x-3hj9-m26f",
+        "https://github.com/util-linux/util-linux/commit/a15c00a9e545"
+      ],
+      "vulnerable_component_upstream": "libmount/src/context_mount.c & libmount/src/hook_loopdev.c (exec_helper() running privileged X-mount post-hooks after helper failure)",
+      "sibling_owner_in_debian": "libmount1 (/usr/lib/x86_64-linux-gnu/libmount.so.1.1.0) & mount (/usr/bin/mount) — installed in M4 and RETAINED in 17 active findings",
+      "debian_deb_url": "https://deb.debian.org/debian/pool/main/u/util-linux/libblkid1_2.41.5-0+deb13u1_amd64.deb",
+      "debian_deb_sha256": "81535f3c2c0efc732965907c8749103a0a26377c761622c9ce39b4c92dcde52f",
+      "debian_deb_size_bytes": 171612,
+      "spdx_hash_verification": {
+        "spdx_owned_files": 2,
+        "deb_regular_sha256_matches": 2,
+        "deb_hardlink_sha256_matches": 0,
+        "total_verified_matches": 2,
+        "mismatches": 0
+      },
+      "elf_binary_count": 1,
+      "elf_dt_needed_union": [
+        "ld-linux-x86-64.so.2",
+        "libc.so.6"
+      ],
+      "sample_elf_sha256": [
+        {
+          "path": "/usr/lib/x86_64-linux-gnu/libblkid.so.1.1.0",
+          "sha256": "116b712c143ac68bb59f6d8e32ed8e05e0772c730a9ba55ec544dd28916af58c",
+          "size": 396256
+        }
+      ],
+      "applicability_category": "VULNERABLE_CODE_NOT_PRESENT_IN_BINARY_PACKAGE",
+      "eligible_for_vex_not_affected": true,
+      "proposed_justification": "vulnerable_code_not_present",
+      "applicability_rationale": "Upstream v2.41.6 fix commit a15c00a9e545 modifies only libmount/src/context_mount.c & hook_loopdev.c, compiled solely into libmount.so.1.1.0 (libmount1). Verified ELF DT_NEEDED=['ld-linux-x86-64.so.2', 'libc.so.6'] (zero linkage to vulnerable component).",
+      "invalidation_conditions": "Invalidated immediately if: (1) image_config_id changes from sha256:6f98ab2dbd5e69d3b03a05c1442c3f4259f8e71a2187c75909333bfe63a31d8a without re-verifying SPDX hashes; (2) libblkid1 version/epoch/arch changes from 2.41.5-0+deb13u1 (amd64); (3) sibling package owning vulnerable component (libmount1 (/usr/lib/x86_64-linux-gnu/libmount.so.1.1.0) & mount (/usr/bin/mount)) is installed or copied into rootfs; (4) scanner changes from Trivy 0.76.2 or VEX statement omits version, arch, distro, or epoch qualifiers.",
+      "trivy_0762_matcher": {
+        "image_purl_matches_trivy_0762_image_scan": true,
+        "sbom_purl_matches_trivy_0762_image_scan": false,
+        "image_purl_matches_trivy_0762_syft_cdx": true,
+        "sbom_purl_matches_trivy_0762_syft_cdx": true,
+        "dual_exact_purl_matches_both_scans": true,
+        "detected_in_raw_m4_sbom_cdx_gate": false,
+        "qualifier_differences": {
+          "upstream": [
+            null,
+            "util-linux"
+          ]
+        },
+        "matcher_limitation": "OpenVEX container product scope (pkg:oci/... + subcomponents) evaluates to 0 matches in current M4 local image scan (RepoDigests=None) and in all Trivy 0.76.2 `trivy sbom` scans (ArtifactType=cyclonedx -> root PURL nil); package-scope OpenVEX requires external CI guard on Metadata.ImageID and exact version+arch+distro(+epoch) qualifiers."
+      },
+      "approved_vex": false
+    },
+    {
+      "index": 11,
+      "group": "FANOUT_34",
+      "cve": "CVE-2026-76642",
+      "package": "liblastlog2-2",
+      "installed_version": "2.41.5-0+deb13u1",
+      "architecture": "amd64",
+      "source_package": "util-linux (2.41.5-0+deb13u1)",
+      "image_purl": "pkg:deb/debian/liblastlog2-2@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8",
+      "sbom_purl": "pkg:deb/debian/liblastlog2-2@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&upstream=util-linux",
+      "cdx_bom_ref": "pkg:deb/debian/liblastlog2-2@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&package-id=bd4b70ba8c48d583&upstream=util-linux",
+      "advisory_and_upstream_urls": [
+        "https://security-tracker.debian.org/tracker/CVE-2026-76642",
+        "https://github.com/util-linux/util-linux/security/advisories/GHSA-m25x-3hj9-m26f",
+        "https://github.com/util-linux/util-linux/commit/a15c00a9e545"
+      ],
+      "vulnerable_component_upstream": "libmount/src/context_mount.c & libmount/src/hook_loopdev.c (exec_helper() running privileged X-mount post-hooks after helper failure)",
+      "sibling_owner_in_debian": "libmount1 (/usr/lib/x86_64-linux-gnu/libmount.so.1.1.0) & mount (/usr/bin/mount) — installed in M4 and RETAINED in 17 active findings",
+      "debian_deb_url": "https://deb.debian.org/debian/pool/main/u/util-linux/liblastlog2-2_2.41.5-0+deb13u1_amd64.deb",
+      "debian_deb_sha256": "abb76aecbf51479e6e193873dfddaa1b88667dc0b1db82a11286a67550ba1557",
+      "debian_deb_size_bytes": 28772,
+      "spdx_hash_verification": {
+        "spdx_owned_files": 2,
+        "deb_regular_sha256_matches": 2,
+        "deb_hardlink_sha256_matches": 0,
+        "total_verified_matches": 2,
+        "mismatches": 0
+      },
+      "elf_binary_count": 1,
+      "elf_dt_needed_union": [
+        "libc.so.6",
+        "libsqlite3.so.0"
+      ],
+      "sample_elf_sha256": [
+        {
+          "path": "/usr/lib/x86_64-linux-gnu/liblastlog2.so.2.0.0",
+          "sha256": "fe1fcd313c8a8366b16bb22f4c15980b604c465bae8957c26ae2cb2b0dd9a960",
+          "size": 18424
+        }
+      ],
+      "applicability_category": "VULNERABLE_CODE_NOT_PRESENT_IN_BINARY_PACKAGE",
+      "eligible_for_vex_not_affected": true,
+      "proposed_justification": "vulnerable_code_not_present",
+      "applicability_rationale": "Upstream v2.41.6 fix commit a15c00a9e545 modifies only libmount/src/context_mount.c & hook_loopdev.c, compiled solely into libmount.so.1.1.0 (libmount1). Verified ELF DT_NEEDED=['libc.so.6', 'libsqlite3.so.0'] (zero linkage to vulnerable component).",
+      "invalidation_conditions": "Invalidated immediately if: (1) image_config_id changes from sha256:6f98ab2dbd5e69d3b03a05c1442c3f4259f8e71a2187c75909333bfe63a31d8a without re-verifying SPDX hashes; (2) liblastlog2-2 version/epoch/arch changes from 2.41.5-0+deb13u1 (amd64); (3) sibling package owning vulnerable component (libmount1 (/usr/lib/x86_64-linux-gnu/libmount.so.1.1.0) & mount (/usr/bin/mount)) is installed or copied into rootfs; (4) scanner changes from Trivy 0.76.2 or VEX statement omits version, arch, distro, or epoch qualifiers.",
+      "trivy_0762_matcher": {
+        "image_purl_matches_trivy_0762_image_scan": true,
+        "sbom_purl_matches_trivy_0762_image_scan": false,
+        "image_purl_matches_trivy_0762_syft_cdx": true,
+        "sbom_purl_matches_trivy_0762_syft_cdx": true,
+        "dual_exact_purl_matches_both_scans": true,
+        "detected_in_raw_m4_sbom_cdx_gate": false,
+        "qualifier_differences": {
+          "upstream": [
+            null,
+            "util-linux"
+          ]
+        },
+        "matcher_limitation": "OpenVEX container product scope (pkg:oci/... + subcomponents) evaluates to 0 matches in current M4 local image scan (RepoDigests=None) and in all Trivy 0.76.2 `trivy sbom` scans (ArtifactType=cyclonedx -> root PURL nil); package-scope OpenVEX requires external CI guard on Metadata.ImageID and exact version+arch+distro(+epoch) qualifiers."
+      },
+      "approved_vex": false
+    },
+    {
+      "index": 12,
+      "group": "FANOUT_34",
+      "cve": "CVE-2026-76642",
+      "package": "libsmartcols1",
+      "installed_version": "2.41.5-0+deb13u1",
+      "architecture": "amd64",
+      "source_package": "util-linux (2.41.5-0+deb13u1)",
+      "image_purl": "pkg:deb/debian/libsmartcols1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8",
+      "sbom_purl": "pkg:deb/debian/libsmartcols1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&upstream=util-linux",
+      "cdx_bom_ref": "pkg:deb/debian/libsmartcols1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&package-id=a6e51e84db754048&upstream=util-linux",
+      "advisory_and_upstream_urls": [
+        "https://security-tracker.debian.org/tracker/CVE-2026-76642",
+        "https://github.com/util-linux/util-linux/security/advisories/GHSA-m25x-3hj9-m26f",
+        "https://github.com/util-linux/util-linux/commit/a15c00a9e545"
+      ],
+      "vulnerable_component_upstream": "libmount/src/context_mount.c & libmount/src/hook_loopdev.c (exec_helper() running privileged X-mount post-hooks after helper failure)",
+      "sibling_owner_in_debian": "libmount1 (/usr/lib/x86_64-linux-gnu/libmount.so.1.1.0) & mount (/usr/bin/mount) — installed in M4 and RETAINED in 17 active findings",
+      "debian_deb_url": "https://deb.debian.org/debian/pool/main/u/util-linux/libsmartcols1_2.41.5-0+deb13u1_amd64.deb",
+      "debian_deb_sha256": "d96bac9c8805685f2734885098a214b82950da6ebb182c27a6b7a124a0323392",
+      "debian_deb_size_bytes": 143216,
+      "spdx_hash_verification": {
+        "spdx_owned_files": 2,
+        "deb_regular_sha256_matches": 2,
+        "deb_hardlink_sha256_matches": 0,
+        "total_verified_matches": 2,
+        "mismatches": 0
+      },
+      "elf_binary_count": 1,
+      "elf_dt_needed_union": [
+        "ld-linux-x86-64.so.2",
+        "libc.so.6"
+      ],
+      "sample_elf_sha256": [
+        {
+          "path": "/usr/lib/x86_64-linux-gnu/libsmartcols.so.1.1.0",
+          "sha256": "f97455584112dae5d2594ca9a771af006343088444ca1d62a02329eb51534c47",
+          "size": 313496
+        }
+      ],
+      "applicability_category": "VULNERABLE_CODE_NOT_PRESENT_IN_BINARY_PACKAGE",
+      "eligible_for_vex_not_affected": true,
+      "proposed_justification": "vulnerable_code_not_present",
+      "applicability_rationale": "Upstream v2.41.6 fix commit a15c00a9e545 modifies only libmount/src/context_mount.c & hook_loopdev.c, compiled solely into libmount.so.1.1.0 (libmount1). Verified ELF DT_NEEDED=['ld-linux-x86-64.so.2', 'libc.so.6'] (zero linkage to vulnerable component).",
+      "invalidation_conditions": "Invalidated immediately if: (1) image_config_id changes from sha256:6f98ab2dbd5e69d3b03a05c1442c3f4259f8e71a2187c75909333bfe63a31d8a without re-verifying SPDX hashes; (2) libsmartcols1 version/epoch/arch changes from 2.41.5-0+deb13u1 (amd64); (3) sibling package owning vulnerable component (libmount1 (/usr/lib/x86_64-linux-gnu/libmount.so.1.1.0) & mount (/usr/bin/mount)) is installed or copied into rootfs; (4) scanner changes from Trivy 0.76.2 or VEX statement omits version, arch, distro, or epoch qualifiers.",
+      "trivy_0762_matcher": {
+        "image_purl_matches_trivy_0762_image_scan": true,
+        "sbom_purl_matches_trivy_0762_image_scan": false,
+        "image_purl_matches_trivy_0762_syft_cdx": true,
+        "sbom_purl_matches_trivy_0762_syft_cdx": true,
+        "dual_exact_purl_matches_both_scans": true,
+        "detected_in_raw_m4_sbom_cdx_gate": false,
+        "qualifier_differences": {
+          "upstream": [
+            null,
+            "util-linux"
+          ]
+        },
+        "matcher_limitation": "OpenVEX container product scope (pkg:oci/... + subcomponents) evaluates to 0 matches in current M4 local image scan (RepoDigests=None) and in all Trivy 0.76.2 `trivy sbom` scans (ArtifactType=cyclonedx -> root PURL nil); package-scope OpenVEX requires external CI guard on Metadata.ImageID and exact version+arch+distro(+epoch) qualifiers."
+      },
+      "approved_vex": false
+    },
+    {
+      "index": 13,
+      "group": "FANOUT_34",
+      "cve": "CVE-2026-76642",
+      "package": "libuuid1",
+      "installed_version": "2.41.5-0+deb13u1",
+      "architecture": "amd64",
+      "source_package": "util-linux (2.41.5-0+deb13u1)",
+      "image_purl": "pkg:deb/debian/libuuid1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8",
+      "sbom_purl": "pkg:deb/debian/libuuid1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&upstream=util-linux",
+      "cdx_bom_ref": "pkg:deb/debian/libuuid1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&package-id=faedc3139e685610&upstream=util-linux",
+      "advisory_and_upstream_urls": [
+        "https://security-tracker.debian.org/tracker/CVE-2026-76642",
+        "https://github.com/util-linux/util-linux/security/advisories/GHSA-m25x-3hj9-m26f",
+        "https://github.com/util-linux/util-linux/commit/a15c00a9e545"
+      ],
+      "vulnerable_component_upstream": "libmount/src/context_mount.c & libmount/src/hook_loopdev.c (exec_helper() running privileged X-mount post-hooks after helper failure)",
+      "sibling_owner_in_debian": "libmount1 (/usr/lib/x86_64-linux-gnu/libmount.so.1.1.0) & mount (/usr/bin/mount) — installed in M4 and RETAINED in 17 active findings",
+      "debian_deb_url": "https://deb.debian.org/debian/pool/main/u/util-linux/libuuid1_2.41.5-0+deb13u1_amd64.deb",
+      "debian_deb_sha256": "c1bf4c4c3ff48c57fabf93307dfb56996b60cfa33927afc4158b5db36fb2721e",
+      "debian_deb_size_bytes": 37848,
+      "spdx_hash_verification": {
+        "spdx_owned_files": 2,
+        "deb_regular_sha256_matches": 2,
+        "deb_hardlink_sha256_matches": 0,
+        "total_verified_matches": 2,
+        "mismatches": 0
+      },
+      "elf_binary_count": 1,
+      "elf_dt_needed_union": [
+        "ld-linux-x86-64.so.2",
+        "libc.so.6"
+      ],
+      "sample_elf_sha256": [
+        {
+          "path": "/usr/lib/x86_64-linux-gnu/libuuid.so.1.3.0",
+          "sha256": "632fd43a9d8d6f3496833b7e62e7840f397163373dddf8b8eb0b2b7f36593117",
+          "size": 39048
+        }
+      ],
+      "applicability_category": "VULNERABLE_CODE_NOT_PRESENT_IN_BINARY_PACKAGE",
+      "eligible_for_vex_not_affected": true,
+      "proposed_justification": "vulnerable_code_not_present",
+      "applicability_rationale": "Upstream v2.41.6 fix commit a15c00a9e545 modifies only libmount/src/context_mount.c & hook_loopdev.c, compiled solely into libmount.so.1.1.0 (libmount1). Verified ELF DT_NEEDED=['ld-linux-x86-64.so.2', 'libc.so.6'] (zero linkage to vulnerable component).",
+      "invalidation_conditions": "Invalidated immediately if: (1) image_config_id changes from sha256:6f98ab2dbd5e69d3b03a05c1442c3f4259f8e71a2187c75909333bfe63a31d8a without re-verifying SPDX hashes; (2) libuuid1 version/epoch/arch changes from 2.41.5-0+deb13u1 (amd64); (3) sibling package owning vulnerable component (libmount1 (/usr/lib/x86_64-linux-gnu/libmount.so.1.1.0) & mount (/usr/bin/mount)) is installed or copied into rootfs; (4) scanner changes from Trivy 0.76.2 or VEX statement omits version, arch, distro, or epoch qualifiers.",
+      "trivy_0762_matcher": {
+        "image_purl_matches_trivy_0762_image_scan": true,
+        "sbom_purl_matches_trivy_0762_image_scan": false,
+        "image_purl_matches_trivy_0762_syft_cdx": true,
+        "sbom_purl_matches_trivy_0762_syft_cdx": true,
+        "dual_exact_purl_matches_both_scans": true,
+        "detected_in_raw_m4_sbom_cdx_gate": false,
+        "qualifier_differences": {
+          "upstream": [
+            null,
+            "util-linux"
+          ]
+        },
+        "matcher_limitation": "OpenVEX container product scope (pkg:oci/... + subcomponents) evaluates to 0 matches in current M4 local image scan (RepoDigests=None) and in all Trivy 0.76.2 `trivy sbom` scans (ArtifactType=cyclonedx -> root PURL nil); package-scope OpenVEX requires external CI guard on Metadata.ImageID and exact version+arch+distro(+epoch) qualifiers."
+      },
+      "approved_vex": false
+    },
+    {
+      "index": 14,
+      "group": "FANOUT_34",
+      "cve": "CVE-2026-76642",
+      "package": "login",
+      "installed_version": "1:4.16.0-2+really2.41.5-0+deb13u1",
+      "architecture": "amd64",
+      "source_package": "util-linux (2.41.5-0+deb13u1)",
+      "image_purl": "pkg:deb/debian/login@4.16.0-2%2Breally2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&epoch=1",
+      "sbom_purl": "pkg:deb/debian/login@1%3A4.16.0-2%2Breally2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&upstream=util-linux%402.41.5-0%2Bdeb13u1",
+      "cdx_bom_ref": "pkg:deb/debian/login@1%3A4.16.0-2%2Breally2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&package-id=9db9d188fa9e89fc&upstream=util-linux%402.41.5-0%2Bdeb13u1",
+      "advisory_and_upstream_urls": [
+        "https://security-tracker.debian.org/tracker/CVE-2026-76642",
+        "https://github.com/util-linux/util-linux/security/advisories/GHSA-m25x-3hj9-m26f",
+        "https://github.com/util-linux/util-linux/commit/a15c00a9e545"
+      ],
+      "vulnerable_component_upstream": "libmount/src/context_mount.c & libmount/src/hook_loopdev.c (exec_helper() running privileged X-mount post-hooks after helper failure)",
+      "sibling_owner_in_debian": "libmount1 (/usr/lib/x86_64-linux-gnu/libmount.so.1.1.0) & mount (/usr/bin/mount) — installed in M4 and RETAINED in 17 active findings",
+      "debian_deb_url": "https://deb.debian.org/debian/pool/main/u/util-linux/login_4.16.0-2+really2.41.5-0+deb13u1_amd64.deb",
+      "debian_deb_sha256": "8fc5869532a73d577c4abb5ed917e048bbd72148702ea1dcadd3817064f3e887",
+      "debian_deb_size_bytes": 114952,
+      "spdx_hash_verification": {
+        "spdx_owned_files": 6,
+        "deb_regular_sha256_matches": 6,
+        "deb_hardlink_sha256_matches": 0,
+        "total_verified_matches": 6,
+        "mismatches": 0
+      },
+      "elf_binary_count": 3,
+      "elf_dt_needed_union": [
+        "libaudit.so.1",
+        "libc.so.6",
+        "libcrypt.so.1",
+        "libpam.so.0",
+        "libpam_misc.so.0"
+      ],
+      "sample_elf_sha256": [
+        {
+          "path": "/usr/bin/login",
+          "sha256": "c54c7e6f0e2174d274f85b42bd9e0ed5e0478339e05db88d1105682c7d821f1b",
+          "size": 92552
+        },
+        {
+          "path": "/usr/bin/newgrp",
+          "sha256": "e02de4ffdaa92a9a2a7b9014fa612ba3ce394fdb178e23f644f8fc61ad633f88",
+          "size": 18816
+        },
+        {
+          "path": "/usr/sbin/nologin",
+          "sha256": "f352af290b6b3d74f4a9037658926956943102bc075708c0c79012139e8299d2",
+          "size": 22912
+        }
+      ],
+      "applicability_category": "VULNERABLE_CODE_NOT_PRESENT_IN_BINARY_PACKAGE",
+      "eligible_for_vex_not_affected": true,
+      "proposed_justification": "vulnerable_code_not_present",
+      "applicability_rationale": "Upstream v2.41.6 fix commit a15c00a9e545 modifies only libmount/src/context_mount.c & hook_loopdev.c, compiled solely into libmount.so.1.1.0 (libmount1). Verified ELF DT_NEEDED=['libaudit.so.1', 'libc.so.6', 'libcrypt.so.1', 'libpam.so.0', 'libpam_misc.so.0'] (zero linkage to vulnerable component).",
+      "invalidation_conditions": "Invalidated immediately if: (1) image_config_id changes from sha256:6f98ab2dbd5e69d3b03a05c1442c3f4259f8e71a2187c75909333bfe63a31d8a without re-verifying SPDX hashes; (2) login version/epoch/arch changes from 1:4.16.0-2+really2.41.5-0+deb13u1 (amd64); (3) sibling package owning vulnerable component (libmount1 (/usr/lib/x86_64-linux-gnu/libmount.so.1.1.0) & mount (/usr/bin/mount)) is installed or copied into rootfs; (4) scanner changes from Trivy 0.76.2 or VEX statement omits version, arch, distro, or epoch qualifiers.",
+      "trivy_0762_matcher": {
+        "image_purl_matches_trivy_0762_image_scan": true,
+        "sbom_purl_matches_trivy_0762_image_scan": false,
+        "image_purl_matches_trivy_0762_syft_cdx": false,
+        "sbom_purl_matches_trivy_0762_syft_cdx": true,
+        "dual_exact_purl_matches_both_scans": true,
+        "detected_in_raw_m4_sbom_cdx_gate": false,
+        "qualifier_differences": {
+          "epoch": [
+            "1",
+            null
+          ],
+          "upstream": [
+            null,
+            "util-linux@2.41.5-0+deb13u1"
+          ]
+        },
+        "matcher_limitation": "OpenVEX container product scope (pkg:oci/... + subcomponents) evaluates to 0 matches in current M4 local image scan (RepoDigests=None) and in all Trivy 0.76.2 `trivy sbom` scans (ArtifactType=cyclonedx -> root PURL nil); package-scope OpenVEX requires external CI guard on Metadata.ImageID and exact version+arch+distro(+epoch) qualifiers."
+      },
+      "approved_vex": false
+    },
+    {
+      "index": 15,
+      "group": "FANOUT_34",
+      "cve": "CVE-2026-76642",
+      "package": "util-linux",
+      "installed_version": "2.41.5-0+deb13u1",
+      "architecture": "amd64",
+      "source_package": "util-linux (2.41.5-0+deb13u1)",
+      "image_purl": "pkg:deb/debian/util-linux@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8",
+      "sbom_purl": "pkg:deb/debian/util-linux@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8",
+      "cdx_bom_ref": "pkg:deb/debian/util-linux@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&package-id=166978fa81223e72",
+      "advisory_and_upstream_urls": [
+        "https://security-tracker.debian.org/tracker/CVE-2026-76642",
+        "https://github.com/util-linux/util-linux/security/advisories/GHSA-m25x-3hj9-m26f",
+        "https://github.com/util-linux/util-linux/commit/a15c00a9e545"
+      ],
+      "vulnerable_component_upstream": "libmount/src/context_mount.c & libmount/src/hook_loopdev.c (exec_helper() running privileged X-mount post-hooks after helper failure)",
+      "sibling_owner_in_debian": "libmount1 (/usr/lib/x86_64-linux-gnu/libmount.so.1.1.0) & mount (/usr/bin/mount) — installed in M4 and RETAINED in 17 active findings",
+      "debian_deb_url": "https://deb.debian.org/debian/pool/main/u/util-linux/util-linux_2.41.5-0+deb13u1_amd64.deb",
+      "debian_deb_sha256": "7d5b1176cc3d8cc6b290b3ec17af458f362d9200845f30da22057a8198744430",
+      "debian_deb_size_bytes": 1242392,
+      "spdx_hash_verification": {
+        "spdx_owned_files": 128,
+        "deb_regular_sha256_matches": 128,
+        "deb_hardlink_sha256_matches": 0,
+        "total_verified_matches": 128,
+        "mismatches": 0
+      },
+      "elf_binary_count": 62,
+      "elf_dt_needed_union": [
+        "ld-linux-x86-64.so.2",
+        "libblkid.so.1",
+        "libc.so.6",
+        "libcap-ng.so.0",
+        "libcrypt.so.1",
+        "liblastlog2.so.2",
+        "libmount.so.1",
+        "libpam.so.0",
+        "libpam_misc.so.0",
+        "libselinux.so.1",
+        "libsmartcols.so.1",
+        "libsystemd.so.0",
+        "libtinfo.so.6",
+        "libudev.so.1",
+        "libuuid.so.1"
+      ],
+      "sample_elf_sha256": [
+        {
+          "path": "/usr/bin/choom",
+          "sha256": "fe71183d4a5c12b0cd8d5535741ba4de7e8f4aa0800f85a027ef639e8758e678",
+          "size": 55688
+        },
+        {
+          "path": "/usr/bin/chrt",
+          "sha256": "c01e7ed7374201e4cdf81b75fc0acf4ec3b0b1cf4a20d26ce5579c1bd32d17ec",
+          "size": 72072
+        },
+        {
+          "path": "/usr/bin/dmesg",
+          "sha256": "605698ef166c53fc53c97338b7d0eadd95cec93daff93fac8b213932a9e8fbd0",
+          "size": 90840
+        }
+      ],
+      "applicability_category": "DYNAMIC_DEP_LOADS_VULN_SHARED_LIB_AND_SBOM_GATE_PROXY",
+      "eligible_for_vex_not_affected": false,
+      "proposed_justification": null,
+      "applicability_rationale": "128/128 files in util-linux .deb do NOT contain static libmount/src/* code, and the 7 ELFs with DT_NEEDED=libmount.so.1 (findmnt, lsblk, lslocks, lsns, mountpoint, fsck, fstrim) import 0 mnt_context_* symbols. HOWEVER: (1) util-linux Pre-Depends on libmount1 (= 2.41.5-0+deb13u1) and maps libmount.so.1 into process memory at runtime; (2) in `trivy sbom sbom.cdx.json`, util-linux is the ONLY component surfacing this CVE because Trivy 0.76.2 ignores `&upstream=util-linux` on libmount1/mount. Retained fail-closed (do NOT propose vulnerable_code_not_present).",
+      "invalidation_conditions": "Invalidated immediately if: (1) image_config_id changes from sha256:6f98ab2dbd5e69d3b03a05c1442c3f4259f8e71a2187c75909333bfe63a31d8a without re-verifying SPDX hashes; (2) util-linux version/epoch/arch changes from 2.41.5-0+deb13u1 (amd64); (3) sibling package owning vulnerable component (libmount1 (/usr/lib/x86_64-linux-gnu/libmount.so.1.1.0) & mount (/usr/bin/mount)) is installed or copied into rootfs; (4) scanner changes from Trivy 0.76.2 or VEX statement omits version, arch, distro, or epoch qualifiers.",
+      "trivy_0762_matcher": {
+        "image_purl_matches_trivy_0762_image_scan": true,
+        "sbom_purl_matches_trivy_0762_image_scan": true,
+        "image_purl_matches_trivy_0762_syft_cdx": true,
+        "sbom_purl_matches_trivy_0762_syft_cdx": true,
+        "dual_exact_purl_matches_both_scans": true,
+        "detected_in_raw_m4_sbom_cdx_gate": true,
+        "qualifier_differences": {},
+        "matcher_limitation": "OpenVEX container product scope (pkg:oci/... + subcomponents) evaluates to 0 matches in current M4 local image scan (RepoDigests=None) and in all Trivy 0.76.2 `trivy sbom` scans (ArtifactType=cyclonedx -> root PURL nil); package-scope OpenVEX requires external CI guard on Metadata.ImageID and exact version+arch+distro(+epoch) qualifiers."
+      },
+      "approved_vex": false
+    },
+    {
+      "index": 16,
+      "group": "FANOUT_34",
+      "cve": "CVE-2026-78408",
+      "package": "bsdutils",
+      "installed_version": "1:2.41.5-0+deb13u1",
+      "architecture": "amd64",
+      "source_package": "util-linux (2.41.5-0+deb13u1)",
+      "image_purl": "pkg:deb/debian/bsdutils@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&epoch=1",
+      "sbom_purl": "pkg:deb/debian/bsdutils@1%3A2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&upstream=util-linux%402.41.5-0%2Bdeb13u1",
+      "cdx_bom_ref": "pkg:deb/debian/bsdutils@1%3A2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&package-id=f5152615a12aeb3d&upstream=util-linux%402.41.5-0%2Bdeb13u1",
+      "advisory_and_upstream_urls": [
+        "https://security-tracker.debian.org/tracker/CVE-2026-78408",
+        "https://github.com/util-linux/util-linux/security/advisories/GHSA-55fx-f4gg-cfhj",
+        "https://github.com/util-linux/util-linux/commit/43ec8a89f6c9",
+        "https://github.com/util-linux/util-linux/commit/286dd3ff41526b582ef48830de239dffbaa61f90"
+      ],
+      "vulnerable_component_upstream": "sys-utils/nsenter.c & sys-utils/unshare.c (missing O_CLOEXEC on cgroup.procs / namespace FDs)",
+      "sibling_owner_in_debian": "util-linux (/usr/bin/nsenter, /usr/bin/unshare) — installed in M4 and RETAINED in 17 active findings",
+      "debian_deb_url": "https://deb.debian.org/debian/pool/main/u/util-linux/bsdutils_2.41.5-0+deb13u1_amd64.deb",
+      "debian_deb_sha256": "d935a5102752a1108bdf1e815c89a84ac88d1949bf049a784178f946a09b14da",
+      "debian_deb_size_bytes": 110208,
+      "spdx_hash_verification": {
+        "spdx_owned_files": 13,
+        "deb_regular_sha256_matches": 13,
+        "deb_hardlink_sha256_matches": 0,
+        "total_verified_matches": 13,
+        "mismatches": 0
+      },
+      "elf_binary_count": 6,
+      "elf_dt_needed_union": [
+        "libc.so.6",
+        "libsystemd.so.0"
+      ],
+      "sample_elf_sha256": [
+        {
+          "path": "/usr/bin/logger",
+          "sha256": "b28505b94cfb79e02f60ddf66a29ff2665d0a06c9111924d1dd68efb05030f9c",
+          "size": 60392
+        },
+        {
+          "path": "/usr/bin/renice",
+          "sha256": "2822892a5ff9e912b1abe69c4e2d763cba36f2c0f825da3d794f21d2fbcdc157",
+          "size": 14720
+        },
+        {
+          "path": "/usr/bin/script",
+          "sha256": "f8a06924c5f5ef0047609e0a1b4f69543a96ce03709932f94f65a5debcfa9760",
+          "size": 80264
+        }
+      ],
+      "applicability_category": "VULNERABLE_CODE_NOT_PRESENT_IN_BINARY_PACKAGE",
+      "eligible_for_vex_not_affected": true,
+      "proposed_justification": "vulnerable_code_not_present",
+      "applicability_rationale": "Upstream v2.41.6 fix commit 43ec8a89f6c9 touches only sys-utils/nsenter.c and sys-utils/unshare.c, packaged solely in util-linux (/usr/bin/nsenter, /usr/bin/unshare); absent from all 8 other util-linux binary packages. Verified ELF DT_NEEDED=['libc.so.6', 'libsystemd.so.0'] (zero linkage to vulnerable component).",
+      "invalidation_conditions": "Invalidated immediately if: (1) image_config_id changes from sha256:6f98ab2dbd5e69d3b03a05c1442c3f4259f8e71a2187c75909333bfe63a31d8a without re-verifying SPDX hashes; (2) bsdutils version/epoch/arch changes from 1:2.41.5-0+deb13u1 (amd64); (3) sibling package owning vulnerable component (util-linux (/usr/bin/nsenter, /usr/bin/unshare)) is installed or copied into rootfs; (4) scanner changes from Trivy 0.76.2 or VEX statement omits version, arch, distro, or epoch qualifiers.",
+      "trivy_0762_matcher": {
+        "image_purl_matches_trivy_0762_image_scan": true,
+        "sbom_purl_matches_trivy_0762_image_scan": false,
+        "image_purl_matches_trivy_0762_syft_cdx": false,
+        "sbom_purl_matches_trivy_0762_syft_cdx": true,
+        "dual_exact_purl_matches_both_scans": true,
+        "detected_in_raw_m4_sbom_cdx_gate": false,
+        "qualifier_differences": {
+          "epoch": [
+            "1",
+            null
+          ],
+          "upstream": [
+            null,
+            "util-linux@2.41.5-0+deb13u1"
+          ]
+        },
+        "matcher_limitation": "OpenVEX container product scope (pkg:oci/... + subcomponents) evaluates to 0 matches in current M4 local image scan (RepoDigests=None) and in all Trivy 0.76.2 `trivy sbom` scans (ArtifactType=cyclonedx -> root PURL nil); package-scope OpenVEX requires external CI guard on Metadata.ImageID and exact version+arch+distro(+epoch) qualifiers."
+      },
+      "approved_vex": false
+    },
+    {
+      "index": 17,
+      "group": "FANOUT_34",
+      "cve": "CVE-2026-78408",
+      "package": "libblkid1",
+      "installed_version": "2.41.5-0+deb13u1",
+      "architecture": "amd64",
+      "source_package": "util-linux (2.41.5-0+deb13u1)",
+      "image_purl": "pkg:deb/debian/libblkid1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8",
+      "sbom_purl": "pkg:deb/debian/libblkid1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&upstream=util-linux",
+      "cdx_bom_ref": "pkg:deb/debian/libblkid1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&package-id=5c8cb5d5c2e5df78&upstream=util-linux",
+      "advisory_and_upstream_urls": [
+        "https://security-tracker.debian.org/tracker/CVE-2026-78408",
+        "https://github.com/util-linux/util-linux/security/advisories/GHSA-55fx-f4gg-cfhj",
+        "https://github.com/util-linux/util-linux/commit/43ec8a89f6c9",
+        "https://github.com/util-linux/util-linux/commit/286dd3ff41526b582ef48830de239dffbaa61f90"
+      ],
+      "vulnerable_component_upstream": "sys-utils/nsenter.c & sys-utils/unshare.c (missing O_CLOEXEC on cgroup.procs / namespace FDs)",
+      "sibling_owner_in_debian": "util-linux (/usr/bin/nsenter, /usr/bin/unshare) — installed in M4 and RETAINED in 17 active findings",
+      "debian_deb_url": "https://deb.debian.org/debian/pool/main/u/util-linux/libblkid1_2.41.5-0+deb13u1_amd64.deb",
+      "debian_deb_sha256": "81535f3c2c0efc732965907c8749103a0a26377c761622c9ce39b4c92dcde52f",
+      "debian_deb_size_bytes": 171612,
+      "spdx_hash_verification": {
+        "spdx_owned_files": 2,
+        "deb_regular_sha256_matches": 2,
+        "deb_hardlink_sha256_matches": 0,
+        "total_verified_matches": 2,
+        "mismatches": 0
+      },
+      "elf_binary_count": 1,
+      "elf_dt_needed_union": [
+        "ld-linux-x86-64.so.2",
+        "libc.so.6"
+      ],
+      "sample_elf_sha256": [
+        {
+          "path": "/usr/lib/x86_64-linux-gnu/libblkid.so.1.1.0",
+          "sha256": "116b712c143ac68bb59f6d8e32ed8e05e0772c730a9ba55ec544dd28916af58c",
+          "size": 396256
+        }
+      ],
+      "applicability_category": "VULNERABLE_CODE_NOT_PRESENT_IN_BINARY_PACKAGE",
+      "eligible_for_vex_not_affected": true,
+      "proposed_justification": "vulnerable_code_not_present",
+      "applicability_rationale": "Upstream v2.41.6 fix commit 43ec8a89f6c9 touches only sys-utils/nsenter.c and sys-utils/unshare.c, packaged solely in util-linux (/usr/bin/nsenter, /usr/bin/unshare); absent from all 8 other util-linux binary packages. Verified ELF DT_NEEDED=['ld-linux-x86-64.so.2', 'libc.so.6'] (zero linkage to vulnerable component).",
+      "invalidation_conditions": "Invalidated immediately if: (1) image_config_id changes from sha256:6f98ab2dbd5e69d3b03a05c1442c3f4259f8e71a2187c75909333bfe63a31d8a without re-verifying SPDX hashes; (2) libblkid1 version/epoch/arch changes from 2.41.5-0+deb13u1 (amd64); (3) sibling package owning vulnerable component (util-linux (/usr/bin/nsenter, /usr/bin/unshare)) is installed or copied into rootfs; (4) scanner changes from Trivy 0.76.2 or VEX statement omits version, arch, distro, or epoch qualifiers.",
+      "trivy_0762_matcher": {
+        "image_purl_matches_trivy_0762_image_scan": true,
+        "sbom_purl_matches_trivy_0762_image_scan": false,
+        "image_purl_matches_trivy_0762_syft_cdx": true,
+        "sbom_purl_matches_trivy_0762_syft_cdx": true,
+        "dual_exact_purl_matches_both_scans": true,
+        "detected_in_raw_m4_sbom_cdx_gate": false,
+        "qualifier_differences": {
+          "upstream": [
+            null,
+            "util-linux"
+          ]
+        },
+        "matcher_limitation": "OpenVEX container product scope (pkg:oci/... + subcomponents) evaluates to 0 matches in current M4 local image scan (RepoDigests=None) and in all Trivy 0.76.2 `trivy sbom` scans (ArtifactType=cyclonedx -> root PURL nil); package-scope OpenVEX requires external CI guard on Metadata.ImageID and exact version+arch+distro(+epoch) qualifiers."
+      },
+      "approved_vex": false
+    },
+    {
+      "index": 18,
+      "group": "FANOUT_34",
+      "cve": "CVE-2026-78408",
+      "package": "liblastlog2-2",
+      "installed_version": "2.41.5-0+deb13u1",
+      "architecture": "amd64",
+      "source_package": "util-linux (2.41.5-0+deb13u1)",
+      "image_purl": "pkg:deb/debian/liblastlog2-2@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8",
+      "sbom_purl": "pkg:deb/debian/liblastlog2-2@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&upstream=util-linux",
+      "cdx_bom_ref": "pkg:deb/debian/liblastlog2-2@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&package-id=bd4b70ba8c48d583&upstream=util-linux",
+      "advisory_and_upstream_urls": [
+        "https://security-tracker.debian.org/tracker/CVE-2026-78408",
+        "https://github.com/util-linux/util-linux/security/advisories/GHSA-55fx-f4gg-cfhj",
+        "https://github.com/util-linux/util-linux/commit/43ec8a89f6c9",
+        "https://github.com/util-linux/util-linux/commit/286dd3ff41526b582ef48830de239dffbaa61f90"
+      ],
+      "vulnerable_component_upstream": "sys-utils/nsenter.c & sys-utils/unshare.c (missing O_CLOEXEC on cgroup.procs / namespace FDs)",
+      "sibling_owner_in_debian": "util-linux (/usr/bin/nsenter, /usr/bin/unshare) — installed in M4 and RETAINED in 17 active findings",
+      "debian_deb_url": "https://deb.debian.org/debian/pool/main/u/util-linux/liblastlog2-2_2.41.5-0+deb13u1_amd64.deb",
+      "debian_deb_sha256": "abb76aecbf51479e6e193873dfddaa1b88667dc0b1db82a11286a67550ba1557",
+      "debian_deb_size_bytes": 28772,
+      "spdx_hash_verification": {
+        "spdx_owned_files": 2,
+        "deb_regular_sha256_matches": 2,
+        "deb_hardlink_sha256_matches": 0,
+        "total_verified_matches": 2,
+        "mismatches": 0
+      },
+      "elf_binary_count": 1,
+      "elf_dt_needed_union": [
+        "libc.so.6",
+        "libsqlite3.so.0"
+      ],
+      "sample_elf_sha256": [
+        {
+          "path": "/usr/lib/x86_64-linux-gnu/liblastlog2.so.2.0.0",
+          "sha256": "fe1fcd313c8a8366b16bb22f4c15980b604c465bae8957c26ae2cb2b0dd9a960",
+          "size": 18424
+        }
+      ],
+      "applicability_category": "VULNERABLE_CODE_NOT_PRESENT_IN_BINARY_PACKAGE",
+      "eligible_for_vex_not_affected": true,
+      "proposed_justification": "vulnerable_code_not_present",
+      "applicability_rationale": "Upstream v2.41.6 fix commit 43ec8a89f6c9 touches only sys-utils/nsenter.c and sys-utils/unshare.c, packaged solely in util-linux (/usr/bin/nsenter, /usr/bin/unshare); absent from all 8 other util-linux binary packages. Verified ELF DT_NEEDED=['libc.so.6', 'libsqlite3.so.0'] (zero linkage to vulnerable component).",
+      "invalidation_conditions": "Invalidated immediately if: (1) image_config_id changes from sha256:6f98ab2dbd5e69d3b03a05c1442c3f4259f8e71a2187c75909333bfe63a31d8a without re-verifying SPDX hashes; (2) liblastlog2-2 version/epoch/arch changes from 2.41.5-0+deb13u1 (amd64); (3) sibling package owning vulnerable component (util-linux (/usr/bin/nsenter, /usr/bin/unshare)) is installed or copied into rootfs; (4) scanner changes from Trivy 0.76.2 or VEX statement omits version, arch, distro, or epoch qualifiers.",
+      "trivy_0762_matcher": {
+        "image_purl_matches_trivy_0762_image_scan": true,
+        "sbom_purl_matches_trivy_0762_image_scan": false,
+        "image_purl_matches_trivy_0762_syft_cdx": true,
+        "sbom_purl_matches_trivy_0762_syft_cdx": true,
+        "dual_exact_purl_matches_both_scans": true,
+        "detected_in_raw_m4_sbom_cdx_gate": false,
+        "qualifier_differences": {
+          "upstream": [
+            null,
+            "util-linux"
+          ]
+        },
+        "matcher_limitation": "OpenVEX container product scope (pkg:oci/... + subcomponents) evaluates to 0 matches in current M4 local image scan (RepoDigests=None) and in all Trivy 0.76.2 `trivy sbom` scans (ArtifactType=cyclonedx -> root PURL nil); package-scope OpenVEX requires external CI guard on Metadata.ImageID and exact version+arch+distro(+epoch) qualifiers."
+      },
+      "approved_vex": false
+    },
+    {
+      "index": 19,
+      "group": "FANOUT_34",
+      "cve": "CVE-2026-78408",
+      "package": "libmount1",
+      "installed_version": "2.41.5-0+deb13u1",
+      "architecture": "amd64",
+      "source_package": "util-linux (2.41.5-0+deb13u1)",
+      "image_purl": "pkg:deb/debian/libmount1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8",
+      "sbom_purl": "pkg:deb/debian/libmount1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&upstream=util-linux",
+      "cdx_bom_ref": "pkg:deb/debian/libmount1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&package-id=cfe9c78846143096&upstream=util-linux",
+      "advisory_and_upstream_urls": [
+        "https://security-tracker.debian.org/tracker/CVE-2026-78408",
+        "https://github.com/util-linux/util-linux/security/advisories/GHSA-55fx-f4gg-cfhj",
+        "https://github.com/util-linux/util-linux/commit/43ec8a89f6c9",
+        "https://github.com/util-linux/util-linux/commit/286dd3ff41526b582ef48830de239dffbaa61f90"
+      ],
+      "vulnerable_component_upstream": "sys-utils/nsenter.c & sys-utils/unshare.c (missing O_CLOEXEC on cgroup.procs / namespace FDs)",
+      "sibling_owner_in_debian": "util-linux (/usr/bin/nsenter, /usr/bin/unshare) — installed in M4 and RETAINED in 17 active findings",
+      "debian_deb_url": "https://deb.debian.org/debian/pool/main/u/util-linux/libmount1_2.41.5-0+deb13u1_amd64.deb",
+      "debian_deb_sha256": "6d00f45f2e80e078e906e3eedecd3ba6913e39fef49bff361ee583f17f00ec05",
+      "debian_deb_size_bytes": 210408,
+      "spdx_hash_verification": {
+        "spdx_owned_files": 2,
+        "deb_regular_sha256_matches": 2,
+        "deb_hardlink_sha256_matches": 0,
+        "total_verified_matches": 2,
+        "mismatches": 0
+      },
+      "elf_binary_count": 1,
+      "elf_dt_needed_union": [
+        "ld-linux-x86-64.so.2",
+        "libblkid.so.1",
+        "libc.so.6",
+        "libselinux.so.1"
+      ],
+      "sample_elf_sha256": [
+        {
+          "path": "/usr/lib/x86_64-linux-gnu/libmount.so.1.1.0",
+          "sha256": "1654d2cf948e3608cc0d38340807d4ddac1114315a3a77f7b274c4c859cb2181",
+          "size": 502512
+        }
+      ],
+      "applicability_category": "VULNERABLE_CODE_NOT_PRESENT_IN_BINARY_PACKAGE",
+      "eligible_for_vex_not_affected": true,
+      "proposed_justification": "vulnerable_code_not_present",
+      "applicability_rationale": "Upstream v2.41.6 fix commit 43ec8a89f6c9 touches only sys-utils/nsenter.c and sys-utils/unshare.c, packaged solely in util-linux (/usr/bin/nsenter, /usr/bin/unshare); absent from all 8 other util-linux binary packages. Verified ELF DT_NEEDED=['ld-linux-x86-64.so.2', 'libblkid.so.1', 'libc.so.6', 'libselinux.so.1'] (zero linkage to vulnerable component).",
+      "invalidation_conditions": "Invalidated immediately if: (1) image_config_id changes from sha256:6f98ab2dbd5e69d3b03a05c1442c3f4259f8e71a2187c75909333bfe63a31d8a without re-verifying SPDX hashes; (2) libmount1 version/epoch/arch changes from 2.41.5-0+deb13u1 (amd64); (3) sibling package owning vulnerable component (util-linux (/usr/bin/nsenter, /usr/bin/unshare)) is installed or copied into rootfs; (4) scanner changes from Trivy 0.76.2 or VEX statement omits version, arch, distro, or epoch qualifiers.",
+      "trivy_0762_matcher": {
+        "image_purl_matches_trivy_0762_image_scan": true,
+        "sbom_purl_matches_trivy_0762_image_scan": false,
+        "image_purl_matches_trivy_0762_syft_cdx": true,
+        "sbom_purl_matches_trivy_0762_syft_cdx": true,
+        "dual_exact_purl_matches_both_scans": true,
+        "detected_in_raw_m4_sbom_cdx_gate": false,
+        "qualifier_differences": {
+          "upstream": [
+            null,
+            "util-linux"
+          ]
+        },
+        "matcher_limitation": "OpenVEX container product scope (pkg:oci/... + subcomponents) evaluates to 0 matches in current M4 local image scan (RepoDigests=None) and in all Trivy 0.76.2 `trivy sbom` scans (ArtifactType=cyclonedx -> root PURL nil); package-scope OpenVEX requires external CI guard on Metadata.ImageID and exact version+arch+distro(+epoch) qualifiers."
+      },
+      "approved_vex": false
+    },
+    {
+      "index": 20,
+      "group": "FANOUT_34",
+      "cve": "CVE-2026-78408",
+      "package": "libsmartcols1",
+      "installed_version": "2.41.5-0+deb13u1",
+      "architecture": "amd64",
+      "source_package": "util-linux (2.41.5-0+deb13u1)",
+      "image_purl": "pkg:deb/debian/libsmartcols1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8",
+      "sbom_purl": "pkg:deb/debian/libsmartcols1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&upstream=util-linux",
+      "cdx_bom_ref": "pkg:deb/debian/libsmartcols1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&package-id=a6e51e84db754048&upstream=util-linux",
+      "advisory_and_upstream_urls": [
+        "https://security-tracker.debian.org/tracker/CVE-2026-78408",
+        "https://github.com/util-linux/util-linux/security/advisories/GHSA-55fx-f4gg-cfhj",
+        "https://github.com/util-linux/util-linux/commit/43ec8a89f6c9",
+        "https://github.com/util-linux/util-linux/commit/286dd3ff41526b582ef48830de239dffbaa61f90"
+      ],
+      "vulnerable_component_upstream": "sys-utils/nsenter.c & sys-utils/unshare.c (missing O_CLOEXEC on cgroup.procs / namespace FDs)",
+      "sibling_owner_in_debian": "util-linux (/usr/bin/nsenter, /usr/bin/unshare) — installed in M4 and RETAINED in 17 active findings",
+      "debian_deb_url": "https://deb.debian.org/debian/pool/main/u/util-linux/libsmartcols1_2.41.5-0+deb13u1_amd64.deb",
+      "debian_deb_sha256": "d96bac9c8805685f2734885098a214b82950da6ebb182c27a6b7a124a0323392",
+      "debian_deb_size_bytes": 143216,
+      "spdx_hash_verification": {
+        "spdx_owned_files": 2,
+        "deb_regular_sha256_matches": 2,
+        "deb_hardlink_sha256_matches": 0,
+        "total_verified_matches": 2,
+        "mismatches": 0
+      },
+      "elf_binary_count": 1,
+      "elf_dt_needed_union": [
+        "ld-linux-x86-64.so.2",
+        "libc.so.6"
+      ],
+      "sample_elf_sha256": [
+        {
+          "path": "/usr/lib/x86_64-linux-gnu/libsmartcols.so.1.1.0",
+          "sha256": "f97455584112dae5d2594ca9a771af006343088444ca1d62a02329eb51534c47",
+          "size": 313496
+        }
+      ],
+      "applicability_category": "VULNERABLE_CODE_NOT_PRESENT_IN_BINARY_PACKAGE",
+      "eligible_for_vex_not_affected": true,
+      "proposed_justification": "vulnerable_code_not_present",
+      "applicability_rationale": "Upstream v2.41.6 fix commit 43ec8a89f6c9 touches only sys-utils/nsenter.c and sys-utils/unshare.c, packaged solely in util-linux (/usr/bin/nsenter, /usr/bin/unshare); absent from all 8 other util-linux binary packages. Verified ELF DT_NEEDED=['ld-linux-x86-64.so.2', 'libc.so.6'] (zero linkage to vulnerable component).",
+      "invalidation_conditions": "Invalidated immediately if: (1) image_config_id changes from sha256:6f98ab2dbd5e69d3b03a05c1442c3f4259f8e71a2187c75909333bfe63a31d8a without re-verifying SPDX hashes; (2) libsmartcols1 version/epoch/arch changes from 2.41.5-0+deb13u1 (amd64); (3) sibling package owning vulnerable component (util-linux (/usr/bin/nsenter, /usr/bin/unshare)) is installed or copied into rootfs; (4) scanner changes from Trivy 0.76.2 or VEX statement omits version, arch, distro, or epoch qualifiers.",
+      "trivy_0762_matcher": {
+        "image_purl_matches_trivy_0762_image_scan": true,
+        "sbom_purl_matches_trivy_0762_image_scan": false,
+        "image_purl_matches_trivy_0762_syft_cdx": true,
+        "sbom_purl_matches_trivy_0762_syft_cdx": true,
+        "dual_exact_purl_matches_both_scans": true,
+        "detected_in_raw_m4_sbom_cdx_gate": false,
+        "qualifier_differences": {
+          "upstream": [
+            null,
+            "util-linux"
+          ]
+        },
+        "matcher_limitation": "OpenVEX container product scope (pkg:oci/... + subcomponents) evaluates to 0 matches in current M4 local image scan (RepoDigests=None) and in all Trivy 0.76.2 `trivy sbom` scans (ArtifactType=cyclonedx -> root PURL nil); package-scope OpenVEX requires external CI guard on Metadata.ImageID and exact version+arch+distro(+epoch) qualifiers."
+      },
+      "approved_vex": false
+    },
+    {
+      "index": 21,
+      "group": "FANOUT_34",
+      "cve": "CVE-2026-78408",
+      "package": "libuuid1",
+      "installed_version": "2.41.5-0+deb13u1",
+      "architecture": "amd64",
+      "source_package": "util-linux (2.41.5-0+deb13u1)",
+      "image_purl": "pkg:deb/debian/libuuid1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8",
+      "sbom_purl": "pkg:deb/debian/libuuid1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&upstream=util-linux",
+      "cdx_bom_ref": "pkg:deb/debian/libuuid1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&package-id=faedc3139e685610&upstream=util-linux",
+      "advisory_and_upstream_urls": [
+        "https://security-tracker.debian.org/tracker/CVE-2026-78408",
+        "https://github.com/util-linux/util-linux/security/advisories/GHSA-55fx-f4gg-cfhj",
+        "https://github.com/util-linux/util-linux/commit/43ec8a89f6c9",
+        "https://github.com/util-linux/util-linux/commit/286dd3ff41526b582ef48830de239dffbaa61f90"
+      ],
+      "vulnerable_component_upstream": "sys-utils/nsenter.c & sys-utils/unshare.c (missing O_CLOEXEC on cgroup.procs / namespace FDs)",
+      "sibling_owner_in_debian": "util-linux (/usr/bin/nsenter, /usr/bin/unshare) — installed in M4 and RETAINED in 17 active findings",
+      "debian_deb_url": "https://deb.debian.org/debian/pool/main/u/util-linux/libuuid1_2.41.5-0+deb13u1_amd64.deb",
+      "debian_deb_sha256": "c1bf4c4c3ff48c57fabf93307dfb56996b60cfa33927afc4158b5db36fb2721e",
+      "debian_deb_size_bytes": 37848,
+      "spdx_hash_verification": {
+        "spdx_owned_files": 2,
+        "deb_regular_sha256_matches": 2,
+        "deb_hardlink_sha256_matches": 0,
+        "total_verified_matches": 2,
+        "mismatches": 0
+      },
+      "elf_binary_count": 1,
+      "elf_dt_needed_union": [
+        "ld-linux-x86-64.so.2",
+        "libc.so.6"
+      ],
+      "sample_elf_sha256": [
+        {
+          "path": "/usr/lib/x86_64-linux-gnu/libuuid.so.1.3.0",
+          "sha256": "632fd43a9d8d6f3496833b7e62e7840f397163373dddf8b8eb0b2b7f36593117",
+          "size": 39048
+        }
+      ],
+      "applicability_category": "VULNERABLE_CODE_NOT_PRESENT_IN_BINARY_PACKAGE",
+      "eligible_for_vex_not_affected": true,
+      "proposed_justification": "vulnerable_code_not_present",
+      "applicability_rationale": "Upstream v2.41.6 fix commit 43ec8a89f6c9 touches only sys-utils/nsenter.c and sys-utils/unshare.c, packaged solely in util-linux (/usr/bin/nsenter, /usr/bin/unshare); absent from all 8 other util-linux binary packages. Verified ELF DT_NEEDED=['ld-linux-x86-64.so.2', 'libc.so.6'] (zero linkage to vulnerable component).",
+      "invalidation_conditions": "Invalidated immediately if: (1) image_config_id changes from sha256:6f98ab2dbd5e69d3b03a05c1442c3f4259f8e71a2187c75909333bfe63a31d8a without re-verifying SPDX hashes; (2) libuuid1 version/epoch/arch changes from 2.41.5-0+deb13u1 (amd64); (3) sibling package owning vulnerable component (util-linux (/usr/bin/nsenter, /usr/bin/unshare)) is installed or copied into rootfs; (4) scanner changes from Trivy 0.76.2 or VEX statement omits version, arch, distro, or epoch qualifiers.",
+      "trivy_0762_matcher": {
+        "image_purl_matches_trivy_0762_image_scan": true,
+        "sbom_purl_matches_trivy_0762_image_scan": false,
+        "image_purl_matches_trivy_0762_syft_cdx": true,
+        "sbom_purl_matches_trivy_0762_syft_cdx": true,
+        "dual_exact_purl_matches_both_scans": true,
+        "detected_in_raw_m4_sbom_cdx_gate": false,
+        "qualifier_differences": {
+          "upstream": [
+            null,
+            "util-linux"
+          ]
+        },
+        "matcher_limitation": "OpenVEX container product scope (pkg:oci/... + subcomponents) evaluates to 0 matches in current M4 local image scan (RepoDigests=None) and in all Trivy 0.76.2 `trivy sbom` scans (ArtifactType=cyclonedx -> root PURL nil); package-scope OpenVEX requires external CI guard on Metadata.ImageID and exact version+arch+distro(+epoch) qualifiers."
+      },
+      "approved_vex": false
+    },
+    {
+      "index": 22,
+      "group": "FANOUT_34",
+      "cve": "CVE-2026-78408",
+      "package": "login",
+      "installed_version": "1:4.16.0-2+really2.41.5-0+deb13u1",
+      "architecture": "amd64",
+      "source_package": "util-linux (2.41.5-0+deb13u1)",
+      "image_purl": "pkg:deb/debian/login@4.16.0-2%2Breally2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&epoch=1",
+      "sbom_purl": "pkg:deb/debian/login@1%3A4.16.0-2%2Breally2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&upstream=util-linux%402.41.5-0%2Bdeb13u1",
+      "cdx_bom_ref": "pkg:deb/debian/login@1%3A4.16.0-2%2Breally2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&package-id=9db9d188fa9e89fc&upstream=util-linux%402.41.5-0%2Bdeb13u1",
+      "advisory_and_upstream_urls": [
+        "https://security-tracker.debian.org/tracker/CVE-2026-78408",
+        "https://github.com/util-linux/util-linux/security/advisories/GHSA-55fx-f4gg-cfhj",
+        "https://github.com/util-linux/util-linux/commit/43ec8a89f6c9",
+        "https://github.com/util-linux/util-linux/commit/286dd3ff41526b582ef48830de239dffbaa61f90"
+      ],
+      "vulnerable_component_upstream": "sys-utils/nsenter.c & sys-utils/unshare.c (missing O_CLOEXEC on cgroup.procs / namespace FDs)",
+      "sibling_owner_in_debian": "util-linux (/usr/bin/nsenter, /usr/bin/unshare) — installed in M4 and RETAINED in 17 active findings",
+      "debian_deb_url": "https://deb.debian.org/debian/pool/main/u/util-linux/login_4.16.0-2+really2.41.5-0+deb13u1_amd64.deb",
+      "debian_deb_sha256": "8fc5869532a73d577c4abb5ed917e048bbd72148702ea1dcadd3817064f3e887",
+      "debian_deb_size_bytes": 114952,
+      "spdx_hash_verification": {
+        "spdx_owned_files": 6,
+        "deb_regular_sha256_matches": 6,
+        "deb_hardlink_sha256_matches": 0,
+        "total_verified_matches": 6,
+        "mismatches": 0
+      },
+      "elf_binary_count": 3,
+      "elf_dt_needed_union": [
+        "libaudit.so.1",
+        "libc.so.6",
+        "libcrypt.so.1",
+        "libpam.so.0",
+        "libpam_misc.so.0"
+      ],
+      "sample_elf_sha256": [
+        {
+          "path": "/usr/bin/login",
+          "sha256": "c54c7e6f0e2174d274f85b42bd9e0ed5e0478339e05db88d1105682c7d821f1b",
+          "size": 92552
+        },
+        {
+          "path": "/usr/bin/newgrp",
+          "sha256": "e02de4ffdaa92a9a2a7b9014fa612ba3ce394fdb178e23f644f8fc61ad633f88",
+          "size": 18816
+        },
+        {
+          "path": "/usr/sbin/nologin",
+          "sha256": "f352af290b6b3d74f4a9037658926956943102bc075708c0c79012139e8299d2",
+          "size": 22912
+        }
+      ],
+      "applicability_category": "VULNERABLE_CODE_NOT_PRESENT_IN_BINARY_PACKAGE",
+      "eligible_for_vex_not_affected": true,
+      "proposed_justification": "vulnerable_code_not_present",
+      "applicability_rationale": "Upstream v2.41.6 fix commit 43ec8a89f6c9 touches only sys-utils/nsenter.c and sys-utils/unshare.c, packaged solely in util-linux (/usr/bin/nsenter, /usr/bin/unshare); absent from all 8 other util-linux binary packages. Verified ELF DT_NEEDED=['libaudit.so.1', 'libc.so.6', 'libcrypt.so.1', 'libpam.so.0', 'libpam_misc.so.0'] (zero linkage to vulnerable component).",
+      "invalidation_conditions": "Invalidated immediately if: (1) image_config_id changes from sha256:6f98ab2dbd5e69d3b03a05c1442c3f4259f8e71a2187c75909333bfe63a31d8a without re-verifying SPDX hashes; (2) login version/epoch/arch changes from 1:4.16.0-2+really2.41.5-0+deb13u1 (amd64); (3) sibling package owning vulnerable component (util-linux (/usr/bin/nsenter, /usr/bin/unshare)) is installed or copied into rootfs; (4) scanner changes from Trivy 0.76.2 or VEX statement omits version, arch, distro, or epoch qualifiers.",
+      "trivy_0762_matcher": {
+        "image_purl_matches_trivy_0762_image_scan": true,
+        "sbom_purl_matches_trivy_0762_image_scan": false,
+        "image_purl_matches_trivy_0762_syft_cdx": false,
+        "sbom_purl_matches_trivy_0762_syft_cdx": true,
+        "dual_exact_purl_matches_both_scans": true,
+        "detected_in_raw_m4_sbom_cdx_gate": false,
+        "qualifier_differences": {
+          "epoch": [
+            "1",
+            null
+          ],
+          "upstream": [
+            null,
+            "util-linux@2.41.5-0+deb13u1"
+          ]
+        },
+        "matcher_limitation": "OpenVEX container product scope (pkg:oci/... + subcomponents) evaluates to 0 matches in current M4 local image scan (RepoDigests=None) and in all Trivy 0.76.2 `trivy sbom` scans (ArtifactType=cyclonedx -> root PURL nil); package-scope OpenVEX requires external CI guard on Metadata.ImageID and exact version+arch+distro(+epoch) qualifiers."
+      },
+      "approved_vex": false
+    },
+    {
+      "index": 23,
+      "group": "FANOUT_34",
+      "cve": "CVE-2026-78408",
+      "package": "mount",
+      "installed_version": "2.41.5-0+deb13u1",
+      "architecture": "amd64",
+      "source_package": "util-linux (2.41.5-0+deb13u1)",
+      "image_purl": "pkg:deb/debian/mount@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8",
+      "sbom_purl": "pkg:deb/debian/mount@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&upstream=util-linux",
+      "cdx_bom_ref": "pkg:deb/debian/mount@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&package-id=bd55752b0f187487&upstream=util-linux",
+      "advisory_and_upstream_urls": [
+        "https://security-tracker.debian.org/tracker/CVE-2026-78408",
+        "https://github.com/util-linux/util-linux/security/advisories/GHSA-55fx-f4gg-cfhj",
+        "https://github.com/util-linux/util-linux/commit/43ec8a89f6c9",
+        "https://github.com/util-linux/util-linux/commit/286dd3ff41526b582ef48830de239dffbaa61f90"
+      ],
+      "vulnerable_component_upstream": "sys-utils/nsenter.c & sys-utils/unshare.c (missing O_CLOEXEC on cgroup.procs / namespace FDs)",
+      "sibling_owner_in_debian": "util-linux (/usr/bin/nsenter, /usr/bin/unshare) — installed in M4 and RETAINED in 17 active findings",
+      "debian_deb_url": "https://deb.debian.org/debian/pool/main/u/util-linux/mount_2.41.5-0+deb13u1_amd64.deb",
+      "debian_deb_sha256": "eb70a615114ac40123768beb20e302554d5cb7edb33290be7e418ebe1075c878",
+      "debian_deb_size_bytes": 163208,
+      "spdx_hash_verification": {
+        "spdx_owned_files": 11,
+        "deb_regular_sha256_matches": 11,
+        "deb_hardlink_sha256_matches": 0,
+        "total_verified_matches": 11,
+        "mismatches": 0
+      },
+      "elf_binary_count": 5,
+      "elf_dt_needed_union": [
+        "libblkid.so.1",
+        "libc.so.6",
+        "libmount.so.1",
+        "libselinux.so.1",
+        "libsmartcols.so.1"
+      ],
+      "sample_elf_sha256": [
+        {
+          "path": "/usr/bin/mount",
+          "sha256": "2f36342bd2fef42343c4fa4a2a396a7f56c7c8f4ddcbd31c43205c62e152e6d4",
+          "size": 72072
+        },
+        {
+          "path": "/usr/bin/umount",
+          "sha256": "3f3046ef1cdc5134eb0b7ac586c6fea3bcea22aa6614830a14e274f3905b6cd5",
+          "size": 55688
+        },
+        {
+          "path": "/usr/sbin/losetup",
+          "sha256": "ce5f7275d1279ef899278139b3ace881effff9d31872990fcdb7eda423da6126",
+          "size": 133664
+        }
+      ],
+      "applicability_category": "VULNERABLE_CODE_NOT_PRESENT_IN_BINARY_PACKAGE",
+      "eligible_for_vex_not_affected": true,
+      "proposed_justification": "vulnerable_code_not_present",
+      "applicability_rationale": "Upstream v2.41.6 fix commit 43ec8a89f6c9 touches only sys-utils/nsenter.c and sys-utils/unshare.c, packaged solely in util-linux (/usr/bin/nsenter, /usr/bin/unshare); absent from all 8 other util-linux binary packages. Verified ELF DT_NEEDED=['libblkid.so.1', 'libc.so.6', 'libmount.so.1', 'libselinux.so.1', 'libsmartcols.so.1'] (zero linkage to vulnerable component).",
+      "invalidation_conditions": "Invalidated immediately if: (1) image_config_id changes from sha256:6f98ab2dbd5e69d3b03a05c1442c3f4259f8e71a2187c75909333bfe63a31d8a without re-verifying SPDX hashes; (2) mount version/epoch/arch changes from 2.41.5-0+deb13u1 (amd64); (3) sibling package owning vulnerable component (util-linux (/usr/bin/nsenter, /usr/bin/unshare)) is installed or copied into rootfs; (4) scanner changes from Trivy 0.76.2 or VEX statement omits version, arch, distro, or epoch qualifiers.",
+      "trivy_0762_matcher": {
+        "image_purl_matches_trivy_0762_image_scan": true,
+        "sbom_purl_matches_trivy_0762_image_scan": false,
+        "image_purl_matches_trivy_0762_syft_cdx": true,
+        "sbom_purl_matches_trivy_0762_syft_cdx": true,
+        "dual_exact_purl_matches_both_scans": true,
+        "detected_in_raw_m4_sbom_cdx_gate": false,
+        "qualifier_differences": {
+          "upstream": [
+            null,
+            "util-linux"
+          ]
+        },
+        "matcher_limitation": "OpenVEX container product scope (pkg:oci/... + subcomponents) evaluates to 0 matches in current M4 local image scan (RepoDigests=None) and in all Trivy 0.76.2 `trivy sbom` scans (ArtifactType=cyclonedx -> root PURL nil); package-scope OpenVEX requires external CI guard on Metadata.ImageID and exact version+arch+distro(+epoch) qualifiers."
+      },
+      "approved_vex": false
+    },
+    {
+      "index": 24,
+      "group": "FANOUT_34",
+      "cve": "CVE-2026-78409",
+      "package": "bsdutils",
+      "installed_version": "1:2.41.5-0+deb13u1",
+      "architecture": "amd64",
+      "source_package": "util-linux (2.41.5-0+deb13u1)",
+      "image_purl": "pkg:deb/debian/bsdutils@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&epoch=1",
+      "sbom_purl": "pkg:deb/debian/bsdutils@1%3A2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&upstream=util-linux%402.41.5-0%2Bdeb13u1",
+      "cdx_bom_ref": "pkg:deb/debian/bsdutils@1%3A2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&package-id=f5152615a12aeb3d&upstream=util-linux%402.41.5-0%2Bdeb13u1",
+      "advisory_and_upstream_urls": [
+        "https://security-tracker.debian.org/tracker/CVE-2026-78409",
+        "https://github.com/util-linux/util-linux/security/advisories/GHSA-8f2p-47x3-43mv",
+        "https://github.com/util-linux/util-linux/commit/ce4e181aa967"
+      ],
+      "vulnerable_component_upstream": "libmount/src/hook_subdir.c & libmount/src/hook_mount.c (X-mount.subdir open_tree() detached-tree intermediate symlink traversal)",
+      "sibling_owner_in_debian": "libmount1 (/usr/lib/x86_64-linux-gnu/libmount.so.1.1.0) & mount — installed in M4 and RETAINED in 17 active findings",
+      "debian_deb_url": "https://deb.debian.org/debian/pool/main/u/util-linux/bsdutils_2.41.5-0+deb13u1_amd64.deb",
+      "debian_deb_sha256": "d935a5102752a1108bdf1e815c89a84ac88d1949bf049a784178f946a09b14da",
+      "debian_deb_size_bytes": 110208,
+      "spdx_hash_verification": {
+        "spdx_owned_files": 13,
+        "deb_regular_sha256_matches": 13,
+        "deb_hardlink_sha256_matches": 0,
+        "total_verified_matches": 13,
+        "mismatches": 0
+      },
+      "elf_binary_count": 6,
+      "elf_dt_needed_union": [
+        "libc.so.6",
+        "libsystemd.so.0"
+      ],
+      "sample_elf_sha256": [
+        {
+          "path": "/usr/bin/logger",
+          "sha256": "b28505b94cfb79e02f60ddf66a29ff2665d0a06c9111924d1dd68efb05030f9c",
+          "size": 60392
+        },
+        {
+          "path": "/usr/bin/renice",
+          "sha256": "2822892a5ff9e912b1abe69c4e2d763cba36f2c0f825da3d794f21d2fbcdc157",
+          "size": 14720
+        },
+        {
+          "path": "/usr/bin/script",
+          "sha256": "f8a06924c5f5ef0047609e0a1b4f69543a96ce03709932f94f65a5debcfa9760",
+          "size": 80264
+        }
+      ],
+      "applicability_category": "VULNERABLE_CODE_NOT_PRESENT_IN_BINARY_PACKAGE",
+      "eligible_for_vex_not_affected": true,
+      "proposed_justification": "vulnerable_code_not_present",
+      "applicability_rationale": "Upstream v2.42.3 fix commit ce4e181aa967 modifies only libmount/src/hook_mount.c & hook_subdir.c, compiled solely into libmount.so.1.1.0 (libmount1). Verified ELF DT_NEEDED=['libc.so.6', 'libsystemd.so.0'] (zero linkage to vulnerable component).",
+      "invalidation_conditions": "Invalidated immediately if: (1) image_config_id changes from sha256:6f98ab2dbd5e69d3b03a05c1442c3f4259f8e71a2187c75909333bfe63a31d8a without re-verifying SPDX hashes; (2) bsdutils version/epoch/arch changes from 1:2.41.5-0+deb13u1 (amd64); (3) sibling package owning vulnerable component (libmount1 (/usr/lib/x86_64-linux-gnu/libmount.so.1.1.0) & mount) is installed or copied into rootfs; (4) scanner changes from Trivy 0.76.2 or VEX statement omits version, arch, distro, or epoch qualifiers.",
+      "trivy_0762_matcher": {
+        "image_purl_matches_trivy_0762_image_scan": true,
+        "sbom_purl_matches_trivy_0762_image_scan": false,
+        "image_purl_matches_trivy_0762_syft_cdx": false,
+        "sbom_purl_matches_trivy_0762_syft_cdx": true,
+        "dual_exact_purl_matches_both_scans": true,
+        "detected_in_raw_m4_sbom_cdx_gate": false,
+        "qualifier_differences": {
+          "epoch": [
+            "1",
+            null
+          ],
+          "upstream": [
+            null,
+            "util-linux@2.41.5-0+deb13u1"
+          ]
+        },
+        "matcher_limitation": "OpenVEX container product scope (pkg:oci/... + subcomponents) evaluates to 0 matches in current M4 local image scan (RepoDigests=None) and in all Trivy 0.76.2 `trivy sbom` scans (ArtifactType=cyclonedx -> root PURL nil); package-scope OpenVEX requires external CI guard on Metadata.ImageID and exact version+arch+distro(+epoch) qualifiers."
+      },
+      "approved_vex": false
+    },
+    {
+      "index": 25,
+      "group": "FANOUT_34",
+      "cve": "CVE-2026-78409",
+      "package": "libblkid1",
+      "installed_version": "2.41.5-0+deb13u1",
+      "architecture": "amd64",
+      "source_package": "util-linux (2.41.5-0+deb13u1)",
+      "image_purl": "pkg:deb/debian/libblkid1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8",
+      "sbom_purl": "pkg:deb/debian/libblkid1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&upstream=util-linux",
+      "cdx_bom_ref": "pkg:deb/debian/libblkid1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&package-id=5c8cb5d5c2e5df78&upstream=util-linux",
+      "advisory_and_upstream_urls": [
+        "https://security-tracker.debian.org/tracker/CVE-2026-78409",
+        "https://github.com/util-linux/util-linux/security/advisories/GHSA-8f2p-47x3-43mv",
+        "https://github.com/util-linux/util-linux/commit/ce4e181aa967"
+      ],
+      "vulnerable_component_upstream": "libmount/src/hook_subdir.c & libmount/src/hook_mount.c (X-mount.subdir open_tree() detached-tree intermediate symlink traversal)",
+      "sibling_owner_in_debian": "libmount1 (/usr/lib/x86_64-linux-gnu/libmount.so.1.1.0) & mount — installed in M4 and RETAINED in 17 active findings",
+      "debian_deb_url": "https://deb.debian.org/debian/pool/main/u/util-linux/libblkid1_2.41.5-0+deb13u1_amd64.deb",
+      "debian_deb_sha256": "81535f3c2c0efc732965907c8749103a0a26377c761622c9ce39b4c92dcde52f",
+      "debian_deb_size_bytes": 171612,
+      "spdx_hash_verification": {
+        "spdx_owned_files": 2,
+        "deb_regular_sha256_matches": 2,
+        "deb_hardlink_sha256_matches": 0,
+        "total_verified_matches": 2,
+        "mismatches": 0
+      },
+      "elf_binary_count": 1,
+      "elf_dt_needed_union": [
+        "ld-linux-x86-64.so.2",
+        "libc.so.6"
+      ],
+      "sample_elf_sha256": [
+        {
+          "path": "/usr/lib/x86_64-linux-gnu/libblkid.so.1.1.0",
+          "sha256": "116b712c143ac68bb59f6d8e32ed8e05e0772c730a9ba55ec544dd28916af58c",
+          "size": 396256
+        }
+      ],
+      "applicability_category": "VULNERABLE_CODE_NOT_PRESENT_IN_BINARY_PACKAGE",
+      "eligible_for_vex_not_affected": true,
+      "proposed_justification": "vulnerable_code_not_present",
+      "applicability_rationale": "Upstream v2.42.3 fix commit ce4e181aa967 modifies only libmount/src/hook_mount.c & hook_subdir.c, compiled solely into libmount.so.1.1.0 (libmount1). Verified ELF DT_NEEDED=['ld-linux-x86-64.so.2', 'libc.so.6'] (zero linkage to vulnerable component).",
+      "invalidation_conditions": "Invalidated immediately if: (1) image_config_id changes from sha256:6f98ab2dbd5e69d3b03a05c1442c3f4259f8e71a2187c75909333bfe63a31d8a without re-verifying SPDX hashes; (2) libblkid1 version/epoch/arch changes from 2.41.5-0+deb13u1 (amd64); (3) sibling package owning vulnerable component (libmount1 (/usr/lib/x86_64-linux-gnu/libmount.so.1.1.0) & mount) is installed or copied into rootfs; (4) scanner changes from Trivy 0.76.2 or VEX statement omits version, arch, distro, or epoch qualifiers.",
+      "trivy_0762_matcher": {
+        "image_purl_matches_trivy_0762_image_scan": true,
+        "sbom_purl_matches_trivy_0762_image_scan": false,
+        "image_purl_matches_trivy_0762_syft_cdx": true,
+        "sbom_purl_matches_trivy_0762_syft_cdx": true,
+        "dual_exact_purl_matches_both_scans": true,
+        "detected_in_raw_m4_sbom_cdx_gate": false,
+        "qualifier_differences": {
+          "upstream": [
+            null,
+            "util-linux"
+          ]
+        },
+        "matcher_limitation": "OpenVEX container product scope (pkg:oci/... + subcomponents) evaluates to 0 matches in current M4 local image scan (RepoDigests=None) and in all Trivy 0.76.2 `trivy sbom` scans (ArtifactType=cyclonedx -> root PURL nil); package-scope OpenVEX requires external CI guard on Metadata.ImageID and exact version+arch+distro(+epoch) qualifiers."
+      },
+      "approved_vex": false
+    },
+    {
+      "index": 26,
+      "group": "FANOUT_34",
+      "cve": "CVE-2026-78409",
+      "package": "liblastlog2-2",
+      "installed_version": "2.41.5-0+deb13u1",
+      "architecture": "amd64",
+      "source_package": "util-linux (2.41.5-0+deb13u1)",
+      "image_purl": "pkg:deb/debian/liblastlog2-2@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8",
+      "sbom_purl": "pkg:deb/debian/liblastlog2-2@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&upstream=util-linux",
+      "cdx_bom_ref": "pkg:deb/debian/liblastlog2-2@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&package-id=bd4b70ba8c48d583&upstream=util-linux",
+      "advisory_and_upstream_urls": [
+        "https://security-tracker.debian.org/tracker/CVE-2026-78409",
+        "https://github.com/util-linux/util-linux/security/advisories/GHSA-8f2p-47x3-43mv",
+        "https://github.com/util-linux/util-linux/commit/ce4e181aa967"
+      ],
+      "vulnerable_component_upstream": "libmount/src/hook_subdir.c & libmount/src/hook_mount.c (X-mount.subdir open_tree() detached-tree intermediate symlink traversal)",
+      "sibling_owner_in_debian": "libmount1 (/usr/lib/x86_64-linux-gnu/libmount.so.1.1.0) & mount — installed in M4 and RETAINED in 17 active findings",
+      "debian_deb_url": "https://deb.debian.org/debian/pool/main/u/util-linux/liblastlog2-2_2.41.5-0+deb13u1_amd64.deb",
+      "debian_deb_sha256": "abb76aecbf51479e6e193873dfddaa1b88667dc0b1db82a11286a67550ba1557",
+      "debian_deb_size_bytes": 28772,
+      "spdx_hash_verification": {
+        "spdx_owned_files": 2,
+        "deb_regular_sha256_matches": 2,
+        "deb_hardlink_sha256_matches": 0,
+        "total_verified_matches": 2,
+        "mismatches": 0
+      },
+      "elf_binary_count": 1,
+      "elf_dt_needed_union": [
+        "libc.so.6",
+        "libsqlite3.so.0"
+      ],
+      "sample_elf_sha256": [
+        {
+          "path": "/usr/lib/x86_64-linux-gnu/liblastlog2.so.2.0.0",
+          "sha256": "fe1fcd313c8a8366b16bb22f4c15980b604c465bae8957c26ae2cb2b0dd9a960",
+          "size": 18424
+        }
+      ],
+      "applicability_category": "VULNERABLE_CODE_NOT_PRESENT_IN_BINARY_PACKAGE",
+      "eligible_for_vex_not_affected": true,
+      "proposed_justification": "vulnerable_code_not_present",
+      "applicability_rationale": "Upstream v2.42.3 fix commit ce4e181aa967 modifies only libmount/src/hook_mount.c & hook_subdir.c, compiled solely into libmount.so.1.1.0 (libmount1). Verified ELF DT_NEEDED=['libc.so.6', 'libsqlite3.so.0'] (zero linkage to vulnerable component).",
+      "invalidation_conditions": "Invalidated immediately if: (1) image_config_id changes from sha256:6f98ab2dbd5e69d3b03a05c1442c3f4259f8e71a2187c75909333bfe63a31d8a without re-verifying SPDX hashes; (2) liblastlog2-2 version/epoch/arch changes from 2.41.5-0+deb13u1 (amd64); (3) sibling package owning vulnerable component (libmount1 (/usr/lib/x86_64-linux-gnu/libmount.so.1.1.0) & mount) is installed or copied into rootfs; (4) scanner changes from Trivy 0.76.2 or VEX statement omits version, arch, distro, or epoch qualifiers.",
+      "trivy_0762_matcher": {
+        "image_purl_matches_trivy_0762_image_scan": true,
+        "sbom_purl_matches_trivy_0762_image_scan": false,
+        "image_purl_matches_trivy_0762_syft_cdx": true,
+        "sbom_purl_matches_trivy_0762_syft_cdx": true,
+        "dual_exact_purl_matches_both_scans": true,
+        "detected_in_raw_m4_sbom_cdx_gate": false,
+        "qualifier_differences": {
+          "upstream": [
+            null,
+            "util-linux"
+          ]
+        },
+        "matcher_limitation": "OpenVEX container product scope (pkg:oci/... + subcomponents) evaluates to 0 matches in current M4 local image scan (RepoDigests=None) and in all Trivy 0.76.2 `trivy sbom` scans (ArtifactType=cyclonedx -> root PURL nil); package-scope OpenVEX requires external CI guard on Metadata.ImageID and exact version+arch+distro(+epoch) qualifiers."
+      },
+      "approved_vex": false
+    },
+    {
+      "index": 27,
+      "group": "FANOUT_34",
+      "cve": "CVE-2026-78409",
+      "package": "libsmartcols1",
+      "installed_version": "2.41.5-0+deb13u1",
+      "architecture": "amd64",
+      "source_package": "util-linux (2.41.5-0+deb13u1)",
+      "image_purl": "pkg:deb/debian/libsmartcols1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8",
+      "sbom_purl": "pkg:deb/debian/libsmartcols1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&upstream=util-linux",
+      "cdx_bom_ref": "pkg:deb/debian/libsmartcols1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&package-id=a6e51e84db754048&upstream=util-linux",
+      "advisory_and_upstream_urls": [
+        "https://security-tracker.debian.org/tracker/CVE-2026-78409",
+        "https://github.com/util-linux/util-linux/security/advisories/GHSA-8f2p-47x3-43mv",
+        "https://github.com/util-linux/util-linux/commit/ce4e181aa967"
+      ],
+      "vulnerable_component_upstream": "libmount/src/hook_subdir.c & libmount/src/hook_mount.c (X-mount.subdir open_tree() detached-tree intermediate symlink traversal)",
+      "sibling_owner_in_debian": "libmount1 (/usr/lib/x86_64-linux-gnu/libmount.so.1.1.0) & mount — installed in M4 and RETAINED in 17 active findings",
+      "debian_deb_url": "https://deb.debian.org/debian/pool/main/u/util-linux/libsmartcols1_2.41.5-0+deb13u1_amd64.deb",
+      "debian_deb_sha256": "d96bac9c8805685f2734885098a214b82950da6ebb182c27a6b7a124a0323392",
+      "debian_deb_size_bytes": 143216,
+      "spdx_hash_verification": {
+        "spdx_owned_files": 2,
+        "deb_regular_sha256_matches": 2,
+        "deb_hardlink_sha256_matches": 0,
+        "total_verified_matches": 2,
+        "mismatches": 0
+      },
+      "elf_binary_count": 1,
+      "elf_dt_needed_union": [
+        "ld-linux-x86-64.so.2",
+        "libc.so.6"
+      ],
+      "sample_elf_sha256": [
+        {
+          "path": "/usr/lib/x86_64-linux-gnu/libsmartcols.so.1.1.0",
+          "sha256": "f97455584112dae5d2594ca9a771af006343088444ca1d62a02329eb51534c47",
+          "size": 313496
+        }
+      ],
+      "applicability_category": "VULNERABLE_CODE_NOT_PRESENT_IN_BINARY_PACKAGE",
+      "eligible_for_vex_not_affected": true,
+      "proposed_justification": "vulnerable_code_not_present",
+      "applicability_rationale": "Upstream v2.42.3 fix commit ce4e181aa967 modifies only libmount/src/hook_mount.c & hook_subdir.c, compiled solely into libmount.so.1.1.0 (libmount1). Verified ELF DT_NEEDED=['ld-linux-x86-64.so.2', 'libc.so.6'] (zero linkage to vulnerable component).",
+      "invalidation_conditions": "Invalidated immediately if: (1) image_config_id changes from sha256:6f98ab2dbd5e69d3b03a05c1442c3f4259f8e71a2187c75909333bfe63a31d8a without re-verifying SPDX hashes; (2) libsmartcols1 version/epoch/arch changes from 2.41.5-0+deb13u1 (amd64); (3) sibling package owning vulnerable component (libmount1 (/usr/lib/x86_64-linux-gnu/libmount.so.1.1.0) & mount) is installed or copied into rootfs; (4) scanner changes from Trivy 0.76.2 or VEX statement omits version, arch, distro, or epoch qualifiers.",
+      "trivy_0762_matcher": {
+        "image_purl_matches_trivy_0762_image_scan": true,
+        "sbom_purl_matches_trivy_0762_image_scan": false,
+        "image_purl_matches_trivy_0762_syft_cdx": true,
+        "sbom_purl_matches_trivy_0762_syft_cdx": true,
+        "dual_exact_purl_matches_both_scans": true,
+        "detected_in_raw_m4_sbom_cdx_gate": false,
+        "qualifier_differences": {
+          "upstream": [
+            null,
+            "util-linux"
+          ]
+        },
+        "matcher_limitation": "OpenVEX container product scope (pkg:oci/... + subcomponents) evaluates to 0 matches in current M4 local image scan (RepoDigests=None) and in all Trivy 0.76.2 `trivy sbom` scans (ArtifactType=cyclonedx -> root PURL nil); package-scope OpenVEX requires external CI guard on Metadata.ImageID and exact version+arch+distro(+epoch) qualifiers."
+      },
+      "approved_vex": false
+    },
+    {
+      "index": 28,
+      "group": "FANOUT_34",
+      "cve": "CVE-2026-78409",
+      "package": "libuuid1",
+      "installed_version": "2.41.5-0+deb13u1",
+      "architecture": "amd64",
+      "source_package": "util-linux (2.41.5-0+deb13u1)",
+      "image_purl": "pkg:deb/debian/libuuid1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8",
+      "sbom_purl": "pkg:deb/debian/libuuid1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&upstream=util-linux",
+      "cdx_bom_ref": "pkg:deb/debian/libuuid1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&package-id=faedc3139e685610&upstream=util-linux",
+      "advisory_and_upstream_urls": [
+        "https://security-tracker.debian.org/tracker/CVE-2026-78409",
+        "https://github.com/util-linux/util-linux/security/advisories/GHSA-8f2p-47x3-43mv",
+        "https://github.com/util-linux/util-linux/commit/ce4e181aa967"
+      ],
+      "vulnerable_component_upstream": "libmount/src/hook_subdir.c & libmount/src/hook_mount.c (X-mount.subdir open_tree() detached-tree intermediate symlink traversal)",
+      "sibling_owner_in_debian": "libmount1 (/usr/lib/x86_64-linux-gnu/libmount.so.1.1.0) & mount — installed in M4 and RETAINED in 17 active findings",
+      "debian_deb_url": "https://deb.debian.org/debian/pool/main/u/util-linux/libuuid1_2.41.5-0+deb13u1_amd64.deb",
+      "debian_deb_sha256": "c1bf4c4c3ff48c57fabf93307dfb56996b60cfa33927afc4158b5db36fb2721e",
+      "debian_deb_size_bytes": 37848,
+      "spdx_hash_verification": {
+        "spdx_owned_files": 2,
+        "deb_regular_sha256_matches": 2,
+        "deb_hardlink_sha256_matches": 0,
+        "total_verified_matches": 2,
+        "mismatches": 0
+      },
+      "elf_binary_count": 1,
+      "elf_dt_needed_union": [
+        "ld-linux-x86-64.so.2",
+        "libc.so.6"
+      ],
+      "sample_elf_sha256": [
+        {
+          "path": "/usr/lib/x86_64-linux-gnu/libuuid.so.1.3.0",
+          "sha256": "632fd43a9d8d6f3496833b7e62e7840f397163373dddf8b8eb0b2b7f36593117",
+          "size": 39048
+        }
+      ],
+      "applicability_category": "VULNERABLE_CODE_NOT_PRESENT_IN_BINARY_PACKAGE",
+      "eligible_for_vex_not_affected": true,
+      "proposed_justification": "vulnerable_code_not_present",
+      "applicability_rationale": "Upstream v2.42.3 fix commit ce4e181aa967 modifies only libmount/src/hook_mount.c & hook_subdir.c, compiled solely into libmount.so.1.1.0 (libmount1). Verified ELF DT_NEEDED=['ld-linux-x86-64.so.2', 'libc.so.6'] (zero linkage to vulnerable component).",
+      "invalidation_conditions": "Invalidated immediately if: (1) image_config_id changes from sha256:6f98ab2dbd5e69d3b03a05c1442c3f4259f8e71a2187c75909333bfe63a31d8a without re-verifying SPDX hashes; (2) libuuid1 version/epoch/arch changes from 2.41.5-0+deb13u1 (amd64); (3) sibling package owning vulnerable component (libmount1 (/usr/lib/x86_64-linux-gnu/libmount.so.1.1.0) & mount) is installed or copied into rootfs; (4) scanner changes from Trivy 0.76.2 or VEX statement omits version, arch, distro, or epoch qualifiers.",
+      "trivy_0762_matcher": {
+        "image_purl_matches_trivy_0762_image_scan": true,
+        "sbom_purl_matches_trivy_0762_image_scan": false,
+        "image_purl_matches_trivy_0762_syft_cdx": true,
+        "sbom_purl_matches_trivy_0762_syft_cdx": true,
+        "dual_exact_purl_matches_both_scans": true,
+        "detected_in_raw_m4_sbom_cdx_gate": false,
+        "qualifier_differences": {
+          "upstream": [
+            null,
+            "util-linux"
+          ]
+        },
+        "matcher_limitation": "OpenVEX container product scope (pkg:oci/... + subcomponents) evaluates to 0 matches in current M4 local image scan (RepoDigests=None) and in all Trivy 0.76.2 `trivy sbom` scans (ArtifactType=cyclonedx -> root PURL nil); package-scope OpenVEX requires external CI guard on Metadata.ImageID and exact version+arch+distro(+epoch) qualifiers."
+      },
+      "approved_vex": false
+    },
+    {
+      "index": 29,
+      "group": "FANOUT_34",
+      "cve": "CVE-2026-78409",
+      "package": "login",
+      "installed_version": "1:4.16.0-2+really2.41.5-0+deb13u1",
+      "architecture": "amd64",
+      "source_package": "util-linux (2.41.5-0+deb13u1)",
+      "image_purl": "pkg:deb/debian/login@4.16.0-2%2Breally2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&epoch=1",
+      "sbom_purl": "pkg:deb/debian/login@1%3A4.16.0-2%2Breally2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&upstream=util-linux%402.41.5-0%2Bdeb13u1",
+      "cdx_bom_ref": "pkg:deb/debian/login@1%3A4.16.0-2%2Breally2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&package-id=9db9d188fa9e89fc&upstream=util-linux%402.41.5-0%2Bdeb13u1",
+      "advisory_and_upstream_urls": [
+        "https://security-tracker.debian.org/tracker/CVE-2026-78409",
+        "https://github.com/util-linux/util-linux/security/advisories/GHSA-8f2p-47x3-43mv",
+        "https://github.com/util-linux/util-linux/commit/ce4e181aa967"
+      ],
+      "vulnerable_component_upstream": "libmount/src/hook_subdir.c & libmount/src/hook_mount.c (X-mount.subdir open_tree() detached-tree intermediate symlink traversal)",
+      "sibling_owner_in_debian": "libmount1 (/usr/lib/x86_64-linux-gnu/libmount.so.1.1.0) & mount — installed in M4 and RETAINED in 17 active findings",
+      "debian_deb_url": "https://deb.debian.org/debian/pool/main/u/util-linux/login_4.16.0-2+really2.41.5-0+deb13u1_amd64.deb",
+      "debian_deb_sha256": "8fc5869532a73d577c4abb5ed917e048bbd72148702ea1dcadd3817064f3e887",
+      "debian_deb_size_bytes": 114952,
+      "spdx_hash_verification": {
+        "spdx_owned_files": 6,
+        "deb_regular_sha256_matches": 6,
+        "deb_hardlink_sha256_matches": 0,
+        "total_verified_matches": 6,
+        "mismatches": 0
+      },
+      "elf_binary_count": 3,
+      "elf_dt_needed_union": [
+        "libaudit.so.1",
+        "libc.so.6",
+        "libcrypt.so.1",
+        "libpam.so.0",
+        "libpam_misc.so.0"
+      ],
+      "sample_elf_sha256": [
+        {
+          "path": "/usr/bin/login",
+          "sha256": "c54c7e6f0e2174d274f85b42bd9e0ed5e0478339e05db88d1105682c7d821f1b",
+          "size": 92552
+        },
+        {
+          "path": "/usr/bin/newgrp",
+          "sha256": "e02de4ffdaa92a9a2a7b9014fa612ba3ce394fdb178e23f644f8fc61ad633f88",
+          "size": 18816
+        },
+        {
+          "path": "/usr/sbin/nologin",
+          "sha256": "f352af290b6b3d74f4a9037658926956943102bc075708c0c79012139e8299d2",
+          "size": 22912
+        }
+      ],
+      "applicability_category": "VULNERABLE_CODE_NOT_PRESENT_IN_BINARY_PACKAGE",
+      "eligible_for_vex_not_affected": true,
+      "proposed_justification": "vulnerable_code_not_present",
+      "applicability_rationale": "Upstream v2.42.3 fix commit ce4e181aa967 modifies only libmount/src/hook_mount.c & hook_subdir.c, compiled solely into libmount.so.1.1.0 (libmount1). Verified ELF DT_NEEDED=['libaudit.so.1', 'libc.so.6', 'libcrypt.so.1', 'libpam.so.0', 'libpam_misc.so.0'] (zero linkage to vulnerable component).",
+      "invalidation_conditions": "Invalidated immediately if: (1) image_config_id changes from sha256:6f98ab2dbd5e69d3b03a05c1442c3f4259f8e71a2187c75909333bfe63a31d8a without re-verifying SPDX hashes; (2) login version/epoch/arch changes from 1:4.16.0-2+really2.41.5-0+deb13u1 (amd64); (3) sibling package owning vulnerable component (libmount1 (/usr/lib/x86_64-linux-gnu/libmount.so.1.1.0) & mount) is installed or copied into rootfs; (4) scanner changes from Trivy 0.76.2 or VEX statement omits version, arch, distro, or epoch qualifiers.",
+      "trivy_0762_matcher": {
+        "image_purl_matches_trivy_0762_image_scan": true,
+        "sbom_purl_matches_trivy_0762_image_scan": false,
+        "image_purl_matches_trivy_0762_syft_cdx": false,
+        "sbom_purl_matches_trivy_0762_syft_cdx": true,
+        "dual_exact_purl_matches_both_scans": true,
+        "detected_in_raw_m4_sbom_cdx_gate": false,
+        "qualifier_differences": {
+          "epoch": [
+            "1",
+            null
+          ],
+          "upstream": [
+            null,
+            "util-linux@2.41.5-0+deb13u1"
+          ]
+        },
+        "matcher_limitation": "OpenVEX container product scope (pkg:oci/... + subcomponents) evaluates to 0 matches in current M4 local image scan (RepoDigests=None) and in all Trivy 0.76.2 `trivy sbom` scans (ArtifactType=cyclonedx -> root PURL nil); package-scope OpenVEX requires external CI guard on Metadata.ImageID and exact version+arch+distro(+epoch) qualifiers."
+      },
+      "approved_vex": false
+    },
+    {
+      "index": 30,
+      "group": "FANOUT_34",
+      "cve": "CVE-2026-78409",
+      "package": "util-linux",
+      "installed_version": "2.41.5-0+deb13u1",
+      "architecture": "amd64",
+      "source_package": "util-linux (2.41.5-0+deb13u1)",
+      "image_purl": "pkg:deb/debian/util-linux@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8",
+      "sbom_purl": "pkg:deb/debian/util-linux@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8",
+      "cdx_bom_ref": "pkg:deb/debian/util-linux@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&package-id=166978fa81223e72",
+      "advisory_and_upstream_urls": [
+        "https://security-tracker.debian.org/tracker/CVE-2026-78409",
+        "https://github.com/util-linux/util-linux/security/advisories/GHSA-8f2p-47x3-43mv",
+        "https://github.com/util-linux/util-linux/commit/ce4e181aa967"
+      ],
+      "vulnerable_component_upstream": "libmount/src/hook_subdir.c & libmount/src/hook_mount.c (X-mount.subdir open_tree() detached-tree intermediate symlink traversal)",
+      "sibling_owner_in_debian": "libmount1 (/usr/lib/x86_64-linux-gnu/libmount.so.1.1.0) & mount — installed in M4 and RETAINED in 17 active findings",
+      "debian_deb_url": "https://deb.debian.org/debian/pool/main/u/util-linux/util-linux_2.41.5-0+deb13u1_amd64.deb",
+      "debian_deb_sha256": "7d5b1176cc3d8cc6b290b3ec17af458f362d9200845f30da22057a8198744430",
+      "debian_deb_size_bytes": 1242392,
+      "spdx_hash_verification": {
+        "spdx_owned_files": 128,
+        "deb_regular_sha256_matches": 128,
+        "deb_hardlink_sha256_matches": 0,
+        "total_verified_matches": 128,
+        "mismatches": 0
+      },
+      "elf_binary_count": 62,
+      "elf_dt_needed_union": [
+        "ld-linux-x86-64.so.2",
+        "libblkid.so.1",
+        "libc.so.6",
+        "libcap-ng.so.0",
+        "libcrypt.so.1",
+        "liblastlog2.so.2",
+        "libmount.so.1",
+        "libpam.so.0",
+        "libpam_misc.so.0",
+        "libselinux.so.1",
+        "libsmartcols.so.1",
+        "libsystemd.so.0",
+        "libtinfo.so.6",
+        "libudev.so.1",
+        "libuuid.so.1"
+      ],
+      "sample_elf_sha256": [
+        {
+          "path": "/usr/bin/choom",
+          "sha256": "fe71183d4a5c12b0cd8d5535741ba4de7e8f4aa0800f85a027ef639e8758e678",
+          "size": 55688
+        },
+        {
+          "path": "/usr/bin/chrt",
+          "sha256": "c01e7ed7374201e4cdf81b75fc0acf4ec3b0b1cf4a20d26ce5579c1bd32d17ec",
+          "size": 72072
+        },
+        {
+          "path": "/usr/bin/dmesg",
+          "sha256": "605698ef166c53fc53c97338b7d0eadd95cec93daff93fac8b213932a9e8fbd0",
+          "size": 90840
+        }
+      ],
+      "applicability_category": "DYNAMIC_DEP_LOADS_VULN_SHARED_LIB_AND_SBOM_GATE_PROXY",
+      "eligible_for_vex_not_affected": false,
+      "proposed_justification": null,
+      "applicability_rationale": "128/128 files in util-linux .deb do NOT contain static libmount/src/* code, and the 7 ELFs with DT_NEEDED=libmount.so.1 (findmnt, lsblk, lslocks, lsns, mountpoint, fsck, fstrim) import 0 mnt_context_* symbols. HOWEVER: (1) util-linux Pre-Depends on libmount1 (= 2.41.5-0+deb13u1) and maps libmount.so.1 into process memory at runtime; (2) in `trivy sbom sbom.cdx.json`, util-linux is the ONLY component surfacing this CVE because Trivy 0.76.2 ignores `&upstream=util-linux` on libmount1/mount. Retained fail-closed (do NOT propose vulnerable_code_not_present).",
+      "invalidation_conditions": "Invalidated immediately if: (1) image_config_id changes from sha256:6f98ab2dbd5e69d3b03a05c1442c3f4259f8e71a2187c75909333bfe63a31d8a without re-verifying SPDX hashes; (2) util-linux version/epoch/arch changes from 2.41.5-0+deb13u1 (amd64); (3) sibling package owning vulnerable component (libmount1 (/usr/lib/x86_64-linux-gnu/libmount.so.1.1.0) & mount) is installed or copied into rootfs; (4) scanner changes from Trivy 0.76.2 or VEX statement omits version, arch, distro, or epoch qualifiers.",
+      "trivy_0762_matcher": {
+        "image_purl_matches_trivy_0762_image_scan": true,
+        "sbom_purl_matches_trivy_0762_image_scan": true,
+        "image_purl_matches_trivy_0762_syft_cdx": true,
+        "sbom_purl_matches_trivy_0762_syft_cdx": true,
+        "dual_exact_purl_matches_both_scans": true,
+        "detected_in_raw_m4_sbom_cdx_gate": true,
+        "qualifier_differences": {},
+        "matcher_limitation": "OpenVEX container product scope (pkg:oci/... + subcomponents) evaluates to 0 matches in current M4 local image scan (RepoDigests=None) and in all Trivy 0.76.2 `trivy sbom` scans (ArtifactType=cyclonedx -> root PURL nil); package-scope OpenVEX requires external CI guard on Metadata.ImageID and exact version+arch+distro(+epoch) qualifiers."
+      },
+      "approved_vex": false
+    },
+    {
+      "index": 31,
+      "group": "FANOUT_34",
+      "cve": "CVE-2026-78410",
+      "package": "bsdutils",
+      "installed_version": "1:2.41.5-0+deb13u1",
+      "architecture": "amd64",
+      "source_package": "util-linux (2.41.5-0+deb13u1)",
+      "image_purl": "pkg:deb/debian/bsdutils@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&epoch=1",
+      "sbom_purl": "pkg:deb/debian/bsdutils@1%3A2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&upstream=util-linux%402.41.5-0%2Bdeb13u1",
+      "cdx_bom_ref": "pkg:deb/debian/bsdutils@1%3A2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&package-id=f5152615a12aeb3d&upstream=util-linux%402.41.5-0%2Bdeb13u1",
+      "advisory_and_upstream_urls": [
+        "https://security-tracker.debian.org/tracker/CVE-2026-78410",
+        "https://github.com/util-linux/util-linux/security/advisories/GHSA-rh77-686x-2f2m",
+        "https://github.com/util-linux/util-linux/commit/b21f4cee55f7",
+        "https://github.com/util-linux/util-linux/commit/9fcb98bf08d9"
+      ],
+      "vulnerable_component_upstream": "libmount/src/context.c & libmount/src/hook_idmap.c (unpinned restricted bind mount source + X-mount.owner/group/mode redirection)",
+      "sibling_owner_in_debian": "libmount1 (/usr/lib/x86_64-linux-gnu/libmount.so.1.1.0) & mount (/usr/bin/mount) — installed in M4 and RETAINED in 17 active findings",
+      "debian_deb_url": "https://deb.debian.org/debian/pool/main/u/util-linux/bsdutils_2.41.5-0+deb13u1_amd64.deb",
+      "debian_deb_sha256": "d935a5102752a1108bdf1e815c89a84ac88d1949bf049a784178f946a09b14da",
+      "debian_deb_size_bytes": 110208,
+      "spdx_hash_verification": {
+        "spdx_owned_files": 13,
+        "deb_regular_sha256_matches": 13,
+        "deb_hardlink_sha256_matches": 0,
+        "total_verified_matches": 13,
+        "mismatches": 0
+      },
+      "elf_binary_count": 6,
+      "elf_dt_needed_union": [
+        "libc.so.6",
+        "libsystemd.so.0"
+      ],
+      "sample_elf_sha256": [
+        {
+          "path": "/usr/bin/logger",
+          "sha256": "b28505b94cfb79e02f60ddf66a29ff2665d0a06c9111924d1dd68efb05030f9c",
+          "size": 60392
+        },
+        {
+          "path": "/usr/bin/renice",
+          "sha256": "2822892a5ff9e912b1abe69c4e2d763cba36f2c0f825da3d794f21d2fbcdc157",
+          "size": 14720
+        },
+        {
+          "path": "/usr/bin/script",
+          "sha256": "f8a06924c5f5ef0047609e0a1b4f69543a96ce03709932f94f65a5debcfa9760",
+          "size": 80264
+        }
+      ],
+      "applicability_category": "VULNERABLE_CODE_NOT_PRESENT_IN_BINARY_PACKAGE",
+      "eligible_for_vex_not_affected": true,
+      "proposed_justification": "vulnerable_code_not_present",
+      "applicability_rationale": "Upstream v2.41.6 fix commits b21f4cee55f7 & 9fcb98bf08d9 modify libmount/src/context.c & hook_idmap.c, compiled solely into libmount.so.1.1.0 (libmount1). Verified ELF DT_NEEDED=['libc.so.6', 'libsystemd.so.0'] (zero linkage to vulnerable component).",
+      "invalidation_conditions": "Invalidated immediately if: (1) image_config_id changes from sha256:6f98ab2dbd5e69d3b03a05c1442c3f4259f8e71a2187c75909333bfe63a31d8a without re-verifying SPDX hashes; (2) bsdutils version/epoch/arch changes from 1:2.41.5-0+deb13u1 (amd64); (3) sibling package owning vulnerable component (libmount1 (/usr/lib/x86_64-linux-gnu/libmount.so.1.1.0) & mount (/usr/bin/mount)) is installed or copied into rootfs; (4) scanner changes from Trivy 0.76.2 or VEX statement omits version, arch, distro, or epoch qualifiers.",
+      "trivy_0762_matcher": {
+        "image_purl_matches_trivy_0762_image_scan": true,
+        "sbom_purl_matches_trivy_0762_image_scan": false,
+        "image_purl_matches_trivy_0762_syft_cdx": false,
+        "sbom_purl_matches_trivy_0762_syft_cdx": true,
+        "dual_exact_purl_matches_both_scans": true,
+        "detected_in_raw_m4_sbom_cdx_gate": false,
+        "qualifier_differences": {
+          "epoch": [
+            "1",
+            null
+          ],
+          "upstream": [
+            null,
+            "util-linux@2.41.5-0+deb13u1"
+          ]
+        },
+        "matcher_limitation": "OpenVEX container product scope (pkg:oci/... + subcomponents) evaluates to 0 matches in current M4 local image scan (RepoDigests=None) and in all Trivy 0.76.2 `trivy sbom` scans (ArtifactType=cyclonedx -> root PURL nil); package-scope OpenVEX requires external CI guard on Metadata.ImageID and exact version+arch+distro(+epoch) qualifiers."
+      },
+      "approved_vex": false
+    },
+    {
+      "index": 32,
+      "group": "FANOUT_34",
+      "cve": "CVE-2026-78410",
+      "package": "libblkid1",
+      "installed_version": "2.41.5-0+deb13u1",
+      "architecture": "amd64",
+      "source_package": "util-linux (2.41.5-0+deb13u1)",
+      "image_purl": "pkg:deb/debian/libblkid1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8",
+      "sbom_purl": "pkg:deb/debian/libblkid1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&upstream=util-linux",
+      "cdx_bom_ref": "pkg:deb/debian/libblkid1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&package-id=5c8cb5d5c2e5df78&upstream=util-linux",
+      "advisory_and_upstream_urls": [
+        "https://security-tracker.debian.org/tracker/CVE-2026-78410",
+        "https://github.com/util-linux/util-linux/security/advisories/GHSA-rh77-686x-2f2m",
+        "https://github.com/util-linux/util-linux/commit/b21f4cee55f7",
+        "https://github.com/util-linux/util-linux/commit/9fcb98bf08d9"
+      ],
+      "vulnerable_component_upstream": "libmount/src/context.c & libmount/src/hook_idmap.c (unpinned restricted bind mount source + X-mount.owner/group/mode redirection)",
+      "sibling_owner_in_debian": "libmount1 (/usr/lib/x86_64-linux-gnu/libmount.so.1.1.0) & mount (/usr/bin/mount) — installed in M4 and RETAINED in 17 active findings",
+      "debian_deb_url": "https://deb.debian.org/debian/pool/main/u/util-linux/libblkid1_2.41.5-0+deb13u1_amd64.deb",
+      "debian_deb_sha256": "81535f3c2c0efc732965907c8749103a0a26377c761622c9ce39b4c92dcde52f",
+      "debian_deb_size_bytes": 171612,
+      "spdx_hash_verification": {
+        "spdx_owned_files": 2,
+        "deb_regular_sha256_matches": 2,
+        "deb_hardlink_sha256_matches": 0,
+        "total_verified_matches": 2,
+        "mismatches": 0
+      },
+      "elf_binary_count": 1,
+      "elf_dt_needed_union": [
+        "ld-linux-x86-64.so.2",
+        "libc.so.6"
+      ],
+      "sample_elf_sha256": [
+        {
+          "path": "/usr/lib/x86_64-linux-gnu/libblkid.so.1.1.0",
+          "sha256": "116b712c143ac68bb59f6d8e32ed8e05e0772c730a9ba55ec544dd28916af58c",
+          "size": 396256
+        }
+      ],
+      "applicability_category": "VULNERABLE_CODE_NOT_PRESENT_IN_BINARY_PACKAGE",
+      "eligible_for_vex_not_affected": true,
+      "proposed_justification": "vulnerable_code_not_present",
+      "applicability_rationale": "Upstream v2.41.6 fix commits b21f4cee55f7 & 9fcb98bf08d9 modify libmount/src/context.c & hook_idmap.c, compiled solely into libmount.so.1.1.0 (libmount1). Verified ELF DT_NEEDED=['ld-linux-x86-64.so.2', 'libc.so.6'] (zero linkage to vulnerable component).",
+      "invalidation_conditions": "Invalidated immediately if: (1) image_config_id changes from sha256:6f98ab2dbd5e69d3b03a05c1442c3f4259f8e71a2187c75909333bfe63a31d8a without re-verifying SPDX hashes; (2) libblkid1 version/epoch/arch changes from 2.41.5-0+deb13u1 (amd64); (3) sibling package owning vulnerable component (libmount1 (/usr/lib/x86_64-linux-gnu/libmount.so.1.1.0) & mount (/usr/bin/mount)) is installed or copied into rootfs; (4) scanner changes from Trivy 0.76.2 or VEX statement omits version, arch, distro, or epoch qualifiers.",
+      "trivy_0762_matcher": {
+        "image_purl_matches_trivy_0762_image_scan": true,
+        "sbom_purl_matches_trivy_0762_image_scan": false,
+        "image_purl_matches_trivy_0762_syft_cdx": true,
+        "sbom_purl_matches_trivy_0762_syft_cdx": true,
+        "dual_exact_purl_matches_both_scans": true,
+        "detected_in_raw_m4_sbom_cdx_gate": false,
+        "qualifier_differences": {
+          "upstream": [
+            null,
+            "util-linux"
+          ]
+        },
+        "matcher_limitation": "OpenVEX container product scope (pkg:oci/... + subcomponents) evaluates to 0 matches in current M4 local image scan (RepoDigests=None) and in all Trivy 0.76.2 `trivy sbom` scans (ArtifactType=cyclonedx -> root PURL nil); package-scope OpenVEX requires external CI guard on Metadata.ImageID and exact version+arch+distro(+epoch) qualifiers."
+      },
+      "approved_vex": false
+    },
+    {
+      "index": 33,
+      "group": "FANOUT_34",
+      "cve": "CVE-2026-78410",
+      "package": "liblastlog2-2",
+      "installed_version": "2.41.5-0+deb13u1",
+      "architecture": "amd64",
+      "source_package": "util-linux (2.41.5-0+deb13u1)",
+      "image_purl": "pkg:deb/debian/liblastlog2-2@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8",
+      "sbom_purl": "pkg:deb/debian/liblastlog2-2@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&upstream=util-linux",
+      "cdx_bom_ref": "pkg:deb/debian/liblastlog2-2@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&package-id=bd4b70ba8c48d583&upstream=util-linux",
+      "advisory_and_upstream_urls": [
+        "https://security-tracker.debian.org/tracker/CVE-2026-78410",
+        "https://github.com/util-linux/util-linux/security/advisories/GHSA-rh77-686x-2f2m",
+        "https://github.com/util-linux/util-linux/commit/b21f4cee55f7",
+        "https://github.com/util-linux/util-linux/commit/9fcb98bf08d9"
+      ],
+      "vulnerable_component_upstream": "libmount/src/context.c & libmount/src/hook_idmap.c (unpinned restricted bind mount source + X-mount.owner/group/mode redirection)",
+      "sibling_owner_in_debian": "libmount1 (/usr/lib/x86_64-linux-gnu/libmount.so.1.1.0) & mount (/usr/bin/mount) — installed in M4 and RETAINED in 17 active findings",
+      "debian_deb_url": "https://deb.debian.org/debian/pool/main/u/util-linux/liblastlog2-2_2.41.5-0+deb13u1_amd64.deb",
+      "debian_deb_sha256": "abb76aecbf51479e6e193873dfddaa1b88667dc0b1db82a11286a67550ba1557",
+      "debian_deb_size_bytes": 28772,
+      "spdx_hash_verification": {
+        "spdx_owned_files": 2,
+        "deb_regular_sha256_matches": 2,
+        "deb_hardlink_sha256_matches": 0,
+        "total_verified_matches": 2,
+        "mismatches": 0
+      },
+      "elf_binary_count": 1,
+      "elf_dt_needed_union": [
+        "libc.so.6",
+        "libsqlite3.so.0"
+      ],
+      "sample_elf_sha256": [
+        {
+          "path": "/usr/lib/x86_64-linux-gnu/liblastlog2.so.2.0.0",
+          "sha256": "fe1fcd313c8a8366b16bb22f4c15980b604c465bae8957c26ae2cb2b0dd9a960",
+          "size": 18424
+        }
+      ],
+      "applicability_category": "VULNERABLE_CODE_NOT_PRESENT_IN_BINARY_PACKAGE",
+      "eligible_for_vex_not_affected": true,
+      "proposed_justification": "vulnerable_code_not_present",
+      "applicability_rationale": "Upstream v2.41.6 fix commits b21f4cee55f7 & 9fcb98bf08d9 modify libmount/src/context.c & hook_idmap.c, compiled solely into libmount.so.1.1.0 (libmount1). Verified ELF DT_NEEDED=['libc.so.6', 'libsqlite3.so.0'] (zero linkage to vulnerable component).",
+      "invalidation_conditions": "Invalidated immediately if: (1) image_config_id changes from sha256:6f98ab2dbd5e69d3b03a05c1442c3f4259f8e71a2187c75909333bfe63a31d8a without re-verifying SPDX hashes; (2) liblastlog2-2 version/epoch/arch changes from 2.41.5-0+deb13u1 (amd64); (3) sibling package owning vulnerable component (libmount1 (/usr/lib/x86_64-linux-gnu/libmount.so.1.1.0) & mount (/usr/bin/mount)) is installed or copied into rootfs; (4) scanner changes from Trivy 0.76.2 or VEX statement omits version, arch, distro, or epoch qualifiers.",
+      "trivy_0762_matcher": {
+        "image_purl_matches_trivy_0762_image_scan": true,
+        "sbom_purl_matches_trivy_0762_image_scan": false,
+        "image_purl_matches_trivy_0762_syft_cdx": true,
+        "sbom_purl_matches_trivy_0762_syft_cdx": true,
+        "dual_exact_purl_matches_both_scans": true,
+        "detected_in_raw_m4_sbom_cdx_gate": false,
+        "qualifier_differences": {
+          "upstream": [
+            null,
+            "util-linux"
+          ]
+        },
+        "matcher_limitation": "OpenVEX container product scope (pkg:oci/... + subcomponents) evaluates to 0 matches in current M4 local image scan (RepoDigests=None) and in all Trivy 0.76.2 `trivy sbom` scans (ArtifactType=cyclonedx -> root PURL nil); package-scope OpenVEX requires external CI guard on Metadata.ImageID and exact version+arch+distro(+epoch) qualifiers."
+      },
+      "approved_vex": false
+    },
+    {
+      "index": 34,
+      "group": "FANOUT_34",
+      "cve": "CVE-2026-78410",
+      "package": "libsmartcols1",
+      "installed_version": "2.41.5-0+deb13u1",
+      "architecture": "amd64",
+      "source_package": "util-linux (2.41.5-0+deb13u1)",
+      "image_purl": "pkg:deb/debian/libsmartcols1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8",
+      "sbom_purl": "pkg:deb/debian/libsmartcols1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&upstream=util-linux",
+      "cdx_bom_ref": "pkg:deb/debian/libsmartcols1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&package-id=a6e51e84db754048&upstream=util-linux",
+      "advisory_and_upstream_urls": [
+        "https://security-tracker.debian.org/tracker/CVE-2026-78410",
+        "https://github.com/util-linux/util-linux/security/advisories/GHSA-rh77-686x-2f2m",
+        "https://github.com/util-linux/util-linux/commit/b21f4cee55f7",
+        "https://github.com/util-linux/util-linux/commit/9fcb98bf08d9"
+      ],
+      "vulnerable_component_upstream": "libmount/src/context.c & libmount/src/hook_idmap.c (unpinned restricted bind mount source + X-mount.owner/group/mode redirection)",
+      "sibling_owner_in_debian": "libmount1 (/usr/lib/x86_64-linux-gnu/libmount.so.1.1.0) & mount (/usr/bin/mount) — installed in M4 and RETAINED in 17 active findings",
+      "debian_deb_url": "https://deb.debian.org/debian/pool/main/u/util-linux/libsmartcols1_2.41.5-0+deb13u1_amd64.deb",
+      "debian_deb_sha256": "d96bac9c8805685f2734885098a214b82950da6ebb182c27a6b7a124a0323392",
+      "debian_deb_size_bytes": 143216,
+      "spdx_hash_verification": {
+        "spdx_owned_files": 2,
+        "deb_regular_sha256_matches": 2,
+        "deb_hardlink_sha256_matches": 0,
+        "total_verified_matches": 2,
+        "mismatches": 0
+      },
+      "elf_binary_count": 1,
+      "elf_dt_needed_union": [
+        "ld-linux-x86-64.so.2",
+        "libc.so.6"
+      ],
+      "sample_elf_sha256": [
+        {
+          "path": "/usr/lib/x86_64-linux-gnu/libsmartcols.so.1.1.0",
+          "sha256": "f97455584112dae5d2594ca9a771af006343088444ca1d62a02329eb51534c47",
+          "size": 313496
+        }
+      ],
+      "applicability_category": "VULNERABLE_CODE_NOT_PRESENT_IN_BINARY_PACKAGE",
+      "eligible_for_vex_not_affected": true,
+      "proposed_justification": "vulnerable_code_not_present",
+      "applicability_rationale": "Upstream v2.41.6 fix commits b21f4cee55f7 & 9fcb98bf08d9 modify libmount/src/context.c & hook_idmap.c, compiled solely into libmount.so.1.1.0 (libmount1). Verified ELF DT_NEEDED=['ld-linux-x86-64.so.2', 'libc.so.6'] (zero linkage to vulnerable component).",
+      "invalidation_conditions": "Invalidated immediately if: (1) image_config_id changes from sha256:6f98ab2dbd5e69d3b03a05c1442c3f4259f8e71a2187c75909333bfe63a31d8a without re-verifying SPDX hashes; (2) libsmartcols1 version/epoch/arch changes from 2.41.5-0+deb13u1 (amd64); (3) sibling package owning vulnerable component (libmount1 (/usr/lib/x86_64-linux-gnu/libmount.so.1.1.0) & mount (/usr/bin/mount)) is installed or copied into rootfs; (4) scanner changes from Trivy 0.76.2 or VEX statement omits version, arch, distro, or epoch qualifiers.",
+      "trivy_0762_matcher": {
+        "image_purl_matches_trivy_0762_image_scan": true,
+        "sbom_purl_matches_trivy_0762_image_scan": false,
+        "image_purl_matches_trivy_0762_syft_cdx": true,
+        "sbom_purl_matches_trivy_0762_syft_cdx": true,
+        "dual_exact_purl_matches_both_scans": true,
+        "detected_in_raw_m4_sbom_cdx_gate": false,
+        "qualifier_differences": {
+          "upstream": [
+            null,
+            "util-linux"
+          ]
+        },
+        "matcher_limitation": "OpenVEX container product scope (pkg:oci/... + subcomponents) evaluates to 0 matches in current M4 local image scan (RepoDigests=None) and in all Trivy 0.76.2 `trivy sbom` scans (ArtifactType=cyclonedx -> root PURL nil); package-scope OpenVEX requires external CI guard on Metadata.ImageID and exact version+arch+distro(+epoch) qualifiers."
+      },
+      "approved_vex": false
+    },
+    {
+      "index": 35,
+      "group": "FANOUT_34",
+      "cve": "CVE-2026-78410",
+      "package": "libuuid1",
+      "installed_version": "2.41.5-0+deb13u1",
+      "architecture": "amd64",
+      "source_package": "util-linux (2.41.5-0+deb13u1)",
+      "image_purl": "pkg:deb/debian/libuuid1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8",
+      "sbom_purl": "pkg:deb/debian/libuuid1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&upstream=util-linux",
+      "cdx_bom_ref": "pkg:deb/debian/libuuid1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&package-id=faedc3139e685610&upstream=util-linux",
+      "advisory_and_upstream_urls": [
+        "https://security-tracker.debian.org/tracker/CVE-2026-78410",
+        "https://github.com/util-linux/util-linux/security/advisories/GHSA-rh77-686x-2f2m",
+        "https://github.com/util-linux/util-linux/commit/b21f4cee55f7",
+        "https://github.com/util-linux/util-linux/commit/9fcb98bf08d9"
+      ],
+      "vulnerable_component_upstream": "libmount/src/context.c & libmount/src/hook_idmap.c (unpinned restricted bind mount source + X-mount.owner/group/mode redirection)",
+      "sibling_owner_in_debian": "libmount1 (/usr/lib/x86_64-linux-gnu/libmount.so.1.1.0) & mount (/usr/bin/mount) — installed in M4 and RETAINED in 17 active findings",
+      "debian_deb_url": "https://deb.debian.org/debian/pool/main/u/util-linux/libuuid1_2.41.5-0+deb13u1_amd64.deb",
+      "debian_deb_sha256": "c1bf4c4c3ff48c57fabf93307dfb56996b60cfa33927afc4158b5db36fb2721e",
+      "debian_deb_size_bytes": 37848,
+      "spdx_hash_verification": {
+        "spdx_owned_files": 2,
+        "deb_regular_sha256_matches": 2,
+        "deb_hardlink_sha256_matches": 0,
+        "total_verified_matches": 2,
+        "mismatches": 0
+      },
+      "elf_binary_count": 1,
+      "elf_dt_needed_union": [
+        "ld-linux-x86-64.so.2",
+        "libc.so.6"
+      ],
+      "sample_elf_sha256": [
+        {
+          "path": "/usr/lib/x86_64-linux-gnu/libuuid.so.1.3.0",
+          "sha256": "632fd43a9d8d6f3496833b7e62e7840f397163373dddf8b8eb0b2b7f36593117",
+          "size": 39048
+        }
+      ],
+      "applicability_category": "VULNERABLE_CODE_NOT_PRESENT_IN_BINARY_PACKAGE",
+      "eligible_for_vex_not_affected": true,
+      "proposed_justification": "vulnerable_code_not_present",
+      "applicability_rationale": "Upstream v2.41.6 fix commits b21f4cee55f7 & 9fcb98bf08d9 modify libmount/src/context.c & hook_idmap.c, compiled solely into libmount.so.1.1.0 (libmount1). Verified ELF DT_NEEDED=['ld-linux-x86-64.so.2', 'libc.so.6'] (zero linkage to vulnerable component).",
+      "invalidation_conditions": "Invalidated immediately if: (1) image_config_id changes from sha256:6f98ab2dbd5e69d3b03a05c1442c3f4259f8e71a2187c75909333bfe63a31d8a without re-verifying SPDX hashes; (2) libuuid1 version/epoch/arch changes from 2.41.5-0+deb13u1 (amd64); (3) sibling package owning vulnerable component (libmount1 (/usr/lib/x86_64-linux-gnu/libmount.so.1.1.0) & mount (/usr/bin/mount)) is installed or copied into rootfs; (4) scanner changes from Trivy 0.76.2 or VEX statement omits version, arch, distro, or epoch qualifiers.",
+      "trivy_0762_matcher": {
+        "image_purl_matches_trivy_0762_image_scan": true,
+        "sbom_purl_matches_trivy_0762_image_scan": false,
+        "image_purl_matches_trivy_0762_syft_cdx": true,
+        "sbom_purl_matches_trivy_0762_syft_cdx": true,
+        "dual_exact_purl_matches_both_scans": true,
+        "detected_in_raw_m4_sbom_cdx_gate": false,
+        "qualifier_differences": {
+          "upstream": [
+            null,
+            "util-linux"
+          ]
+        },
+        "matcher_limitation": "OpenVEX container product scope (pkg:oci/... + subcomponents) evaluates to 0 matches in current M4 local image scan (RepoDigests=None) and in all Trivy 0.76.2 `trivy sbom` scans (ArtifactType=cyclonedx -> root PURL nil); package-scope OpenVEX requires external CI guard on Metadata.ImageID and exact version+arch+distro(+epoch) qualifiers."
+      },
+      "approved_vex": false
+    },
+    {
+      "index": 36,
+      "group": "FANOUT_34",
+      "cve": "CVE-2026-78410",
+      "package": "login",
+      "installed_version": "1:4.16.0-2+really2.41.5-0+deb13u1",
+      "architecture": "amd64",
+      "source_package": "util-linux (2.41.5-0+deb13u1)",
+      "image_purl": "pkg:deb/debian/login@4.16.0-2%2Breally2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&epoch=1",
+      "sbom_purl": "pkg:deb/debian/login@1%3A4.16.0-2%2Breally2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&upstream=util-linux%402.41.5-0%2Bdeb13u1",
+      "cdx_bom_ref": "pkg:deb/debian/login@1%3A4.16.0-2%2Breally2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&package-id=9db9d188fa9e89fc&upstream=util-linux%402.41.5-0%2Bdeb13u1",
+      "advisory_and_upstream_urls": [
+        "https://security-tracker.debian.org/tracker/CVE-2026-78410",
+        "https://github.com/util-linux/util-linux/security/advisories/GHSA-rh77-686x-2f2m",
+        "https://github.com/util-linux/util-linux/commit/b21f4cee55f7",
+        "https://github.com/util-linux/util-linux/commit/9fcb98bf08d9"
+      ],
+      "vulnerable_component_upstream": "libmount/src/context.c & libmount/src/hook_idmap.c (unpinned restricted bind mount source + X-mount.owner/group/mode redirection)",
+      "sibling_owner_in_debian": "libmount1 (/usr/lib/x86_64-linux-gnu/libmount.so.1.1.0) & mount (/usr/bin/mount) — installed in M4 and RETAINED in 17 active findings",
+      "debian_deb_url": "https://deb.debian.org/debian/pool/main/u/util-linux/login_4.16.0-2+really2.41.5-0+deb13u1_amd64.deb",
+      "debian_deb_sha256": "8fc5869532a73d577c4abb5ed917e048bbd72148702ea1dcadd3817064f3e887",
+      "debian_deb_size_bytes": 114952,
+      "spdx_hash_verification": {
+        "spdx_owned_files": 6,
+        "deb_regular_sha256_matches": 6,
+        "deb_hardlink_sha256_matches": 0,
+        "total_verified_matches": 6,
+        "mismatches": 0
+      },
+      "elf_binary_count": 3,
+      "elf_dt_needed_union": [
+        "libaudit.so.1",
+        "libc.so.6",
+        "libcrypt.so.1",
+        "libpam.so.0",
+        "libpam_misc.so.0"
+      ],
+      "sample_elf_sha256": [
+        {
+          "path": "/usr/bin/login",
+          "sha256": "c54c7e6f0e2174d274f85b42bd9e0ed5e0478339e05db88d1105682c7d821f1b",
+          "size": 92552
+        },
+        {
+          "path": "/usr/bin/newgrp",
+          "sha256": "e02de4ffdaa92a9a2a7b9014fa612ba3ce394fdb178e23f644f8fc61ad633f88",
+          "size": 18816
+        },
+        {
+          "path": "/usr/sbin/nologin",
+          "sha256": "f352af290b6b3d74f4a9037658926956943102bc075708c0c79012139e8299d2",
+          "size": 22912
+        }
+      ],
+      "applicability_category": "VULNERABLE_CODE_NOT_PRESENT_IN_BINARY_PACKAGE",
+      "eligible_for_vex_not_affected": true,
+      "proposed_justification": "vulnerable_code_not_present",
+      "applicability_rationale": "Upstream v2.41.6 fix commits b21f4cee55f7 & 9fcb98bf08d9 modify libmount/src/context.c & hook_idmap.c, compiled solely into libmount.so.1.1.0 (libmount1). Verified ELF DT_NEEDED=['libaudit.so.1', 'libc.so.6', 'libcrypt.so.1', 'libpam.so.0', 'libpam_misc.so.0'] (zero linkage to vulnerable component).",
+      "invalidation_conditions": "Invalidated immediately if: (1) image_config_id changes from sha256:6f98ab2dbd5e69d3b03a05c1442c3f4259f8e71a2187c75909333bfe63a31d8a without re-verifying SPDX hashes; (2) login version/epoch/arch changes from 1:4.16.0-2+really2.41.5-0+deb13u1 (amd64); (3) sibling package owning vulnerable component (libmount1 (/usr/lib/x86_64-linux-gnu/libmount.so.1.1.0) & mount (/usr/bin/mount)) is installed or copied into rootfs; (4) scanner changes from Trivy 0.76.2 or VEX statement omits version, arch, distro, or epoch qualifiers.",
+      "trivy_0762_matcher": {
+        "image_purl_matches_trivy_0762_image_scan": true,
+        "sbom_purl_matches_trivy_0762_image_scan": false,
+        "image_purl_matches_trivy_0762_syft_cdx": false,
+        "sbom_purl_matches_trivy_0762_syft_cdx": true,
+        "dual_exact_purl_matches_both_scans": true,
+        "detected_in_raw_m4_sbom_cdx_gate": false,
+        "qualifier_differences": {
+          "epoch": [
+            "1",
+            null
+          ],
+          "upstream": [
+            null,
+            "util-linux@2.41.5-0+deb13u1"
+          ]
+        },
+        "matcher_limitation": "OpenVEX container product scope (pkg:oci/... + subcomponents) evaluates to 0 matches in current M4 local image scan (RepoDigests=None) and in all Trivy 0.76.2 `trivy sbom` scans (ArtifactType=cyclonedx -> root PURL nil); package-scope OpenVEX requires external CI guard on Metadata.ImageID and exact version+arch+distro(+epoch) qualifiers."
+      },
+      "approved_vex": false
+    },
+    {
+      "index": 37,
+      "group": "FANOUT_34",
+      "cve": "CVE-2026-78410",
+      "package": "util-linux",
+      "installed_version": "2.41.5-0+deb13u1",
+      "architecture": "amd64",
+      "source_package": "util-linux (2.41.5-0+deb13u1)",
+      "image_purl": "pkg:deb/debian/util-linux@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8",
+      "sbom_purl": "pkg:deb/debian/util-linux@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8",
+      "cdx_bom_ref": "pkg:deb/debian/util-linux@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&package-id=166978fa81223e72",
+      "advisory_and_upstream_urls": [
+        "https://security-tracker.debian.org/tracker/CVE-2026-78410",
+        "https://github.com/util-linux/util-linux/security/advisories/GHSA-rh77-686x-2f2m",
+        "https://github.com/util-linux/util-linux/commit/b21f4cee55f7",
+        "https://github.com/util-linux/util-linux/commit/9fcb98bf08d9"
+      ],
+      "vulnerable_component_upstream": "libmount/src/context.c & libmount/src/hook_idmap.c (unpinned restricted bind mount source + X-mount.owner/group/mode redirection)",
+      "sibling_owner_in_debian": "libmount1 (/usr/lib/x86_64-linux-gnu/libmount.so.1.1.0) & mount (/usr/bin/mount) — installed in M4 and RETAINED in 17 active findings",
+      "debian_deb_url": "https://deb.debian.org/debian/pool/main/u/util-linux/util-linux_2.41.5-0+deb13u1_amd64.deb",
+      "debian_deb_sha256": "7d5b1176cc3d8cc6b290b3ec17af458f362d9200845f30da22057a8198744430",
+      "debian_deb_size_bytes": 1242392,
+      "spdx_hash_verification": {
+        "spdx_owned_files": 128,
+        "deb_regular_sha256_matches": 128,
+        "deb_hardlink_sha256_matches": 0,
+        "total_verified_matches": 128,
+        "mismatches": 0
+      },
+      "elf_binary_count": 62,
+      "elf_dt_needed_union": [
+        "ld-linux-x86-64.so.2",
+        "libblkid.so.1",
+        "libc.so.6",
+        "libcap-ng.so.0",
+        "libcrypt.so.1",
+        "liblastlog2.so.2",
+        "libmount.so.1",
+        "libpam.so.0",
+        "libpam_misc.so.0",
+        "libselinux.so.1",
+        "libsmartcols.so.1",
+        "libsystemd.so.0",
+        "libtinfo.so.6",
+        "libudev.so.1",
+        "libuuid.so.1"
+      ],
+      "sample_elf_sha256": [
+        {
+          "path": "/usr/bin/choom",
+          "sha256": "fe71183d4a5c12b0cd8d5535741ba4de7e8f4aa0800f85a027ef639e8758e678",
+          "size": 55688
+        },
+        {
+          "path": "/usr/bin/chrt",
+          "sha256": "c01e7ed7374201e4cdf81b75fc0acf4ec3b0b1cf4a20d26ce5579c1bd32d17ec",
+          "size": 72072
+        },
+        {
+          "path": "/usr/bin/dmesg",
+          "sha256": "605698ef166c53fc53c97338b7d0eadd95cec93daff93fac8b213932a9e8fbd0",
+          "size": 90840
+        }
+      ],
+      "applicability_category": "DYNAMIC_DEP_LOADS_VULN_SHARED_LIB_AND_SBOM_GATE_PROXY",
+      "eligible_for_vex_not_affected": false,
+      "proposed_justification": null,
+      "applicability_rationale": "128/128 files in util-linux .deb do NOT contain static libmount/src/* code, and the 7 ELFs with DT_NEEDED=libmount.so.1 (findmnt, lsblk, lslocks, lsns, mountpoint, fsck, fstrim) import 0 mnt_context_* symbols. HOWEVER: (1) util-linux Pre-Depends on libmount1 (= 2.41.5-0+deb13u1) and maps libmount.so.1 into process memory at runtime; (2) in `trivy sbom sbom.cdx.json`, util-linux is the ONLY component surfacing this CVE because Trivy 0.76.2 ignores `&upstream=util-linux` on libmount1/mount. Retained fail-closed (do NOT propose vulnerable_code_not_present).",
+      "invalidation_conditions": "Invalidated immediately if: (1) image_config_id changes from sha256:6f98ab2dbd5e69d3b03a05c1442c3f4259f8e71a2187c75909333bfe63a31d8a without re-verifying SPDX hashes; (2) util-linux version/epoch/arch changes from 2.41.5-0+deb13u1 (amd64); (3) sibling package owning vulnerable component (libmount1 (/usr/lib/x86_64-linux-gnu/libmount.so.1.1.0) & mount (/usr/bin/mount)) is installed or copied into rootfs; (4) scanner changes from Trivy 0.76.2 or VEX statement omits version, arch, distro, or epoch qualifiers.",
+      "trivy_0762_matcher": {
+        "image_purl_matches_trivy_0762_image_scan": true,
+        "sbom_purl_matches_trivy_0762_image_scan": true,
+        "image_purl_matches_trivy_0762_syft_cdx": true,
+        "sbom_purl_matches_trivy_0762_syft_cdx": true,
+        "dual_exact_purl_matches_both_scans": true,
+        "detected_in_raw_m4_sbom_cdx_gate": true,
+        "qualifier_differences": {},
+        "matcher_limitation": "OpenVEX container product scope (pkg:oci/... + subcomponents) evaluates to 0 matches in current M4 local image scan (RepoDigests=None) and in all Trivy 0.76.2 `trivy sbom` scans (ArtifactType=cyclonedx -> root PURL nil); package-scope OpenVEX requires external CI guard on Metadata.ImageID and exact version+arch+distro(+epoch) qualifiers."
+      },
+      "approved_vex": false
+    },
+    {
+      "index": 38,
+      "group": "PRIORITY_4",
+      "cve": "CVE-2026-9538",
+      "package": "perl-base",
+      "installed_version": "5.40.1-6+deb13u1",
+      "architecture": "amd64",
+      "source_package": "perl (5.40.1-6+deb13u1)",
+      "image_purl": "pkg:deb/debian/perl-base@5.40.1-6%2Bdeb13u1?arch=amd64&distro=debian-13.8",
+      "sbom_purl": "pkg:deb/debian/perl-base@5.40.1-6%2Bdeb13u1?arch=amd64&distro=debian-13.8&upstream=perl",
+      "cdx_bom_ref": "pkg:deb/debian/perl-base@5.40.1-6%2Bdeb13u1?arch=amd64&distro=debian-13.8&package-id=1ed310f43f3fc66d&upstream=perl",
+      "advisory_and_upstream_urls": [
+        "https://security-tracker.debian.org/tracker/CVE-2026-9538",
+        "https://github.com/jib/archive-tar-new/commit/f9af01426038e29d9578825a0cd3626946ab08c7",
+        "https://lists.security.metacpan.org/cve-announce/msg/40396448/"
+      ],
+      "vulnerable_component_upstream": "lib/Archive/Tar.pm (_read_tar() unbounded 12-byte tar entry size scalar allocation)",
+      "sibling_owner_in_debian": "perl-modules-5.40 (/usr/share/perl/5.40.1/Archive/Tar.pm) & libarchive-tar-perl — NOT installed in M4 image",
+      "debian_deb_url": "https://deb.debian.org/debian/pool/main/p/perl/perl-base_5.40.1-6+deb13u1_amd64.deb",
+      "debian_deb_sha256": "b795464137a0f4d443fc9284f4b93e883fb83883cb533adf300ac660807a352a",
+      "debian_deb_size_bytes": 1666320,
+      "spdx_hash_verification": {
+        "spdx_owned_files": 618,
+        "deb_regular_sha256_matches": 617,
+        "deb_hardlink_sha256_matches": 1,
+        "total_verified_matches": 618,
+        "mismatches": 0
+      },
+      "elf_binary_count": 11,
+      "elf_dt_needed_union": [
+        "ld-linux-x86-64.so.2",
+        "libc.so.6",
+        "libcrypt.so.1",
+        "libm.so.6"
+      ],
+      "sample_elf_sha256": [
+        {
+          "path": "/usr/bin/perl",
+          "sha256": "b85210f03baeb859ee20b1324e59497f27f319eda9e2d3d1ecd163a79d884a7d",
+          "size": 3935376
+        },
+        {
+          "path": "/usr/lib/x86_64-linux-gnu/perl-base/auto/Cwd/Cwd.so",
+          "sha256": "c39636c42b981ba229786f0777612d3b88cc9c72b4920a08a6d66ed60a0fecd2",
+          "size": 18784
+        },
+        {
+          "path": "/usr/lib/x86_64-linux-gnu/perl-base/auto/Fcntl/Fcntl.so",
+          "sha256": "4bc4d110be4e3b3d9feb4bbf88bb09d7a6d223aa192bace95b25f70af6a4a5bc",
+          "size": 22736
+        }
+      ],
+      "applicability_category": "VULNERABLE_CODE_NOT_PRESENT_IN_BINARY_PACKAGE",
+      "eligible_for_vex_not_affected": true,
+      "proposed_justification": "vulnerable_code_not_present",
+      "applicability_rationale": "Upstream fix commit f9af0142 touches only lib/Archive/Tar.pm; debian/perl-base.install excludes Archive/Tar; 618/618 files in perl-base .deb match M4 SPDX SHA-256 (617 regular + 1 hardlink /usr/bin/perl5.40.1) with 0 Archive/Tar files across all 2,834 M4 SPDX paths. Verified ELF DT_NEEDED=['ld-linux-x86-64.so.2', 'libc.so.6', 'libcrypt.so.1', 'libm.so.6'] (zero linkage to vulnerable component).",
+      "invalidation_conditions": "Invalidated immediately if: (1) image_config_id changes from sha256:6f98ab2dbd5e69d3b03a05c1442c3f4259f8e71a2187c75909333bfe63a31d8a without re-verifying SPDX hashes; (2) perl-base version/epoch/arch changes from 5.40.1-6+deb13u1 (amd64); (3) sibling package owning vulnerable component (perl-modules-5.40 (/usr/share/perl/5.40.1/Archive/Tar.pm) & libarchive-tar-perl) is installed or copied into rootfs; (4) scanner changes from Trivy 0.76.2 or VEX statement omits version, arch, distro, or epoch qualifiers.",
+      "trivy_0762_matcher": {
+        "image_purl_matches_trivy_0762_image_scan": true,
+        "sbom_purl_matches_trivy_0762_image_scan": false,
+        "image_purl_matches_trivy_0762_syft_cdx": true,
+        "sbom_purl_matches_trivy_0762_syft_cdx": true,
+        "dual_exact_purl_matches_both_scans": true,
+        "detected_in_raw_m4_sbom_cdx_gate": false,
+        "qualifier_differences": {
+          "upstream": [
+            null,
+            "perl"
+          ]
+        },
+        "matcher_limitation": "OpenVEX container product scope (pkg:oci/... + subcomponents) evaluates to 0 matches in current M4 local image scan (RepoDigests=None) and in all Trivy 0.76.2 `trivy sbom` scans (ArtifactType=cyclonedx -> root PURL nil); package-scope OpenVEX requires external CI guard on Metadata.ImageID and exact version+arch+distro(+epoch) qualifiers."
+      },
+      "approved_vex": false
+    }
+  ]
+}

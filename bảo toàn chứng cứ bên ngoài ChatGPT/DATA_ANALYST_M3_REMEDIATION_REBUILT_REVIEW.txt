@@ -1,0 +1,49 @@
+DATA ANALYST — M3 reconstructed from CANDIDATE, 30/11/2026
+Scope: PASS_ISOLATED static + transport mock (real local HTTP). Not old REVIEWED byte-for-byte.
+PASS candidate ZIP SHA-256
+PASS 25 unique entries and CRC
+PASS candidate HANDOFF_ALL_SHA256SUMS.txt: 24/24
+PASS candidate SHA256SUMS.txt: 19/19
+PASS 20 unique upload allowlist entries
+PASS only 3 execution files plus manifest changed
+PASS byte-identical deploy/app.py
+PASS byte-identical deploy/page_ocr.py
+PASS byte-identical deploy/coordinate_binder.py
+PASS byte-identical deploy/requirements-linux-x86_64-cp313.lock
+PASS byte-identical deploy/Dockerfile
+PASS byte-identical tests/test_security.py
+PASS byte-identical tests/requirements-test.lock
+PASS byte-identical ci/audit_and_sbom.sh
+PASS Python syntax deploy/app.py
+PASS Python syntax deploy/coordinate_binder.py
+PASS Python syntax deploy/page_ocr.py
+PASS bash syntax ci/verify_source_integrity.sh
+PASS bash syntax ci/install_pinned_audit_tools.sh
+PASS bash syntax ci/audit_and_sbom.sh
+PASS bash syntax ci/verify_container_runtime.sh
+PASS bash syntax ci/package_evidence.sh
+PASS Python syntax tests/test_security.py
+PASS Python syntax tests/test_container_http_synthetic.py
+PASS actual source integrity script on 20-file tree (19 hashes)
+PASS real dpkg-query format under set -u (host bash package)
+PASS transport readiness: mock docker exec, real loopback
+PASS transport GET headers and path preserved
+PASS transport POST and response binary bytes preserved
+PASS transport fails closed on exec failure
+PASS CI timeout, runner, read-only permissions
+PASS manual workflow trigger only
+PASS workflow unchanged except runtime command argument
+PASS runtime can collect isolated evidence after audit failure
+PASS mandatory audit/runtime/evidence gates fail closed
+PASS server network none, no published port (static)
+PASS security suite image app import guard (static)
+PASS no VEX or blanket suppression in upload
+PASS libzstd patch preserved (static only)
+PASS rebuilt ZIP readback: 20/20 exact bytes and CRC
+PASS actual integrity script on final ZIP extraction: 19/19
+SUMMARY 41 PASS
+ZIP DATA_ANALYST_M3_REMEDIATION_REBUILT.zip 36880 533d99e726ca178263fb32ac3cc5316299867fdc1341bbfe6f3ec59e8f26374a
+Changed: .github/workflows/ocr-runtime-ci.yml, SHA256SUMS.txt, ci/verify_container_runtime.sh, tests/test_container_http_synthetic.py
+NOT_RUN: Docker build, container runtime, 46 security tests in image, Trivy/SBOM, AAN fixture, Render, Worker.
+No CI trigger, no repository mutation, no VEX approval, no paid service.
+M3 overall PARTIAL; next CI requires owner approval, billing gate, and readback of this ZIP.

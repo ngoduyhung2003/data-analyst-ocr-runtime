@@ -1,0 +1,11 @@
+﻿"use strict";
+const assert = require("node:assert/strict");
+const crypto = require("node:crypto");
+const vm = require("node:vm");
+assert.equal(1 + 1, 2);
+assert.deepStrictEqual([...new Set([1,1,2])], [1,2]);
+assert.equal(crypto.createHash("sha256").update("abc").digest("hex"), "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
+vm.runInThisContext("function smokeFn_(a){ const m=new Map([[1,a]]); return {...{x:m.get(1)}}; }");
+assert.deepStrictEqual(smokeFn_(5), {x:5});
+assert.throws(() => assert.equal(1, 2));
+console.log("SMOKE_OK node=" + process.version + " arch=" + process.arch + " platform=" + process.platform);

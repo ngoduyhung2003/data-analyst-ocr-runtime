@@ -1,0 +1,13 @@
+{
+  "actual_request_count": 1,
+  "attempt_id": "INV-RECON-R01-ISSUE17-GET-01",
+  "completed_at_utc": "2026-12-21T02:56:17Z",
+  "follow_redirects": false,
+  "http_status": 200,
+  "max_attempts": 1,
+  "method": "GET",
+  "recorded_at_utc": "2026-12-21T02:56:17Z",
+  "retry_allowed": false,
+  "state": "CONFIRMED",
+  "url": "https://api.github.com/repos/ngoduyhung2003/ai-agent-bridge-queue/issues/17"
+}

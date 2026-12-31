@@ -1,0 +1,411 @@
+--- R02/unified_live_candidate.py
++++ HARDENING_R01/unified_live_candidate.py
+@@ -307,13 +307,13 @@
+     return ws, dbp
+ 
+ 
+-def check_watcher_context(root, project_dir, *, env=None, which=shutil.which):
++def check_watcher_context(root, project_dir, *, env=None, which=shutil.which, expected_sidecar_id=None):
+     ws = _canonical_abs_path(root, must_exist=True, is_dir=True)
+     pdir = _canonical_abs_path(project_dir, must_exist=True, is_dir=True)
+     env = os.environ if env is None else env
+     required_keys = ('ANTIGRAVITY_PROJECT_ID', 'ANTIGRAVITY_LS_ADDRESS', 'ANTIGRAVITY_CSRF_TOKEN')
+     need(all(bool(env.get(k)) for k in required_keys), 'SIDECAR_CONTEXT_MISSING')
+-    verifier.SIDECAR = slot.SIDECAR
++    verifier.SIDECAR = expected_sidecar_id if expected_sidecar_id is not None else slot.SIDECAR
+     verifier.GRANTS = {
+         f'read_file({ws}/{slot.RULE})',
+         f'read_file({ws}/{slot.IN})',
+@@ -1612,7 +1612,7 @@
+ # Unified Watcher & Unified Controller
+ # ---------------------------------------------------------------------------
+ class UnifiedWatcher:
+-    def __init__(self, manifest, plan, project_dir, *, store, lease, env=None, which=shutil.which, clock=utc_text):
++    def __init__(self, manifest, plan, project_dir, *, store, lease, env=None, which=shutil.which, clock=utc_text, expected_sidecar_id=None):
+         ws, _ = validate_session_manifest(manifest, plan=plan)
+         need(isinstance(store, AuthorityStore), 'STORE_REQUIRED')
+         need(isinstance(lease, LiveRoleLease), 'WATCHER_LEASE_REQUIRED')
+@@ -1623,7 +1623,7 @@
+         self.store = store
+         self.lease = lease
+         self.clock = clock
+-        self.context_status = check_watcher_context(ws, self.project_dir, env=env, which=which)
++        self.context_status = check_watcher_context(ws, self.project_dir, env=env, which=which, expected_sidecar_id=expected_sidecar_id)
+         self.lease.verify(expected_role='watcher', expected_store=self.store)
+         self.state = 'READY_NO_DISPATCH'
+ 
+
+--- R02/final_runtime_entrypoints.py
++++ HARDENING_R01/final_runtime_entrypoints.py
+@@ -20,8 +20,11 @@
+ import hashlib
+ import json
+ import os
++import secrets
++import sqlite3
+ import sys
+ import time
++import uuid
+ from ctypes import wintypes
+ from pathlib import Path
+ from typing import Any
+@@ -145,8 +148,105 @@
+     )
+ 
+ 
++READY_ADMISSIONS_SQL = """
++CREATE TABLE IF NOT EXISTS ready_admissions (
++    role TEXT PRIMARY KEY,
++    attempt_id TEXT NOT NULL,
++    pid INTEGER NOT NULL,
++    lease_id TEXT NOT NULL,
++    nonce TEXT NOT NULL,
++    admitted_at TEXT NOT NULL
++)
++"""
++
++
++def _admit_ready_role_once(
++    store: AuthorityStore,
++    *,
++    role: str,
++    attempt_id: str,
++    pid: int,
++    lease_id: str,
++    nonce: str,
++    now: str,
++) -> None:
++    """B1: Durable, SQLite-serialized single-use admission per role.
++    Uses BEGIN IMMEDIATE + PRAGMA synchronous=FULL via store.tx().
++    Prevents concurrent or sequential duplicate attempts BEFORE any lease
++    or receipt mutation. Consumed sessions can NEVER revert to fresh.
++    """
++    need(role in ('watcher', 'controller'), 'ADMISSION_ROLE_INVALID')
++    with store.tx() as c:
++        snap = store._read(c)
++        need(snap.get('status') == 'READY_NO_DISPATCH', 'SESSION_NOT_FRESH_FOR_READY_ADMISSION')
++        c.execute(READY_ADMISSIONS_SQL)
++        try:
++            c.execute(
++                'INSERT INTO ready_admissions(role, attempt_id, pid, lease_id, nonce, admitted_at) VALUES (?,?,?,?,?,?)',
++                (role, attempt_id, int(pid), lease_id, nonce, now),
++            )
++        except sqlite3.IntegrityError:
++            raise Invalid('READY_SESSION_ALREADY_CONSUMED') from None
++
++
++def _get_ready_admission(store: AuthorityStore, role: str) -> dict[str, Any] | None:
++    with store.tx() as c:
++        c.execute(READY_ADMISSIONS_SQL)
++        row = c.execute(
++            'SELECT role, attempt_id, pid, lease_id, nonce, admitted_at FROM ready_admissions WHERE role=?',
++            (role,),
++        ).fetchone()
++    if row is None:
++        return None
++    return {
++        'role': row[0],
++        'attempt_id': row[1],
++        'pid': int(row[2]),
++        'lease_id': row[3],
++        'nonce': row[4],
++        'admitted_at': row[5],
++    }
++
++
++def _publish_receipt_once(path: Path, payload: dict[str, Any]) -> None:
++    """B2: Crash-consistent, no-overwrite receipt publication on Windows NTFS.
++    Writes full JSON to a unique temp file, flushes + fsyncs, then atomically
++    links via `os.link(tmp, path)` (never overwrites an existing receipt via
++    os.replace, and never exposes a partial file).
++    """
++    need(not path.exists(), 'RECEIPT_ALREADY_EXISTS_NO_OVERWRITE')
++    tmp = path.parent / f'.{path.name}.{os.getpid()}.{secrets.token_hex(6)}.tmp'
++    data = json.dumps(payload, indent=2, sort_keys=True)
++    try:
++        with tmp.open('x', encoding='utf-8', newline='\n') as f:
++            f.write(data)
++            f.flush()
++            os.fsync(f.fileno())
++        try:
++            os.link(tmp, path)
++        except FileExistsError:
++            raise Invalid('RECEIPT_ALREADY_EXISTS_NO_OVERWRITE') from None
++    finally:
++        try:
++            if tmp.exists():
++                tmp.unlink()
++        except OSError:
++            pass
++
++
++def _read_receipt_strict(path: Path) -> dict[str, Any]:
++    """Fail-closed JSON receipt reader (rejects partial/malformed/non-dict files)."""
++    try:
++        raw = path.read_text(encoding='utf-8')
++        obj = json.loads(raw)
++    except Exception:
++        raise Invalid('RECEIPT_MALFORMED_OR_PARTIAL') from None
++    need(isinstance(obj, dict), 'RECEIPT_MALFORMED_OR_PARTIAL')
++    return obj
++
++
+ # ---------------------------------------------------------------------------
+-# RA-E03: Dedicated, Structurally Isolated READY-Only Entrypoints
++# RA-E03 / B1-B5: Dedicated, Structurally Isolated READY-Only Entrypoints
+ # (NO permit issuance, NO HTTP transport, NO dispatch reservation, NO AgentAPI)
+ # ---------------------------------------------------------------------------
+ def run_ready_only_watcher(
+@@ -161,12 +261,15 @@
+     env: dict[str, str] | None = None,
+     which=None,
+     now_fn=utc_text,
++    expected_sidecar_id: str | None = None,
+ ) -> dict[str, Any]:
+-    """RA-E03: Dedicated READY-only Watcher entrypoint.
+-    Holds physical `watcher` lease in READY_NO_DISPATCH, publishes session-bound
+-    `watcher.ready.json`, awaits verified `watcher.stop` (within <=15s hold),
+-    releases physical lease, and publishes `watcher.exit.json`.
+-    Structurally incapable of permit issuance, HTTP, dispatch, or AgentAPI.
++    """Hardened READY-only Watcher entrypoint (B1-B3).
++    1. Durable single-use admission in Authority DB (`ready_admissions`) BEFORE
++       acquiring physical lease or touching receipts.
++    2. Acquires physical `watcher` lease in READY_NO_DISPATCH.
++    3. Publishes no-overwrite `watcher.ready.json` bound to attempt_id + nonce.
++    4. Awaits verified session/attempt/nonce-bound `watcher.stop` within <=15s.
++    5. Releases physical lease and publishes no-overwrite `watcher.exit.json`.
+     """
+     need(type(hold_seconds) in (int, float) and 1.0 <= hold_seconds <= 15.0, 'READY_HOLD_BOUNDS_INVALID')
+     sdir = Path(session_dir)
+@@ -180,11 +283,29 @@
+         manifest['authority_db_uuid'],
+         store,
+     )
++    attempt_id = str(uuid.uuid4())
++    ready_nonce = secrets.token_hex(16)
++
++    # B1: Serialized durable single-use admission BEFORE lease/receipt mutation
++    _admit_ready_role_once(
++        store,
++        role='watcher',
++        attempt_id=attempt_id,
++        pid=os.getpid(),
++        lease_id=watch_lease.lease_id,
++        nonce=ready_nonce,
++        now=now_fn(),
++    )
++    need(not (sdir / READY_FILE).exists() and not (sdir / EXIT_FILE).exists(), 'RECEIPT_ALREADY_EXISTS_NO_OVERWRITE')
++
+     watch_lease.acquire()
+     stop_sha = None
+     exit_reason = 'HOLD_TIMEOUT_EXPIRED'
+     try:
+-        watcher_kwargs = {'store': store, 'lease': watch_lease, 'clock': now_fn}
++        watcher_kwargs = {
++            'store': store, 'lease': watch_lease, 'clock': now_fn,
++            'expected_sidecar_id': expected_sidecar_id,
++        }
+         if env is not None:
+             watcher_kwargs['env'] = env
+         if which is not None:
+@@ -197,6 +318,8 @@
+             'mode': 'READY_ONLY_NO_DISPATCH',
+             'session_id': manifest['session_id'],
+             'authority_db_uuid': manifest['authority_db_uuid'],
++            'attempt_id': attempt_id,
++            'nonce': ready_nonce,
+             'role': 'watcher',
+             'role_id': manifest['watcher_role_id'],
+             'lease_id': watch_lease.lease_id,
+@@ -208,7 +331,7 @@
+             'project_uuid': active_env.get('ANTIGRAVITY_PROJECT_ID', ''),
+             'observed_at': now_fn(),
+         }
+-        _atomic_write_json(sdir / READY_FILE, ready_payload)
++        _publish_receipt_once(sdir / READY_FILE, ready_payload)
+ 
+         deadline = time.monotonic() + float(hold_seconds)
+         stop_path = sdir / STOP_FILE
+@@ -216,10 +339,13 @@
+             watch_lease.verify(expected_role='watcher', expected_store=store)
+             if stop_path.is_file():
+                 raw_stop = stop_path.read_bytes()
+-                stop_obj = json.loads(raw_stop.decode('utf-8'))
++                stop_obj = _read_receipt_strict(stop_path)
+                 if (
+                     stop_obj.get('action') == 'STOP_READY_HANDSHAKE'
+                     and stop_obj.get('session_id') == manifest['session_id']
++                    and stop_obj.get('authority_db_uuid') == manifest['authority_db_uuid']
++                    and stop_obj.get('attempt_id') == attempt_id
++                    and stop_obj.get('nonce') == ready_nonce
+                     and stop_obj.get('watcher_pid') == os.getpid()
+                     and stop_obj.get('watcher_lease_id') == watch_lease.lease_id
+                 ):
+@@ -237,6 +363,8 @@
+         'status': 'READY_ONLY_WATCHER_EXITED',
+         'session_id': manifest['session_id'],
+         'authority_db_uuid': manifest['authority_db_uuid'],
++        'attempt_id': attempt_id,
++        'nonce': ready_nonce,
+         'pid': os.getpid(),
+         'lease_id': watch_lease.lease_id,
+         'lease_released': True,
+@@ -247,7 +375,7 @@
+         'live_authorization': 'DISABLED',
+         'exited_at': now_fn(),
+     }
+-    _atomic_write_json(sdir / EXIT_FILE, exit_payload)
++    _publish_receipt_once(sdir / EXIT_FILE, exit_payload)
+     return exit_payload
+ 
+ 
+@@ -267,13 +395,14 @@
+     parent_inspector=None,
+     lock_prober=None,
+ ) -> dict[str, Any]:
+-    """RA-E03: Dedicated READY-only Controller entrypoint.
+-    Verifies both role leases, acquires ACTUAL observed platform evidence (RA-E01)
+-    and compares against `platform_pins`, issues session-bound `watcher.stop`,
+-    verifies `watcher.exit.json` + OS process exit + physical lock FREE,
+-    closes AuthorityStore as `ABANDONED` with verified terminal readback,
+-    and verifies both physical locks are FREE.
+-    Structurally incapable of permit issuance, HTTP, dispatch, or AgentAPI.
++    """Hardened READY-only Controller entrypoint (B1-B5).
++    1. Durable single-use Controller admission BEFORE acquiring physical lease.
++    2. Acquires physical `controller` lease, THEN emits `CONTROLLER_WAITING_FOR_READY_15S`.
++    3. Validates Watcher READY receipt against durable `ready_admissions` + OS + physical lock.
++    4. Detects stale Authority logical lease (`STALE_AUTHORITY_LEASE_RECONCILE_REQUIRED`).
++    5. Publishes no-overwrite `watcher.stop` bound to attempt_id + nonce, validates
++       `watcher.exit.json` + STOP SHA-256 + physical lock FREE + DB logical lease inactive.
++    6. Closes AuthorityStore as `ABANDONED` and verifies both physical locks FREE.
+     """
+     sdir = Path(session_dir)
+     need(sdir.is_dir(), 'SESSION_DIR_MISSING')
+@@ -286,19 +415,56 @@
+     ctrl_lease = LiveRoleLease(
+         ctrl_lock_path, 'controller', manifest['session_id'], manifest['authority_db_uuid'], store,
+     )
++    ctrl_attempt_id = str(uuid.uuid4())
++    ctrl_nonce = secrets.token_hex(16)
++
++    # B1: Serialized durable single-use Controller admission BEFORE lease/signal
++    _admit_ready_role_once(
++        store,
++        role='controller',
++        attempt_id=ctrl_attempt_id,
++        pid=os.getpid(),
++        lease_id=ctrl_lease.lease_id,
++        nonce=ctrl_nonce,
++        now=now_fn(),
++    )
++
+     ctrl_lease.acquire()
+     p_insp = _inspect_windows_process if process_inspector is None else process_inspector
+     l_prob = _probe_physical_lock_busy if lock_prober is None else lock_prober
+     try:
++        # B5: Emit readiness signal ONLY AFTER successful admission and controller lease hold
++        print('CONTROLLER_WAITING_FOR_READY_15S', flush=True)
++
+         # 1. Await Watcher READY receipt
+         ready_deadline = time.monotonic() + float(ready_timeout_seconds)
+         ready_path = sdir / READY_FILE
+         while not ready_path.is_file():
++            # B3: Detect stale logical lease even if READY was never published (crash before READY)
++            w_db = store.get_lease('watcher')
++            if isinstance(w_db, dict) and w_db.get('active') is True and l_prob(watch_lock_path) == 'FREE':
++                raise Invalid('STALE_AUTHORITY_LEASE_RECONCILE_REQUIRED')
+             need(time.monotonic() < ready_deadline, 'WATCHER_READY_TIMEOUT')
+             time.sleep(poll_interval)
+-        watcher_ready = json.loads(ready_path.read_text(encoding='utf-8'))
+-
+-        # 2. Verify multi-process Watcher lease
++        watcher_ready = _read_receipt_strict(ready_path)
++
++        # B4: Bind READY receipt to durable Watcher admission record
++        w_adm = _get_ready_admission(store, 'watcher')
++        need(isinstance(w_adm, dict), 'WATCHER_ADMISSION_RECORD_MISSING')
++        need(
++            watcher_ready.get('session_id') == manifest['session_id']
++            and watcher_ready.get('authority_db_uuid') == manifest['authority_db_uuid']
++            and watcher_ready.get('attempt_id') == w_adm['attempt_id']
++            and watcher_ready.get('nonce') == w_adm['nonce']
++            and watcher_ready.get('pid') == w_adm['pid']
++            and watcher_ready.get('lease_id') == w_adm['lease_id'],
++            'WATCHER_READY_IDENTITY_MISMATCH',
++        )
++
++        # 2. Verify multi-process Watcher lease (detect stale lease if lock FREE while DB active)
++        w_db = store.get_lease('watcher')
++        if isinstance(w_db, dict) and w_db.get('active') is True and l_prob(watch_lock_path) == 'FREE':
++            raise Invalid('STALE_AUTHORITY_LEASE_RECONCILE_REQUIRED')
+         verify_multiprocess_watcher_lease(
+             store=store, manifest=manifest, watcher_lease_evidence=watcher_ready,
+             now=now_fn(), process_inspector=p_insp, lock_prober=l_prob,
+@@ -318,27 +484,38 @@
+             observed_ev, manifest=manifest, pins=platform_pins, now=now_fn(),
+         )
+ 
+-        # 4. Issue session-bound STOP and verify EXIT receipt + STOP SHA-256
++        # 4. Publish no-overwrite session/attempt/nonce-bound STOP and await EXIT
+         stop_payload = {
+             'action': 'STOP_READY_HANDSHAKE',
+             'session_id': manifest['session_id'],
+             'authority_db_uuid': manifest['authority_db_uuid'],
++            'attempt_id': w_adm['attempt_id'],
++            'nonce': w_adm['nonce'],
+             'watcher_pid': watcher_ready['pid'],
+             'watcher_lease_id': watcher_ready['lease_id'],
+             'issued_at': now_fn(),
+         }
+         stop_path = sdir / STOP_FILE
+-        _atomic_write_json(stop_path, stop_payload)
++        _publish_receipt_once(stop_path, stop_payload)
+         expected_stop_sha = hashlib.sha256(stop_path.read_bytes()).hexdigest()
+ 
+         exit_deadline = time.monotonic() + float(stop_timeout_seconds)
+         exit_path = sdir / EXIT_FILE
+         while not exit_path.is_file():
++            # B3: Detect abnormal termination after READY before EXIT
++            w_db_now = store.get_lease('watcher')
++            if isinstance(w_db_now, dict) and w_db_now.get('active') is True and l_prob(watch_lock_path) == 'FREE':
++                raise Invalid('STALE_AUTHORITY_LEASE_RECONCILE_REQUIRED')
+             need(time.monotonic() < exit_deadline, 'WATCHER_EXIT_TIMEOUT')
+             time.sleep(poll_interval)
+-        exit_obj = json.loads(exit_path.read_text(encoding='utf-8'))
++        exit_obj = _read_receipt_strict(exit_path)
+         need(
+             exit_obj.get('session_id') == manifest['session_id']
++            and exit_obj.get('authority_db_uuid') == manifest['authority_db_uuid']
++            and exit_obj.get('attempt_id') == w_adm['attempt_id']
++            and exit_obj.get('nonce') == w_adm['nonce']
++            and exit_obj.get('pid') == w_adm['pid']
++            and exit_obj.get('lease_id') == w_adm['lease_id']
+             and exit_obj.get('exit_reason') == 'STOP_FILE_CONSUMED'
+             and exit_obj.get('stop_file_sha256') == expected_stop_sha
+             and exit_obj.get('lease_released') is True
+@@ -348,11 +525,16 @@
+             'READY_ONLY_EXIT_RECEIPT_MISMATCH',
+         )
+ 
+-        # 5. Verify Watcher physical lock FREE
++        # 5. Verify Watcher physical lock FREE AND Authority DB logical lease inactive (B3)
+         lock_free_deadline = time.monotonic() + 5.0
+         while l_prob(watch_lock_path) != 'FREE':
+             need(time.monotonic() < lock_free_deadline, 'WATCHER_LOCK_NOT_RELEASED')
+             time.sleep(poll_interval)
++        w_db_after = store.get_lease('watcher')
++        need(
++            w_db_after is None or w_db_after.get('active') is False,
++            'STALE_AUTHORITY_LEASE_RECONCILE_REQUIRED',
++        )
+ 
+         # 6. Terminal DB close (ABANDONED) + readback verification
+         store.close_on_exit(now_fn(), abandoned=True)
+@@ -376,6 +558,7 @@
+     return {
+         'status': 'READY_ONLY_COMPLETE_CLOSED',
+         'session_id': manifest['session_id'],
++        'attempt_id': w_adm['attempt_id'],
+         'authority_terminal_status': 'ABANDONED',
+         'permit_issued': False,
+         'stop_file_sha256': expected_stop_sha,

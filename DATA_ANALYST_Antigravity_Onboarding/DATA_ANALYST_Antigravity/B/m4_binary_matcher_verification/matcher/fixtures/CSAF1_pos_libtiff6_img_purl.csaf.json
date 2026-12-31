@@ -1,0 +1,56 @@
+{
+  "document": {
+    "category": "csaf_vex",
+    "csaf_version": "2.0",
+    "publisher": {
+      "category": "other",
+      "name": "DataAnalyst-M4-Test",
+      "namespace": "https://example.invalid"
+    },
+    "title": "CSAF1_pos_libtiff6_img_purl",
+    "tracking": {
+      "current_release_date": "2026-12-02T09:55:00Z",
+      "id": "CSAF1_pos_libtiff6_img_purl",
+      "initial_release_date": "2026-12-02T09:55:00Z",
+      "revision_history": [
+        {
+          "date": "2026-12-02T09:55:00Z",
+          "number": "1",
+          "summary": "init"
+        }
+      ],
+      "status": "final",
+      "version": "1"
+    }
+  },
+  "product_tree": {
+    "full_product_names": [
+      {
+        "name": "target-pkg",
+        "product_id": "PROD-1",
+        "product_identification_helper": {
+          "purl": "pkg:deb/debian/libtiff6@4.7.0-3%2Bdeb13u3?arch=amd64&distro=debian-13.8"
+        }
+      }
+    ]
+  },
+  "vulnerabilities": [
+    {
+      "cve": "CVE-2026-52490",
+      "product_status": {
+        "known_not_affected": [
+          "PROD-1"
+        ]
+      },
+      "threats": [
+        {
+          "category": "impact",
+          "details": "vulnerable_code_not_present",
+          "product_ids": [
+            "PROD-1"
+          ]
+        }
+      ]
+    }
+  ]
+}

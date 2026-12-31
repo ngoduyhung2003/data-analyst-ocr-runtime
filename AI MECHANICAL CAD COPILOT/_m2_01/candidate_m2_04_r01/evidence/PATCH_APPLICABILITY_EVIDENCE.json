@@ -1,0 +1,80 @@
+{
+  "exact_baseline_commit": "2387e8c00a8ece71ca75c0b27c796ab30b7d82ef",
+  "git_apply_check_exit_code": 0,
+  "git_apply_exit_code": 0,
+  "all_files_lf_normalized_match": true,
+  "applied_git_status_count": 9,
+  "applied_git_status": [
+    "M mechcad/cad_parser.py",
+    " M mechcad/drawing_structure.py",
+    " M mechcad/geometric_relationships.py",
+    " M mechcad/geometry_analyzer.py",
+    "?? mechcad/dimension_consistency.py",
+    "?? tests/test_dimension_consistency.py",
+    "?? tests/test_m2_04_r01_corrections.py",
+    "?? tests/test_m2_04_upgrades.py",
+    "?? third_party/"
+  ],
+  "files": {
+    "mechcad/cad_parser.py": {
+      "r01_sha256": "3f3d95e053a7dc6d35f5507d2e1edac6aa82220edbd069f2760ad5bb824fef37",
+      "applied_sha256": "3f3d95e053a7dc6d35f5507d2e1edac6aa82220edbd069f2760ad5bb824fef37",
+      "exact_byte_match": true,
+      "lf_normalized_match": true
+    },
+    "mechcad/geometric_relationships.py": {
+      "r01_sha256": "1ba2d6fa119f64a564281e3aeeb17e2ad2c621a141a0f8132b00705eeebf2329",
+      "applied_sha256": "523e6616d9bed35845bb942e170506a841f3ae789beaf192bba458fe44806a11",
+      "exact_byte_match": false,
+      "lf_normalized_match": true
+    },
+    "mechcad/geometry_analyzer.py": {
+      "r01_sha256": "76d2ae1ebcf2101efb26ad25b5597c2769f7ec8af703ff048ad85820857ecdfe",
+      "applied_sha256": "76d2ae1ebcf2101efb26ad25b5597c2769f7ec8af703ff048ad85820857ecdfe",
+      "exact_byte_match": true,
+      "lf_normalized_match": true
+    },
+    "mechcad/drawing_structure.py": {
+      "r01_sha256": "c478c413d15dde707fe70d5211ce1cf2ba541fc75dd349219913e8d7007428a4",
+      "applied_sha256": "c478c413d15dde707fe70d5211ce1cf2ba541fc75dd349219913e8d7007428a4",
+      "exact_byte_match": true,
+      "lf_normalized_match": true
+    },
+    "mechcad/dimension_consistency.py": {
+      "r01_sha256": "52dab09b92be655ca6fa2a7e70a5fe4fe13e3b4dc1076f9d639f5a5adf295391",
+      "applied_sha256": "c20046d3a083214c4c92b8cf5d843566319d702df31a6372efffec891d508f8b",
+      "exact_byte_match": false,
+      "lf_normalized_match": true
+    },
+    "tests/test_dimension_consistency.py": {
+      "r01_sha256": "f0a9ebd6cecfa5d86037dbc82352193cd78dfdbaa1f55cc43d9a8fef7834a656",
+      "applied_sha256": "d6ff3b13b9a9bcab6a75feb0f37132d9a9d4602ce1a2cdd2e1637951e22775f0",
+      "exact_byte_match": false,
+      "lf_normalized_match": true
+    },
+    "tests/test_m2_04_upgrades.py": {
+      "r01_sha256": "842f461c37fbbc373cee90920906edc71caf37c3948cdd4608b578105dcdd4ba",
+      "applied_sha256": "d5578cfe3a938910afbdfc0074ecd27dcf4ae2044d0a7bb0c8d714c03678dde7",
+      "exact_byte_match": false,
+      "lf_normalized_match": true
+    },
+    "tests/test_m2_04_r01_corrections.py": {
+      "r01_sha256": "405c83d796f29138b9117b4a612508d9b2983454b85751a92aa43636ea0c1c22",
+      "applied_sha256": "c4e77729fbe7fd97bc3a3816aa53cdb4b9ef197b1022503352bf620a2742ea08",
+      "exact_byte_match": false,
+      "lf_normalized_match": true
+    },
+    "third_party/omnicad/LICENSE": {
+      "r01_sha256": "8841847f8132e634e340946fb808a6a48c68a4b728961197c33bdb5cd6c49d8f",
+      "applied_sha256": "90e363a1cba0641c923ed2205696ae210c7af98e390f0ad01d5987cea7c0d195",
+      "exact_byte_match": false,
+      "lf_normalized_match": true
+    },
+    "third_party/omnicad/PROVENANCE.md": {
+      "r01_sha256": "e422c40f157bbdecada44e3cde81162e003911db179cd78c69ae7a1f71e15ce7",
+      "applied_sha256": "41d266c688898782b37a3107331117731f558337d292447323bae6e7c618f765",
+      "exact_byte_match": false,
+      "lf_normalized_match": true
+    }
+  }
+}

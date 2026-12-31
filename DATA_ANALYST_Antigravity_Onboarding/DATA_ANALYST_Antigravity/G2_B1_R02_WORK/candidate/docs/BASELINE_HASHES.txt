@@ -1,0 +1,8 @@
+# Pinned Input & Baseline SHA-256 Hashes (verified 16-17/12/2026)
+bca49f2fa1c3dda7a4795427ffb49c8ced46f8af5db8f5df0d29a67abcf94322  DATA_ANALYST_G2_B1_R02_OFFLINE_INPUT.zip
+7653e241f7b92a500c27a0ba5f67a3089aee5049e2db557a9b7e0ca6259d2a00  DATA_ANALYST_SOURCE_BACKUP_20261206.zip (pinned in README_FIRST.md)
+6e418e97fdc2bb294d74e1077eb4e60371c92c3da9c9dddbaefe326cf31e3bd9  BIntegrationSandbox.gs full historical export (pinned in README_FIRST.md)
+37bb1df2a0700d208e7553b2b067dc1cc559843ae4f80191125cfd8b01cc11e1  DATA_ANALYST_G2_B1_INTEGRATION_DESIGN_R02.md
+6fadfed9bb474fb84d384b3695303331725b2d0e9cb41218cedadb6735630b1b  README_FIRST.md
+0fd9df013f6e8027be1af6851def334f3e38e91fdf6c071bc2767e24a82928ed  baseline/BIntegrationSandbox.core.gs
+48d1892809ac34d21aed7b21b3fbf6d6a4273b34a6637215e02f2d8fcefcb38e  TOOLS/node-v24.24.0-win-x64/node.exe (test runtime, not packaged)

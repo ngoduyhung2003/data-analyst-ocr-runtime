@@ -1,0 +1,46 @@
+{
+  "phase_a": {
+    "candidate_zip_crc_ok": true,
+    "candidate_zip_file_count": 263,
+    "candidate_zip_sha256_match": true,
+    "evidence_zip_sha256_match": true,
+    "hash_mismatches": [],
+    "manifest_entry_count": 262,
+    "manifest_sha256_match": true,
+    "missing_files": [],
+    "original_r05_immutable": true,
+    "python_executable": "C:\\Users\\Asus-FPT\\AppData\\Local\\Python\\pythoncore-3.15-64\\python.exe",
+    "python_version": "3.15.2",
+    "r04_immutable": true,
+    "symlinks_or_reparse_points": [],
+    "unexpected_files": []
+  },
+  "phase_b": {
+    "automations_paused_status": "UNVERIFIED_FROM_WINDOWS_CLI",
+    "canonical_anchor_sha256_match": true,
+    "database_uuid_match": true,
+    "foreign_key_errors": 0,
+    "integrity_check": "ok",
+    "journal_mode": "wal",
+    "onedrive_live_01_absent": true,
+    "onedrive_personal_exists": true,
+    "shm_sidecar_exists": true,
+    "supervisor_cloud_onedrive_access": "UNVERIFIED_REQUIRES_SEPARATE_CHECK",
+    "table_row_counts": {
+      "admissions": 0,
+      "handoff_sessions": 0,
+      "proposals": 0,
+      "provenance_journal": 0
+    },
+    "trusted_authority_root_entries": [],
+    "trusted_authority_root_exists": false,
+    "trusted_pin_sha256_match": true,
+    "wal_sidecar_exists": true
+  },
+  "prepare_operational_session_cli_hints": [
+    "if len(sys.argv) not in (2, 3):",
+    "raise SystemExit('Usage: prepare_operational_session.py <fresh_session_dir> [workspace_dir]')",
+    "sdir = Path(sys.argv[1])",
+    "ws = Path(sys.argv[2]) if len(sys.argv) == 3 else Path(r'D:\\AI-SYSTEM\\AB84D_B42C_READY_FIXTURE_01\\AI_AGENT_BRIDGE_AB1_1A')"
+  ]
+}

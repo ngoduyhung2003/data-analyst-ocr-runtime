@@ -1,0 +1,88 @@
+--- OP_R02/owner_permit_issuer.py
++++ OP_R03/owner_permit_issuer.py
+@@ -367,6 +367,8 @@
+         store=store,
+         manifest=manifest,
+         now=confirmed_at,
++        process_inspector=_inspect_windows_process,
++        lock_prober=_probe_physical_lock_busy,
+         watch_lock_path=watch_lock_path,
+     )
+     fresh_watcher_ev = {**watcher_lease_evidence, 'observed_at': confirmed_at}
+--- OP_R02/operational_lifecycle_hooks.py
++++ OP_R03/operational_lifecycle_hooks.py
+@@ -87,7 +87,16 @@
+     if len(sys.argv) != 3 or sys.argv[1] not in ('post', 'stop'):
+         raise SystemExit('Usage: operational_lifecycle_hooks.py <post|stop> <fixture_workspace>')
+     mode, ws = sys.argv[1], Path(sys.argv[2])
+-    raw = sys.stdin.read()
+-    payload = json.loads(raw) if raw.strip() else {}
++    raw = sys.stdin.read(262145)
++    if len(raw.encode('utf-8')) > 262144:
++        raise SystemExit('PAYLOAD_TOO_LARGE')
++    try:
++        payload = json.loads(raw) if raw.strip() else {}
++    except Exception:
++        raise SystemExit('PAYLOAD_PARSE_FAILED')
+     fn = post if mode == 'post' else stop
+-    print(fn(payload, ws), flush=True)
++    try:
++        fn(payload, ws)
++    except life.Reject as exc:
++        raise SystemExit(str(exc))
++    print('{}' if mode == 'post' else '{"decision":"stop"}', flush=True)
+--- OP_R02/FINAL_CUTOVER_RUNBOOK.md
++++ OP_R03/FINAL_CUTOVER_RUNBOOK.md
+@@ -1,36 +1,28 @@
+-# FINAL CUTOVER RUNBOOK — OPERATIONAL EXECUTION CLOSURE R02
++# FINAL CUTOVER RUNBOOK — OPERATIONAL EXECUTION CLOSURE R03
+ 
+ **Status:** `READY_FOR_INDEPENDENT_REVIEW` — `LIVE_AUTHORIZATION=DISABLED` until explicit Owner Cutover Approval & foreground Owner Permit issuance.
+ 
+ ## 1. Cutover Evidence JSON Preparation
+-Prepare `cutover_evidence.json` bound to the exact session and accepted candidate:
++> **IMPORTANT:** The `PILOT-07` evidence ZIP hash (`63570d3950dbd2a98033be48fef983f6e66b6e0776e631ac37afe197880e576d`) is **historical evidence only** and is **NOT** a substitute for a fresh cutover lock-gate readback. Always run a fresh read-only lock-gate check immediately before cutover and record its fresh hash in `cutover_evidence.json`:
+ ```json
+ {
+   "session_id": "<exact_session_id_from_session_bundle_meta.json>",
+-  "candidate_sha256": "<exact_manifest_sha256_of_accepted_candidate>",
++  "candidate_sha256": "<exact_manifest_sha256_of_accepted_R03_candidate>",
+   "legacy_halt_disposition": "EXPLICIT_OWNER_CUTOVER_APPROVED",
+-  "cutover_lock_gate_sha256": "63570d3950dbd2a98033be48fef983f6e66b6e0776e631ac37afe197880e576d",
+-  "verified_at": "<UTC_ISO_TIMESTAMP>"
++  "cutover_lock_gate_sha256": "<fresh_cutover_lock_gate_readback_sha256>",
++  "verified_at": "<fresh_UTC_ISO_TIMESTAMP>"
+ }
+ ```
+ 
+-## 2. Fixture Lifecycle Hook Registration (OC-R01-E01)
+-Configure Antigravity workspace hooks for the authorized fixture workspace (`D:\AI-SYSTEM\AB84D_B42C_READY_FIXTURE_01\AI_AGENT_BRIDGE_AB1_1A`) to invoke:
+-- Post-tool hook: `python -B <R02_DIR>\operational_lifecycle_hooks.py post <fixture_workspace>`
+-- Stop hook: `python -B <R02_DIR>\operational_lifecycle_hooks.py stop <fixture_workspace>`
++## 2. Authorized Fixture Hook Registration, Backup & Rollback
++Scope: **authorized fixture workspace only** (`D:\AI-SYSTEM\AB84D_B42C_READY_FIXTURE_01\AI_AGENT_BRIDGE_AB1_1A`).
++1. **Backup:** Before editing any workspace hook config (e.g. `.gemini/hooks.json` inside the fixture), copy the original file to `hooks.backup.json` and record its SHA-256.
++2. **Register:** Configure post-tool (`write_file`) and stop hooks to invoke:
++   - `python -B <R03_DIR>\operational_lifecycle_hooks.py post D:\AI-SYSTEM\AB84D_B42C_READY_FIXTURE_01\AI_AGENT_BRIDGE_AB1_1A` (stdout: `{}`)
++   - `python -B <R03_DIR>\operational_lifecycle_hooks.py stop D:\AI-SYSTEM\AB84D_B42C_READY_FIXTURE_01\AI_AGENT_BRIDGE_AB1_1A` (stdout: `{"decision":"stop"}`)
++3. **Rollback:** Immediately after the bounded pilot, restore the fixture hook config from `hooks.backup.json` (or remove it if absent originally) and verify SHA-256.
+ 
+-Legacy `AB74_LIFECYCLE_PROBE_V3_2.py` remains completely unmodified.
+-
+-## 3. Local Credential Handling Procedure
+-- Use a fine-grained GitHub PAT scoped **strictly** to `ngoduyhung2003/ai-agent-bridge-queue` (Issues: Read & Write only).
+-- Set `$env:AB84D_GITHUB_TOKEN` **only** inside the foreground PowerShell/CMD window running `START_OPERATIONAL_PILOT.cmd`.
+-- Never write the PAT to disk, never pass it in CLI args, never include it in `sidecar.json` or `AgentAPI` environment (`sanitize_agentapi_env` strips all non-allowlisted variables).
+-- Clear `$env:AB84D_GITHUB_TOKEN` immediately upon exit.
+-
+-## 4. Synchronized Operational Launch (1 Session, echo_ping A → B, 0 Retry)
+-1. `python -B prepare_operational_session.py <fresh_session_dir>`
+-2. `python -B make_operational_wrapper.py <fresh_session_dir> cutover_evidence.json <WindowsUserName> <PRM-XXXXXXXXXXXX> START_OPERATIONAL_PILOT.cmd`
+-3. Update `ab84d-ready-probe-once/sidecar.json` (`command` string, `args`: `["-B", "<R02_DIR>\\launch_operational_watcher.py", "<fresh_session_dir>", "--allow-live-dispatch"]`).
+-4. Owner runs `START_OPERATIONAL_PILOT.cmd` → observes `CONTROLLER_WAITING_FOR_READY_15S` → enables `AB84D Ready Probe Once` once on Dashboard → clicks/focuses the Controller console window (15s bounded focus wait) and types the exact foreground approval phrase.
+-5. Controller refreshes live OS/lock/DB evidence after consent, before `begin_step`, and after `STOP_VERIFIED` before `finish_step` (`OC-R01-E03` / `OC-R01-E04`).
+-6. Immediately upon terminal status (`COMPLETE` or `HALT_RECONCILE_REQUIRED`), Owner pauses `AB84D Ready Probe Once`, restores `sidecar.json` from `sidecar.backup.json` (`fe1a501ede4edd740e91380f8253779fe21678e12f4630dc6606d608095fc80d`), verifies physical locks `FREE`, and packages evidence.
++## 3. Local Credential Handling & Synchronized Launch
++1. Set `$env:AB84D_GITHUB_TOKEN` (fine-grained PAT scoped strictly to `ngoduyhung2003/ai-agent-bridge-queue` Issues Read/Write) in the foreground Controller shell only.
++2. Run `START_OPERATIONAL_PILOT.cmd` → wait for `CONTROLLER_WAITING_FOR_READY_15S` → enable `AB84D Ready Probe Once` once on Dashboard → focus Controller console and type the exact approval phrase.
++3. Upon terminal status (`COMPLETE` or `HALT_RECONCILE_REQUIRED`), pause `AB84D Ready Probe Once`, restore `sidecar.json` (`fe1a501ede4edd740e91380f8253779fe21678e12f4630dc6606d608095fc80d`), clear `$env:AB84D_GITHUB_TOKEN`, verify both locks `FREE`, and package evidence.

@@ -1,0 +1,8 @@
+{
+  "allowed_scope_only": true,
+  "no_git_commit_or_push": true,
+  "no_live_gateway_8791": true,
+  "no_live_ollama_11434": true,
+  "source_zip_preserved": true,
+  "independent_review": "PENDING"
+}

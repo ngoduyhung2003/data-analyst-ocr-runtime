@@ -1,0 +1,13 @@
+{
+  "run_id": "diag_01_20261201_1949",
+  "task_id": "CAD-M1.3-DIAG-01",
+  "head": "9cabdfa44c9f49f6f0fc5a1e57a3c5d4af7ea557",
+  "regression_rc": 0,
+  "regression_count": 25,
+  "diagnostics_rc": 0,
+  "scope_compliance": {
+    "zip_unchanged": true,
+    "head_unchanged": true,
+    "tracked_files_unchanged": true
+  }
+}

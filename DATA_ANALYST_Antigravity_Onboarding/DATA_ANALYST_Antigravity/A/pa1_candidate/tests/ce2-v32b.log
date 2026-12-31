@@ -1,0 +1,5 @@
+PASS T1 committed staging row edited between executions -> blocked, 0 new HTTP  -> filter cell change is detected via rowHash
+PASS T2 plan row forged COMMITTED with fake hash -> blocked
+PASS T3 control rolled back used.ohlc=0 -> blocked
+PASS T4 final control size and per-row plan cell size  -> control bytes=1316 (limit 8000 guard / 9216 Property); max plan item+commit chars=676
+PASS T5 staging quotes cell size for a 31-candle row (real shape)  -> quotes_json chars=7007 (guard 50000)

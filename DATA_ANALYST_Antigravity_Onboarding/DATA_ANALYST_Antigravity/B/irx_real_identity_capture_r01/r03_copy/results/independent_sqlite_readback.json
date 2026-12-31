@@ -1,0 +1,9 @@
+{
+  "sqlite_integrity": "PASS",
+  "objects_exact_raw_match": 9,
+  "profile_bindings": 3,
+  "snapshot_pin_match": true,
+  "provider_ready": false,
+  "live_coverage": [],
+  "db_file_sha256": "b67f5dceabcee7d9b0fb12cdbed4fd7e23e845ed23a537c80dd31b23bfee9f12"
+}

@@ -1,0 +1,166 @@
+{
+  "run_id": "gw_sec_01_r05_20261202_1356",
+  "task_id": "CAD-M1.3-GW-SEC-01-R05",
+  "baseline_head": "9cabdfa44c9f49f6f0fc5a1e57a3c5d4af7ea557",
+  "baseline_zip_sha256": "e4ac85de73c5dc19499f53bcf864187b8f6005735e5b891619310caacb546483",
+  "r04_candidate_sha256": "a23e7f00753295baf915dcb81ece84399731771c5bef7837acf9ec7103ad3768",
+  "r04_evidence_sha256": "f5e49d11ad479f55b9f9b63415eef57443597eb0b19650f6ec5f215fedcfeaa1",
+  "generated_utc": "2026-12-02T06:59:33.075952+00:00",
+  "environment": {
+    "python_version": "3.15.2 (tags/v3.15.2:5e58eaa, Oct 25 2026, 17:27:03) [MSC v.1951 64 bit (AMD64)]",
+    "platform": "Windows-11-10.0.22000-SP0",
+    "executable": "C:\\Users\\Asus-FPT\\AppData\\Local\\Python\\pythoncore-3.15-64\\python.exe"
+  },
+  "commands": [
+    {
+      "step": "r05_probes_after_patch",
+      "cmd": [
+        "C:\\Users\\Asus-FPT\\AppData\\Local\\Python\\pythoncore-3.15-64\\python.exe",
+        "-X",
+        "dev",
+        "D:\\AI-SYSTEM\\AI MECHANICAL CAD COPILOT\\_gw_sec_01_r05\\repro_r04.py"
+      ],
+      "cwd": "D:\\AI-SYSTEM\\AI MECHANICAL CAD COPILOT",
+      "start_utc": "2026-12-02T06:57:20.658453+00:00",
+      "end_utc": "2026-12-02T06:57:27.439146+00:00",
+      "duration_s": 6.78,
+      "exit_code": 0,
+      "stdout_log": "R05_PROBES_AFTER_STDOUT.log",
+      "stderr_log": "R05_PROBES_AFTER_STDERR.log",
+      "resource_warnings": 0,
+      "broken_pipe_tracebacks": 0
+    },
+    {
+      "step": "baseline_regression",
+      "cmd": [
+        "C:\\Users\\Asus-FPT\\AppData\\Local\\Python\\pythoncore-3.15-64\\python.exe",
+        "-X",
+        "dev",
+        "-m",
+        "unittest",
+        "tests.test_cad_copilot",
+        "tests.test_gateway",
+        "tests.test_knowledge",
+        "tests.test_lab",
+        "tests.test_ollama_resilience",
+        "-v"
+      ],
+      "cwd": "D:\\AI-SYSTEM\\AI MECHANICAL CAD COPILOT\\_gw_sec_01_r05\\repo\\AI_MECHANICAL_CAD_COPILOT",
+      "start_utc": "2026-12-02T06:57:27.442386+00:00",
+      "end_utc": "2026-12-02T06:57:30.926350+00:00",
+      "duration_s": 3.484,
+      "exit_code": 0,
+      "stdout_log": "BASELINE_REGRESSION_STDOUT.log",
+      "stderr_log": "BASELINE_REGRESSION_STDERR.log",
+      "resource_warnings": 0,
+      "broken_pipe_tracebacks": 0
+    },
+    {
+      "step": "security_regression",
+      "cmd": [
+        "C:\\Users\\Asus-FPT\\AppData\\Local\\Python\\pythoncore-3.15-64\\python.exe",
+        "-X",
+        "dev",
+        "-m",
+        "unittest",
+        "tests.test_gateway_security",
+        "-v"
+      ],
+      "cwd": "D:\\AI-SYSTEM\\AI MECHANICAL CAD COPILOT\\_gw_sec_01_r05\\repo\\AI_MECHANICAL_CAD_COPILOT",
+      "start_utc": "2026-12-02T06:57:30.927517+00:00",
+      "end_utc": "2026-12-02T06:58:29.234308+00:00",
+      "duration_s": 58.308,
+      "exit_code": 0,
+      "stdout_log": "SECURITY_TEST_STDOUT.log",
+      "stderr_log": "SECURITY_TEST_STDERR.log",
+      "resource_warnings": 0,
+      "broken_pipe_tracebacks": 0
+    },
+    {
+      "step": "full_regression",
+      "cmd": [
+        "C:\\Users\\Asus-FPT\\AppData\\Local\\Python\\pythoncore-3.15-64\\python.exe",
+        "-X",
+        "dev",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests",
+        "-v"
+      ],
+      "cwd": "D:\\AI-SYSTEM\\AI MECHANICAL CAD COPILOT\\_gw_sec_01_r05\\repo\\AI_MECHANICAL_CAD_COPILOT",
+      "start_utc": "2026-12-02T06:58:29.235462+00:00",
+      "end_utc": "2026-12-02T06:59:30.460941+00:00",
+      "duration_s": 61.227,
+      "exit_code": 0,
+      "stdout_log": "FULL_REGRESSION_STDOUT.log",
+      "stderr_log": "FULL_REGRESSION_STDERR.log",
+      "resource_warnings": 0,
+      "broken_pipe_tracebacks": 0
+    },
+    {
+      "step": "diff_reconstruction",
+      "cmd": [
+        "C:\\Program Files\\Git\\cmd\\git.exe",
+        "apply",
+        "--whitespace=nowarn",
+        "SECURITY_PATCH.diff"
+      ],
+      "cwd": "D:\\AI-SYSTEM\\AI MECHANICAL CAD COPILOT\\_gw_sec_01_r05\\reconstruct_check\\AI_MECHANICAL_CAD_COPILOT",
+      "start_utc": "2026-12-02T06:59:32.981136+00:00",
+      "end_utc": "2026-12-02T06:59:33.036678+00:00",
+      "duration_s": 0.056,
+      "exit_code": 0
+    }
+  ],
+  "changed_files": [
+    {
+      "path": "mechcad/local_gateway.py",
+      "size": 22644,
+      "sha256": "3fc331729eccfa56ee832a964d8a3a10acfe6d832dad3a0f71bf2ff98eb95213",
+      "justification": "Modified in R05: strict six-state allow-list (_classify_gateway_result), default-quarantine before semaphore release covering BaseException, separated local evidence() pre-dispatch error handling."
+    },
+    {
+      "path": "mechcad/ollama_lab.py",
+      "size": 30948,
+      "sha256": "115240f1cf198c40310a1f6aafb4a4bbf5ccebebdf2274ae6fb0ece11d793681",
+      "justification": "Modified in R05: typed transport outcomes (UpstreamNotDispatchedError/UpstreamHTTPError with framing_verified/byte accounting), unified CL/chunked validation for success & error, 600B diagnostic cap & 64 KiB error wire budget, cumulative chunk metadata & CL digit caps, strict JSON (no dup keys/NaN/Inf/BOM), strict retries=0, isolated legacy_completed."
+    },
+    {
+      "path": "tests/test_gateway.py",
+      "size": 5035,
+      "sha256": "18749703742ddff116aea9223d15571dbb626dab9969b12b01b7a8b8aaec5e95",
+      "justification": "Modified in R05: updated mock fixtures to explicit valid completed/not_dispatched states and added negative test_missing_completion_state_quarantines."
+    },
+    {
+      "path": "tests/test_ollama_resilience.py",
+      "size": 2552,
+      "sha256": "01ba2ecd8eda9ce679c6d9700ad88c9e9c8e8292c035016f6658dee03931bfd0",
+      "justification": "Unchanged in R05 (carried from R04): existing Lab/resilience tests remain valid."
+    },
+    {
+      "path": "tests/test_gateway_security.py",
+      "size": 76132,
+      "sha256": "75fa13242d2b5babc1b787a6e8548f8ea1faa287fdd94e99fadfba4c08a64730",
+      "justification": "Modified in R05: updated changed expectations (test_08, test_11, test_12, test_14, test_20) and added table-driven I1-I8 tests (test_21..test_25)."
+    },
+    {
+      "path": "docs/SECURITY.md",
+      "size": 4881,
+      "sha256": "f193206f55e554446678f9fe183270cd88e95cee4bb885373be86a55dec248b1",
+      "justification": "Modified in R05: documented exact six-state fail-closed contract, framing/JSON/wire-budget limits, and kept OLL-SEC-01 OPEN."
+    }
+  ],
+  "source_preservation": {
+    "baseline_zip_sha256": "e4ac85de73c5dc19499f53bcf864187b8f6005735e5b891619310caacb546483",
+    "baseline_zip_unchanged": true,
+    "r04_candidate_sha256": "a23e7f00753295baf915dcb81ece84399731771c5bef7837acf9ec7103ad3768",
+    "r04_candidate_unchanged": true,
+    "r04_evidence_sha256": "f5e49d11ad479f55b9f9b63415eef57443597eb0b19650f6ec5f215fedcfeaa1",
+    "r04_evidence_unchanged": true
+  },
+  "final_gate": "CANDIDATE_READY_FOR_SUPERVISOR_REVIEW",
+  "oll_sec_01": "OPEN",
+  "gateway_live": "NOT_AUTHORIZED"
+}

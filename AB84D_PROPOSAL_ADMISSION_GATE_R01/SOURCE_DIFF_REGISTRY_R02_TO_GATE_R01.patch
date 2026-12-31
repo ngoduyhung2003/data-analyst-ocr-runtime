@@ -1,0 +1,86 @@
+--- RegistryR02/proposal_registry.py
++++ AdmissionGateR01/proposal_registry.py
+@@ -1,13 +1,8 @@
+-"""Durable Proposal Registry R02 (Isolated, Offline, Stdlib + SQLite).
+-
+-Closes REG-01 (historical identity reservation), REG-02 (exact allowed payload fields &
+-no non-standard JSON constants), and REG-03 (registry_meta validation on init & tx).
+-
+-Trust boundary:
+-- expected_payload_sha256 is an optional caller-supplied integrity check, NOT authentication.
+-- now_utc is caller-supplied for offline/deterministic evaluation; future Controller
+-  admission MUST re-verify expiry against a trusted clock.
+-- Every registered proposal has executable=False and cannot directly authorize dispatch.
++"""Durable Proposal Registry R02.1 Derivative (Closes REG-04 Read Trust Boundary).
++
++Extends Registry R02 by enforcing _verify_registry_meta() inside a consistent
++transactional readback in get_by_task_id(), preventing unchecked reads after
++database metadata tampering.
+ """
+ from __future__ import annotations
+ 
+@@ -82,7 +77,9 @@
+ 
+ 
+ class ProposalRegistry:
+-    """SQLite-backed durable proposal registry with atomic BEGIN IMMEDIATE deduplication."""
++    """SQLite-backed durable proposal registry with atomic BEGIN IMMEDIATE deduplication
++    and transactional metadata-verified readback (closes REG-04).
++    """
+ 
+     def __init__(self, db_path: Path | str):
+         self.db_path = Path(db_path)
+@@ -102,7 +99,7 @@
+     @staticmethod
+     def _verify_registry_meta(conn: sqlite3.Connection) -> None:
+         rows = conn.execute('SELECT id, schema_version, repository_id FROM registry_meta;').fetchall()
+-        if len(rows) != 1 or rows[0] != (1, SCHEMA_VERSION, PROPOSAL_REPO_ID):
++        if len(rows) != 1 or tuple(rows[0]) != (1, SCHEMA_VERSION, PROPOSAL_REPO_ID):
+             raise ProposalDatabaseError('REGISTRY_META_MISMATCH')
+ 
+     def _init_db(self) -> None:
+@@ -196,7 +193,6 @@
+         if payload.get('live_authorized') is not False or payload.get('dispatch_authorized') is not False:
+             raise ProposalError('UNAUTHORIZED_EXECUTION_FLAG')
+ 
+-        # REG-01: Reserve historical ORCH07 identities (issue_id, issue_number, task_id)
+         touches_historical = (
+             issue_id == ORCH07_ISSUE_ID
+             or issue_number == ORCH07_ISSUE_NUMBER
+@@ -211,7 +207,6 @@
+         if touches_historical and not exact_orch07:
+             raise ProposalError('RESERVED_HISTORICAL_IDENTITY_CONFLICT')
+ 
+-        # REG-02: Enforce exact allowed payload fields
+         keys = set(payload.keys())
+         if exact_orch07:
+             if keys != ALLOWED_HISTORICAL_FIELDS:
+@@ -296,12 +291,28 @@
+         }
+ 
+     def get_by_task_id(self, task_id: str) -> dict[str, Any] | None:
++        """REG-04 closure: consistent transactional readback with mandatory
++        registry_meta verification before returning any proposal record.
++        """
+         conn = self._connect()
+         try:
+             conn.row_factory = sqlite3.Row
++            conn.execute('BEGIN;')
++            self._verify_registry_meta(conn)
+             row = conn.execute('SELECT * FROM proposals WHERE task_id = ?;', (task_id,)).fetchone()
++            conn.execute('COMMIT;')
+             return dict(row) if row is not None else None
++        except ProposalDatabaseError:
++            try:
++                conn.execute('ROLLBACK;')
++            except sqlite3.Error:
++                pass
++            raise
+         except sqlite3.Error as exc:
++            try:
++                conn.execute('ROLLBACK;')
++            except sqlite3.Error:
++                pass
+             raise ProposalDatabaseError(f'DB_READ_FAILED:{type(exc).__name__}') from None
+         finally:
+             conn.close()

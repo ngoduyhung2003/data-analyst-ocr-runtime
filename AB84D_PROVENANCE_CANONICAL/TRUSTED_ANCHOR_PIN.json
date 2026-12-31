@@ -1,0 +1,11 @@
+{
+  "accepted_anchor_sha256": "4cbbcf36656f8d102611214a41a2cff93b45fbc4cbadb7acc74afc9c81018cd0",
+  "accepted_database_uuid": "8fab56b6-8dde-4bd6-8a0d-b8723f386ff1",
+  "canonical_anchor_path": "D:\\AI-SYSTEM\\AB84D_PROVENANCE_CANONICAL\\PROVENANCE_ANCHOR.json",
+  "canonical_db_path": "D:\\AI-SYSTEM\\AB84D_PROVENANCE_CANONICAL\\provenance.db",
+  "note": "Cooperative local OS boundary; does not protect against same-user or Administrator tampering.",
+  "repository_id": 1507366094,
+  "schema_version": "1.0",
+  "task_id": "AB84D-CANONICAL-ANCHOR-PIN-R01",
+  "trust_source": "OWNER_EXPLICIT_APPROVAL_GRANTED_PIN_ESTABLISHMENT"
+}

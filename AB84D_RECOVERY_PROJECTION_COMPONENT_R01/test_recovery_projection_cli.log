@@ -1,0 +1,13 @@
+test_01_cli_startup_help (test_recovery_projection_cli.RecoveryProjectionCLITests.test_01_cli_startup_help) ... ok
+test_02_valid_synthetic_projection_and_missing_optional_sources (test_recovery_projection_cli.RecoveryProjectionCLITests.test_02_valid_synthetic_projection_and_missing_optional_sources) ... ok
+test_03_missing_required_source_exit_3 (test_recovery_projection_cli.RecoveryProjectionCLITests.test_03_missing_required_source_exit_3) ... ok
+test_04_invalid_json_and_unknown_key_exit_2 (test_recovery_projection_cli.RecoveryProjectionCLITests.test_04_invalid_json_and_unknown_key_exit_2) ... ok
+test_05_identity_conflict_exit_4 (test_recovery_projection_cli.RecoveryProjectionCLITests.test_05_identity_conflict_exit_4) ... ok
+test_06_schema_validation_failure_exit_6 (test_recovery_projection_cli.RecoveryProjectionCLITests.test_06_schema_validation_failure_exit_6) ... ok
+test_07_secret_leakage_rejection_exit_7 (test_recovery_projection_cli.RecoveryProjectionCLITests.test_07_secret_leakage_rejection_exit_7) ... ok
+test_08_integrity_failure_exit_5 (test_recovery_projection_cli.RecoveryProjectionCLITests.test_08_integrity_failure_exit_5) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 2.152s
+
+OK

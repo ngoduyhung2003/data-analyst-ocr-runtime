@@ -1,0 +1,2 @@
+74b76a5b994adcc18be362bf64ed5118082b2401d5d9a35242e92fc4c62e2b4b  /usr/bin/tesseract
+c76dc0f7839644bfa7c3e3107a6068df714e339c861bb7d4519907b821d427f9  candidate/lib/python3.13/site-packages/pypdfium2_raw/libpdfium.so

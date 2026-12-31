@@ -1,0 +1,11 @@
+test_01_real_original_ledger_readonly_and_unchanged (test_real_host_evidence_r01_1.RealHostEvidenceTests.test_01_real_original_ledger_readonly_and_unchanged) ... ok
+test_02_real_overlay_db_readonly_and_unchanged (test_real_host_evidence_r01_1.RealHostEvidenceTests.test_02_real_overlay_db_readonly_and_unchanged) ... ok
+test_03_real_r053_manifest_pin_and_zero_pycache (test_real_host_evidence_r01_1.RealHostEvidenceTests.test_03_real_r053_manifest_pin_and_zero_pycache) ... ok
+test_04_real_canonical_provenance_v3_readonly_correlation (test_real_host_evidence_r01_1.RealHostEvidenceTests.test_04_real_canonical_provenance_v3_readonly_correlation) ... ok
+test_05_real_issue6_end_to_end_readonly_projection_and_determinism (test_real_host_evidence_r01_1.RealHostEvidenceTests.test_05_real_issue6_end_to_end_readonly_projection_and_determinism) ... ok
+test_06_real_diagnostic_journal_and_inspector_never_fabricated_when_absent (test_real_host_evidence_r01_1.RealHostEvidenceTests.test_06_real_diagnostic_journal_and_inspector_never_fabricated_when_absent) ... skipped 'BLOCKED_REAL_HOST_EVIDENCE_UNAVAILABLE:diagnostic_journal_db=UNCONFIGURED,inspector_report_json=UNCONFIGURED'
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.146s
+
+OK (skipped=1)

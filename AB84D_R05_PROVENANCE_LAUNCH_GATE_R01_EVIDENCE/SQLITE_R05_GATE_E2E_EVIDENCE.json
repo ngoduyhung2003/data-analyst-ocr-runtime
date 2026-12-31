@@ -1,0 +1,9 @@
+{
+  "ack_id": "ACK-32c3adbaabc9f97bb346bf54",
+  "full_256bit_plan_binding_verified": true,
+  "ingress_status": "INGESTED_ACKED",
+  "publisher_status": "PUBLISHED_VERIFIED",
+  "r05_candidate_sha256": "3dc6bad86b10c80fa6d4334c0def8770259b5913c421a22bec3af8da9ffa3184",
+  "task_id": "SYNTH-R05-GATE-001",
+  "v3_reconcile_state": "COMPLETE"
+}

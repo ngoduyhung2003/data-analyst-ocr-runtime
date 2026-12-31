@@ -1,0 +1,467 @@
+{
+  "schema": "b-bounded-regional-ocr-r17-v1",
+  "pdf_sha256": "e32a7edba4e40fd08af58587abaf8b95c9c7b70cd120c14e5f33b6153b1c9e14",
+  "min_conf": 70.0,
+  "recipes": [
+    "up2",
+    "auto3"
+  ],
+  "max_regional_calls_budget": 12,
+  "regional_ocr_calls_used": 6,
+  "regions_attempted": 3,
+  "elapsed_seconds": 6.594,
+  "before_pending_count": 0,
+  "after_pending_count": 1,
+  "verified_count": 0,
+  "records": [
+    {
+      "indicator": "NET_PROFIT_AFTER_TAX",
+      "kind": "CODE_CONFLICT_SKIPPED",
+      "page": 7,
+      "observed_raw_code": "69",
+      "observed_code_conf": 81.111252,
+      "expected_codes": [
+        "060",
+        "60"
+      ],
+      "status": "SKIPPED_HIGH_CONF_CODE_CONFLICT",
+      "reason": "NO_SPECULATIVE_CODE_REWRITE_HIGH_CONF_RAW"
+    },
+    {
+      "indicator": "NET_PROFIT_AFTER_TAX",
+      "kind": "CODE_CONFLICT_SKIPPED",
+      "page": 7,
+      "observed_raw_code": "61",
+      "observed_code_conf": 96.776741,
+      "expected_codes": [
+        "060",
+        "60"
+      ],
+      "status": "SKIPPED_HIGH_CONF_CODE_CONFLICT",
+      "reason": "NO_SPECULATIVE_CODE_REWRITE_HIGH_CONF_RAW"
+    },
+    {
+      "region_id": 1,
+      "pass": 1,
+      "indicator": "TOTAL_ASSETS",
+      "kind": "NUMERIC_CELL",
+      "page": 4,
+      "row_code": "280",
+      "column_role": "CLOSE",
+      "status": "RECOVERED",
+      "original_tokens": [
+        {
+          "id": 405,
+          "text": "75.329.492718303",
+          "x": 1532,
+          "y": 2117,
+          "w": 303,
+          "h": 39,
+          "conf": 48.915192
+        }
+      ],
+      "attempts": [
+        {
+          "recipe": "up2",
+          "lang": "eng",
+          "scale": 2,
+          "image_sha256": "1db2084aa14ac03ee38a395935cfb8444f806b726dd89a94231f19dbe0350833",
+          "tsv_sha256": "e3bda60730dd78007b753042b8d3530145eb54f5d9fdc4cc4120f98453170c3a",
+          "returncode": 0,
+          "seconds": 0.254,
+          "tokens": [
+            {
+              "text": "75.329.492.718.303",
+              "conf": 92.271484,
+              "bbox_in_variant": [
+                25,
+                16,
+                604,
+                79
+              ],
+              "bbox_original_page": [
+                1532,
+                2117,
+                303,
+                40
+              ]
+            }
+          ],
+          "joined_text": "75.329.492.718.303",
+          "min_conf": 92.271484
+        },
+        {
+          "recipe": "auto3",
+          "lang": "eng",
+          "scale": 3,
+          "image_sha256": "756d94bdba1951eda75291052752e24730d60da4fcc44fb634464e996c27c140",
+          "tsv_sha256": "821eef8d1580ef0581233c97dd94d1dfba257aa23975095082303b100a16e3c5",
+          "returncode": 0,
+          "seconds": 0.276,
+          "tokens": [
+            {
+              "text": "75.329.492.718.303",
+              "conf": 86.422615,
+              "bbox_in_variant": [
+                37,
+                25,
+                907,
+                117
+              ],
+              "bbox_original_page": [
+                1532,
+                2117,
+                303,
+                40
+              ]
+            }
+          ],
+          "joined_text": "75.329.492.718.303",
+          "min_conf": 86.422615
+        }
+      ],
+      "crop_bbox": [
+        1520,
+        2109,
+        327,
+        55
+      ],
+      "crop_sha256": "56a78df695557f6180984434aad2696f93b6d93c411fdcfffb7192ce8072d472",
+      "consensus_rule": "NUMERIC_2_RECIPE_EXACT_TEXT_AND_DIGITS_MIN_CONF_70_V1",
+      "replacement_tokens": [
+        {
+          "id": 409,
+          "text": "75.329.492.718.303",
+          "x": 1532,
+          "y": 2117,
+          "w": 303,
+          "h": 40,
+          "conf": 92.271484,
+          "raw_bbox": [
+            1532,
+            2117,
+            303,
+            40
+          ],
+          "norm_bbox": [
+            1532,
+            2117,
+            303,
+            40
+          ],
+          "regional_ocr_source": "region_01_up2"
+        }
+      ],
+      "post_indicator_status": "NEEDS_REVIEW",
+      "post_indicator_reasons": [
+        "ASSET_FORM_CODE_UNRESOLVED"
+      ]
+    },
+    {
+      "region_id": 2,
+      "pass": 1,
+      "indicator": "TOTAL_LIABILITIES",
+      "kind": "ROW_LABEL",
+      "page": 5,
+      "row_code": "300",
+      "column_role": null,
+      "status": "NOT_RECOVERED",
+      "original_tokens": [
+        {
+          "id": 87,
+          "text": "Cc.",
+          "x": 392,
+          "y": 722,
+          "w": 23,
+          "h": 23,
+          "conf": 47.19194,
+          "raw_bbox": [
+            392,
+            722,
+            23,
+            23
+          ],
+          "norm_bbox": [
+            392,
+            722,
+            23,
+            23
+          ]
+        },
+        {
+          "id": 88,
+          "text": "NO",
+          "x": 460,
+          "y": 719,
+          "w": 49,
+          "h": 32,
+          "conf": 50.28846,
+          "raw_bbox": [
+            460,
+            719,
+            49,
+            32
+          ],
+          "norm_bbox": [
+            460,
+            719,
+            49,
+            32
+          ]
+        },
+        {
+          "id": 89,
+          "text": "PHAITRA",
+          "x": 518,
+          "y": 712,
+          "w": 140,
+          "h": 33,
+          "conf": 43.06739,
+          "raw_bbox": [
+            518,
+            712,
+            140,
+            33
+          ],
+          "norm_bbox": [
+            518,
+            712,
+            140,
+            33
+          ]
+        }
+      ],
+      "attempts": [
+        {
+          "recipe": "up2",
+          "lang": "vie+eng",
+          "scale": 2,
+          "image_sha256": "64daaad4dbadbaaae7a3afca117e60013d8f864b12cfecdc047e742fcb650b68",
+          "tsv_sha256": "e86f6914755dea0c7ba06754f6ba76fa51d47602c85824f50167b068db2627c3",
+          "returncode": 0,
+          "seconds": 0.49,
+          "tokens": [
+            {
+              "text": "C.",
+              "conf": 80.490417,
+              "bbox_in_variant": [
+                24,
+                37,
+                46,
+                45
+              ],
+              "bbox_original_page": [
+                392,
+                722,
+                23,
+                23
+              ]
+            },
+            {
+              "text": "NOPHAITRA",
+              "conf": 87.396553,
+              "bbox_in_variant": [
+                159,
+                16,
+                397,
+                78
+              ],
+              "bbox_original_page": [
+                459,
+                712,
+                199,
+                39
+              ]
+            }
+          ],
+          "joined_text": "C. NOPHAITRA",
+          "min_conf": 80.490417
+        },
+        {
+          "recipe": "auto3",
+          "lang": "vie+eng",
+          "scale": 3,
+          "image_sha256": "edcd1410726ce1609d4aaf13ab3e361c57705bc0b0f44a780c739ab245d0bee6",
+          "tsv_sha256": "39f6305636c8e109df219bbc72807075dcca4bf28e67270616f9dd3616d1819e",
+          "returncode": 0,
+          "seconds": 0.47,
+          "tokens": [
+            {
+              "text": "C.",
+              "conf": 83.418854,
+              "bbox_in_variant": [
+                36,
+                55,
+                68,
+                68
+              ],
+              "bbox_original_page": [
+                392,
+                722,
+                23,
+                23
+              ]
+            },
+            {
+              "text": "NO",
+              "conf": 48.058571,
+              "bbox_in_variant": [
+                239,
+                46,
+                149,
+                95
+              ],
+              "bbox_original_page": [
+                459,
+                719,
+                51,
+                32
+              ]
+            },
+            {
+              "text": "PHAITRA",
+              "conf": 48.058571,
+              "bbox_in_variant": [
+                415,
+                23,
+                419,
+                100
+              ],
+              "bbox_original_page": [
+                518,
+                711,
+                140,
+                34
+              ]
+            }
+          ],
+          "joined_text": "C. NO PHAITRA",
+          "min_conf": 48.058571
+        }
+      ],
+      "crop_bbox": [
+        380,
+        704,
+        290,
+        55
+      ],
+      "crop_sha256": "9a8790ba357c1b5fd334266f416aaa1a21299525c256922398d71c78dcd201ef",
+      "reason": "LABEL_SEMANTIC_PHRASE_MISSING"
+    },
+    {
+      "region_id": 3,
+      "pass": 1,
+      "indicator": "TOTAL_EQUITY",
+      "kind": "ROW_ANCHOR",
+      "page": 6,
+      "row_code": "400",
+      "column_role": null,
+      "status": "RECOVERED",
+      "original_tokens": [
+        {
+          "id": 95,
+          "text": "400",
+          "x": 1259,
+          "y": 692,
+          "w": 56,
+          "h": 25,
+          "conf": 55.147686
+        }
+      ],
+      "attempts": [
+        {
+          "recipe": "up2",
+          "lang": "eng",
+          "scale": 2,
+          "image_sha256": "bc7ac2a29eda233211da07acf89647d330186686fd2995b85646815ee4c44519",
+          "tsv_sha256": "90f61735fea81d92c4aee52bae99ca85021565df9d8c1b866125284f921d323b",
+          "returncode": 0,
+          "seconds": 0.254,
+          "tokens": [
+            {
+              "text": "400",
+              "conf": 96.418106,
+              "bbox_in_variant": [
+                24,
+                17,
+                111,
+                48
+              ],
+              "bbox_original_page": [
+                1259,
+                692,
+                56,
+                25
+              ]
+            }
+          ],
+          "joined_text": "400",
+          "min_conf": 96.418106
+        },
+        {
+          "recipe": "auto3",
+          "lang": "eng",
+          "scale": 3,
+          "image_sha256": "019f4385a5ff27c0f5c02c1a4f01d72d92eebcaba9a854e548eec1c22d7ac530",
+          "tsv_sha256": "7d8886f7ff09f83b66aa78e24fa4dceea69baa6f9b51bfced700d64739fb7ff8",
+          "returncode": 0,
+          "seconds": 0.324,
+          "tokens": [
+            {
+              "text": "400",
+              "conf": 96.420212,
+              "bbox_in_variant": [
+                36,
+                25,
+                167,
+                73
+              ],
+              "bbox_original_page": [
+                1259,
+                692,
+                56,
+                25
+              ]
+            }
+          ],
+          "joined_text": "400",
+          "min_conf": 96.420212
+        }
+      ],
+      "crop_bbox": [
+        1247,
+        684,
+        80,
+        41
+      ],
+      "crop_sha256": "52c6bf85a605f3fb9a35e255271afab018df93da11113a4a7c703bea1be37e12",
+      "consensus_rule": "ROW_ANCHOR_2_RECIPE_EXACT_CODE_MATCH_MIN_CONF_70_V1",
+      "replacement_tokens": [
+        {
+          "id": 329,
+          "text": "400",
+          "x": 1259,
+          "y": 692,
+          "w": 56,
+          "h": 25,
+          "conf": 96.418106,
+          "raw_bbox": [
+            1259,
+            692,
+            56,
+            25
+          ],
+          "norm_bbox": [
+            1259,
+            692,
+            56,
+            25
+          ],
+          "regional_ocr_source": "region_03_up2"
+        }
+      ],
+      "post_indicator_status": "PENDING",
+      "post_indicator_reasons": []
+    }
+  ]
+}

@@ -1,0 +1,1526 @@
+--- a/ready_only_coordinator.py
++++ b/ready_only_coordinator.py
+@@ -1,27 +1,36 @@
+-"""AB84D B4.2a — READY-only Coordinator (HALT-Preserving, Zero-Dispatch, Offline Candidate).
+-
+-Supplementary coordinator built on top of the unmodified R03 baseline:
+-- Dedicated legacy isolation evidence gate preserving HALT as immutable evidence
+-  (exact SHA-256 and reason REVIEW_REQUIRED_NO_RETRY) without modifying
+-  owner_review.local_slot() or LIVE admission gates.
+-- Fresh isolated READY-only session (new Authority DB, manifest, draft plan)
+-  with permit=None, no active reservation, both steps at NEW, unbound journal,
+-  real_adapter_enabled=False, and zero network/publisher/dispatch paths.
+-- DualToRoleHandoff & LiveRoleLease orchestration: acquires both legacy locks
+-  in canonical order, re-verifies evidence under Dual Lease, hands over ONLY
+-  watch.lock while retaining recycle lock, verifies Watcher PID/role/session/DB
+-  lease AND actual OS lock ownership (never trusting ready-file alone).
+-- Controlled shutdown: stops Watcher via stop-file within bounded timeout,
+-  verifies Watcher exit and inactive lease record, releases Controller lease,
+-  closes AuthorityStore to an irreversible terminal state, and re-verifies
+-  HALT, archive, lock, and slot integrity before/after.
++"""AB84D B4.2a-R01 — READY-only Coordinator (HALT-Preserving, Zero-Dispatch, Offline Candidate).
++
++Corrective revision R01 addressing independent audit findings B42B-E01..E05
++and hardening items while preserving 100% of the R03 core unmodified:
++- E01: Legacy permit.json is mandatory; validates exact schema, expiry, and
++  SHA-256 identity across pre-lease, Dual Lease, mid-session, and post-shutdown.
++- E02: Controlled shutdown re-verifies live Watcher PID, active DB lease, and
++  OS lock BUSY state AFTER mid-session gate, enforces hold-window margin before
++  issuing a session-bound STOP receipt, and verifies ordered Watcher stdout
++  events + exit before natural hold expiry.
++- E03: Single monotonic session deadline propagated to all blocking operations
++  (PowerShell quiescence, SQLite checks, startup, READY wait, shutdown, post-
++  evidence). Separate bounded emergency cleanup budget; never reports success
++  after deadline; verifies child exit after kill or persists
++  BLOCKED_UNCERTAIN_NO_RETRY.
++- E04: Terminal state ordering — closes AuthorityStore as ABANDONED ONLY AFTER
++  post-shutdown evidence, lock/permit integrity, and deadline checks succeed;
++  any post-admission failure persists HALT_RECONCILE_REQUIRED with reason.
++- E05: Single-use session admission — stale READY/STOP checks and pre-lease
++  crash detection (`session.admitted` marker) are inside fail-closed admission
++  handling; never mutates unrelated/wrong-identity DBs; no automatic retry.
++- Hardening: package/manifest verification at admission, lock inode/dev/size
++  binding across handoff, lock contention vs I/O/permission error separation,
++  child process boundary verification, operational entrypoint isolated from
++  fixture hooks, explicit PENDING_PLATFORM_HANDSHAKE status.
+ 
+ NEVER activates R03 LIVE, NEVER issues permits (not even rehearsal), NEVER
+ modifies HALT/Scheduler/sidecar.json, NEVER retries old tasks, NEVER calls
+-GitHub API or agentapi.
++GitHub API or real agentapi.
+ """
+-import datetime as dt
++import errno
+ import hashlib
++import inspect
+ import json
+ import os
+ import subprocess
+@@ -32,13 +41,12 @@
+ 
+ from cutover_lock_gate import LOCKS
+ from https_rehearsal import utc_text
+-from owner_review import make_plan
+-from plan_protocol import Invalid, canonical, load, need, timestamp
++from owner_review import make_plan, package_hash
++from plan_protocol import Invalid, canonical, need, timestamp
+ from unified_live_candidate import (
+     ACTIVE_SLOT_FILES,
+     AuthorityStore,
+     DualToRoleHandoff,
+-    LiveRoleLease,
+     TERMINAL_SESSION_STATES,
+     build_session_manifest,
+     canonical_role_lock_path,
+@@ -47,8 +55,9 @@
+ )
+ 
+ # ---------------------------------------------------------------------------
+-# Immutable B4.1c / B4.2a Constants
++# Immutable B4.1c / B4.2a-R01 Constants
+ # ---------------------------------------------------------------------------
++PKG_DIR = Path(__file__).resolve().parent
+ REAL_LEGACY_WORKSPACE = Path(r'D:\AI-SYSTEM\AI_AGENT_BRIDGE_AB1_1A').absolute()
+ 
+ EXPECTED_HALT_SHA256 = 'afe095b923a9fae93a734cde9bf4d602a0f34c30eabc69a7ef45ec6fb7ecddc0'
+@@ -67,6 +76,7 @@
+ MAX_READY_HOLD_SECONDS = 15.0
+ MIN_READY_HOLD_SECONDS = 0.05
+ MAX_SESSION_TIMEOUT_SECONDS = 30.0
++EMERGENCY_CLEANUP_BUDGET_SECONDS = 5.0
+ POLL_INTERVAL_SECONDS = 0.05
+ 
+ _PS_QUIESCENCE_CHECK = r"""
+@@ -84,7 +94,7 @@
+ 
+ 
+ # ---------------------------------------------------------------------------
+-# Low-level Helpers
++# Low-level Helpers: Canonical Path, Deadline, Lock Probing & Package Hash
+ # ---------------------------------------------------------------------------
+ def _canonical_path(path, *, is_dir=False):
+     p = Path(path)
+@@ -112,12 +122,39 @@
+         raise Invalid('JSON_PARSE_ERROR:' + p.name) from None
+ 
+ 
+-def _is_lock_busy(lock_path):
+-    """Non-blocking probe to check whether an OS lock is currently held by another process.
+-    Does not create, delete, or modify lock file content.
++def _remaining_budget(deadline, code='SESSION_TIMEOUT_EXCEEDED', *, min_required=0.0):
++    if deadline is None:
++        return None
++    rem = deadline - time.monotonic()
++    need(rem > min_required, code)
++    return rem
++
++
++def _is_lock_contention_oserror(exc):
++    """Distinguish true OS lock contention from unrelated I/O or permission errors."""
++    if os.name == 'nt':
++        winerr = getattr(exc, 'winerror', None)
++        # 33 = ERROR_LOCK_VIOLATION, 32 = ERROR_SHARING_VIOLATION
++        if winerr in (32, 33):
++            return True
++        if winerr is None and getattr(exc, 'errno', None) in (errno.EACCES, errno.EAGAIN):
++            return True
++        return False
++    return getattr(exc, 'errno', None) in (errno.EAGAIN, errno.EWOULDBLOCK, errno.EACCES)
++
++
++def _probe_lock_state(lock_path):
++    """Non-blocking probe returning 'BUSY' or 'FREE'.
++    Distinguishes lock contention from I/O, missing/alias, or permission errors.
++    NOTE: Cooperative OS lock check only; BUSY proves a lock is held but does
++    not cryptographically identify the holding process.
+     """
+     p = _canonical_path(lock_path, is_dir=False)
+-    with p.open('r+b') as fh:
++    try:
++        fh = p.open('r+b')
++    except OSError as e:
++        raise Invalid('LOCK_IO_OR_PERMISSION_ERROR:' + type(e).__name__) from None
++    try:
+         st = os.fstat(fh.fileno())
+         need(os.path.samestat(st, p.stat()), 'LOCK_REPLACED')
+         if os.name == 'nt':
+@@ -126,31 +163,41 @@
+             fh.seek(0)
+             try:
+                 msvcrt.locking(fh.fileno(), msvcrt.LK_NBLCK, 1)
+-            except OSError:
+-                return True
++            except OSError as e:
++                if _is_lock_contention_oserror(e):
++                    return 'BUSY'
++                raise Invalid('LOCK_IO_OR_PERMISSION_ERROR:' + type(e).__name__) from None
+             try:
+                 need(os.path.samestat(st, p.stat()), 'LOCK_REPLACED')
+             finally:
+                 fh.seek(0)
+                 msvcrt.locking(fh.fileno(), msvcrt.LK_UNLCK, 1)
+-            return False
++            return 'FREE'
+         else:
+             import fcntl
+             try:
+                 fcntl.flock(fh.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+-            except OSError:
+-                return True
++            except OSError as e:
++                if _is_lock_contention_oserror(e):
++                    return 'BUSY'
++                raise Invalid('LOCK_IO_OR_PERMISSION_ERROR:' + type(e).__name__) from None
+             try:
+                 need(os.path.samestat(st, p.stat()), 'LOCK_REPLACED')
+             finally:
+                 fcntl.flock(fh.fileno(), fcntl.LOCK_UN)
+-            return False
++            return 'FREE'
++    finally:
++        fh.close()
++
++
++def _is_lock_busy(lock_path):
++    return _probe_lock_state(lock_path) == 'BUSY'
+ 
+ 
+ def capture_lock_integrity(workspace, *, read_bytes=True):
+     """Capture immutable integrity metadata for both legacy lock files.
+     When `read_bytes=False` (used while Windows mandatory byte-0 locks are
+-    actively held), checks canonical path, non-symlink, and stat metadata
++    actively held), checks canonical path, non-symlink, and stat identity
+     without reading locked byte 0.
+     """
+     ws = _canonical_path(workspace, is_dir=True)
+@@ -166,37 +213,78 @@
+             'dev': st.st_dev,
+         }
+         if read_bytes:
++            # Probe lock state first so contention vs permission error is classified cleanly
++            need(_probe_lock_state(lp) == 'FREE', 'LEGACY_LOCK_BUSY')
+             try:
+                 entry['sha256'] = hashlib.sha256(lp.read_bytes()).hexdigest()
+-            except PermissionError:
+-                raise Invalid('LEGACY_LOCK_BUSY') from None
++            except OSError as e:
++                raise Invalid('LOCK_IO_OR_PERMISSION_ERROR:' + type(e).__name__) from None
+         snap[rel] = entry
+     return snap
+ 
+ 
++def _verify_lock_identities(workspace, baseline_lock_snap):
++    """Bind lock file identity (ino, dev, size) during active lease & handoff."""
++    ws = _canonical_path(workspace, is_dir=True)
++    for rel in LOCKS:
++        lp = _canonical_path(ws / rel, is_dir=False)
++        st = lp.stat()
++        base = baseline_lock_snap[rel]
++        need(
++            st.st_ino == base['ino']
++            and st.st_dev == base['dev']
++            and st.st_size == base['size'],
++            'LOCK_IDENTITY_CHANGED',
++        )
++
++
++def verify_package_manifest_integrity(package_dir=PKG_DIR, *, expected_sha256=None):
++    """Verify runtime package manifest & all packaged files at admission."""
++    root = _canonical_path(package_dir, is_dir=True)
++    actual_sha = package_hash(root)
++    if expected_sha256 is not None:
++        need(actual_sha == expected_sha256, 'PACKAGE_MANIFEST_HASH_MISMATCH')
++    return actual_sha
++
++
+ # ---------------------------------------------------------------------------
+-# A. Dedicated Legacy Isolation Evidence Gate (HALT-Preserving)
++# A. Dedicated Legacy Isolation Evidence Gate (HALT-Preserving + E01 Permit)
+ # ---------------------------------------------------------------------------
+-def default_windows_quiescence_check():
++def default_windows_quiescence_check(*, timeout=15.0):
+     """Real Windows quiescence check (no mocked/fabricated quiescence data).
+-    Verifies root Scheduled Task Disabled, zero legacy/unidentified Python
+-    processes, and old Watcher PID 24276 absent.
++    Propagates caller timeout budget (E03).
+     """
+     need(os.name == 'nt', 'WINDOWS_QUIESCENCE_CHECK_REQUIRED')
++    need(timeout is not None and timeout > 0.0, 'SESSION_TIMEOUT_EXCEEDED')
+     exe = Path(os.environ.get('SystemRoot', r'C:\Windows')) / 'System32/WindowsPowerShell/v1.0/powershell.exe'
+     need(exe.is_file(), 'POWERSHELL_NOT_FOUND')
+-    proc = subprocess.run(
+-        [str(exe), '-NoProfile', '-NonInteractive', '-Command', _PS_QUIESCENCE_CHECK],
+-        capture_output=True,
+-        timeout=15,
+-        check=False,
+-    )
++    try:
++        proc = subprocess.run(
++            [str(exe), '-NoProfile', '-NonInteractive', '-Command', _PS_QUIESCENCE_CHECK],
++            capture_output=True,
++            timeout=min(15.0, float(timeout)),
++            check=False,
++        )
++    except subprocess.TimeoutExpired:
++        raise Invalid('SESSION_TIMEOUT_EXCEEDED') from None
+     need(proc.returncode == 0, 'QUIESCENCE_PROBE_FAILED')
+     try:
+         data = json.loads(proc.stdout.decode('utf-8-sig'))
+     except Exception:
+         raise Invalid('QUIESCENCE_OUTPUT_INVALID') from None
+     return data
++
++
++def _invoke_quiescence_checker(checker, *, deadline=None):
++    rem = _remaining_budget(deadline)
++    sig = inspect.signature(checker)
++    if 'timeout' in sig.parameters:
++        budget = 15.0 if rem is None else min(15.0, rem)
++        res = checker(timeout=budget)
++    else:
++        res = checker()
++    _remaining_budget(deadline)
++    return _validate_quiescence_result(res)
+ 
+ 
+ def _validate_quiescence_result(res):
+@@ -211,6 +299,38 @@
+     }
+ 
+ 
++def _verify_legacy_permit(loop_dir, now_str, *, expected_permit_evidence=None):
++    """E01: Legacy permit.json MUST exist, match strict schema, be expired,
++    and preserve identical bytes/SHA-256 across pre/dual/mid/post checks.
++    """
++    permit_path = loop_dir / 'permit.json'
++    need(permit_path.is_file() and not permit_path.is_symlink(), 'LEGACY_PERMIT_MISSING')
++    permit_sha = _sha256_file(permit_path)
++    permit_obj = _read_json_utf8_sig(permit_path)
++    need(
++        isinstance(permit_obj, dict)
++        and set(permit_obj.keys()) == {'version', 'expires_at', 'max_jobs'}
++        and permit_obj['version'] == 1
++        and type(permit_obj['version']) is int
++        and permit_obj['max_jobs'] == 2
++        and type(permit_obj['max_jobs']) is int
++        and isinstance(permit_obj['expires_at'], str),
++        'LEGACY_PERMIT_SHAPE_INVALID',
++    )
++    t_now = timestamp(now_str)
++    t_exp = timestamp(permit_obj['expires_at'])
++    need(t_exp <= t_now, 'LEGACY_PERMIT_ACTIVE')
++    evidence = {
++        'sha256': permit_sha,
++        'version': permit_obj['version'],
++        'max_jobs': permit_obj['max_jobs'],
++        'expires_at': permit_obj['expires_at'],
++    }
++    if expected_permit_evidence is not None:
++        need(evidence == expected_permit_evidence, 'LEGACY_PERMIT_CHANGED')
++    return evidence
++
++
+ def verify_legacy_isolation_evidence(
+     legacy_root,
+     *,
+@@ -218,24 +338,27 @@
+     quiescence_checker=None,
+     expected_hashes=None,
+     expected_halt_sha256=EXPECTED_HALT_SHA256,
++    expected_permit_evidence=None,
++    expected_lock_identities=None,
+     allow_real_legacy_workspace=False,
+     read_lock_bytes=True,
++    deadline=None,
+ ):
+-    """Dedicated READY-only legacy isolation gate (B4.2a).
+-
+-    Preserves HALT as immutable evidence (exact SHA-256 and reason
+-    REVIEW_REQUIRED_NO_RETRY). Does NOT modify owner_review.local_slot() or
+-    any LIVE admission gate.
++    """Dedicated READY-only legacy isolation gate (B4.2a-R01).
++
++    Preserves HALT and expired legacy permit.json as immutable evidence.
++    Does NOT modify owner_review.local_slot() or any LIVE admission gate.
+     """
++    _remaining_budget(deadline)
+     root = _canonical_path(legacy_root, is_dir=True)
+     ws = _canonical_path(root / 'AI_AGENT_BRIDGE_AB1_1A', is_dir=True)
+     if not allow_real_legacy_workspace:
+         need(ws != REAL_LEGACY_WORKSPACE, 'REAL_LEGACY_WORKSPACE_FORBIDDEN_IN_OFFLINE_MODE')
+ 
+-    # 1. Quiescence check (real Windows probe by default; never fabricated)
++    # 1. Quiescence check (real Windows probe by default; deadline-enforced)
+     checker = default_windows_quiescence_check if quiescence_checker is None else quiescence_checker
+     need(callable(checker), 'QUIESCENCE_CHECKER_REQUIRED')
+-    quiescence = _validate_quiescence_result(checker())
++    quiescence = _invoke_quiescence_checker(checker, deadline=deadline)
+ 
+     state_dir = _canonical_path(ws / 'state', is_dir=True)
+     loop_dir = _canonical_path(state_dir / 'AB84_loop_service', is_dir=True)
+@@ -296,19 +419,18 @@
+         'STOP_MISMATCH',
+     )
+ 
+-    # 6. Legacy permit must be expired (if present)
++    # 6. E01: Legacy permit MUST exist, match strict schema, be expired, and remain unchanged
+     now_str = utc_text() if now is None else now
+-    t_now = timestamp(now_str)
+-    permit_path = loop_dir / 'permit.json'
+-    if os.path.lexists(permit_path):
+-        permit_obj = _read_json_utf8_sig(permit_path)
+-        need(isinstance(permit_obj, dict) and 'expires_at' in permit_obj, 'PERMIT_SHAPE_INVALID')
+-        t_exp = timestamp(permit_obj['expires_at'])
+-        need(t_exp <= t_now, 'LEGACY_PERMIT_ACTIVE')
+-
+-    # 7. Lock files presence and integrity metadata
++    permit_evidence = _verify_legacy_permit(
++        loop_dir, now_str, expected_permit_evidence=expected_permit_evidence
++    )
++
++    # 7. Lock files presence, integrity, and identity binding
+     lock_integrity = capture_lock_integrity(ws, read_bytes=read_lock_bytes)
+-
++    if expected_lock_identities is not None:
++        _verify_lock_identities(ws, expected_lock_identities)
++
++    _remaining_budget(deadline)
+     return {
+         'quiescence': quiescence,
+         'halt_preserved': True,
+@@ -319,12 +441,13 @@
+         'pending_jobs': 0,
+         'last_issue': 16,
+         'permit_expired': True,
++        'permit_evidence': permit_evidence,
+         'lock_integrity': lock_integrity,
+     }
+ 
+ 
+ # ---------------------------------------------------------------------------
+-# B. Fresh READY-Only Session & Invariants
++# B. Fresh READY-Only Session & Single-Use Admission (E05)
+ # ---------------------------------------------------------------------------
+ def assert_ready_only_invariants(store):
+     """Verify strict READY-only invariants: zero authorization, zero dispatch,
+@@ -350,10 +473,10 @@
+     return snap
+ 
+ 
+-def check_ready_session_admission(store, now):
+-    """Restart/admission gate for READY-only sessions.
+-    Rejects terminal sessions, incomplete steps, or dangling active leases
+-    left behind by a hard crash (persisting HALT_RECONCILE_REQUIRED).
++def check_ready_session_admission(store, now, *, session_dir=None):
++    """Restart/admission gate for READY-only sessions (E05).
++    Rejects terminal sessions, incomplete steps, dangling active leases,
++    or a pre-lease crash where `session.admitted` already exists.
+     """
+     snap = store.check_restart_admission_gate(now)
+     leases = snap.get('leases', {})
+@@ -361,6 +484,11 @@
+         rec_lease = leases.get(role)
+         if isinstance(rec_lease, dict) and rec_lease.get('active') is True:
+             store.halt('INTERRUPTED_READY_LEASE_AFTER_CRASH', now)
++            raise Invalid('HALT_RECONCILE_REQUIRED')
++    if session_dir is not None:
++        admitted_marker = Path(session_dir) / 'session.admitted'
++        if os.path.lexists(admitted_marker):
++            store.halt('INTERRUPTED_BEFORE_LEASE_ACQUISITION', now)
+             raise Invalid('HALT_RECONCILE_REQUIRED')
+     return assert_ready_only_invariants(store)
+ 
+@@ -422,14 +550,22 @@
+ 
+ 
+ # ---------------------------------------------------------------------------
+-# C & D. READY-Only Coordinator (Lease Orchestration + Controlled Shutdown)
++# C & D. READY-Only Coordinator (Offline Harness + Operational Entrypoint)
+ # ---------------------------------------------------------------------------
+ class ReadyOnlyCoordinator:
+     """Orchestrates HALT-preserving READY-only dual-to-role handoff and
+     bounded two-process handshake with controlled shutdown.
+ 
++    NOTE: Constructor hooks (`quiescence_checker`, `expected_hashes`,
++    `expected_halt_sha256`, `clock`, `verify_package`) and `run()` overrides
++    (`existing_session`, `watcher_env`, `watcher_launcher`, `mid_session_hook`,
++    `cleanup_budget_seconds`) are for OFFLINE FIXTURE TESTING ONLY.
++    For operational invocation without overrides, use
++    `run_operational_ready_handshake()`.
++
+     Zero network paths, zero publisher paths, zero AI dispatch paths,
+-    zero permit issuance paths.
++    zero permit issuance paths. Direct subprocess != real Antigravity Sidecar
++    (platform_handshake_status = PENDING_PLATFORM_HANDSHAKE).
+     """
+ 
+     def __init__(
+@@ -443,6 +579,8 @@
+         expected_halt_sha256=EXPECTED_HALT_SHA256,
+         clock=utc_text,
+         allow_real_legacy_workspace=False,
++        verify_package=False,
++        package_dir=PKG_DIR,
+     ):
+         self.legacy_root = _canonical_path(legacy_root, is_dir=True)
+         self.workspace = _canonical_path(self.legacy_root / 'AI_AGENT_BRIDGE_AB1_1A', is_dir=True)
+@@ -455,16 +593,28 @@
+         self.expected_halt_sha256 = expected_halt_sha256
+         self.clock = clock
+         self.allow_real_legacy_workspace = allow_real_legacy_workspace
+-
+-    def _verify_legacy(self, *, read_lock_bytes=True):
++        self.verify_package = bool(verify_package)
++        self.package_dir = Path(package_dir).resolve()
++
++    def _verify_legacy(
++        self,
++        *,
++        read_lock_bytes=True,
++        expected_permit_evidence=None,
++        expected_lock_identities=None,
++        deadline=None,
++    ):
+         return verify_legacy_isolation_evidence(
+             self.legacy_root,
+             now=self.clock(),
+             quiescence_checker=self.quiescence_checker,
+             expected_hashes=self.expected_hashes,
+             expected_halt_sha256=self.expected_halt_sha256,
++            expected_permit_evidence=expected_permit_evidence,
++            expected_lock_identities=expected_lock_identities,
+             allow_real_legacy_workspace=self.allow_real_legacy_workspace,
+             read_lock_bytes=read_lock_bytes,
++            deadline=deadline,
+         )
+ 
+     @staticmethod
+@@ -477,7 +627,7 @@
+         ready_file,
+         stop_file,
+     ):
+-        r03_entry = Path(__file__).resolve().parent / 'unified_live_candidate.py'
++        r03_entry = PKG_DIR / 'unified_live_candidate.py'
+         need(r03_entry.is_file(), 'UNIFIED_CANDIDATE_MISSING')
+         return [
+             sys.executable,
+@@ -509,6 +659,82 @@
+         need(payload['pid'] != os.getpid(), 'WATCHER_PID_SAME_AS_CONTROLLER')
+         need(isinstance(payload.get('lease_id'), str) and len(payload['lease_id']) >= 16, 'WATCHER_LEASE_ID_INVALID')
+ 
++    @staticmethod
++    def _verify_watcher_stdout_events(stdout_text, *, manifest, expected_pid, expected_lease_id):
++        """E02: Verify ordered Watcher stdout JSON events (READY_NO_DISPATCH -> READY_HANDSHAKE_EXITED)."""
++        lines = [ln.strip() for ln in (stdout_text or '').splitlines() if ln.strip()]
++        need(len(lines) >= 2, 'WATCHER_STDOUT_EVENTS_INCOMPLETE')
++        try:
++            ev_ready = json.loads(lines[0])
++            ev_exit = json.loads(lines[-1])
++        except Exception:
++            raise Invalid('WATCHER_STDOUT_JSON_INVALID') from None
++        need(
++            isinstance(ev_ready, dict)
++            and ev_ready.get('status') == 'READY_NO_DISPATCH'
++            and ev_ready.get('role') == 'watcher'
++            and ev_ready.get('session_id') == manifest['session_id']
++            and ev_ready.get('pid') == expected_pid
++            and ev_ready.get('lease_id') == expected_lease_id
++            and ev_ready.get('github_requests') == 0
++            and ev_ready.get('ai_dispatch') == 0
++            and ev_ready.get('live_authorization') == 'DISABLED',
++            'WATCHER_STDOUT_READY_MISMATCH',
++        )
++        need(
++            isinstance(ev_exit, dict)
++            and ev_exit.get('status') == 'READY_HANDSHAKE_EXITED'
++            and ev_exit.get('role') == 'watcher'
++            and ev_exit.get('session_id') == manifest['session_id']
++            and ev_exit.get('lease_held') is False,
++            'WATCHER_STDOUT_EXIT_MISMATCH',
++        )
++        return ['READY_NO_DISPATCH', 'READY_HANDSHAKE_EXITED']
++
++    @staticmethod
++    def _emergency_cleanup_child(proc, stop_file, *, budget_seconds):
++        """E03: Separate bounded emergency cleanup budget. Always verifies child
++        process exit after kill(); returns True if exited, False if uncertain.
++        """
++        if proc is None:
++            return True
++        if proc.poll() is not None:
++            return True
++        cleanup_deadline = time.monotonic() + float(budget_seconds)
++        try:
++            if stop_file is not None and not os.path.lexists(stop_file):
++                stop_file.write_bytes(b'STOP_ON_ABORT\n')
++        except Exception:
++            pass
++        rem = cleanup_deadline - time.monotonic()
++        if rem > 0.05:
++            try:
++                proc.wait(timeout=min(1.5, rem))
++                if proc.poll() is not None:
++                    return True
++            except Exception:
++                pass
++        rem = cleanup_deadline - time.monotonic()
++        if proc.poll() is None and rem > 0.05:
++            try:
++                proc.terminate()
++                proc.wait(timeout=min(1.5, rem))
++                if proc.poll() is not None:
++                    return True
++            except Exception:
++                pass
++        if proc.poll() is None:
++            try:
++                proc.kill()
++            except Exception:
++                pass
++            rem = max(0.2, cleanup_deadline - time.monotonic())
++            try:
++                proc.wait(timeout=rem)
++            except Exception:
++                pass
++        return proc.poll() is not None
++
+     def run(
+         self,
+         *,
+@@ -519,6 +745,8 @@
+         watcher_env=None,
+         watcher_launcher=None,
+         mid_session_hook=None,
++        cleanup_budget_seconds=EMERGENCY_CLEANUP_BUDGET_SECONDS,
++        agentapi_canary_log=None,
+     ):
+         """Execute a complete bounded READY-only handshake & controlled shutdown."""
+         need(MIN_READY_HOLD_SECONDS <= hold_seconds <= MAX_READY_HOLD_SECONDS, 'HOLD_SECONDS_OUT_OF_RANGE')
+@@ -526,12 +754,25 @@
+             hold_seconds < session_timeout_seconds <= MAX_SESSION_TIMEOUT_SECONDS,
+             'SESSION_TIMEOUT_OUT_OF_RANGE',
+         )
++        need(0.2 <= cleanup_budget_seconds <= EMERGENCY_CLEANUP_BUDGET_SECONDS, 'CLEANUP_BUDGET_OUT_OF_RANGE')
+         need((session_dir is None) != (existing_session is None), 'SESSION_SOURCE_AMBIGUOUS')
+ 
+         session_deadline = time.monotonic() + session_timeout_seconds
+-        pre_evidence = self._verify_legacy()
++
++        # Hardening #1: Verify runtime package manifest integrity at admission when enabled
++        verified_pkg_sha = None
++        if self.verify_package:
++            verified_pkg_sha = verify_package_manifest_integrity(
++                self.package_dir, expected_sha256=self.candidate_sha256
++            )
++            _remaining_budget(session_deadline)
++
++        # Pre-lease legacy isolation gate (E01 permit + HALT + 6/6 hashes + locks + quiescence)
++        pre_evidence = self._verify_legacy(read_lock_bytes=True, deadline=session_deadline)
+         lock_before = pre_evidence['lock_integrity']
+-
++        permit_before = pre_evidence['permit_evidence']
++
++        # E05: Validate identity of existing_session BEFORE touching DB; never mutate unrelated DB
+         if existing_session is not None:
+             manifest = existing_session['manifest']
+             plan = existing_session['plan']
+@@ -540,7 +781,7 @@
+             sdir = _canonical_path(existing_session['session_dir'], is_dir=True)
+             validate_session_manifest(manifest, plan=plan, candidate_sha256=self.candidate_sha256)
+             store = AuthorityStore(manifest, plan)
+-            check_ready_session_admission(store, self.clock())
++            check_ready_session_admission(store, self.clock(), session_dir=sdir)
+         else:
+             created = create_fresh_ready_session(
+                 session_dir=session_dir,
+@@ -555,37 +796,59 @@
+             sdir = created['session_dir']
+             store = created['store']
+ 
++        # Session is now identity-verified & admitted -> single-use fail-closed from here on (E05)
++        admitted_marker = sdir / 'session.admitted'
+         ready_file = sdir / 'watcher.ready.json'
+         stop_file = sdir / 'watcher.stop'
+-        need(not os.path.lexists(ready_file), 'STALE_READY_FILE_FORBIDDEN')
+-        need(not os.path.lexists(stop_file), 'STALE_STOP_FILE_FORBIDDEN')
+-
+-        handoff = DualToRoleHandoff(
+-            self.workspace,
+-            manifest['session_id'],
+-            manifest['authority_db_uuid'],
+-            store,
+-        )
+-        watch_lock_path = canonical_role_lock_path(self.workspace, 'watcher')
+-        recycle_lock_path = canonical_role_lock_path(self.workspace, 'controller')
+-
++
++        handoff = None
+         proc = None
+         clean_success = False
+-        watcher_stdout = ''
+-        watcher_stderr = ''
+-        watcher_ready_payload = None
+-        watcher_db_lease_during_ready = None
++        failure_reason = None
++        cleanup_uncertain = False
+ 
+         try:
++            _remaining_budget(session_deadline)
++            # E05: Write single-use admission marker BEFORE acquiring any lease (detects pre-lease crash)
++            try:
++                with admitted_marker.open('xb') as f:
++                    f.write(canonical({
++                        'session_id': manifest['session_id'],
++                        'authority_db_uuid': manifest['authority_db_uuid'],
++                        'admitted_at': self.clock(),
++                    }))
++            except FileExistsError:
++                raise Invalid('INTERRUPTED_BEFORE_LEASE_ACQUISITION') from None
++
++            # E05: Stale READY/STOP receipt checks are INSIDE fail-closed try block
++            need(not os.path.lexists(ready_file), 'STALE_READY_FILE_FORBIDDEN')
++            need(not os.path.lexists(stop_file), 'STALE_STOP_FILE_FORBIDDEN')
++
++            handoff = DualToRoleHandoff(
++                self.workspace,
++                manifest['session_id'],
++                manifest['authority_db_uuid'],
++                store,
++            )
++            watch_lock_path = canonical_role_lock_path(self.workspace, 'watcher')
++            recycle_lock_path = canonical_role_lock_path(self.workspace, 'controller')
++
+             # 1. Acquire Dual Lease in legacy order (recycle -> watch)
++            _remaining_budget(session_deadline)
+             handoff.acquire_dual()
+ 
+-            # 2. Re-verify legacy evidence & READY invariants while holding Dual Lease
+-            self._verify_legacy(read_lock_bytes=False)
++            # 2. Re-verify legacy evidence (including permit & lock identities) under Dual Lease
++            self._verify_legacy(
++                read_lock_bytes=False,
++                expected_permit_evidence=permit_before,
++                expected_lock_identities=lock_before,
++                deadline=session_deadline,
++            )
+             assert_ready_only_invariants(store)
+ 
+             # 3. Hand over ONLY Watch Lock; Controller retains Recycle Lock
+             controller_lease = handoff.handover_watcher_lock(old_launchers_disabled=True)
++            _verify_lock_identities(self.workspace, lock_before)
+             ctrl_rec = store.get_lease('controller')
+             watch_rec_before = store.get_lease('watcher')
+             need(
+@@ -601,6 +864,8 @@
+             )
+ 
+             # 4. Launch Watcher process in READY-only handshake mode
++            _remaining_budget(session_deadline)
++            watcher_launched_at = time.monotonic()
+             if watcher_launcher is not None:
+                 need(callable(watcher_launcher), 'WATCHER_LAUNCHER_INVALID')
+                 proc = watcher_launcher(
+@@ -629,7 +894,7 @@
+                     env=env,
+                 )
+ 
+-            # 5. Wait for Watcher READY signal within bounded session timeout
++            # 5. Wait for Watcher READY signal within single monotonic session deadline
+             ready_deadline = min(session_deadline, time.monotonic() + min(hold_seconds + 5.0, 15.0))
+             while time.monotonic() < ready_deadline:
+                 if ready_file.is_file() and ready_file.stat().st_size > 0:
+@@ -638,8 +903,10 @@
+                     break
+                 time.sleep(POLL_INTERVAL_SECONDS)
+ 
++            _remaining_budget(session_deadline)
+             need(ready_file.is_file() and not ready_file.is_symlink(), 'WATCHER_READY_TIMEOUT_OR_FAILED')
+             need(proc.poll() is None, 'WATCHER_EXITED_BEFORE_READY_VERIFICATION')
++            watcher_ready_at = time.monotonic()
+ 
+             watcher_ready_payload = _read_json_utf8_sig(ready_file)
+             self._verify_watcher_ready_payload(
+@@ -648,22 +915,21 @@
+                 expected_pid=proc.pid,
+             )
+ 
+-            # 6. Never trust ready-file alone: verify DB lease AND actual OS watch.lock held
+-            watcher_db_lease_during_ready = store.get_lease('watcher')
++            # 6. Never trust ready-file alone: verify DB lease AND OS watch.lock BUSY
++            watcher_db_lease = store.get_lease('watcher')
+             need(
+-                isinstance(watcher_db_lease_during_ready, dict)
+-                and watcher_db_lease_during_ready['active'] is True
+-                and watcher_db_lease_during_ready['pid'] == proc.pid
+-                and watcher_db_lease_during_ready['role_id'] == manifest['watcher_role_id']
+-                and watcher_db_lease_during_ready['lease_id'] == watcher_ready_payload['lease_id'],
++                isinstance(watcher_db_lease, dict)
++                and watcher_db_lease['active'] is True
++                and watcher_db_lease['pid'] == proc.pid
++                and watcher_db_lease['role_id'] == manifest['watcher_role_id']
++                and watcher_db_lease['lease_id'] == watcher_ready_payload['lease_id'],
+                 'WATCHER_DB_LEASE_MISMATCH',
+             )
+-            need(_is_lock_busy(watch_lock_path) is True, 'WATCHER_OS_LOCK_NOT_HELD')
+-
+-            # Controller must still hold Recycle Lock
++            need(_probe_lock_state(watch_lock_path) == 'BUSY', 'WATCHER_OS_LOCK_NOT_HELD')
+             controller_lease.verify(expected_role='controller', expected_store=store)
+-
+-            # Optional mid-session hook (used by offline tests for fault/tamper injection)
++            _verify_lock_identities(self.workspace, lock_before)
++
++            # Optional mid-session hook (offline test harness only)
+             if mid_session_hook is not None:
+                 mid_session_hook(
+                     store=store,
+@@ -673,30 +939,81 @@
+                     stop_file=stop_file,
+                 )
+ 
+-            # 7. Re-verify legacy evidence & READY invariants mid-session
+-            self._verify_legacy(read_lock_bytes=False)
++            # 7. Mid-session legacy evidence gate (E01 permit + HALT + lock identities + E03 deadline)
++            self._verify_legacy(
++                read_lock_bytes=False,
++                expected_permit_evidence=permit_before,
++                expected_lock_identities=lock_before,
++                deadline=session_deadline,
++            )
+             assert_ready_only_invariants(store)
+-            need(time.monotonic() < session_deadline, 'SESSION_TIMEOUT_EXCEEDED')
+-
+-            # 8. Controlled Shutdown of Watcher via stop-file
++
++            # 8. E02: Pre-STOP live re-verification (PID alive, DB lease active, OS lock BUSY, hold margin)
++            need(proc.poll() is None, 'WATCHER_EXITED_BEFORE_STOP')
++            pre_stop_db_lease = store.get_lease('watcher')
++            need(
++                isinstance(pre_stop_db_lease, dict)
++                and pre_stop_db_lease['active'] is True
++                and pre_stop_db_lease['pid'] == proc.pid
++                and pre_stop_db_lease['role_id'] == manifest['watcher_role_id']
++                and pre_stop_db_lease['lease_id'] == watcher_ready_payload['lease_id'],
++                'WATCHER_LEASE_INACTIVE_BEFORE_STOP',
++            )
++            need(_probe_lock_state(watch_lock_path) == 'BUSY', 'WATCHER_OS_LOCK_NOT_HELD_BEFORE_STOP')
++            controller_lease.verify(expected_role='controller', expected_store=store)
++            _verify_lock_identities(self.workspace, lock_before)
++
++            # Ensure sufficient margin before Watcher's natural hold_seconds expires
++            hold_expiry_mono = watcher_ready_at + hold_seconds
++            stop_margin = min(0.35, hold_seconds * 0.2)
++            stop_written_mono = time.monotonic()
++            need(stop_written_mono < hold_expiry_mono - stop_margin, 'WATCHER_HOLD_WINDOW_EXHAUSTED_BEFORE_STOP')
++            _remaining_budget(session_deadline)
++
++            # Issue session-bound STOP receipt
++            stop_receipt = {
++                'action': 'STOP_READY_HANDSHAKE',
++                'session_id': manifest['session_id'],
++                'watcher_pid': proc.pid,
++                'watcher_lease_id': watcher_ready_payload['lease_id'],
++                'issued_at': self.clock(),
++            }
+             with stop_file.open('xb') as f:
+-                f.write(b'STOP_READY_HANDSHAKE\n')
+-
+-            remaining = max(0.1, session_deadline - time.monotonic())
++                f.write(canonical(stop_receipt))
++
++            # Wait for controlled Watcher exit within remaining session deadline
++            rem_shutdown = _remaining_budget(session_deadline, 'WATCHER_SHUTDOWN_TIMEOUT')
+             try:
+-                watcher_stdout, watcher_stderr = proc.communicate(timeout=remaining)
++                watcher_stdout, watcher_stderr = proc.communicate(timeout=rem_shutdown)
+             except subprocess.TimeoutExpired:
+                 raise Invalid('WATCHER_SHUTDOWN_TIMEOUT') from None
+ 
++            exit_mono = time.monotonic()
++            _remaining_budget(session_deadline)
+             need(proc.returncode == 0, 'WATCHER_EXIT_NONZERO:' + str(proc.returncode))
+ 
+-            # 9. Verify Watcher lease inactive and watch.lock released
++            # E02: Confirm exit occurred after STOP and before natural hold expiry
++            need(exit_mono >= stop_written_mono, 'WATCHER_EXIT_BEFORE_STOP_ORDER')
++            need(exit_mono < hold_expiry_mono, 'WATCHER_NATURAL_TIMEOUT_AMBIGUOUS')
++            stdout_events = self._verify_watcher_stdout_events(
++                watcher_stdout,
++                manifest=manifest,
++                expected_pid=proc.pid,
++                expected_lease_id=watcher_ready_payload['lease_id'],
++            )
++
++            # Hardening #4: Verify child boundary canary (0 agentapi invocations if canary provided)
++            child_agentapi_invocations = 0
++            if agentapi_canary_log is not None:
++                need(not os.path.lexists(agentapi_canary_log), 'UNEXPECTED_AGENTAPI_INVOCATION')
++
++            # 9. Verify Watcher lease inactive and OS watch.lock released
+             watch_rec_after = store.get_lease('watcher')
+             need(
+                 isinstance(watch_rec_after, dict) and watch_rec_after['active'] is False,
+                 'WATCHER_LEASE_STILL_ACTIVE',
+             )
+-            need(_is_lock_busy(watch_lock_path) is False, 'WATCHER_OS_LOCK_STILL_HELD')
++            need(_probe_lock_state(watch_lock_path) == 'FREE', 'WATCHER_OS_LOCK_STILL_HELD')
+ 
+             # 10. Release Controller lease and verify inactive + recycle lock free
+             handoff.close()
+@@ -705,32 +1022,58 @@
+                 isinstance(ctrl_rec_after, dict) and ctrl_rec_after['active'] is False,
+                 'CONTROLLER_LEASE_STILL_ACTIVE',
+             )
+-            need(_is_lock_busy(recycle_lock_path) is False, 'CONTROLLER_OS_LOCK_STILL_HELD')
+-
+-            # 11. Close AuthorityStore to irreversible terminal state
++            need(_probe_lock_state(recycle_lock_path) == 'FREE', 'CONTROLLER_OS_LOCK_STILL_HELD')
++
++            # 11. E04: Post-shutdown evidence gate MUST pass BEFORE closing AuthorityStore as ABANDONED
++            post_evidence = self._verify_legacy(
++                read_lock_bytes=True,
++                expected_permit_evidence=permit_before,
++                expected_lock_identities=lock_before,
++                deadline=session_deadline,
++            )
++            lock_after = post_evidence['lock_integrity']
++            permit_after = post_evidence['permit_evidence']
++            need(lock_before == lock_after, 'LOCK_FILE_INTEGRITY_CHANGED')
++            need(permit_before == permit_after, 'LEGACY_PERMIT_CHANGED')
++
++            # E03: Final deadline check BEFORE committing clean terminal state
++            _remaining_budget(session_deadline)
++
++            # 12. E04: Only now close AuthorityStore to clean terminal state ABANDONED
+             terminal_status = store.close_on_exit(self.clock(), abandoned=True)
+-            need(terminal_status in TERMINAL_SESSION_STATES, 'SESSION_NOT_TERMINAL')
+-
+-            # 12. Post-shutdown integrity check (HALT, archive, slots, lock integrity)
+-            post_evidence = self._verify_legacy()
+-            lock_after = post_evidence['lock_integrity']
+-            need(lock_before == lock_after, 'LOCK_FILE_INTEGRITY_CHANGED')
++            need(terminal_status == 'ABANDONED' and terminal_status in TERMINAL_SESSION_STATES, 'SESSION_NOT_TERMINAL')
+ 
+             clean_success = True
+             return {
+                 'status': 'READY_HANDSHAKE_COMPLETE_CLOSED',
++                'execution_mode': 'DIRECT_SUBPROCESS_OFFLINE_ONLY',
++                'platform_handshake_status': 'PENDING_PLATFORM_HANDSHAKE',
+                 'session_id': manifest['session_id'],
+                 'authority_db_uuid': manifest['authority_db_uuid'],
+                 'authority_terminal_status': terminal_status,
++                'package_manifest_verified': self.verify_package,
++                'package_manifest_sha256': verified_pkg_sha,
+                 'watcher_pid': proc.pid,
+                 'watcher_lease_id': watcher_ready_payload['lease_id'],
+                 'watcher_db_lease_verified': True,
+                 'watcher_os_lock_verified': True,
+                 'controller_lease_released': True,
+                 'watcher_lease_released': True,
++                'shutdown_evidence': {
++                    'pre_stop_pid_alive': True,
++                    'pre_stop_db_lease_active': True,
++                    'pre_stop_os_lock_busy': True,
++                    'controlled_stop_before_hold_expiry': True,
++                    'stdout_events': stdout_events,
++                    'watcher_launched_to_exit_seconds': round(exit_mono - watcher_launched_at, 4),
++                    'stop_to_exit_seconds': round(exit_mono - stop_written_mono, 4),
++                },
+                 'halt_preserved': True,
+                 'halt_sha256': post_evidence['halt_sha256'],
++                'permit_expired': True,
++                'permit_sha256': permit_after['sha256'],
+                 'lock_file_integrity': 'MATCH',
++                'child_agentapi_invocations': child_agentapi_invocations,
+                 'real_adapter_enabled': False,
+                 'live_authorization': 'DISABLED',
+                 'github_requests': 0,
+@@ -738,24 +1081,16 @@
+                 'watcher_stdout': redact_text(watcher_stdout),
+                 'watcher_stderr': redact_text(watcher_stderr),
+             }
++        except BaseException as exc:
++            failure_reason = str(exc) if isinstance(exc, Invalid) else type(exc).__name__
++            raise
+         finally:
+-            if proc is not None and proc.poll() is None:
+-                try:
+-                    if not stop_file.exists():
+-                        stop_file.write_bytes(b'STOP_ON_ABORT\n')
+-                except Exception:
+-                    pass
+-                try:
+-                    proc.wait(timeout=3.0)
+-                except Exception:
+-                    try:
+-                        proc.terminate()
+-                        proc.wait(timeout=3.0)
+-                    except Exception:
+-                        try:
+-                            proc.kill()
+-                        except Exception:
+-                            pass
++            if not clean_success and proc is not None:
++                exited = self._emergency_cleanup_child(
++                    proc, stop_file, budget_seconds=cleanup_budget_seconds
++                )
++                if not exited:
++                    cleanup_uncertain = True
+             if proc is not None:
+                 for stream in (proc.stdout, proc.stderr):
+                     if stream is not None:
+@@ -763,12 +1098,59 @@
+                             stream.close()
+                         except Exception:
+                             pass
+-            try:
+-                handoff.close()
+-            except Exception:
+-                pass
+-            if not clean_success:
++            if handoff is not None:
+                 try:
+-                    store.close_on_exit(self.clock(), abandoned=False)
++                    handoff.close()
+                 except Exception:
+                     pass
++            if not clean_success:
++                halt_code = (
++                    'CLEANUP_CHILD_EXIT_UNVERIFIED_BLOCKED_UNCERTAIN_NO_RETRY'
++                    if cleanup_uncertain
++                    else (failure_reason or 'READY_COORDINATOR_ABORTED')
++                )
++                try:
++                    store.halt(halt_code, self.clock())
++                except Exception:
++                    pass
++            if cleanup_uncertain:
++                raise Invalid('BLOCKED_UNCERTAIN_NO_RETRY')
++
++
++def run_operational_ready_handshake(
++    *,
++    legacy_root,
++    session_dir,
++    project_dir,
++    hold_seconds=5.0,
++    session_timeout_seconds=20.0,
++    allow_real_legacy_workspace=False,
++):
++    """Operational READY-only entrypoint isolated from ALL test hooks/overrides.
++
++    - Enforces runtime package manifest verification (`verify_package=True`).
++    - Uses real Windows quiescence check (`default_windows_quiescence_check`).
++    - Uses immutable production HALT & 6/6 legacy file hashes.
++    - Uses real UTC clock (`utc_text`) and fresh single-use `session_dir` only.
++    - Never accepts `existing_session`, custom launchers, mock quiescence, or hooks.
++    - Still reports `platform_handshake_status='PENDING_PLATFORM_HANDSHAKE'`
++      (direct subprocess is not equivalent to Antigravity Sidecar).
++    """
++    verified_sha = verify_package_manifest_integrity(PKG_DIR)
++    coord = ReadyOnlyCoordinator(
++        legacy_root=legacy_root,
++        candidate_sha256=verified_sha,
++        project_dir=project_dir,
++        quiescence_checker=default_windows_quiescence_check,
++        expected_hashes=EXPECTED_LEGACY_FILE_HASHES,
++        expected_halt_sha256=EXPECTED_HALT_SHA256,
++        clock=utc_text,
++        allow_real_legacy_workspace=allow_real_legacy_workspace,
++        verify_package=True,
++        package_dir=PKG_DIR,
++    )
++    return coord.run(
++        session_dir=session_dir,
++        hold_seconds=hold_seconds,
++        session_timeout_seconds=session_timeout_seconds,
++    )
+--- a/test_ready_only_coordinator.py
++++ b/test_ready_only_coordinator.py
+@@ -45,17 +45,18 @@
+     }
+ 
+ 
+-def _make_agentapi_bin(tmp_dir: Path) -> Path:
++def _make_agentapi_bin(tmp_dir: Path):
+     bin_dir = tmp_dir / 'fake_bin'
+     bin_dir.mkdir(exist_ok=True)
++    canary_log = tmp_dir / 'agentapi_invocations.log'
+     if os.name == 'nt':
+         cmd = bin_dir / 'agentapi.cmd'
+-        cmd.write_text('@echo off\r\nexit /b 99\r\n', encoding='ascii')
++        cmd.write_text(f'@echo off\r\necho INVOKED>>"{canary_log}"\r\nexit /b 99\r\n', encoding='ascii')
+     else:
+         sh = bin_dir / 'agentapi'
+-        sh.write_text('#!/bin/sh\nexit 99\n', encoding='ascii')
++        sh.write_text(f'#!/bin/sh\necho INVOKED >> "{canary_log}"\nexit 99\n', encoding='ascii')
+         sh.chmod(sh.stat().st_mode | stat.S_IEXEC)
+-    return bin_dir
++    return bin_dir, canary_log
+ 
+ 
+ def _build_fixture_env(tmp_dir: Path):
+@@ -150,7 +151,7 @@
+         encoding='utf-8',
+     )
+ 
+-    bin_dir = _make_agentapi_bin(tmp_dir)
++    bin_dir, canary_log = _make_agentapi_bin(tmp_dir)
+     watcher_env = dict(os.environ)
+     watcher_env['PATH'] = str(bin_dir) + os.pathsep + watcher_env.get('PATH', '')
+     watcher_env['ANTIGRAVITY_PROJECT_ID'] = proj_id
+@@ -165,6 +166,7 @@
+         'watcher_env': watcher_env,
+         'expected_hashes': expected_hashes,
+         'halt_sha': halt_sha,
++        'canary_log': canary_log,
+     }
+ 
+ 
+@@ -780,6 +782,343 @@
+             with self.assertRaisesRegex(Invalid, 'REAL_LEGACY_WORKSPACE_FORBIDDEN_IN_OFFLINE_MODE'):
+                 roc.verify_legacy_isolation_evidence(real_root, now=T0, quiescence_checker=_quiescent_ok)
+ 
++    # ------------------------------------------------------------------
++    # 16. E01: Legacy permit mandatory, strict schema, immutable across session
++    # ------------------------------------------------------------------
++    def test_16_e01_missing_bad_schema_or_mutated_legacy_permit_blocked(self):
++        # Missing permit.json rejected (must NOT report permit_expired=True)
++        with tempfile.TemporaryDirectory() as tmp:
++            t = Path(tmp).resolve()
++            fx = _build_fixture_env(t)
++            (fx['loop_dir'] / 'permit.json').unlink()
++            with self.assertRaisesRegex(Invalid, 'LEGACY_PERMIT_MISSING'):
++                _make_coordinator(fx).run(
++                    session_dir=t / 's16a',
++                    watcher_env=fx['watcher_env'],
++                    hold_seconds=2.0,
++                    session_timeout_seconds=8.0,
++                )
++
++        # Malformed permit schema rejected
++        with tempfile.TemporaryDirectory() as tmp:
++            t = Path(tmp).resolve()
++            fx = _build_fixture_env(t)
++            (fx['loop_dir'] / 'permit.json').write_text(
++                json.dumps({'version': 1, 'expires_at': T_EXPIRED, 'max_jobs': 99}),
++                encoding='utf-8',
++            )
++            with self.assertRaisesRegex(Invalid, 'LEGACY_PERMIT_SHAPE_INVALID'):
++                roc.verify_legacy_isolation_evidence(
++                    fx['legacy_root'],
++                    now=T0,
++                    quiescence_checker=_quiescent_ok,
++                    expected_hashes=fx['expected_hashes'],
++                    expected_halt_sha256=fx['halt_sha'],
++                )
++
++        # Permit mutated mid-session -> LEGACY_PERMIT_CHANGED & HALT_RECONCILE_REQUIRED
++        with tempfile.TemporaryDirectory() as tmp:
++            t = Path(tmp).resolve()
++            fx = _build_fixture_env(t)
++            sdir = t / 's16c'
++
++            def mutate_permit(**kw):
++                (fx['loop_dir'] / 'permit.json').write_text(
++                    json.dumps({'version': 1, 'expires_at': '2026-11-29T00:00:00Z', 'max_jobs': 2}),
++                    encoding='utf-8',
++                )
++
++            with self.assertRaisesRegex(Invalid, 'LEGACY_PERMIT_CHANGED'):
++                _make_coordinator(fx).run(
++                    session_dir=sdir,
++                    watcher_env=fx['watcher_env'],
++                    hold_seconds=5.0,
++                    session_timeout_seconds=15.0,
++                    mid_session_hook=mutate_permit,
++                )
++            m = json.loads((sdir / 'manifest.json').read_text(encoding='utf-8'))
++            p = json.loads((sdir / 'plan.json').read_text(encoding='utf-8'))
++            self.assertEqual(ulc.AuthorityStore(m, p).snapshot()['status'], 'HALT_RECONCILE_REQUIRED')
++
++    # ------------------------------------------------------------------
++    # 17. E02: Controlled shutdown rejects pre-STOP exit & hold-window exhaustion
++    # ------------------------------------------------------------------
++    def test_17_e02_watcher_exited_before_stop_or_hold_exhausted_rejected(self):
++        # Watcher naturally exits before STOP is issued -> WATCHER_EXITED_BEFORE_STOP
++        with tempfile.TemporaryDirectory() as tmp:
++            t = Path(tmp).resolve()
++            fx = _build_fixture_env(t)
++            sdir = t / 's17a'
++
++            def wait_natural_exit(**kw):
++                kw['proc'].wait(timeout=5)
++
++            with self.assertRaisesRegex(Invalid, 'WATCHER_EXITED_BEFORE_STOP'):
++                _make_coordinator(fx).run(
++                    session_dir=sdir,
++                    watcher_env=fx['watcher_env'],
++                    hold_seconds=1.0,
++                    session_timeout_seconds=8.0,
++                    mid_session_hook=wait_natural_exit,
++                )
++            m = json.loads((sdir / 'manifest.json').read_text(encoding='utf-8'))
++            p = json.loads((sdir / 'plan.json').read_text(encoding='utf-8'))
++            snap = ulc.AuthorityStore(m, p).snapshot()
++            self.assertEqual(snap['status'], 'HALT_RECONCILE_REQUIRED')
++            self.assertEqual(snap['halt_reason'], 'WATCHER_EXITED_BEFORE_STOP')
++
++        # Hold window nearly exhausted before STOP -> WATCHER_HOLD_WINDOW_EXHAUSTED_BEFORE_STOP
++        with tempfile.TemporaryDirectory() as tmp:
++            t = Path(tmp).resolve()
++            fx = _build_fixture_env(t)
++            sdir = t / 's17b'
++
++            def delay_into_margin(**kw):
++                time.sleep(1.75)
++
++            with self.assertRaisesRegex(Invalid, 'WATCHER_HOLD_WINDOW_EXHAUSTED_BEFORE_STOP'):
++                _make_coordinator(fx).run(
++                    session_dir=sdir,
++                    watcher_env=fx['watcher_env'],
++                    hold_seconds=2.0,
++                    session_timeout_seconds=8.0,
++                    mid_session_hook=delay_into_margin,
++                )
++
++    # ------------------------------------------------------------------
++    # 18. E03: Single monotonic deadline & unverified cleanup -> BLOCKED_UNCERTAIN_NO_RETRY
++    # ------------------------------------------------------------------
++    def test_18_e03_single_monotonic_deadline_and_unverified_cleanup(self):
++        # Delayed post-evidence quiescence exceeds configured 2s deadline
++        with tempfile.TemporaryDirectory() as tmp:
++            t = Path(tmp).resolve()
++            fx = _build_fixture_env(t)
++            sdir = t / 's18a'
++            calls = 0
++
++            def slow_post_q():
++                nonlocal calls
++                calls += 1
++                if calls == 4:
++                    time.sleep(2.5)
++                return _quiescent_ok()
++
++            with self.assertRaisesRegex(Invalid, 'SESSION_TIMEOUT_EXCEEDED'):
++                _make_coordinator(fx, quiescence_checker=slow_post_q).run(
++                    session_dir=sdir,
++                    watcher_env=fx['watcher_env'],
++                    hold_seconds=1.0,
++                    session_timeout_seconds=2.0,
++                )
++            m = json.loads((sdir / 'manifest.json').read_text(encoding='utf-8'))
++            p = json.loads((sdir / 'plan.json').read_text(encoding='utf-8'))
++            self.assertEqual(ulc.AuthorityStore(m, p).snapshot()['status'], 'HALT_RECONCILE_REQUIRED')
++
++        # Unverified child exit during emergency cleanup -> BLOCKED_UNCERTAIN_NO_RETRY
++        with tempfile.TemporaryDirectory() as tmp:
++            t = Path(tmp).resolve()
++            fx = _build_fixture_env(t)
++            sdir = t / 's18b'
++            captured = {}
++
++            def fail_mid(**kw):
++                captured['proc'] = kw['proc']
++                raise Invalid('SYNTHETIC_MID_FAILURE')
++
++            try:
++                with patch.object(roc.ReadyOnlyCoordinator, '_emergency_cleanup_child', return_value=False):
++                    with self.assertRaisesRegex(Invalid, 'BLOCKED_UNCERTAIN_NO_RETRY'):
++                        _make_coordinator(fx).run(
++                            session_dir=sdir,
++                            watcher_env=fx['watcher_env'],
++                            hold_seconds=1.5,
++                            session_timeout_seconds=8.0,
++                            mid_session_hook=fail_mid,
++                        )
++            finally:
++                p_child = captured.get('proc')
++                if p_child is not None and p_child.poll() is None:
++                    p_child.kill()
++                    p_child.wait(timeout=5)
++            m = json.loads((sdir / 'manifest.json').read_text(encoding='utf-8'))
++            p = json.loads((sdir / 'plan.json').read_text(encoding='utf-8'))
++            snap = ulc.AuthorityStore(m, p).snapshot()
++            self.assertEqual(snap['status'], 'HALT_RECONCILE_REQUIRED')
++            self.assertEqual(snap['halt_reason'], 'CLEANUP_CHILD_EXIT_UNVERIFIED_BLOCKED_UNCERTAIN_NO_RETRY')
++
++    # ------------------------------------------------------------------
++    # 19. E04: Post-shutdown HALT tamper persists HALT_RECONCILE_REQUIRED (not ABANDONED)
++    # ------------------------------------------------------------------
++    def test_19_e04_post_shutdown_halt_tamper_persists_halt_reconcile(self):
++        with tempfile.TemporaryDirectory() as tmp:
++            t = Path(tmp).resolve()
++            fx = _build_fixture_env(t)
++            sdir = t / 's19'
++            calls = 0
++
++            def tamper_on_post():
++                nonlocal calls
++                calls += 1
++                if calls == 4:
++                    (fx['loop_dir'] / 'halt.json').write_text('{"reason":"post-tamper"}', encoding='utf-8')
++                return _quiescent_ok()
++
++            with self.assertRaisesRegex(Invalid, 'HALT_HASH_MISMATCH'):
++                _make_coordinator(fx, quiescence_checker=tamper_on_post).run(
++                    session_dir=sdir,
++                    watcher_env=fx['watcher_env'],
++                    hold_seconds=3.0,
++                    session_timeout_seconds=10.0,
++                )
++            m = json.loads((sdir / 'manifest.json').read_text(encoding='utf-8'))
++            p = json.loads((sdir / 'plan.json').read_text(encoding='utf-8'))
++            snap = ulc.AuthorityStore(m, p).snapshot()
++            self.assertEqual(snap['status'], 'HALT_RECONCILE_REQUIRED')
++            self.assertEqual(snap['halt_reason'], 'HALT_HASH_MISMATCH')
++
++    # ------------------------------------------------------------------
++    # 20. E05: Single-use admission (stale READY, stale STOP, pre-lease crash, wrong-identity DB untouched)
++    # ------------------------------------------------------------------
++    def test_20_e05_single_use_admission_stale_receipts_and_pre_lease_crash(self):
++        with tempfile.TemporaryDirectory() as tmp:
++            t = Path(tmp).resolve()
++            fx = _build_fixture_env(t)
++            coord = _make_coordinator(fx)
++
++            # 20a: Stale READY file transitions DB to HALT_RECONCILE_REQUIRED (single-use)
++            c1 = roc.create_fresh_ready_session(
++                session_dir=t / 's20a', workspace=fx['ws'], candidate_sha256=CAND_HASH, now=T0
++            )
++            (c1['session_dir'] / 'watcher.ready.json').write_text('{}', encoding='utf-8')
++            with self.assertRaisesRegex(Invalid, 'STALE_READY_FILE_FORBIDDEN'):
++                coord.run(existing_session=c1, watcher_env=fx['watcher_env'], hold_seconds=2.0, session_timeout_seconds=8.0)
++            self.assertEqual(c1['store'].snapshot()['status'], 'HALT_RECONCILE_REQUIRED')
++
++            # 20b: Stale STOP file transitions DB to HALT_RECONCILE_REQUIRED
++            c2 = roc.create_fresh_ready_session(
++                session_dir=t / 's20b', workspace=fx['ws'], candidate_sha256=CAND_HASH, now=T0
++            )
++            (c2['session_dir'] / 'watcher.stop').write_text('stale', encoding='utf-8')
++            with self.assertRaisesRegex(Invalid, 'STALE_STOP_FILE_FORBIDDEN'):
++                coord.run(existing_session=c2, watcher_env=fx['watcher_env'], hold_seconds=2.0, session_timeout_seconds=8.0)
++            self.assertEqual(c2['store'].snapshot()['status'], 'HALT_RECONCILE_REQUIRED')
++
++            # 20c: Pre-lease crash (session.admitted exists, no active lease) -> HALT_RECONCILE_REQUIRED
++            c3 = roc.create_fresh_ready_session(
++                session_dir=t / 's20c', workspace=fx['ws'], candidate_sha256=CAND_HASH, now=T0
++            )
++            (c3['session_dir'] / 'session.admitted').write_text('{}', encoding='utf-8')
++            with self.assertRaisesRegex(Invalid, 'HALT_RECONCILE_REQUIRED'):
++                coord.run(existing_session=c3, watcher_env=fx['watcher_env'], hold_seconds=2.0, session_timeout_seconds=8.0)
++            snap3 = c3['store'].snapshot()
++            self.assertEqual(snap3['status'], 'HALT_RECONCILE_REQUIRED')
++            self.assertEqual(snap3['halt_reason'], 'INTERRUPTED_BEFORE_LEASE_ACQUISITION')
++
++            # 20d: Wrong-identity DB is rejected WITHOUT mutating the unrelated DB
++            c4 = roc.create_fresh_ready_session(
++                session_dir=t / 's20d', workspace=fx['ws'], candidate_sha256=CAND_HASH, now=T0
++            )
++            db_before = c4['authority_db_path'].read_bytes()
++            bad_sess = dict(c4)
++            bad_m = dict(c4['manifest'])
++            bad_m['session_id'] = '00000000-0000-4000-8000-000000000001'
++            bad_sess['manifest'] = bad_m
++            with self.assertRaisesRegex(Invalid, 'SESSION_ID_MISMATCH'):
++                coord.run(existing_session=bad_sess, watcher_env=fx['watcher_env'], hold_seconds=2.0, session_timeout_seconds=8.0)
++            self.assertEqual(c4['authority_db_path'].read_bytes(), db_before)
++
++    # ------------------------------------------------------------------
++    # 21. Hardening #1: Package manifest integrity check at admission
++    # ------------------------------------------------------------------
++    def test_21_hardening_package_manifest_verification(self):
++        with tempfile.TemporaryDirectory() as tmp:
++            t = Path(tmp).resolve()
++            fx = _build_fixture_env(t)
++            # Mismatched expected manifest hash rejected at admission
++            with patch.object(roc, 'package_hash', return_value='f' * 64):
++                coord = roc.ReadyOnlyCoordinator(
++                    legacy_root=fx['legacy_root'],
++                    candidate_sha256=CAND_HASH,
++                    project_dir=fx['project_dir'],
++                    quiescence_checker=_quiescent_ok,
++                    expected_hashes=fx['expected_hashes'],
++                    expected_halt_sha256=fx['halt_sha'],
++                    clock=lambda: T0,
++                    verify_package=True,
++                )
++                with self.assertRaisesRegex(Invalid, 'PACKAGE_MANIFEST_HASH_MISMATCH'):
++                    coord.run(session_dir=t / 's21', watcher_env=fx['watcher_env'], hold_seconds=2.0, session_timeout_seconds=8.0)
++
++    # ------------------------------------------------------------------
++    # 22. Hardening #2 & #3: Lock identity binding & contention vs I/O error classification
++    # ------------------------------------------------------------------
++    def test_22_hardening_lock_identity_and_error_classification(self):
++        # Unrelated I/O error is NOT misclassified as lock contention
++        self.assertFalse(roc._is_lock_contention_oserror(OSError(9, 'Bad file descriptor')))
++        with tempfile.TemporaryDirectory() as tmp:
++            t = Path(tmp).resolve()
++            fx = _build_fixture_env(t)
++            base_snap = roc.capture_lock_integrity(fx['ws'], read_bytes=True)
++            # Modifying lock file size triggers LOCK_IDENTITY_CHANGED
++            (fx['ws'] / LOCKS[0]).write_bytes(b'01')
++            with self.assertRaisesRegex(Invalid, 'LOCK_IDENTITY_CHANGED'):
++                roc._verify_lock_identities(fx['ws'], base_snap)
++
++    # ------------------------------------------------------------------
++    # 23. Hardening #4 & #6: Child boundary canary + PENDING_PLATFORM_HANDSHAKE
++    # ------------------------------------------------------------------
++    def test_23_hardening_child_boundary_canary_and_platform_status(self):
++        with tempfile.TemporaryDirectory() as tmp:
++            t = Path(tmp).resolve()
++            fx = _build_fixture_env(t)
++            res = _make_coordinator(fx).run(
++                session_dir=t / 's23a',
++                watcher_env=fx['watcher_env'],
++                hold_seconds=5.0,
++                session_timeout_seconds=15.0,
++                agentapi_canary_log=fx['canary_log'],
++            )
++            self.assertEqual(res['child_agentapi_invocations'], 0)
++            self.assertFalse(fx['canary_log'].exists())
++            self.assertEqual(res['platform_handshake_status'], 'PENDING_PLATFORM_HANDSHAKE')
++            self.assertEqual(res['execution_mode'], 'DIRECT_SUBPROCESS_OFFLINE_ONLY')
++            self.assertEqual(res['shutdown_evidence']['stdout_events'], ['READY_NO_DISPATCH', 'READY_HANDSHAKE_EXITED'])
++
++            # Simulated agentapi invocation caught by canary
++            fx['canary_log'].write_text('INVOKED\n', encoding='ascii')
++            with self.assertRaisesRegex(Invalid, 'UNEXPECTED_AGENTAPI_INVOCATION'):
++                _make_coordinator(fx).run(
++                    session_dir=t / 's23b',
++                    watcher_env=fx['watcher_env'],
++                    hold_seconds=5.0,
++                    session_timeout_seconds=15.0,
++                    agentapi_canary_log=fx['canary_log'],
++                )
++
++    # ------------------------------------------------------------------
++    # 24. Hardening #5: Operational entrypoint isolated from all test hooks
++    # ------------------------------------------------------------------
++    def test_24_hardening_operational_entrypoint_no_test_hooks(self):
++        import inspect
++        params = set(inspect.signature(roc.run_operational_ready_handshake).parameters.keys())
++        forbidden_hooks = {
++            'quiescence_checker', 'expected_hashes', 'expected_halt_sha256',
++            'watcher_launcher', 'watcher_env', 'mid_session_hook',
++            'clock', 'existing_session', 'verify_package', 'agentapi_canary_log',
++        }
++        self.assertTrue(params.isdisjoint(forbidden_hooks), f'Leaked test hooks: {params & forbidden_hooks}')
++
++    # ------------------------------------------------------------------
++    # 25. B4.2a V1 baseline preserved unmodified
++    # ------------------------------------------------------------------
++    def test_25_b42a_v1_baseline_preserved_unmodified(self):
++        v1_dir = Path(r'D:\AI-SYSTEM\AB84D_B42_READY_COORDINATOR_V1')
++        if v1_dir.is_dir() and (v1_dir / 'SHA256SUMS.txt').is_file():
++            self.assertEqual(
++                owner_review.package_hash(v1_dir),
++                '1178f90dac3a149decf450b067e3167c277c799d54e5e73fe9d94016be16b9ca',
++            )
++
+ 
+ if __name__ == '__main__':
+     unittest.main()
+--- a/B42A_READY_COORDINATOR_ARCHITECTURE_AND_ERROR_REGISTRY.md
++++ b/B42A_READY_COORDINATOR_ARCHITECTURE_AND_ERROR_REGISTRY.md
+@@ -1,68 +1,46 @@
+-# B4.2a — READY-ONLY COORDINATOR: KIẾN TRÚC, ERROR REGISTRY & GIỚI HẠN NỀN TẢNG
++# B4.2a-R01 — READY-ONLY COORDINATOR: KIẾN TRÚC, ERROR REGISTRY & GIỚI HẠN NỀN TẢNG
+ 
+ **Project:** `AI_AGENT_BRIDGE_RUNTIME`
+-**Task ID:** `AB84D-B42A-READY-COORDINATOR-01`
+-**Checkpoint:** `B4.2a` (`PASS_ISOLATED` — OFFLINE ONLY, NOT LIVE)
+-**Baseline kế thừa:** `D:\AI-SYSTEM\AB84D_UNIFIED_LIVE_CANDIDATE_V1_R03` (`129/129` tệp nguyên vẹn byte-for-byte, `SHA256SUMS.txt` hash `ef0bc74114723e2c6f4b204c00f766ee1931749353eff18b6f91aa8e04f313af`).
++**Task ID:** `AB84D-B42A-READY-COORDINATOR-R01`
++**Checkpoint:** `B4.2b` → `R01` (`PASS_ISOLATED` — OFFLINE ONLY, NOT LIVE)
++**Baselines được bảo toàn nguyên vẹn:**
++- R03: `D:\AI-SYSTEM\AB84D_UNIFIED_LIVE_CANDIDATE_V1_R03` (`129/129` tệp nguyên vẹn byte-for-byte, `SHA256SUMS.txt` hash `ef0bc74114723e2c6f4b204c00f766ee1931749353eff18b6f91aa8e04f313af`).
++- B4.2a V1: `D:\AI-SYSTEM\AB84D_B42_READY_COORDINATOR_V1` (`137/137` tệp nguyên vẹn byte-for-byte, `SHA256SUMS.txt` hash `1178f90dac3a149decf450b067e3167c277c799d54e5e73fe9d94016be16b9ca`).
+ 
+ ---
+ 
+-## 1. Đối chiếu 6 Supervisor Findings (không sửa R03 core)
++## 1. Cập nhật Error Registry — Khắc phục E01–E05 (từ `AB84D_B42B_INDEPENDENT_AUDIT.md`)
+ 
+-| # | Supervisor Finding | Cách giải quyết trong `ready_only_coordinator.py` (B4.2a) |
+-|---|---|---|
+-| 1 | `UNIFIED_LIVE_RUNBOOK_F09.md` yêu cầu `halt.json` absent | Giữ nguyên `UNIFIED_LIVE_RUNBOOK_F09.md` cho LIVE; bổ sung tài liệu tách biệt `F09_READY_ONLY_SUPPLEMENT_B42A.md` cho quy trình READY-only bảo toàn HALT. |
+-| 2 | `owner_review.local_slot()` từ chối HALT tồn tại | Giữ nguyên `owner_review.local_slot()` (được test #2 xác minh vẫn trả `RUNTIME_HALTED_OR_STAGING` khi có HALT). Xây hàm riêng `verify_legacy_isolation_evidence()` chấp nhận đúng HALT bất biến (`EXPECTED_HALT_SHA256` + `reason == REVIEW_REQUIRED_NO_RETRY`). |
+-| 3 | `cutover_lock_gate.windows_cutover_lease()` gọi `local_slot()` | Giữ nguyên `cutover_lock_gate.py`; `ReadyOnlyCoordinator` sử dụng trực tiếp `DualToRoleHandoff` kết hợp `verify_legacy_isolation_evidence()`. |
+-| 4 | `unified_live_candidate.ready_entrypoint()` chưa tích hợp đầy đủ legacy isolation gate | `ReadyOnlyCoordinator` bao bọc vòng đời bên ngoài: chạy `verify_legacy_isolation_evidence()` trước khi chiếm Dual Lease, trong khi giữ Dual Lease, giữa phiên READY và sau khi shutdown. |
+-| 5 | `DualToRoleHandoff` đã tồn tại nhưng chưa có coordinator cutover hoàn chỉnh | `ReadyOnlyCoordinator.run()` điều phối trọn vẹn: Pre-gate → Fresh Session → Dual Lease → Recheck → Handover chỉ `watch.lock` → Launch Watcher → Xác minh PID/Role/Session/DB Lease + OS Lock → Controlled Shutdown → Post-gate. |
+-| 6 | `ready_entrypoint()` thoát role lease nhưng chưa tự đóng `AuthorityStore` session | Sau khi Watcher thoát sạch (`returncode == 0`), `watch.lock` và `AB7_slot_recycle.lock` được nhả và ghi nhận `active=False`, `ReadyOnlyCoordinator` gọi `store.close_on_exit(..., abandoned=True)` đóng Authority DB sang trạng thái terminal `ABANDONED` (hoặc `HALT_RECONCILE_REQUIRED` khi lỗi/crash/timeout). |
++| Mã lỗi | Phát hiện độc lập trên V1 | Khắc phục trong R01 (`ready_only_coordinator.py`) | Kiểm chứng (Probe + Regression) |
++|---|---|---|---|
++| `B42B-E01` (`Q01`) | `verify_legacy_isolation_evidence()` bỏ qua khi `permit.json` vắng mặt và vẫn trả `permit_expired=True`. | `_verify_legacy_permit()` bắt buộc `permit.json` tồn tại (`LEGACY_PERMIT_MISSING`), đúng schema (`version==1`, `max_jobs==2`, `expires_at` là ISO timestamp), đã hết hạn (`LEGACY_PERMIT_ACTIVE`), và so khớp SHA-256 + metadata xuyên suốt pre/dual/mid/post (`LEGACY_PERMIT_CHANGED`). | Probe Q01: `LEGACY_PERMIT_MISSING`; `test_16` PASS. |
++| `B42B-E02` (`Q02`) | Coordinator không kiểm tra lại Watcher còn sống / giữ lease sau mid-session gate trước khi tạo STOP; Watcher tự thoát sớm vẫn báo `READY_HANDSHAKE_COMPLETE_CLOSED`. | Ngay trước khi ghi `stop_file`, re-verify `proc.poll() is None` (`WATCHER_EXITED_BEFORE_STOP`), DB `watcher` lease `active=True` đúng PID/role/lease (`WATCHER_LEASE_INACTIVE_BEFORE_STOP`), OS `watch.lock` BUSY (`WATCHER_OS_LOCK_NOT_HELD_BEFORE_STOP`), và còn biên độ hold-window (`WATCHER_HOLD_WINDOW_EXHAUSTED_BEFORE_STOP`). Ghi STOP receipt gắn session, xác minh thoát trước `hold_expiry_mono` (`WATCHER_NATURAL_TIMEOUT_AMBIGUOUS`) và đúng thứ tự 2 JSON stdout events (`READY_NO_DISPATCH` → `READY_HANDSHAKE_EXITED`). Không sửa R03 core. | Probe Q02: `WATCHER_EXITED_BEFORE_STOP` (DB `HALT_RECONCILE_REQUIRED`); `test_17` PASS. |
++| `B42B-E03` (`Q04`) | Quiescence check cuối trễ 3.5s vẫn trả thành công ở 4.106s dù cấu hình 2s; các lệnh `powershell` dùng timeout cứng 15s; `kill()` không chờ `wait()`. | Một `session_deadline` monotonic duy nhất xuyên suốt toàn phiên; `_remaining_budget()` kiểm tra trước & sau mọi thao tác blocking (truyền `timeout` còn lại cho `default_windows_quiescence_check`, `proc.communicate`, SQLite, post-evidence). Không bao giờ báo thành công sau deadline (`SESSION_TIMEOUT_EXCEEDED`). Emergency cleanup có ngân sách riêng (`EMERGENCY_CLEANUP_BUDGET_SECONDS=5.0`), luôn gọi `proc.wait()` sau `kill()`; nếu không xác minh được tiến trình con đã thoát → ghi DB và raise `BLOCKED_UNCERTAIN_NO_RETRY`. | Probe Q04: `SESSION_TIMEOUT_EXCEEDED`; `test_18` PASS. |
++| `B42B-E04` (`Q06`) | Đóng `AuthorityStore` sang `ABANDONED` trước post-evidence gate; HALT tamper ở post-check khiến DB kẹt ở `ABANDONED` / `CLOSED_ON_EXIT`. | Chỉ gọi `store.close_on_exit(..., abandoned=True)` ở bước **cuối cùng**, SAU KHI post-evidence gate, lock/permit integrity và final deadline check đều PASS. Mọi lỗi sau admission ghi `store.halt(failure_reason, ...)` → `HALT_RECONCILE_REQUIRED` với `halt_reason` chính xác. | Probe Q06: `HALT_HASH_MISMATCH`, persisted `HALT_RECONCILE_REQUIRED` / `HALT_HASH_MISMATCH`; `test_19` PASS. |
++| `B42B-E05` (`Q05`) | Kiểm tra stale `watcher.ready.json` nằm ngoài `try/finally`, để session thất bại nằm lại ở `READY_NO_DISPATCH`. | Đưa toàn bộ kiểm tra sau identity-verification vào khối `try/except/finally` fail-closed; thêm marker single-use `session.admitted` (exclusive `xb`) phát hiện crash trước khi chiếm lease (`INTERRUPTED_BEFORE_LEASE_ACQUISITION`); kiểm tra stale READY & stale STOP đều chuyển DB sang `HALT_RECONCILE_REQUIRED`; DB sai identity bị từ chối trước khi ghi bất kỳ byte nào. | Probe Q05: `STALE_READY_FILE_FORBIDDEN`, persisted `HALT_RECONCILE_REQUIRED`; `test_20` PASS. |
++
++### Lỗi kỹ thuật Windows trước đó (từ B4.2a V1 — vẫn duy trì)
++- `B42A-E01` (`CLOSED_VERIFIED_WINDOWS`): Xử lý Windows mandatory byte-0 `msvcrt` lock (`read_bytes=True` trước/sau, `read_bytes=False` khi giữ lease).
++- `B42A-E02` (`CLOSED_VERIFIED_WINDOWS`): UUID hợp lệ cho `ANTIGRAVITY_PROJECT_ID` trong fixture Sidecar.
++- `B42A-E03` (`CLOSED_VERIFIED_WINDOWS`): Đóng tường minh `stdout`/`stderr` pipes trong `finally`.
+ 
+ ---
+ 
+-## 2. Kiến trúc READY-only Coordinator (`ready_only_coordinator.py`)
++## 2. Sáu hạng mục Additional Hardening trong R01
+ 
+-### A. Legacy Isolation Evidence Gate (`verify_legacy_isolation_evidence`)
+-- **Bảo toàn HALT bất biến:** Bắt buộc `halt.json` tồn tại, không symlink, khớp SHA-256 `afe095b923a9fae93a734cde9bf4d602a0f34c30eabc69a7ef45ec6fb7ecddc0` (mặc định production) và `reason == "REVIEW_REQUIRED_NO_RETRY"`. Thiếu HALT, sai hash, đổi reason hoặc xuất hiện thư mục `staging` đều fail-closed.
+-- **Tái sử dụng kiểm tra B4.1c:** 6/6 SHA-256 (runtime, HALT, `issue-16.json`, `lifecycle-16.json`, backup Scheduler XML & manifest), 8/8 active slots ABSENT, `jobs == ['1']` (`pending=0`, `issue=16`, `AB7-AB84-A`, `arm==ready==released==done.claim`, `STOP` khớp `fullyIdle=True` & `terminationReason=NO_TOOL_CALL`), `permit.json` đã hết hạn, và tính toàn vẹn của 2 tệp khóa gốc.
+-- **Quiescence thực tế (không giả lập):** Mặc định gọi `default_windows_quiescence_check()` thực thi PowerShell/CIM kiểm tra Scheduler `AI_AGENT_BRIDGE_RUNTIME_SERVICE` tại `\` ở trạng thái `Disabled` (`Enabled=False`), `0` tiến trình Python legacy/không rõ command line, và PID cũ `24276` vắng mặt.
+-- **Chặn chạy nhầm trên legacy workspace thật:** `allow_real_legacy_workspace=False` theo mặc định (`REAL_LEGACY_WORKSPACE_FORBIDDEN_IN_OFFLINE_MODE`).
+-
+-### B. Fresh READY-only Session (`create_fresh_ready_session`, `assert_ready_only_invariants`)
+-- Tạo thư mục session độc lập (`exist_ok=False`), sinh `plan.json` (`mode='LIVE_PROPOSAL_NOT_AUTHORIZED'`), `manifest.json` (`real_adapter_enabled=False`) và `authority.db` mới hoàn toàn qua `AuthorityStore.initialize()`.
+-- Bất biến bắt buộc suốt phiên: `status == 'READY_NO_DISPATCH'`, `permit is None`, `active_reservation is None`, `journal_path is None`, `used_journal_seqs == []`, 2 step `A`/`B` đều ở `NEW`.
+-- **Zero-egress / Zero-dispatch by construction:** Module không import hay tham chiếu `urllib`, `http.client`, `socket`, `UnifiedMeteredTransport`, `Publisher`, `ResultPublisher`, `UnifiedController`, `UnifiedWatcher`, `activate_permit`, `verify_live_bounded_consent`, `verify_rehearsal_bounded_consent`.
+-
+-### C. Lease Orchestration & Two-Process Handshake
+-- Chiếm đồng thời `AB7_slot_recycle.lock` rồi `watch.lock` qua `DualToRoleHandoff.acquire_dual()`.
+-- Recheck legacy evidence + READY invariants dưới Dual Lease, rồi chuyển giao **chỉ `watch.lock`** (`handover_watcher_lock(old_launchers_disabled=True)`), Controller giữ nguyên `AB7_slot_recycle.lock`.
+-- Khởi chạy tiến trình Watcher độc lập (`unified_live_candidate.py --mode ready-handshake ...`), giới hạn `hold_seconds <= 15.0`, `session_timeout_seconds <= 30.0`.
+-- **Không tin mình `ready_file`:** Xác minh đồng thời (1) `ready_file` chưa tồn tại trước khi launch, (2) schema payload chuẩn, (3) `pid == proc.pid` đang sống và khác PID Controller, (4) bản ghi DB `AuthorityStore.get_lease('watcher')` có `active=True`, đúng `pid`, `role_id`, `lease_id`, và (5) **thử non-blocking trực tiếp trên OS `watch.lock`** phải trả về **BUSY** (`WATCHER_OS_LOCK_NOT_HELD` nếu rảnh).
+-
+-### D. Controlled Shutdown & Crash Rejection
+-- Gửi tín hiệu dừng qua `stop_file` (exclusive `xb`), chờ Watcher thoát trong hạn `session_timeout_seconds`, xác minh `returncode == 0`, DB `watcher` lease `active=False`, `watch.lock` rảnh.
+-- Nhả `controller_lease`, xác minh DB `controller` lease `active=False`, `AB7_slot_recycle.lock` rảnh.
+-- Đóng `AuthorityStore` sang trạng thái terminal `ABANDONED` (nếu thành công) hoặc `HALT_RECONCILE_REQUIRED` (nếu lỗi/timeout/tamper).
+-- Kiểm tra lại toàn vẹn HALT, archive, 8/8 active slots và đối chiếu `lock_before == lock_after` (SHA-256, size, mtime_ns, inode).
+-- `check_ready_session_admission()` chặn ngay nếu mở lại DB đã terminal hoặc còn lease `active=True` do hard crash (ghi bền vững `HALT_RECONCILE_REQUIRED`).
++1. **Package/Manifest Integrity at Admission (`verify_package_manifest_integrity`):** Tự kiểm chứng `owner_review.package_hash(PKG_DIR)` tại admission trên đường operational thay vì tin hash do caller truyền vào (`test_21`).
++2. **Lock File Identity Binding (`_verify_lock_identities`):** Ràng buộc `st_ino`, `st_dev`, `st_size` của 2 lock files xuyên suốt Dual Lease, handover, pre-STOP và post-shutdown (`LOCK_IDENTITY_CHANGED`, `test_22`).
++3. **Lock Contention vs I/O / Permission Error Separation (`_is_lock_contention_oserror`, `_probe_lock_state`):** Chỉ phân loại `BUSY` với đúng mã contention (`winerror in (32, 33)` trên Windows; `EAGAIN/EWOULDBLOCK/EACCES` trên POSIX); các `OSError` khác báo rõ `LOCK_IO_OR_PERMISSION_ERROR` (`test_22`).
++4. **Child Process Boundary Evidence:** Kiểm chứng file canary `agentapi_invocations.log` vắng mặt (`child_agentapi_invocations=0`, `UNEXPECTED_AGENTAPI_INVOCATION` nếu xuất hiện) kết hợp xác minh 2 JSON stdout events của tiến trình con (`github_requests=0`, `ai_dispatch=0`, `live_authorization=DISABLED`). Ghi nhận rõ đây là kiểm chứng ranh giới tiến trình hợp tác, không phải OS-wide network sandbox (`test_23`).
++5. **Operational Entrypoint Isolation (`run_operational_ready_handshake`):** Cô lập hoàn toàn khỏi mọi test hook (`quiescence_checker`, `expected_hashes`, `expected_halt_sha256`, `watcher_launcher`, `watcher_env`, `mid_session_hook`, `clock`, `existing_session`, `verify_package`) (`test_24`).
++6. **Giữ nguyên `PENDING_PLATFORM_HANDSHAKE`:** Kết quả trả về ghi tường minh `execution_mode='DIRECT_SUBPROCESS_OFFLINE_ONLY'` và `platform_handshake_status='PENDING_PLATFORM_HANDSHAKE'`.
+ 
+ ---
+ 
+-## 3. Error Registry (B4.2a)
++## 3. Giới hạn nền tảng chưa kiểm chứng (`PENDING_PLATFORM_HANDSHAKE`)
+ 
+-| Mã lỗi / Sự cố | Bối cảnh | Xử lý trong B4.2a | Trạng thái |
+-|---|---|---|---|
+-| `B42A-E01` | Windows `msvcrt.locking` là mandatory byte-0 lock: gọi `Path.read_bytes()` trên lock file đang bị tiến trình hiện tại hoặc tiến trình con giữ sẽ phát sinh `PermissionError (Errno 13)`. | Tách `capture_lock_integrity(..., read_bytes=True)` cho trước-lease và sau-shutdown (kiểm tra đầy đủ SHA-256 + stat; nếu `PermissionError` → quy đổi fail-closed thành `LEGACY_LOCK_BUSY`), và `read_bytes=False` khi đang giữ lease (chỉ kiểm tra canonical path, non-symlink, `stat()`). | `CLOSED_VERIFIED_WINDOWS` |
+-| `B42A-E02` | `AB21_WATCH_ONCE_V3.verify_runtime_project()` yêu cầu `ANTIGRAVITY_PROJECT_ID` là chuỗi UUID hợp lệ. | Chuẩn hóa fixture test dùng UUID hợp lệ (`11111111-2222-4333-8444-555555555555`) khớp schema project metadata thực tế. | `CLOSED_VERIFIED_WINDOWS` |
+-| `B42A-E03` | Subprocess pipe chưa đóng trong khối `finally` khi abort/timeout gây `ResourceWarning`. | Đóng tường minh `proc.stdout` và `proc.stderr` trong `finally` của `ReadyOnlyCoordinator.run()` và fixture test. | `CLOSED_VERIFIED_WINDOWS` |
+-
+----
+-
+-## 4. Danh sách giới hạn nền tảng chưa kiểm chứng (`PENDING_PLATFORM_HANDSHAKE`)
+-
+-1. **Antigravity Sidecar runtime handshake thật (`PENDING_PLATFORM_HANDSHAKE`):** Chưa chạy `unified_live_candidate.py --mode=ready-handshake` bên trong tiến trình Sidecar thật do Antigravity Automations Dashboard khởi chạy.
+-2. **Sidecar `sidecar.json` reload / Stop vs Pause semantics:** Chưa xác minh hành vi thực tế của việc đổi `sidecar.json` và thao tác Start/Pause/Stop trên UI khi trỏ vào entrypoint ứng viên.
+-3. **Effective PAT scope & credential binding:** B4.2a có `GITHUB_REQUESTS=0`, không đọc PAT và không kiểm chứng hiệu lực PAT thật trên GitHub API.
+-4. **Live Windows legacy workspace execution:** Toàn bộ 15 ca kiểm thử B4.2a và 62 ca hồi quy R03 chạy hoàn toàn trên temporary workspace với fixture locks; **chưa** chạy trên `D:\AI-SYSTEM\AI_AGENT_BRIDGE_AB1_1A` thật.
+-5. **Threat model same-user:** Cơ chế khóa hợp tác (`msvcrt`) và SQLite local không chống lại mã độc chạy cùng tài khoản Windows cố tình sửa trực tiếp DB hoặc kill tiến trình.
+-6. **Nguyên nhân gốc của `HALT` (`18:48:56`):** Vẫn `UNVERIFIED` và được bảo toàn nguyên vẹn; B4.2a **không** cấp quyền LIVE và **không** giải quyết điều kiện xóa HALT cho D4.
++1. **Antigravity Sidecar thật:** Direct subprocess trong kiểm thử offline không chứng minh Antigravity Sidecar thật truyền đúng context/grants hoặc hành vi Start/Pause/Stop trên Automations Dashboard.
++2. **Effective PAT scope & GitHub API:** `GITHUB_REQUESTS=0`; chưa đọc PAT và chưa kiểm chứng quyền ghi/đọc thực tế trên GitHub.
++3. **Legacy workspace thật:** Chưa chạy coordinator trên `D:\AI-SYSTEM\AI_AGENT_BRIDGE_AB1_1A`; mặc định bị chặn bởi `REAL_LEGACY_WORKSPACE_FORBIDDEN_IN_OFFLINE_MODE`.
++4. **Same-user threat model & OS lock identity:** Khóa `msvcrt`/SQLite là cơ chế hợp tác cùng tài khoản Windows; trạng thái lock `BUSY` không chứng minh mật mã danh tính tiến trình giữ khóa trước tiến trình độc hại cùng user.
++5. **Nguyên nhân gốc của `HALT` (`18:48:56`):** Vẫn `UNVERIFIED` và được bảo toàn nguyên vẹn; không xóa HALT, không cấp LIVE permit.

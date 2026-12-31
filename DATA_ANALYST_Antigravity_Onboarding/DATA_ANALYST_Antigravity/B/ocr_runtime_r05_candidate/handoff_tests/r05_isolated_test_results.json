@@ -1,0 +1,90 @@
+{
+  "docker_build_and_linux_ci_status": "NOT_RUN",
+  "failed": 0,
+  "isolated_status": "PASS_ISOLATED",
+  "passed": 16,
+  "results": [
+    {
+      "detail": "crlf=[]",
+      "status": "PASS",
+      "test": "LF_ONLY_ALL_21_ALLOWLIST_FILES"
+    },
+    {
+      "detail": "changed=['SHA256SUMS.txt', 'SOURCE_PROVENANCE.md', 'ci/verify_container_runtime.sh', 'deploy/Dockerfile', 'tests/m4_runtime_probe.py'], unchanged_count=16",
+      "status": "PASS",
+      "test": "MINIMAL_DIFF_ONLY_5_FILES_CORE_OCR_UNCHANGED"
+    },
+    {
+      "detail": "verified 9 core files byte-identical",
+      "status": "PASS",
+      "test": "CRITICAL_R04_FILES_BYTE_IDENTICAL"
+    },
+    {
+      "detail": "rc=0, stdout=SOURCE_INTEGRITY: PASS (21 allowlisted files; 20 file hashes; manifest self excluded)",
+      "status": "PASS",
+      "test": "BASH_VERIFY_SOURCE_INTEGRITY_20_OF_20"
+    },
+    {
+      "detail": "checked=5, errors=[]",
+      "status": "PASS",
+      "test": "BASH_SYNTAX_CHECK_ALL_5_CI_SCRIPTS"
+    },
+    {
+      "detail": "parsed=['deploy/app.py', 'deploy/coordinate_binder.py', 'deploy/page_ocr.py', 'tests/test_security.py', 'tests/test_container_http_synthetic.py', 'tests/m4_runtime_probe.py']",
+      "status": "PASS",
+      "test": "PYTHON_AST_ALL_6_PY_FILES"
+    },
+    {
+      "detail": "0 --vex and 0 --ignore-unfixed flags",
+      "status": "PASS",
+      "test": "NO_VEX_NO_IGNORE_UNFIXED_IN_AUDIT"
+    },
+    {
+      "detail": "wolfi_stages=3, static_tess_flags=True, user_10001=True, no_debian_in_dockerfile=True",
+      "status": "PASS",
+      "test": "DOCKERFILE_WOLFI_DIGEST_PIN_AND_STATIC_TESS_GUARDS"
+    },
+    {
+      "detail": "4.0.4/4.0.5 PASS; 4.0.3/3.5.10 FAIL",
+      "status": "PASS",
+      "test": "DOCKERFILE_OPENSSL_4_0_GUARD_POS_AND_NEG"
+    },
+    {
+      "detail": "inline set-ID Python guard parses cleanly",
+      "status": "PASS",
+      "test": "DOCKERFILE_SETID_PYTHON_SNIPPET_AST_VALID"
+    },
+    {
+      "detail": "fb_clean={'risky_entries': 0, 'malformed_entries': 0}, fb_risky={'risky_entries': 1, 'malformed_entries': 0}, binder_empty=NEEDS_REVIEW",
+      "status": "PASS",
+      "test": "PROBE_FSTAB_AND_BINDER_CONTRACT_CHECK"
+    },
+    {
+      "detail": "os={'Family': 'wolfi', 'Name': '20230201'}, high_crit_vulns=0",
+      "status": "PASS",
+      "test": "TRIVY_0_76_2_WOLFI_BASE_REMOTE_ZERO_HIGH_CRITICAL"
+    },
+    {
+      "detail": "rc=0, targets=2, high_crit_vulns=0",
+      "status": "PASS",
+      "test": "TRIVY_0_76_2_WOLFI_50APK_16PYPI_CLOSURE_ZERO_HIGH_CRITICAL"
+    },
+    {
+      "detail": "os={'Family': 'azurelinux', 'Name': '3.0'}, high_crit_vulns=9",
+      "status": "PASS",
+      "test": "TRIVY_0_76_2_AZURELINUX3_REJECTION_EVIDENCE_RECORDED"
+    },
+    {
+      "detail": "rc=0, status=PASS, count=0/0",
+      "status": "PASS",
+      "test": "PY_SBOM_PARITY_WOLFI_ZERO_FINDING_POSITIVE"
+    },
+    {
+      "detail": "rc=1, failures=['IMAGE_ID_MISMATCH_IN_IMAGE_SCAN:sha256:802cdadc2e7da619bb6d0f5ac0fe2afe7cfacbfba4fddb1639e970c600eab887!=sha256:0000000000000000000000000000000000000000000000000000000000000000', \"IMAGE_ID_MISMATCH_IN_TRIVY_CDX:['sha256:802cdadc2e7da619bb6d0f5ac0fe2afe7cfacbfba4fddb1639e970c600eab887']\", 'IMAGE_ID_MISMATCH_IN_SBOM_SCAN:sha256:802cdadc2e7da619bb6d0f5ac0fe2afe7cfacbfba4fddb1639e970c600eab887!=sha256:0000000000000000000000000000000000000000000000000000000000000000']",
+      "status": "PASS",
+      "test": "PY_SBOM_PARITY_WOLFI_ZERO_FINDING_NEGATIVE_WRONG_IMAGEID"
+    }
+  ],
+  "security_gate_live_status": "NOT_RUN_REQUIRES_CI",
+  "total": 16
+}

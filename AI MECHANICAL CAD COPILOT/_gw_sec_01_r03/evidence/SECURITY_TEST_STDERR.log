@@ -1,0 +1,24 @@
+test_01_fail_closed_missing_and_weak_token (tests.test_gateway_security.TestGatewaySecurity.test_01_fail_closed_missing_and_weak_token) ... ok
+test_02_no_credential_printed_on_startup (tests.test_gateway_security.TestGatewaySecurity.test_02_no_credential_printed_on_startup) ... ok
+test_03_auth_negative_cases (tests.test_gateway_security.TestGatewaySecurity.test_03_auth_negative_cases) ... ok
+test_04_host_origin_framing_and_json_validation (tests.test_gateway_security.TestGatewaySecurity.test_04_host_origin_framing_and_json_validation) ... ok
+test_05_allowlists_and_body_size (tests.test_gateway_security.TestGatewaySecurity.test_05_allowlists_and_body_size) ... ok
+test_06_ollama_client_network_hardening (tests.test_gateway_security.TestGatewaySecurity.test_06_ollama_client_network_hardening) ... ok
+test_07_request_read_timeout (tests.test_gateway_security.TestGatewaySecurity.test_07_request_read_timeout) ... ok
+test_08_concurrency_limit_and_error_sanitization (tests.test_gateway_security.TestGatewaySecurity.test_08_concurrency_limit_and_error_sanitization) ... ok
+test_09_pre_thread_admission_control_saturation (tests.test_gateway_security.TestGatewaySecurity.test_09_pre_thread_admission_control_saturation) ... ok
+test_10_hard_deadline_slow_headers_slow_body_and_incomplete (tests.test_gateway_security.TestGatewaySecurity.test_10_hard_deadline_slow_headers_slow_body_and_incomplete) ... ok
+test_11_strict_done_and_legacy_compatibility (tests.test_gateway_security.TestGatewaySecurity.test_11_strict_done_and_legacy_compatibility) ... ok
+test_12_inference_timeout_quarantine (tests.test_gateway_security.TestGatewaySecurity.test_12_inference_timeout_quarantine) ... ok
+test_13_additional_validation_and_endpoint_allowlist (tests.test_gateway_security.TestGatewaySecurity.test_13_additional_validation_and_endpoint_allowlist) ... ok
+test_14_concurrent_quarantine_atomicity (tests.test_gateway_security.TestGatewaySecurity.test_14_concurrent_quarantine_atomicity)
+GW-SEC-08: Quarantine must activate BEFORE inference semaphore release. ... ok
+test_15_enforced_upstream_hard_deadline (tests.test_gateway_security.TestGatewaySecurity.test_15_enforced_upstream_hard_deadline)
+GW-SEC-09: Hard monotonic deadline across slow headers, slow body, slow 500 error, and normal 200. ... ok
+test_16_quarantine_after_actual_http_client_timeout (tests.test_gateway_security.TestGatewaySecurity.test_16_quarantine_after_actual_http_client_timeout)
+End-to-end: actual HTTP client timeout triggers quarantine without dispatching a 2nd upstream call. ... ok
+
+----------------------------------------------------------------------
+Ran 16 tests in 13.462s
+
+OK

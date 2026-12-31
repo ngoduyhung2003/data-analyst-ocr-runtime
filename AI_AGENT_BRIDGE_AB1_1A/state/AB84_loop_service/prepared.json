@@ -1,0 +1,15 @@
+{
+  "max_jobs": 2,
+  "mode": "AB84_loop_echo_only",
+  "tasks": [
+    [
+      "AB7-AB84-A",
+      "538bba641670d2c3becfbcabf22d0e78"
+    ],
+    [
+      "AB7-AB84-B",
+      "b3ab550b9c66fb8920ccd3063f29f8a2"
+    ]
+  ],
+  "version": 1
+}

@@ -1,0 +1,13 @@
+{
+  "classification": "PASS_ISOLATED",
+  "tests_passed": 19,
+  "tests_failed": 0,
+  "test_exit_code": 0,
+  "actual_github_requests": 0,
+  "actual_github_writes": 0,
+  "worker_dispatches": 0,
+  "live_authorization": false,
+  "report_source": "OWNER_SUPPLIED_ANTIGRAVITY_REPORT",
+  "windows_runtime_tested": false,
+  "production_ingress_tested": false
+}

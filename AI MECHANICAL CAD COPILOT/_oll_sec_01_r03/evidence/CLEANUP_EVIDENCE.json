@@ -1,0 +1,10 @@
+{
+  "utc": "2026-12-03T09:38:25.362353+00:00",
+  "stopped_pid": null,
+  "proc_query_ok": true,
+  "remaining_processes": [],
+  "port_query_ok": true,
+  "port_11434_state": "READY",
+  "cleanup_error": null,
+  "cleanup_clean": true
+}

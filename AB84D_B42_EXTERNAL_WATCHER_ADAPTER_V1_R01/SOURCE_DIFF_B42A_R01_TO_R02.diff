@@ -1,0 +1,686 @@
+--- a/ready_only_coordinator.py
++++ b/ready_only_coordinator.py
+@@ -33,6 +33,7 @@
+ import inspect
+ import json
+ import os
++import re
+ import subprocess
+ import sys
+ import time
+@@ -62,6 +63,10 @@
+ 
+ EXPECTED_HALT_SHA256 = 'afe095b923a9fae93a734cde9bf4d602a0f34c30eabc69a7ef45ec6fb7ecddc0'
+ EXPECTED_HALT_REASON = 'REVIEW_REQUIRED_NO_RETRY'
++EXPECTED_LEGACY_PERMIT_EXPIRY = '2026-11-30T11:49:08Z'
++# Independent baseline SHA-256 for legacy permit.json is NOT yet established;
++# requires read-only acquisition & Supervisor approval before operational gate.
++APPROVED_LEGACY_PERMIT_BASELINE_SHA256 = None
+ 
+ EXPECTED_LEGACY_FILE_HASHES = {
+     'AB84_LOOP_SERVICE.py': '8055025fd22e45367b9a5b9d188c4c8609399ffddfa10993811cd598c5413d26',
+@@ -299,9 +304,18 @@
+     }
+ 
+ 
+-def _verify_legacy_permit(loop_dir, now_str, *, expected_permit_evidence=None):
+-    """E01: Legacy permit.json MUST exist, match strict schema, be expired,
+-    and preserve identical bytes/SHA-256 across pre/dual/mid/post checks.
++def _verify_legacy_permit(
++    loop_dir,
++    now_str,
++    *,
++    expected_permit_expiry=EXPECTED_LEGACY_PERMIT_EXPIRY,
++    expected_permit_sha256=None,
++    expected_permit_evidence=None,
++):
++    """E01 / E07: Legacy permit.json MUST exist, match strict schema, match the
++    known historical expiry identity (2026-11-30T11:49:08Z), be expired, match
++    an independently approved baseline SHA-256 when provided, and preserve
++    identical bytes/SHA-256 across pre/dual/mid/post checks.
+     """
+     permit_path = loop_dir / 'permit.json'
+     need(permit_path.is_file() and not permit_path.is_symlink(), 'LEGACY_PERMIT_MISSING')
+@@ -320,11 +334,23 @@
+     t_now = timestamp(now_str)
+     t_exp = timestamp(permit_obj['expires_at'])
+     need(t_exp <= t_now, 'LEGACY_PERMIT_ACTIVE')
++    need(isinstance(expected_permit_expiry, str) and len(expected_permit_expiry) >= 19, 'EXPECTED_PERMIT_EXPIRY_INVALID')
++    need(permit_obj['expires_at'] == expected_permit_expiry, 'LEGACY_PERMIT_EXPIRY_IDENTITY_MISMATCH')
++    if expected_permit_sha256 is not None:
++        need(
++            isinstance(expected_permit_sha256, str) and re.fullmatch(r'[a-f0-9]{64}', expected_permit_sha256) is not None,
++            'APPROVED_PERMIT_BASELINE_HASH_INVALID',
++        )
++        need(permit_sha == expected_permit_sha256, 'LEGACY_PERMIT_BASELINE_HASH_MISMATCH')
+     evidence = {
+         'sha256': permit_sha,
++        'preflight_observed_sha256': permit_sha,
++        'approved_baseline_sha256': expected_permit_sha256,
++        'baseline_hash_verified': expected_permit_sha256 is not None,
+         'version': permit_obj['version'],
+         'max_jobs': permit_obj['max_jobs'],
+         'expires_at': permit_obj['expires_at'],
++        'expected_historical_expiry': expected_permit_expiry,
+     }
+     if expected_permit_evidence is not None:
+         need(evidence == expected_permit_evidence, 'LEGACY_PERMIT_CHANGED')
+@@ -338,6 +364,8 @@
+     quiescence_checker=None,
+     expected_hashes=None,
+     expected_halt_sha256=EXPECTED_HALT_SHA256,
++    expected_permit_expiry=EXPECTED_LEGACY_PERMIT_EXPIRY,
++    expected_permit_sha256=None,
+     expected_permit_evidence=None,
+     expected_lock_identities=None,
+     allow_real_legacy_workspace=False,
+@@ -419,10 +447,14 @@
+         'STOP_MISMATCH',
+     )
+ 
+-    # 6. E01: Legacy permit MUST exist, match strict schema, be expired, and remain unchanged
++    # 6. E01/E07: Legacy permit MUST exist, match schema + historical expiry, be expired, and remain unchanged
+     now_str = utc_text() if now is None else now
+     permit_evidence = _verify_legacy_permit(
+-        loop_dir, now_str, expected_permit_evidence=expected_permit_evidence
++        loop_dir,
++        now_str,
++        expected_permit_expiry=expected_permit_expiry,
++        expected_permit_sha256=expected_permit_sha256,
++        expected_permit_evidence=expected_permit_evidence,
+     )
+ 
+     # 7. Lock files presence, integrity, and identity binding
+@@ -577,6 +609,8 @@
+         quiescence_checker=None,
+         expected_hashes=None,
+         expected_halt_sha256=EXPECTED_HALT_SHA256,
++        expected_permit_expiry=EXPECTED_LEGACY_PERMIT_EXPIRY,
++        expected_permit_sha256=None,
+         clock=utc_text,
+         allow_real_legacy_workspace=False,
+         verify_package=False,
+@@ -591,6 +625,8 @@
+         self.quiescence_checker = quiescence_checker
+         self.expected_hashes = expected_hashes
+         self.expected_halt_sha256 = expected_halt_sha256
++        self.expected_permit_expiry = expected_permit_expiry
++        self.expected_permit_sha256 = expected_permit_sha256
+         self.clock = clock
+         self.allow_real_legacy_workspace = allow_real_legacy_workspace
+         self.verify_package = bool(verify_package)
+@@ -610,6 +646,8 @@
+             quiescence_checker=self.quiescence_checker,
+             expected_hashes=self.expected_hashes,
+             expected_halt_sha256=self.expected_halt_sha256,
++            expected_permit_expiry=self.expected_permit_expiry,
++            expected_permit_sha256=self.expected_permit_sha256,
+             expected_permit_evidence=expected_permit_evidence,
+             expected_lock_identities=expected_lock_identities,
+             allow_real_legacy_workspace=self.allow_real_legacy_workspace,
+@@ -689,7 +727,7 @@
+             and ev_exit.get('lease_held') is False,
+             'WATCHER_STDOUT_EXIT_MISMATCH',
+         )
+-        return ['READY_NO_DISPATCH', 'READY_HANDSHAKE_EXITED']
++        return ['READY_NO_DISPATCH', 'READY_HANDSHAKE_EXITED'], ev_ready, ev_exit
+ 
+     @staticmethod
+     def _emergency_cleanup_child(proc, stop_file, *, budget_seconds):
+@@ -806,6 +844,10 @@
+         clean_success = False
+         failure_reason = None
+         cleanup_uncertain = False
++        lease_release_failed = False
++        halt_persist_uncertain = False
++        persistence_uncertain = False
++        terminal_abandoned_committed = False
+ 
+         try:
+             _remaining_budget(session_deadline)
+@@ -963,14 +1005,17 @@
+             controller_lease.verify(expected_role='controller', expected_store=store)
+             _verify_lock_identities(self.workspace, lock_before)
+ 
+-            # Ensure sufficient margin before Watcher's natural hold_seconds expires
+-            hold_expiry_mono = watcher_ready_at + hold_seconds
++            # Conservative hold-expiry bound anchored at watcher launch (cannot be inflated by delayed READY observation)
++            conservative_hold_expiry_mono = watcher_launched_at + hold_seconds
+             stop_margin = min(0.35, hold_seconds * 0.2)
+             stop_written_mono = time.monotonic()
+-            need(stop_written_mono < hold_expiry_mono - stop_margin, 'WATCHER_HOLD_WINDOW_EXHAUSTED_BEFORE_STOP')
++            need(
++                stop_written_mono < conservative_hold_expiry_mono - stop_margin,
++                'WATCHER_HOLD_WINDOW_EXHAUSTED_BEFORE_STOP',
++            )
+             _remaining_budget(session_deadline)
+ 
+-            # Issue session-bound STOP receipt
++            # Issue session-bound STOP file (note: R03 ready_entrypoint only checks existence, no child STOP ack)
+             stop_receipt = {
+                 'action': 'STOP_READY_HANDSHAKE',
+                 'session_id': manifest['session_id'],
+@@ -981,7 +1026,7 @@
+             with stop_file.open('xb') as f:
+                 f.write(canonical(stop_receipt))
+ 
+-            # Wait for controlled Watcher exit within remaining session deadline
++            # Wait for bounded Watcher exit within remaining session deadline
+             rem_shutdown = _remaining_budget(session_deadline, 'WATCHER_SHUTDOWN_TIMEOUT')
+             try:
+                 watcher_stdout, watcher_stderr = proc.communicate(timeout=rem_shutdown)
+@@ -992,19 +1037,19 @@
+             _remaining_budget(session_deadline)
+             need(proc.returncode == 0, 'WATCHER_EXIT_NONZERO:' + str(proc.returncode))
+ 
+-            # E02: Confirm exit occurred after STOP and before natural hold expiry
++            # E02 / R3: Confirm exit occurred after STOP and before conservative launch-anchored hold expiry
+             need(exit_mono >= stop_written_mono, 'WATCHER_EXIT_BEFORE_STOP_ORDER')
+-            need(exit_mono < hold_expiry_mono, 'WATCHER_NATURAL_TIMEOUT_AMBIGUOUS')
+-            stdout_events = self._verify_watcher_stdout_events(
++            need(exit_mono < conservative_hold_expiry_mono, 'WATCHER_NATURAL_TIMEOUT_AMBIGUOUS')
++            stdout_events, ev_ready_stdout, _ = self._verify_watcher_stdout_events(
+                 watcher_stdout,
+                 manifest=manifest,
+                 expected_pid=proc.pid,
+                 expected_lease_id=watcher_ready_payload['lease_id'],
+             )
+ 
+-            # Hardening #4: Verify child boundary canary (0 agentapi invocations if canary provided)
+-            child_agentapi_invocations = 0
+-            if agentapi_canary_log is not None:
++            # Hardening #4: Verify child boundary canary when supplied (explicitly bounded scope)
++            canary_checked = agentapi_canary_log is not None
++            if canary_checked:
+                 need(not os.path.lexists(agentapi_canary_log), 'UNEXPECTED_AGENTAPI_INVOCATION')
+ 
+             # 9. Verify Watcher lease inactive and OS watch.lock released
+@@ -1036,21 +1081,34 @@
+             need(lock_before == lock_after, 'LOCK_FILE_INTEGRITY_CHANGED')
+             need(permit_before == permit_after, 'LEGACY_PERMIT_CHANGED')
+ 
+-            # E03: Final deadline check BEFORE committing clean terminal state
+-            _remaining_budget(session_deadline)
+-
+-            # 12. E04: Only now close AuthorityStore to clean terminal state ABANDONED
+-            terminal_status = store.close_on_exit(self.clock(), abandoned=True)
+-            need(terminal_status == 'ABANDONED' and terminal_status in TERMINAL_SESSION_STATES, 'SESSION_NOT_TERMINAL')
++            # 12. E06: Check deadline BEFORE and AFTER AuthorityStore finalization + verify terminal readback
++            _remaining_budget(session_deadline, 'FINALIZATION_DEADLINE_EXCEEDED_BEFORE_CLOSE')
++            try:
++                terminal_status = store.close_on_exit(self.clock(), abandoned=True)
++                readback_snap = store.snapshot()
++            except BaseException:
++                persistence_uncertain = True
++                raise
++            need(
++                terminal_status == 'ABANDONED'
++                and terminal_status in TERMINAL_SESSION_STATES
++                and readback_snap.get('status') == 'ABANDONED',
++                'TERMINAL_PERSISTENCE_READBACK_MISMATCH',
++            )
++            terminal_abandoned_committed = True
++            if time.monotonic() >= session_deadline:
++                raise Invalid('FINALIZATION_LATE_AFTER_DEADLINE_COMMITTED_ABANDONED')
+ 
+             clean_success = True
+             return {
+                 'status': 'READY_HANDSHAKE_COMPLETE_CLOSED',
+                 'execution_mode': 'DIRECT_SUBPROCESS_OFFLINE_ONLY',
+                 'platform_handshake_status': 'PENDING_PLATFORM_HANDSHAKE',
++                'deadline_enforcement_scope': 'COOPERATIVE_CHECKPOINTS_BOUNDED_NOT_HARD_REALTIME',
+                 'session_id': manifest['session_id'],
+                 'authority_db_uuid': manifest['authority_db_uuid'],
+                 'authority_terminal_status': terminal_status,
++                'terminal_readback_verified': True,
+                 'package_manifest_verified': self.verify_package,
+                 'package_manifest_sha256': verified_pkg_sha,
+                 'watcher_pid': proc.pid,
+@@ -1060,6 +1118,9 @@
+                 'controller_lease_released': True,
+                 'watcher_lease_released': True,
+                 'shutdown_evidence': {
++                    'shutdown_classification': 'BOUNDED_EXIT_BEFORE_CONSERVATIVE_HOLD_BOUND_UNACKED_BY_CHILD',
++                    'stop_receipt_consumption_verified': False,
++                    'stop_ack_limitation': 'R03_CORE_READY_ENTRYPOINT_CHECKS_STOP_FILE_EXISTS_ONLY_NO_CHILD_ACK',
+                     'pre_stop_pid_alive': True,
+                     'pre_stop_db_lease_active': True,
+                     'pre_stop_os_lock_busy': True,
+@@ -1072,12 +1133,22 @@
+                 'halt_sha256': post_evidence['halt_sha256'],
+                 'permit_expired': True,
+                 'permit_sha256': permit_after['sha256'],
++                'permit_evidence': permit_after,
+                 'lock_file_integrity': 'MATCH',
+-                'child_agentapi_invocations': child_agentapi_invocations,
++                'child_agentapi_invocations': 0 if canary_checked else None,
++                'zero_effect_evidence': {
++                    'coordinator_static_no_network_imports': True,
++                    'child_stdout_reported_github_requests': ev_ready_stdout['github_requests'],
++                    'child_stdout_reported_ai_dispatch': ev_ready_stdout['ai_dispatch'],
++                    'child_stdout_reported_live_authorization': ev_ready_stdout['live_authorization'],
++                    'agentapi_canary_checked': canary_checked,
++                    'agentapi_canary_invocations': 0 if canary_checked else None,
++                    'evidence_scope_note': 'COOPERATIVE_BOUNDARY_CHECKS_NOT_OS_NETWORK_SANDBOX',
++                },
+                 'real_adapter_enabled': False,
+-                'live_authorization': 'DISABLED',
+-                'github_requests': 0,
+-                'ai_dispatch': 0,
++                'live_authorization': ev_ready_stdout['live_authorization'],
++                'github_requests': ev_ready_stdout['github_requests'],
++                'ai_dispatch': ev_ready_stdout['ai_dispatch'],
+                 'watcher_stdout': redact_text(watcher_stdout),
+                 'watcher_stderr': redact_text(watcher_stderr),
+             }
+@@ -1102,18 +1173,25 @@
+                 try:
+                     handoff.close()
+                 except Exception:
+-                    pass
+-            if not clean_success:
++                    lease_release_failed = True
++            if not clean_success and not terminal_abandoned_committed:
+                 halt_code = (
+                     'CLEANUP_CHILD_EXIT_UNVERIFIED_BLOCKED_UNCERTAIN_NO_RETRY'
+                     if cleanup_uncertain
+-                    else (failure_reason or 'READY_COORDINATOR_ABORTED')
++                    else (
++                        'LEASE_RELEASE_FAILED_BLOCKED_UNCERTAIN_NO_RETRY'
++                        if lease_release_failed
++                        else (failure_reason or 'READY_COORDINATOR_ABORTED')
++                    )
+                 )
+                 try:
+                     store.halt(halt_code, self.clock())
++                    rb = store.snapshot()
++                    if rb.get('status') not in TERMINAL_SESSION_STATES:
++                        halt_persist_uncertain = True
+                 except Exception:
+-                    pass
+-            if cleanup_uncertain:
++                    halt_persist_uncertain = True
++            if cleanup_uncertain or lease_release_failed or halt_persist_uncertain or persistence_uncertain:
+                 raise Invalid('BLOCKED_UNCERTAIN_NO_RETRY')
+ 
+ 
+@@ -1122,21 +1200,36 @@
+     legacy_root,
+     session_dir,
+     project_dir,
++    expected_package_manifest_sha256,
++    expected_permit_sha256,
+     hold_seconds=5.0,
+     session_timeout_seconds=20.0,
+     allow_real_legacy_workspace=False,
+ ):
+     """Operational READY-only entrypoint isolated from ALL test hooks/overrides.
+ 
+-    - Enforces runtime package manifest verification (`verify_package=True`).
++    - Requires externally reviewed & pinned `expected_package_manifest_sha256`
++      (never self-derives expected hash from the mutable running package).
++    - Requires independently acquired & approved `expected_permit_sha256`
++      alongside historical expiry `2026-11-30T11:49:08Z`.
+     - Uses real Windows quiescence check (`default_windows_quiescence_check`).
+     - Uses immutable production HALT & 6/6 legacy file hashes.
+     - Uses real UTC clock (`utc_text`) and fresh single-use `session_dir` only.
+-    - Never accepts `existing_session`, custom launchers, mock quiescence, or hooks.
+-    - Still reports `platform_handshake_status='PENDING_PLATFORM_HANDSHAKE'`
+-      (direct subprocess is not equivalent to Antigravity Sidecar).
++    - Still reports `platform_handshake_status='PENDING_PLATFORM_HANDSHAKE'`.
+     """
+-    verified_sha = verify_package_manifest_integrity(PKG_DIR)
++    need(
++        isinstance(expected_package_manifest_sha256, str)
++        and re.fullmatch(r'[a-f0-9]{64}', expected_package_manifest_sha256) is not None,
++        'APPROVED_PACKAGE_MANIFEST_HASH_REQUIRED',
++    )
++    need(
++        isinstance(expected_permit_sha256, str)
++        and re.fullmatch(r'[a-f0-9]{64}', expected_permit_sha256) is not None,
++        'APPROVED_PERMIT_BASELINE_HASH_REQUIRED',
++    )
++    verified_sha = verify_package_manifest_integrity(
++        PKG_DIR, expected_sha256=expected_package_manifest_sha256
++    )
+     coord = ReadyOnlyCoordinator(
+         legacy_root=legacy_root,
+         candidate_sha256=verified_sha,
+@@ -1144,6 +1237,8 @@
+         quiescence_checker=default_windows_quiescence_check,
+         expected_hashes=EXPECTED_LEGACY_FILE_HASHES,
+         expected_halt_sha256=EXPECTED_HALT_SHA256,
++        expected_permit_expiry=EXPECTED_LEGACY_PERMIT_EXPIRY,
++        expected_permit_sha256=expected_permit_sha256,
+         clock=utc_text,
+         allow_real_legacy_workspace=allow_real_legacy_workspace,
+         verify_package=True,
+--- a/test_ready_only_coordinator.py
++++ b/test_ready_only_coordinator.py
+@@ -823,8 +823,9 @@
+             sdir = t / 's16c'
+ 
+             def mutate_permit(**kw):
++                # Same historical expiry & schema, mutated bytes/formatting -> hash changes
+                 (fx['loop_dir'] / 'permit.json').write_text(
+-                    json.dumps({'version': 1, 'expires_at': '2026-11-29T00:00:00Z', 'max_jobs': 2}),
++                    json.dumps({'version': 1, 'expires_at': T_EXPIRED, 'max_jobs': 2}, indent=2),
+                     encoding='utf-8',
+                 )
+ 
+@@ -1119,6 +1120,245 @@
+                 '1178f90dac3a149decf450b067e3167c277c799d54e5e73fe9d94016be16b9ca',
+             )
+ 
++    # ------------------------------------------------------------------
++    # 26. E06: Late finalization after deadline rejected (no success after deadline)
++    # ------------------------------------------------------------------
++    def test_26_e06_late_finalization_after_deadline_rejected(self):
++        with tempfile.TemporaryDirectory() as tmp:
++            t = Path(tmp).resolve()
++            fx = _build_fixture_env(t)
++            sdir = t / 's26'
++            orig_close = ulc.AuthorityStore.close_on_exit
++
++            def delayed_close(self_store, *args, **kwargs):
++                time.sleep(2.3)
++                return orig_close(self_store, *args, **kwargs)
++
++            with patch.object(ulc.AuthorityStore, 'close_on_exit', delayed_close):
++                with self.assertRaisesRegex(Invalid, 'FINALIZATION_LATE_AFTER_DEADLINE_COMMITTED_ABANDONED'):
++                    _make_coordinator(fx).run(
++                        session_dir=sdir,
++                        watcher_env=fx['watcher_env'],
++                        hold_seconds=1.0,
++                        session_timeout_seconds=2.0,
++                    )
++            m = json.loads((sdir / 'manifest.json').read_text(encoding='utf-8'))
++            p = json.loads((sdir / 'plan.json').read_text(encoding='utf-8'))
++            self.assertEqual(ulc.AuthorityStore(m, p).snapshot()['status'], 'ABANDONED')
++
++    # ------------------------------------------------------------------
++    # 27. E06: Terminal persistence failure, lease-release & HALT persistence errors -> BLOCKED_UNCERTAIN_NO_RETRY
++    # ------------------------------------------------------------------
++    def test_27_e06_terminal_persistence_and_cleanup_uncertainty_blocked(self):
++        # 27a: close_on_exit raises -> persistence uncertain -> BLOCKED_UNCERTAIN_NO_RETRY
++        with tempfile.TemporaryDirectory() as tmp:
++            t = Path(tmp).resolve()
++            fx = _build_fixture_env(t)
++            with patch.object(ulc.AuthorityStore, 'close_on_exit', side_effect=OSError('disk full')):
++                with self.assertRaisesRegex(Invalid, 'BLOCKED_UNCERTAIN_NO_RETRY'):
++                    _make_coordinator(fx).run(
++                        session_dir=t / 's27a',
++                        watcher_env=fx['watcher_env'],
++                        hold_seconds=2.0,
++                        session_timeout_seconds=8.0,
++                    )
++
++        # 27b: store.halt raises on abort -> halt persistence uncertain -> BLOCKED_UNCERTAIN_NO_RETRY
++        with tempfile.TemporaryDirectory() as tmp:
++            t = Path(tmp).resolve()
++            fx = _build_fixture_env(t)
++
++            def fail_mid(**kw):
++                raise Invalid('MID_ERROR')
++
++            with patch.object(ulc.AuthorityStore, 'halt', side_effect=OSError('db locked')):
++                with self.assertRaisesRegex(Invalid, 'BLOCKED_UNCERTAIN_NO_RETRY'):
++                    _make_coordinator(fx).run(
++                        session_dir=t / 's27b',
++                        watcher_env=fx['watcher_env'],
++                        hold_seconds=2.0,
++                        session_timeout_seconds=8.0,
++                        mid_session_hook=fail_mid,
++                    )
++
++        # 27c: handoff.close raises during cleanup -> lease release failure -> BLOCKED_UNCERTAIN_NO_RETRY
++        with tempfile.TemporaryDirectory() as tmp:
++            t = Path(tmp).resolve()
++            fx = _build_fixture_env(t)
++            orig_handoff_close = ulc.DualToRoleHandoff.close
++
++            def fail_close(self_h):
++                orig_handoff_close(self_h)
++                raise OSError('lease close error')
++
++            with patch.object(ulc.DualToRoleHandoff, 'close', fail_close):
++                with self.assertRaisesRegex(Invalid, 'BLOCKED_UNCERTAIN_NO_RETRY'):
++                    _make_coordinator(fx).run(
++                        session_dir=t / 's27c',
++                        watcher_env=fx['watcher_env'],
++                        hold_seconds=2.0,
++                        session_timeout_seconds=8.0,
++                    )
++
++    # ------------------------------------------------------------------
++    # 28. E07: Historical permit expiry (2026-11-30T11:49:08Z) & approved baseline hash
++    # ------------------------------------------------------------------
++    def test_28_e07_historical_permit_expiry_and_baseline_hash(self):
++        with tempfile.TemporaryDirectory() as tmp:
++            t = Path(tmp).resolve()
++            fx = _build_fixture_env(t)
++            # Substitute another expired permit with different expiry -> REJECTED
++            (fx['loop_dir'] / 'permit.json').write_text(
++                json.dumps({'version': 1, 'expires_at': '2026-11-29T00:00:00Z', 'max_jobs': 2}),
++                encoding='utf-8',
++            )
++            with self.assertRaisesRegex(Invalid, 'LEGACY_PERMIT_EXPIRY_IDENTITY_MISMATCH'):
++                _make_coordinator(fx).run(
++                    session_dir=t / 's28a',
++                    watcher_env=fx['watcher_env'],
++                    hold_seconds=2.0,
++                    session_timeout_seconds=8.0,
++                )
++
++        # Approved baseline permit hash mismatch rejected; matching hash verified
++        with tempfile.TemporaryDirectory() as tmp:
++            t = Path(tmp).resolve()
++            fx = _build_fixture_env(t)
++            actual_permit_sha = _sha_bytes((fx['loop_dir'] / 'permit.json').read_bytes())
++            with self.assertRaisesRegex(Invalid, 'LEGACY_PERMIT_BASELINE_HASH_MISMATCH'):
++                roc.verify_legacy_isolation_evidence(
++                    fx['legacy_root'],
++                    now=T0,
++                    quiescence_checker=_quiescent_ok,
++                    expected_hashes=fx['expected_hashes'],
++                    expected_halt_sha256=fx['halt_sha'],
++                    expected_permit_sha256='0' * 64,
++                )
++            ev = roc.verify_legacy_isolation_evidence(
++                fx['legacy_root'],
++                now=T0,
++                quiescence_checker=_quiescent_ok,
++                expected_hashes=fx['expected_hashes'],
++                expected_halt_sha256=fx['halt_sha'],
++                expected_permit_sha256=actual_permit_sha,
++            )
++            self.assertTrue(ev['permit_evidence']['baseline_hash_verified'])
++            self.assertEqual(ev['permit_evidence']['approved_baseline_sha256'], actual_permit_sha)
++            self.assertEqual(ev['permit_evidence']['expected_historical_expiry'], '2026-11-30T11:49:08Z')
++
++    # ------------------------------------------------------------------
++    # 29. R3 regression: natural exit before STOP write rejected + honest STOP classification
++    # ------------------------------------------------------------------
++    def test_29_r3_natural_exit_before_stop_write_and_honest_classification(self):
++        with tempfile.TemporaryDirectory() as tmp:
++            t = Path(tmp).resolve()
++            fx = _build_fixture_env(t)
++            orig_sleep = time.sleep
++            orig_open = Path.open
++            proc_box = {}
++            delayed = False
++
++            def launcher(**kw):
++                p = subprocess.Popen(
++                    roc.ReadyOnlyCoordinator._default_watcher_command(**kw),
++                    stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, env=fx['watcher_env'],
++                )
++                proc_box['p'] = p
++                return p
++
++            def slow_sleep(sec):
++                nonlocal delayed
++                if 'p' in proc_box and not delayed and sec == roc.POLL_INTERVAL_SECONDS:
++                    delayed = True
++                    orig_sleep(0.8)
++                else:
++                    orig_sleep(sec)
++
++            def open_wait(self_p, *args, **kw):
++                if self_p.name == 'watcher.stop' and args and args[0] == 'xb':
++                    proc_box['p'].wait(timeout=4)
++                return orig_open(self_p, *args, **kw)
++
++            with patch.object(roc.time, 'sleep', slow_sleep), patch.object(Path, 'open', open_wait):
++                with self.assertRaisesRegex(Invalid, 'WATCHER_NATURAL_TIMEOUT_AMBIGUOUS'):
++                    _make_coordinator(fx).run(
++                        session_dir=t / 's29a',
++                        watcher_env=fx['watcher_env'],
++                        watcher_launcher=launcher,
++                        hold_seconds=2.0,
++                        session_timeout_seconds=8.0,
++                    )
++
++        # Happy path reports honest bounded-exit classification (no fabricated STOP ack)
++        with tempfile.TemporaryDirectory() as tmp:
++            t = Path(tmp).resolve()
++            fx = _build_fixture_env(t)
++            res = _make_coordinator(fx).run(
++                session_dir=t / 's29b',
++                watcher_env=fx['watcher_env'],
++                hold_seconds=4.0,
++                session_timeout_seconds=12.0,
++                agentapi_canary_log=fx['canary_log'],
++            )
++            self.assertEqual(
++                res['shutdown_evidence']['shutdown_classification'],
++                'BOUNDED_EXIT_BEFORE_CONSERVATIVE_HOLD_BOUND_UNACKED_BY_CHILD',
++            )
++            self.assertFalse(res['shutdown_evidence']['stop_receipt_consumption_verified'])
++            self.assertEqual(
++                res['deadline_enforcement_scope'],
++                'COOPERATIVE_CHECKPOINTS_BOUNDED_NOT_HARD_REALTIME',
++            )
++            self.assertTrue(res['terminal_readback_verified'])
++            self.assertEqual(
++                res['zero_effect_evidence']['evidence_scope_note'],
++                'COOPERATIVE_BOUNDARY_CHECKS_NOT_OS_NETWORK_SANDBOX',
++            )
++
++    # ------------------------------------------------------------------
++    # 30. Evidence Hardening #1: operational entrypoint requires independent package & permit hashes
++    # ------------------------------------------------------------------
++    def test_30_operational_entrypoint_requires_independent_hashes(self):
++        with tempfile.TemporaryDirectory() as tmp:
++            t = Path(tmp).resolve()
++            fx = _build_fixture_env(t)
++            with self.assertRaisesRegex(Invalid, 'APPROVED_PACKAGE_MANIFEST_HASH_REQUIRED'):
++                roc.run_operational_ready_handshake(
++                    legacy_root=fx['legacy_root'],
++                    session_dir=t / 's30a',
++                    project_dir=fx['project_dir'],
++                    expected_package_manifest_sha256='',
++                    expected_permit_sha256='a' * 64,
++                )
++            with self.assertRaisesRegex(Invalid, 'APPROVED_PERMIT_BASELINE_HASH_REQUIRED'):
++                roc.run_operational_ready_handshake(
++                    legacy_root=fx['legacy_root'],
++                    session_dir=t / 's30b',
++                    project_dir=fx['project_dir'],
++                    expected_package_manifest_sha256='a' * 64,
++                    expected_permit_sha256=None,
++                )
++            with patch.object(roc, 'package_hash', return_value='b' * 64):
++                with self.assertRaisesRegex(Invalid, 'PACKAGE_MANIFEST_HASH_MISMATCH'):
++                    roc.run_operational_ready_handshake(
++                        legacy_root=fx['legacy_root'],
++                        session_dir=t / 's30c',
++                        project_dir=fx['project_dir'],
++                        expected_package_manifest_sha256='a' * 64,
++                        expected_permit_sha256='c' * 64,
++                    )
++
++    # ------------------------------------------------------------------
++    # 31. R01 baseline preserved unmodified
++    # ------------------------------------------------------------------
++    def test_31_b42a_r01_baseline_preserved_unmodified(self):
++        r01_dir = Path(r'D:\AI-SYSTEM\AB84D_B42_READY_COORDINATOR_V1_R01')
++        if r01_dir.is_dir() and (r01_dir / 'SHA256SUMS.txt').is_file():
++            self.assertEqual(
++                owner_review.package_hash(r01_dir),
++                '8942ae2a1a37449377ddb48d3dc15c847eadf1e5dafa008c682c00b83867134b',
++            )
++
+ 
+ if __name__ == '__main__':
+     unittest.main()
+--- a/F09_READY_ONLY_SUPPLEMENT_B42A.md
++++ b/F09_READY_ONLY_SUPPLEMENT_B42A.md
+@@ -25,8 +25,8 @@
+ 3. `6/6` mã SHA-256 khớp nguyên vẹn: `AB84_LOOP_SERVICE.py`, `halt.json`, `issue-16.json`, `lifecycle-16.json`, `AI_AGENT_BRIDGE_RUNTIME_SERVICE.xml`, `manifest.json` (B4.1a backup).
+ 4. `8/8` active slot files vắng mặt; không có thư mục `staging`.
+ 5. `jobs` chỉ có job `1` (Issue `#16`, `AB7-AB84-A`, `arm==ready==released==done.claim`, `STOP` khớp `fullyIdle=True` và `terminationReason=NO_TOOL_CALL`).
+-6. `permit.json` đã hết hạn (`expires_at <= now`).
+-7. Hai tệp khóa gốc (`state/AB7_slot_recycle.lock`, `state/AB74_runtime_service/watch.lock`) tồn tại, không symlink, `size >= 1`, đang rảnh; ghi nhận snapshot SHA-256 + `stat` trước phiên.
++6. `permit.json` **bắt buộc tồn tại**, đúng schema (`version=1`, `max_jobs=2`, `expires_at`), đã hết hạn (`expires_at <= now`), khớp expiry lịch sử `2026-11-30T11:49:08Z`, và trên operational gate phải khớp SHA-256 baseline đã được thu thập read-only & phê duyệt độc lập (giữ bất biến xuyên suốt pre/dual/mid/post).
++7. Hai tệp khóa gốc (`state/AB7_slot_recycle.lock`, `state/AB74_runtime_service/watch.lock`) tồn tại, không symlink, `size >= 1`, đang rảnh; ghi nhận snapshot SHA-256 + `stat` (`ino`, `dev`, `size`) trước phiên và ràng buộc identity xuyên suốt phiên.
+ 
+ ---
+ 
+@@ -40,12 +40,13 @@
+    - Xác minh `ready_file` và `stop_file` chưa tồn tại trước khi chạy.
+    - Khi `ready_file` xuất hiện, xác minh đồng thời: payload chuẩn, `pid == proc.pid` đang sống, bản ghi DB `watcher` lease `active=True` đúng `role_id/lease_id/pid`, **và OS `watch.lock` thực sự đang ở trạng thái BUSY**.
+    - Xác minh Controller vẫn giữ `AB7_slot_recycle.lock` và kiểm tra lại legacy evidence giữa phiên (phát hiện ngay nếu HALT bị thay đổi).
+-6. **Controlled Shutdown:**
+-   - Tạo `stop_file`, chờ Watcher thoát sạch trong thời gian còn lại của `session_timeout`.
+-   - Xác minh `returncode == 0`, DB `watcher` lease `active=False`, OS `watch.lock` rảnh.
++6. **Controlled Shutdown & Terminal Finalization (đồng bộ B4.2a-R02):**
++   - Ngay trước khi ghi `stop_file`: xác minh lại `proc.poll() is None`, DB `watcher` lease `active=True`, OS `watch.lock` BUSY, và còn biên độ trước mốc bảo thủ `watcher_launched_at + hold_seconds`.
++   - Tạo `stop_file` (exclusive `xb`), chờ Watcher thoát sạch trong thời gian còn lại của `session_timeout` và trước `watcher_launched_at + hold_seconds`. (Lưu ý: R03 `ready_entrypoint` chỉ kiểm tra `stop_file.exists()`, không phát child STOP ack receipt; kết quả được phân loại trung thực là `BOUNDED_EXIT_BEFORE_CONSERVATIVE_HOLD_BOUND_UNACKED_BY_CHILD`).
++   - Xác minh `returncode == 0`, đúng 2 JSON stdout events (`READY_NO_DISPATCH` → `READY_HANDSHAKE_EXITED`), DB `watcher` lease `active=False`, OS `watch.lock` rảnh.
+    - Nhả `controller_lease`, xác minh DB `controller` lease `active=False`, OS `AB7_slot_recycle.lock` rảnh.
+-   - Đóng `AuthorityStore` sang terminal `ABANDONED`.
+-   - Chạy lại Post-Shutdown Gate: xác minh `6/6` hashes (bao gồm HALT bất biến), `8/8` active slots absent, và `lock_before == lock_after`.
++   - **Chạy Post-Shutdown Evidence Gate TRƯỚC khi đóng Authority DB:** xác minh `6/6` hashes (bao gồm HALT bất biến), `permit.json` khớp expiry `2026-11-30T11:49:08Z` và `permit_before == permit_after`, `8/8` active slots absent, và `lock_before == lock_after`.
++   - Kiểm tra deadline trước khi gọi `AuthorityStore.close_on_exit(..., abandoned=True)`, đọc lại (readback) xác minh DB đã commit `ABANDONED`, và **kiểm tra lại deadline ngay sau finalization** (từ chối báo thành công nếu hoàn tất sau deadline). Nếu lỗi persistence hoặc lỗi giải phóng lease/cleanup → báo `BLOCKED_UNCERTAIN_NO_RETRY`.
+ 
+ ---
+ 
+--- a/B42A_READY_COORDINATOR_ARCHITECTURE_AND_ERROR_REGISTRY.md
++++ b/B42A_READY_COORDINATOR_ARCHITECTURE_AND_ERROR_REGISTRY.md
+@@ -1,15 +1,31 @@
+-# B4.2a-R01 — READY-ONLY COORDINATOR: KIẾN TRÚC, ERROR REGISTRY & GIỚI HẠN NỀN TẢNG
++# B4.2a-R02 — READY-ONLY COORDINATOR: KIẾN TRÚC, ERROR REGISTRY & GIỚI HẠN NỀN TẢNG
+ 
+ **Project:** `AI_AGENT_BRIDGE_RUNTIME`
+-**Task ID:** `AB84D-B42A-READY-COORDINATOR-R01`
+-**Checkpoint:** `B4.2b` → `R01` (`PASS_ISOLATED` — OFFLINE ONLY, NOT LIVE)
++**Task ID:** `AB84D-B42A-READY-COORDINATOR-R02`
++**Checkpoint:** `B4.2b` → `R02` (`PASS_ISOLATED` — OFFLINE ONLY, NOT LIVE)
+ **Baselines được bảo toàn nguyên vẹn:**
+ - R03: `D:\AI-SYSTEM\AB84D_UNIFIED_LIVE_CANDIDATE_V1_R03` (`129/129` tệp nguyên vẹn byte-for-byte, `SHA256SUMS.txt` hash `ef0bc74114723e2c6f4b204c00f766ee1931749353eff18b6f91aa8e04f313af`).
+ - B4.2a V1: `D:\AI-SYSTEM\AB84D_B42_READY_COORDINATOR_V1` (`137/137` tệp nguyên vẹn byte-for-byte, `SHA256SUMS.txt` hash `1178f90dac3a149decf450b067e3167c277c799d54e5e73fe9d94016be16b9ca`).
++- B4.2a-R01: `D:\AI-SYSTEM\AB84D_B42_READY_COORDINATOR_V1_R01` (`140/140` tệp nguyên vẹn byte-for-byte, `SHA256SUMS.txt` hash `8942ae2a1a37449377ddb48d3dc15c847eadf1e5dafa008c682c00b83867134b`).
+ 
+ ---
+ 
+-## 1. Cập nhật Error Registry — Khắc phục E01–E05 (từ `AB84D_B42B_INDEPENDENT_AUDIT.md`)
++## 1. Cập nhật Error Registry — Khắc phục E06–E07 & R3 (từ `AB84D_B42_R01_SUPERVISOR_AUDIT.md`)
++
++| Mã lỗi | Phát hiện độc lập trên R01 | Khắc phục trong R02 (`ready_only_coordinator.py`) | Kiểm chứng (Probe + Regression) |
++|---|---|---|---|
++| `R01-E06` (`R1`) | Deadline chỉ kiểm tra trước `close_on_exit`, không kiểm tra sau finalization; không readback terminal; `finally` nuốt lỗi `handoff.close()` và `store.halt()`. | Kiểm tra deadline cả TRƯỚC (`FINALIZATION_DEADLINE_EXCEEDED_BEFORE_CLOSE`) và SAU `close_on_exit` (`FINALIZATION_LATE_AFTER_DEADLINE_COMMITTED_ABANDONED`), bắt buộc terminal readback (`store.snapshot()['status'] == 'ABANDONED'`). Mọi lỗi persistence/readback, `handoff.close()`, `store.halt()` hoặc emergency cleanup đều không bị nuốt mà nâng thành `BLOCKED_UNCERTAIN_NO_RETRY`. Ghi rõ `deadline_enforcement_scope='COOPERATIVE_CHECKPOINTS_BOUNDED_NOT_HARD_REALTIME'` vì `AuthorityStore.tx()` của R03 dùng `sqlite timeout=2`. | Probe R1: `FINALIZATION_LATE_AFTER_DEADLINE_COMMITTED_ABANDONED`; `test_26`, `test_27` PASS. |
++| `R01-E07` (`R2`) | `_verify_legacy_permit()` chỉ lấy hash lần đầu quan sát và chấp nhận permit hết hạn khác ngày (`2026-11-29T00:00:00Z`). | Ràng buộc bắt buộc `expires_at == '2026-11-30T11:49:08Z'` (`LEGACY_PERMIT_EXPIRY_IDENTITY_MISMATCH`), phân biệt `preflight_observed_sha256` với `approved_baseline_sha256`. Operational entrypoint `run_operational_ready_handshake()` yêu cầu truyền tường minh `expected_permit_sha256` (thu thập read-only & duyệt độc lập trước operational gate; không tạo hash baseline giả). | Probe R2: `LEGACY_PERMIT_EXPIRY_IDENTITY_MISMATCH`; `test_28`, `test_30` PASS. |
++| `R01-R3` (`R3`) | Trên Windows, `hold_expiry_mono = watcher_ready_at + hold_seconds` có thể bị phồng nếu quan sát `ready_file` trễ, khiến child thoát tự nhiên trước khi ghi STOP lọt qua. R03 `ready_entrypoint` không có child STOP ack. | Neo mốc bảo thủ `conservative_hold_expiry_mono = watcher_launched_at + hold_seconds` (chặn R3 với `WATCHER_NATURAL_TIMEOUT_AMBIGUOUS`). Phân loại trung thực `shutdown_classification='BOUNDED_EXIT_BEFORE_CONSERVATIVE_HOLD_BOUND_UNACKED_BY_CHILD'`, `stop_receipt_consumption_verified=False`, không giả lập STOP ack. Đề xuất tối thiểu nếu cần STOP ack thật sau này: R03 `ready_entrypoint` bổ sung `exit_reason` (`STOP_FILE`/`HOLD_EXPIRED`) và `stop_file_sha256` vào JSON `READY_HANDSHAKE_EXITED`. | Probe R3: `WATCHER_NATURAL_TIMEOUT_AMBIGUOUS`; `test_29` PASS. |
++
++### Evidence Hardening trong R02
++1. **Operational Package Provenance:** `run_operational_ready_handshake()` bắt buộc nhận `expected_package_manifest_sha256` độc lập (`APPROVED_PACKAGE_MANIFEST_HASH_REQUIRED`), không tự suy ra từ gói đang chạy (`test_30`).
++2. **Honest Zero-Effect Evidence:** Trả về `zero_effect_evidence` lấy giá trị từ stdout tiến trình con đã xác minh + trạng thái `agentapi_canary_checked` kèm `evidence_scope_note='COOPERATIVE_BOUNDARY_CHECKS_NOT_OS_NETWORK_SANDBOX'`, không dựa vào literal counters đơn độc (`test_29`).
++3. **Đồng bộ Runbook F09 READY-only Supplement:** [F09_READY_ONLY_SUPPLEMENT_B42A.md](F09_READY_ONLY_SUPPLEMENT_B42A.md) đã cập nhật Mục 2 bước 6–7 và Mục 3 bước 6 khớp 100% thứ tự post-evidence → finalization → terminal readback → deadline check.
++
++---
++
++## 2. Error Registry lịch sử — B4.2a-R01 (E01–E05, giữ nguyên)
+ 
+ | Mã lỗi | Phát hiện độc lập trên V1 | Khắc phục trong R01 (`ready_only_coordinator.py`) | Kiểm chứng (Probe + Regression) |
+ |---|---|---|---|

@@ -1,0 +1,66 @@
+--- a/R05_2/owner_permit_issuer.py
++++ b/R05_3/owner_permit_issuer.py
+@@ -285,7 +285,7 @@
+     platform_pins: IndependentPlatformPins,
+     cutover_evidence: RuntimeCutoverEvidence,
+     permit_id: str,
+-    challenge_ttl_seconds: int = 120,
++    challenge_ttl_seconds: int = 240,
+     now_fn=utc_text,
+     # Guard parameters: fail closed if caller tries synthetic/injected bypasses.
+     account_checker=None,
+@@ -309,12 +309,11 @@
+     need(isinstance(controller_lease, LiveRoleLease), 'CONTROLLER_LEASE_REQUIRED')
+     controller_lease.verify(expected_role='controller', expected_store=store)
+ 
+-    issued_at = now_fn()
+     verify_multiprocess_watcher_lease(
+         store=store,
+         manifest=manifest,
+         watcher_lease_evidence=watcher_lease_evidence,
+-        now=issued_at,
++        now=now_fn(),
+     )
+ 
+     # OC-R01-E04: Allow bounded window for Owner to switch focus from Dashboard to Controller console
+@@ -333,6 +332,11 @@
+                 continue
+             raise
+ 
++    issued_at = now_fn()
++    t_issued = timestamp(issued_at)
++    t_plan_exp = timestamp(plan['expires_at'])
++    need(t_issued + dt.timedelta(seconds=30) < t_plan_exp, 'PERMIT_EXPIRED')
++
+     challenge = build_live_bounded_challenge(
+         permit_id=permit_id,
+         manifest=manifest,
+@@ -340,15 +344,22 @@
+         issued_at=issued_at,
+         challenge_ttl_seconds=challenge_ttl_seconds,
+     )
++    t_ch_exp = timestamp(challenge['challenge_expires_at'])
++    t_plan_cutoff = t_plan_exp - dt.timedelta(seconds=31)
++    t_effective = min(t_ch_exp, t_plan_cutoff)
++    effective_cutoff = t_effective.strftime('%Y-%m-%dT%H:%M:%SZ')
++    effective_secs = max(0, int((t_effective - t_issued).total_seconds()))
+ 
+     sys.stdout.write(
+         '\n=== AB84D INDEPENDENT OWNER LIVE PERMIT ISSUANCE ===\n'
+-        f"Permit ID    : {challenge['permit_id']}\n"
+-        f"Repository   : {challenge['repository']} (id={challenge['repository_id']})\n"
+-        f"Session ID   : {challenge['session_id']}\n"
+-        f"Authority DB : {challenge['authority_db_uuid']}\n"
+-        f"Plan SHA256  : {challenge['plan_sha256']}\n"
+-        f"Expires At   : {challenge['expires_at']}\n"
++        f"Permit ID        : {challenge['permit_id']}\n"
++        f"Repository       : {challenge['repository']} (id={challenge['repository_id']})\n"
++        f"Session ID       : {challenge['session_id']}\n"
++        f"Authority DB     : {challenge['authority_db_uuid']}\n"
++        f"Plan SHA256      : {challenge['plan_sha256']}\n"
++        f"Plan Expires     : {challenge['expires_at']}\n"
++        f"Challenge Exp    : {challenge['challenge_expires_at']} ({challenge_ttl_seconds}s)\n"
++        f"Effective Cutoff : {effective_cutoff} ({effective_secs}s max; requires now+30s < Plan Expires)\n"
+         f"Type exact phrase to approve:\n{challenge['phrase']}\n> "
+     )
+     sys.stdout.flush()

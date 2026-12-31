@@ -1,0 +1,117 @@
+{
+  "TOTAL_ASSETS": {
+    "indicator_key": "TOTAL_ASSETS",
+    "indicator_name_vi": "Tổng tài sản",
+    "status": "NEEDS_REVIEW",
+    "verification_status": "NOT_PERFORMED",
+    "provenance_tier": "UNVERIFIED",
+    "reasons": [
+      "INDICATOR_NOT_FOUND"
+    ],
+    "normalized_value_vnd": null
+  },
+  "TOTAL_LIABILITIES": {
+    "indicator_key": "TOTAL_LIABILITIES",
+    "indicator_name_vi": "Nợ phải trả",
+    "status": "NEEDS_REVIEW",
+    "verification_status": "NOT_PERFORMED",
+    "provenance_tier": "UNVERIFIED",
+    "reasons": [
+      "ROW_STATUS_NEEDS_REVIEW",
+      "SCOPE_MISSING_SCOPE"
+    ],
+    "statement_type": "BALANCE_SHEET",
+    "scope": null,
+    "period_type": "QUARTERLY",
+    "column_role": "CLOSE",
+    "column_header_text": "SO CUÓI QUÝ",
+    "period_date": null,
+    "page": 4,
+    "continuation_from_page": null,
+    "row_code": "300",
+    "row_label": "A. NO PHẢI TRA (300=310+330)",
+    "raw_value": "588.578.129.084",
+    "parsed_value": 588578129084,
+    "unit_raw": "Đơn vị tính: VND",
+    "unit_code": "VND",
+    "unit_multiplier": 1,
+    "normalized_value_vnd": null,
+    "bbox_raw": [
+      1554,
+      955,
+      281,
+      33
+    ],
+    "bbox_normalized": [
+      1554,
+      955,
+      281,
+      33
+    ],
+    "confidence": 90.026779
+  },
+  "TOTAL_EQUITY": {
+    "indicator_key": "TOTAL_EQUITY",
+    "indicator_name_vi": "Vốn chủ sở hữu",
+    "status": "NEEDS_REVIEW",
+    "verification_status": "NOT_PERFORMED",
+    "provenance_tier": "UNVERIFIED",
+    "reasons": [
+      "ROW_STATUS_NEEDS_REVIEW",
+      "CELL_STATUS_TOKEN_AMBIGUOUS_OR_LOW_CONF",
+      "SCOPE_MISSING_SCOPE"
+    ],
+    "statement_type": "BALANCE_SHEET",
+    "scope": null,
+    "period_type": "QUARTERLY",
+    "column_role": "CLOSE",
+    "column_header_text": "SO CUÓI QUÝ",
+    "period_date": null,
+    "page": 5,
+    "continuation_from_page": 4,
+    "row_code": "400",
+    "row_label": "B. VON CHỦ SỞ HỮU (400=410+430)",
+    "raw_value": null,
+    "parsed_value": null,
+    "unit_raw": "Đơn vị tính: VND",
+    "unit_code": "VND",
+    "unit_multiplier": 1,
+    "normalized_value_vnd": null,
+    "bbox_raw": null,
+    "bbox_normalized": null,
+    "confidence": null
+  },
+  "NET_REVENUE": {
+    "indicator_key": "NET_REVENUE",
+    "indicator_name_vi": "Doanh thu thuần",
+    "status": "NEEDS_REVIEW",
+    "verification_status": "NOT_PERFORMED",
+    "provenance_tier": "UNVERIFIED",
+    "reasons": [
+      "INDICATOR_NOT_FOUND"
+    ],
+    "normalized_value_vnd": null
+  },
+  "NET_PROFIT_AFTER_TAX": {
+    "indicator_key": "NET_PROFIT_AFTER_TAX",
+    "indicator_name_vi": "Lợi nhuận sau thuế",
+    "status": "NEEDS_REVIEW",
+    "verification_status": "NOT_PERFORMED",
+    "provenance_tier": "UNVERIFIED",
+    "reasons": [
+      "INDICATOR_NOT_FOUND"
+    ],
+    "normalized_value_vnd": null
+  },
+  "OPERATING_CASH_FLOW": {
+    "indicator_key": "OPERATING_CASH_FLOW",
+    "indicator_name_vi": "Lưu chuyển tiền thuần từ hoạt động kinh doanh",
+    "status": "NEEDS_REVIEW",
+    "verification_status": "NOT_PERFORMED",
+    "provenance_tier": "UNVERIFIED",
+    "reasons": [
+      "INDICATOR_NOT_FOUND"
+    ],
+    "normalized_value_vnd": null
+  }
+}

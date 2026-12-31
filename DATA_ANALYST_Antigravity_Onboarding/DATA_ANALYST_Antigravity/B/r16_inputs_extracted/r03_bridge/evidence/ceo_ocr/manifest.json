@@ -1,0 +1,105 @@
+{
+  "pdf_sha256": "d1ad7df8fcee42331e9c0381ea568ad729e1d35dd503ebf53cb7f25f64c6a601",
+  "origin": "Real Document Sandbox R01 CI 50643366843 / Binder R07 replay manifest",
+  "pages": [
+    {
+      "page": 1,
+      "tsv_file": "page_01_raw.tsv",
+      "tsv_sha256": "315c945764adbf06e7b15a2a72abd7831302d1211c2a6c0fde8474b805b4ef62",
+      "render_dimensions": [
+        2482,
+        3509
+      ],
+      "pixel_orientation_correction_ccw_deg": 0,
+      "render_sha256": "3a314454a4b4f4c66fc9952f646c43102b1e83f582e577e6513c5ddefc908dd2"
+    },
+    {
+      "page": 2,
+      "tsv_file": "page_02_raw.tsv",
+      "tsv_sha256": "2f19d7d77a64015954368c8afbcbf2df66847e2a23258584f8c3f0fb989bbbb4",
+      "render_dimensions": [
+        2482,
+        3509
+      ],
+      "pixel_orientation_correction_ccw_deg": 0,
+      "render_sha256": "64fd6182c932f25214c75bc96fcd4642aa553d24651905aa8df7c3d80db37062"
+    },
+    {
+      "page": 3,
+      "tsv_file": "page_03_raw.tsv",
+      "tsv_sha256": "035fbbf29fdd5243bdd6e0b2af1baec30284cbf82ef88a8bc5a4fb52753b9257",
+      "render_dimensions": [
+        2482,
+        3509
+      ],
+      "pixel_orientation_correction_ccw_deg": 0,
+      "render_sha256": "b19b0eeebf69ebacd13a01e2eabf7935918aeba0ed395e288e6b70bbadc4dc54"
+    },
+    {
+      "page": 4,
+      "tsv_file": "page_04_raw.tsv",
+      "tsv_sha256": "6f8baf2e335dbf90daf1cd6878b8ed1c6df040f9231b2b6f1cec609f4b51a111",
+      "render_dimensions": [
+        2482,
+        3509
+      ],
+      "pixel_orientation_correction_ccw_deg": 0,
+      "render_sha256": "9032291aa4e9a86c385737e0e1fa381a0696f6c8e9320713337437e8e0e597bc"
+    },
+    {
+      "page": 5,
+      "tsv_file": "page_05_raw.tsv",
+      "tsv_sha256": "c75ff11f857746da2b28a6649d0e36b462e5962e45c3455a759c31d161c76ca0",
+      "render_dimensions": [
+        2482,
+        3509
+      ],
+      "pixel_orientation_correction_ccw_deg": 0,
+      "render_sha256": "c2a6d952c6fa0485f08ec462c1335ea756ed86dbf7242efe4e2fb2257e35ff33"
+    },
+    {
+      "page": 6,
+      "tsv_file": "page_06_raw.tsv",
+      "tsv_sha256": "92430f2f26f07734d8520e88376e9a5e3b7922901f42d334758e7d1b8e5123d5",
+      "render_dimensions": [
+        3509,
+        2482
+      ],
+      "pixel_orientation_correction_ccw_deg": 270,
+      "render_sha256": "b0422c6e682a9d82df972433a86c13586e245142e336490bfa0a7d310a3a8f6b"
+    },
+    {
+      "page": 7,
+      "tsv_file": "page_07_raw.tsv",
+      "tsv_sha256": "e8fe8d2675ff3c1b090ee11027abb1ddb000aa4a5ac9d12ac929b7ef8270f281",
+      "render_dimensions": [
+        2482,
+        3509
+      ],
+      "pixel_orientation_correction_ccw_deg": 0,
+      "render_sha256": "3e44da7313f7c59e15b03f6e9a244e18865d92080b3c62449b9d67e95bf8d6fd"
+    },
+    {
+      "page": 8,
+      "tsv_file": "page_08_raw.tsv",
+      "tsv_sha256": "54d512af4d4d777788cb4b51c932d3e0539c2a89051569bfa0378901d496e919",
+      "render_dimensions": [
+        2482,
+        3509
+      ],
+      "pixel_orientation_correction_ccw_deg": 0,
+      "render_sha256": "8176923294faef792a1aeab82d02c3a7c15e147edacb97e10bea107db9933b37"
+    },
+    {
+      "page": 9,
+      "tsv_file": "page_09_raw.tsv",
+      "tsv_sha256": "1cb99fbb39e6ee532b8a6b407924d37d2a09904d3e0dcc20bdd706e1d1fb9f5c",
+      "render_dimensions": [
+        2482,
+        3509
+      ],
+      "pixel_orientation_correction_ccw_deg": 0,
+      "render_sha256": "17674db2748e4f2843605e77ea2b1b1521b33efb1dc6bcb2703b850122e1940d"
+    }
+  ]
+}

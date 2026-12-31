@@ -1,0 +1,48 @@
+v24.24.0
+Ma.gs SYNTAX PASS
+SangLocThiTruong.gs SYNTAX PASS
+=== REPRO R01 ===
+{"scope":"SYNTHETIC_R01_BASELINE","initialDirectory":2269,"directoryAfterResume":0,"ohlcRequests":8,"finished":7,"appendOnlyRunReceipts":0}
+=== R01 REGRESSION ===
+PASS existing rotation selftest
+PASS existing checkpoint selftest
+PASS 200 positive header two fresh
+PASS stale not fresh
+PASS empty not zero volume
+PASS missing header
+PASS invalid header
+PASS zero quota
+PASS 429
+PASS 503
+PASS transport
+PASS budget
+PASS readback mismatch blocks completion
+PASS unchanged SSI parser valid page
+PASS unchanged SSI parser rejects malformed JSON
+PASS unchanged SSI parser rejects HTTP 429
+TOTAL 16/16
+=== R02 TARGETED ===
+MEASURE directory_records=2269 chunks=5 bytes=29679
+PASS 2269-symbol directory lossless and chunked
+PASS directory ambiguity and partial source coverage preserved
+PASS prior-day directory never reused
+PASS tampered chunk blocked
+PASS missing chunk blocked
+PASS over-limit directory rejected before writes
+PASS interrupted/unpublished directory blocks further collection
+MEASURE first_requests=2 resumed_total_requests=8 completed_symbols=7 fresh=7
+PASS two real collector invocations, full directory retained and 8 request cap
+PASS no third collection: read-only cache & full directory even if initial report missing
+PASS append-only run evidence does not overwrite SUMMARY or duplicate on replay
+PASS existing receipt tamper not silently accepted
+PASS stale and no-data separated from fresh
+PASS legacy in-flight plan retains unknown denominator label and does not acquire directory again
+PASS plan identity mismatch blocks without OHLC request
+PASS same-day persisted empty result recovered before retry, not counted FRESH
+PASS cache exchange conflict stops before request
+PASS cycle limit and reset receipt retained without daily quota inference
+PASS invalid reset field discarded, no automatic retry
+MEASURE state_checkpoint_bytes=3367
+PASS checkpoint fits within property value bound after eight calls with reset metadata
+TOTAL 19/19
+PATCH_REPLAY_MATCH

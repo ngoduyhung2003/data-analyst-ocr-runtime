@@ -1,0 +1,218 @@
+[
+  {
+    "filename": "truc_tron__co_ban.dxf",
+    "geometry_category": "truc_tron",
+    "scenario": "co_ban",
+    "expected_duplicate_candidate": 0,
+    "observed_duplicate_candidate": 0,
+    "status": "SINH TONG HOP - CHUA CO DAP AN CO KHI DOC LAP",
+    "semantic_claim": "KHONG: can hinh chieu, yeu cau ki thuat va nguoi gan nhan"
+  },
+  {
+    "filename": "truc_tron__line_trung.dxf",
+    "geometry_category": "truc_tron",
+    "scenario": "line_trung",
+    "expected_duplicate_candidate": 1,
+    "observed_duplicate_candidate": 1,
+    "status": "SINH TONG HOP - CHUA CO DAP AN CO KHI DOC LAP",
+    "semantic_claim": "KHONG: can hinh chieu, yeu cau ki thuat va nguoi gan nhan"
+  },
+  {
+    "filename": "truc_tron__layer_khac.dxf",
+    "geometry_category": "truc_tron",
+    "scenario": "layer_khac",
+    "expected_duplicate_candidate": 0,
+    "observed_duplicate_candidate": 0,
+    "status": "SINH TONG HOP - CHUA CO DAP AN CO KHI DOC LAP",
+    "semantic_claim": "KHONG: can hinh chieu, yeu cau ki thuat va nguoi gan nhan"
+  },
+  {
+    "filename": "truc_tron__thieu_ngu_canh.dxf",
+    "geometry_category": "truc_tron",
+    "scenario": "thieu_ngu_canh",
+    "expected_duplicate_candidate": 0,
+    "observed_duplicate_candidate": 0,
+    "status": "SINH TONG HOP - CHUA CO DAP AN CO KHI DOC LAP",
+    "semantic_claim": "KHONG: can hinh chieu, yeu cau ki thuat va nguoi gan nhan"
+  },
+  {
+    "filename": "tam_lo__co_ban.dxf",
+    "geometry_category": "tam_lo",
+    "scenario": "co_ban",
+    "expected_duplicate_candidate": 0,
+    "observed_duplicate_candidate": 0,
+    "status": "SINH TONG HOP - CHUA CO DAP AN CO KHI DOC LAP",
+    "semantic_claim": "KHONG: can hinh chieu, yeu cau ki thuat va nguoi gan nhan"
+  },
+  {
+    "filename": "tam_lo__line_trung.dxf",
+    "geometry_category": "tam_lo",
+    "scenario": "line_trung",
+    "expected_duplicate_candidate": 1,
+    "observed_duplicate_candidate": 1,
+    "status": "SINH TONG HOP - CHUA CO DAP AN CO KHI DOC LAP",
+    "semantic_claim": "KHONG: can hinh chieu, yeu cau ki thuat va nguoi gan nhan"
+  },
+  {
+    "filename": "tam_lo__layer_khac.dxf",
+    "geometry_category": "tam_lo",
+    "scenario": "layer_khac",
+    "expected_duplicate_candidate": 0,
+    "observed_duplicate_candidate": 0,
+    "status": "SINH TONG HOP - CHUA CO DAP AN CO KHI DOC LAP",
+    "semantic_claim": "KHONG: can hinh chieu, yeu cau ki thuat va nguoi gan nhan"
+  },
+  {
+    "filename": "tam_lo__thieu_ngu_canh.dxf",
+    "geometry_category": "tam_lo",
+    "scenario": "thieu_ngu_canh",
+    "expected_duplicate_candidate": 0,
+    "observed_duplicate_candidate": 0,
+    "status": "SINH TONG HOP - CHUA CO DAP AN CO KHI DOC LAP",
+    "semantic_claim": "KHONG: can hinh chieu, yeu cau ki thuat va nguoi gan nhan"
+  },
+  {
+    "filename": "mat_bich__co_ban.dxf",
+    "geometry_category": "mat_bich",
+    "scenario": "co_ban",
+    "expected_duplicate_candidate": 0,
+    "observed_duplicate_candidate": 0,
+    "status": "SINH TONG HOP - CHUA CO DAP AN CO KHI DOC LAP",
+    "semantic_claim": "KHONG: can hinh chieu, yeu cau ki thuat va nguoi gan nhan"
+  },
+  {
+    "filename": "mat_bich__line_trung.dxf",
+    "geometry_category": "mat_bich",
+    "scenario": "line_trung",
+    "expected_duplicate_candidate": 1,
+    "observed_duplicate_candidate": 1,
+    "status": "SINH TONG HOP - CHUA CO DAP AN CO KHI DOC LAP",
+    "semantic_claim": "KHONG: can hinh chieu, yeu cau ki thuat va nguoi gan nhan"
+  },
+  {
+    "filename": "mat_bich__layer_khac.dxf",
+    "geometry_category": "mat_bich",
+    "scenario": "layer_khac",
+    "expected_duplicate_candidate": 0,
+    "observed_duplicate_candidate": 0,
+    "status": "SINH TONG HOP - CHUA CO DAP AN CO KHI DOC LAP",
+    "semantic_claim": "KHONG: can hinh chieu, yeu cau ki thuat va nguoi gan nhan"
+  },
+  {
+    "filename": "mat_bich__thieu_ngu_canh.dxf",
+    "geometry_category": "mat_bich",
+    "scenario": "thieu_ngu_canh",
+    "expected_duplicate_candidate": 0,
+    "observed_duplicate_candidate": 0,
+    "status": "SINH TONG HOP - CHUA CO DAP AN CO KHI DOC LAP",
+    "semantic_claim": "KHONG: can hinh chieu, yeu cau ki thuat va nguoi gan nhan"
+  },
+  {
+    "filename": "gia_chu_L__co_ban.dxf",
+    "geometry_category": "gia_chu_L",
+    "scenario": "co_ban",
+    "expected_duplicate_candidate": 0,
+    "observed_duplicate_candidate": 0,
+    "status": "SINH TONG HOP - CHUA CO DAP AN CO KHI DOC LAP",
+    "semantic_claim": "KHONG: can hinh chieu, yeu cau ki thuat va nguoi gan nhan"
+  },
+  {
+    "filename": "gia_chu_L__line_trung.dxf",
+    "geometry_category": "gia_chu_L",
+    "scenario": "line_trung",
+    "expected_duplicate_candidate": 1,
+    "observed_duplicate_candidate": 1,
+    "status": "SINH TONG HOP - CHUA CO DAP AN CO KHI DOC LAP",
+    "semantic_claim": "KHONG: can hinh chieu, yeu cau ki thuat va nguoi gan nhan"
+  },
+  {
+    "filename": "gia_chu_L__layer_khac.dxf",
+    "geometry_category": "gia_chu_L",
+    "scenario": "layer_khac",
+    "expected_duplicate_candidate": 0,
+    "observed_duplicate_candidate": 0,
+    "status": "SINH TONG HOP - CHUA CO DAP AN CO KHI DOC LAP",
+    "semantic_claim": "KHONG: can hinh chieu, yeu cau ki thuat va nguoi gan nhan"
+  },
+  {
+    "filename": "gia_chu_L__thieu_ngu_canh.dxf",
+    "geometry_category": "gia_chu_L",
+    "scenario": "thieu_ngu_canh",
+    "expected_duplicate_candidate": 0,
+    "observed_duplicate_candidate": 0,
+    "status": "SINH TONG HOP - CHUA CO DAP AN CO KHI DOC LAP",
+    "semantic_claim": "KHONG: can hinh chieu, yeu cau ki thuat va nguoi gan nhan"
+  },
+  {
+    "filename": "cum_lap__co_ban.dxf",
+    "geometry_category": "cum_lap",
+    "scenario": "co_ban",
+    "expected_duplicate_candidate": 0,
+    "observed_duplicate_candidate": 0,
+    "status": "SINH TONG HOP - CHUA CO DAP AN CO KHI DOC LAP",
+    "semantic_claim": "KHONG: can hinh chieu, yeu cau ki thuat va nguoi gan nhan"
+  },
+  {
+    "filename": "cum_lap__line_trung.dxf",
+    "geometry_category": "cum_lap",
+    "scenario": "line_trung",
+    "expected_duplicate_candidate": 1,
+    "observed_duplicate_candidate": 1,
+    "status": "SINH TONG HOP - CHUA CO DAP AN CO KHI DOC LAP",
+    "semantic_claim": "KHONG: can hinh chieu, yeu cau ki thuat va nguoi gan nhan"
+  },
+  {
+    "filename": "cum_lap__layer_khac.dxf",
+    "geometry_category": "cum_lap",
+    "scenario": "layer_khac",
+    "expected_duplicate_candidate": 0,
+    "observed_duplicate_candidate": 0,
+    "status": "SINH TONG HOP - CHUA CO DAP AN CO KHI DOC LAP",
+    "semantic_claim": "KHONG: can hinh chieu, yeu cau ki thuat va nguoi gan nhan"
+  },
+  {
+    "filename": "cum_lap__thieu_ngu_canh.dxf",
+    "geometry_category": "cum_lap",
+    "scenario": "thieu_ngu_canh",
+    "expected_duplicate_candidate": 0,
+    "observed_duplicate_candidate": 0,
+    "status": "SINH TONG HOP - CHUA CO DAP AN CO KHI DOC LAP",
+    "semantic_claim": "KHONG: can hinh chieu, yeu cau ki thuat va nguoi gan nhan"
+  },
+  {
+    "filename": "do_ga_don_gian__co_ban.dxf",
+    "geometry_category": "do_ga_don_gian",
+    "scenario": "co_ban",
+    "expected_duplicate_candidate": 0,
+    "observed_duplicate_candidate": 0,
+    "status": "SINH TONG HOP - CHUA CO DAP AN CO KHI DOC LAP",
+    "semantic_claim": "KHONG: can hinh chieu, yeu cau ki thuat va nguoi gan nhan"
+  },
+  {
+    "filename": "do_ga_don_gian__line_trung.dxf",
+    "geometry_category": "do_ga_don_gian",
+    "scenario": "line_trung",
+    "expected_duplicate_candidate": 1,
+    "observed_duplicate_candidate": 1,
+    "status": "SINH TONG HOP - CHUA CO DAP AN CO KHI DOC LAP",
+    "semantic_claim": "KHONG: can hinh chieu, yeu cau ki thuat va nguoi gan nhan"
+  },
+  {
+    "filename": "do_ga_don_gian__layer_khac.dxf",
+    "geometry_category": "do_ga_don_gian",
+    "scenario": "layer_khac",
+    "expected_duplicate_candidate": 0,
+    "observed_duplicate_candidate": 0,
+    "status": "SINH TONG HOP - CHUA CO DAP AN CO KHI DOC LAP",
+    "semantic_claim": "KHONG: can hinh chieu, yeu cau ki thuat va nguoi gan nhan"
+  },
+  {
+    "filename": "do_ga_don_gian__thieu_ngu_canh.dxf",
+    "geometry_category": "do_ga_don_gian",
+    "scenario": "thieu_ngu_canh",
+    "expected_duplicate_candidate": 0,
+    "observed_duplicate_candidate": 0,
+    "status": "SINH TONG HOP - CHUA CO DAP AN CO KHI DOC LAP",
+    "semantic_claim": "KHONG: can hinh chieu, yeu cau ki thuat va nguoi gan nhan"
+  }
+]

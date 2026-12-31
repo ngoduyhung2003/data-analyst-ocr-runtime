@@ -1,0 +1,14 @@
+test_1_two_process_integrated_A_to_B_through_real_entrypoints (test_runtime_assembly_r01.TestRuntimeAssemblyR01.test_1_two_process_integrated_A_to_B_through_real_entrypoints) ... CONTROLLER_WAITING_FOR_READY_15S
+ok
+test_2_public_issuance_blocked_and_fixture_origin_rejected_by_operational (test_runtime_assembly_r01.TestRuntimeAssemblyR01.test_2_public_issuance_blocked_and_fixture_origin_rejected_by_operational) ... ok
+test_3_stale_evidence_rejected (test_runtime_assembly_r01.TestRuntimeAssemblyR01.test_3_stale_evidence_rejected) ... ok
+test_4_two_process_advancing_clock_A_to_B (test_runtime_assembly_r01.TestRuntimeAssemblyR01.test_4_two_process_advancing_clock_A_to_B)
+Real blocking delay in Watcher; shared deterministic UTC test clock advances per task. ... CONTROLLER_WAITING_FOR_READY_15S
+TWO_PROCESS_ADVANCING: A/B complete, real blocking delays, virtual UTC +4s, 28 mocked requests, 2 archives, 0 unsettled
+ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 3.289s
+
+OK
+ACTUAL_EXIT_CODE=0

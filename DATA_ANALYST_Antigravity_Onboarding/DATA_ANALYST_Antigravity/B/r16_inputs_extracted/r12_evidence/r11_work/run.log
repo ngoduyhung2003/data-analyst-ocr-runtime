@@ -1,0 +1,198 @@
+OCR page 1 words 15 seconds 1.085
+OCR page 2 words 87 seconds 1.167
+OCR page 3 words 332 seconds 3.353
+OCR page 4 words 601 seconds 3.772
+OCR page 5 words 415 seconds 2.837
+OCR page 6 words 318 seconds 2.566
+OCR page 7 words 253 seconds 3.552
+OCR page 8 words 494 seconds 3.783
+OCR page 9 words 290 seconds 2.6
+{
+  "pdf_sha256": "f8961bd4d8fcee2256af4c51e798ef389cee1dc033b408d53e4c552b4efae3ac",
+  "pages": 9,
+  "tesseract": "tesseract 5.5.0",
+  "pdfium": "153.0.7999.0",
+  "pypdfium": "5.13.0",
+  "language_hashes": {
+    "eng": "7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2",
+    "vie": "79df64caf7bcfb2a27df5042ecb6121e196eada34da774956995747636d5bfa1"
+  },
+  "elapsed_seconds": 25.649,
+  "pending": 0,
+  "verified": 0,
+  "region_targets": [
+    {
+      "indicator": "TOTAL_EQUITY",
+      "status": "NOT_RECOVERED",
+      "pdf_sha256": "f8961bd4d8fcee2256af4c51e798ef389cee1dc033b408d53e4c552b4efae3ac",
+      "attempts": [],
+      "reason": "RAW_TOKEN_UNSUPPORTED"
+    }
+  ],
+  "cash_flow_diagnostic_status": "UNRESOLVED",
+  "indicators": {
+    "TOTAL_ASSETS": {
+      "status": "NEEDS_REVIEW",
+      "raw_value": null,
+      "normalized_value_vnd": null,
+      "period_start": null,
+      "period_date": "2026-09-30",
+      "scope": "SEPARATE",
+      "reasons": [
+        "CELL_STATUS_TOKEN_AMBIGUOUS_OR_LOW_CONF",
+        "ASSET_FORM_CODE_UNRESOLVED",
+        "VALUE_OR_UNIT_INVALID"
+      ],
+      "page": 4,
+      "row_code": "280",
+      "confidence": null
+    },
+    "TOTAL_LIABILITIES": {
+      "status": "NEEDS_REVIEW",
+      "raw_value": null,
+      "normalized_value_vnd": null,
+      "period_start": null,
+      "period_date": null,
+      "scope": null,
+      "reasons": [
+        "INDICATOR_NOT_FOUND"
+      ],
+      "page": null,
+      "row_code": null,
+      "confidence": null
+    },
+    "TOTAL_EQUITY": {
+      "status": "NEEDS_REVIEW",
+      "raw_value": null,
+      "normalized_value_vnd": null,
+      "period_start": null,
+      "period_date": "2026-09-30",
+      "scope": "SEPARATE",
+      "reasons": [
+        "CELL_STATUS_TOKEN_AMBIGUOUS_OR_LOW_CONF",
+        "VALUE_OR_UNIT_INVALID"
+      ],
+      "page": 6,
+      "row_code": "400",
+      "confidence": null
+    },
+    "NET_REVENUE": {
+      "status": "NEEDS_REVIEW",
+      "raw_value": "415.361.236.713",
+      "normalized_value_vnd": null,
+      "period_start": null,
+      "period_date": null,
+      "scope": "SEPARATE",
+      "reasons": [
+        "PERIOD_HEADER_EVIDENCE_INSUFFICIENT"
+      ],
+      "page": 7,
+      "row_code": "10",
+      "confidence": 91.461151
+    },
+    "NET_PROFIT_AFTER_TAX": {
+      "status": "NEEDS_REVIEW",
+      "raw_value": null,
+      "normalized_value_vnd": null,
+      "period_start": null,
+      "period_date": null,
+      "scope": null,
+      "reasons": [
+        "INDICATOR_NOT_FOUND"
+      ],
+      "page": null,
+      "row_code": null,
+      "confidence": null
+    },
+    "OPERATING_CASH_FLOW": {
+      "status": "NEEDS_REVIEW",
+      "raw_value": "4.112.078.249",
+      "normalized_value_vnd": null,
+      "period_start": null,
+      "period_date": null,
+      "scope": "SEPARATE",
+      "reasons": [
+        "SEMANTIC_LABEL_REVIEW_REQUIRED",
+        "LABEL_LOW_CONFIDENCE",
+        "PERIOD_RANGE_MISSING"
+      ],
+      "page": 8,
+      "row_code": "20",
+      "confidence": 81.810905
+    }
+  },
+  "page_results": [
+    {
+      "page": 1,
+      "status": "NEEDS_REVIEW",
+      "reason": "HEADER_UNRESOLVED",
+      "statement": null,
+      "header_reason": null,
+      "rows": 0
+    },
+    {
+      "page": 2,
+      "status": "NEEDS_REVIEW",
+      "reason": "HEADER_UNRESOLVED",
+      "statement": null,
+      "header_reason": null,
+      "rows": 0
+    },
+    {
+      "page": 3,
+      "status": "PENDING",
+      "reason": null,
+      "statement": "BALANCE_SHEET",
+      "header_reason": null,
+      "rows": 21
+    },
+    {
+      "page": 4,
+      "status": "PENDING",
+      "reason": null,
+      "statement": "BALANCE_SHEET",
+      "header_reason": null,
+      "rows": 44
+    },
+    {
+      "page": 5,
+      "status": "PENDING",
+      "reason": null,
+      "statement": "BALANCE_SHEET",
+      "header_reason": null,
+      "rows": 30
+    },
+    {
+      "page": 6,
+      "status": "PENDING",
+      "reason": null,
+      "statement": "BALANCE_SHEET",
+      "header_reason": null,
+      "rows": 13
+    },
+    {
+      "page": 7,
+      "status": "PENDING",
+      "reason": null,
+      "statement": "INCOME_STATEMENT",
+      "header_reason": null,
+      "rows": 8
+    },
+    {
+      "page": 8,
+      "status": "PENDING",
+      "reason": null,
+      "statement": "CASH_FLOW",
+      "header_reason": null,
+      "rows": 26
+    },
+    {
+      "page": 9,
+      "status": "PENDING",
+      "reason": null,
+      "statement": "CASH_FLOW",
+      "header_reason": null,
+      "rows": 11
+    }
+  ]
+}

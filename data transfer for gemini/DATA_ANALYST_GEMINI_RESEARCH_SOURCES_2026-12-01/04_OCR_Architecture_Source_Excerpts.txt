@@ -1,0 +1,318 @@
+# OCR ARCHITECTURE — SOURCE EXCERPTS (M3 native inventory fix)
+Nguồn gốc: DATA_ANALYST_M3_NATIVE_INVENTORY_FIX.zip | SHA-256 5fc4d373082f777ab443a4534ebea3bf05f73d0118323ea186c200b9f981356f
+Manifest nguồn 19/19 khớp. Bản trích dành cho nghiên cứu, không phải source package triển khai. Không chứa PDF, key thực, log thô. Các tên biến môi trường là định danh cấu hình, không phải giá trị secret.
+Kiến trúc: Apps Script điều phối bền; runtime Python xử lý job tạm thời một trang scan; PDFium render PNG, Tesseract vie+eng sinh TSV, coordinate binder cho candidates, Worker kiểm chứng độc lập. Docker build đa tầng Debian trixie amd64, CPython 3.13, Tesseract 5.5.5 static, pypdfium2 5.15.2/PDFium native 159.0.8149.0. CI dùng hardening flags; không suy ra deploy có các flags tương tự. Source-level protection và giới hạn tài nguyên cần đánh giá riêng.
+
+## deploy/Dockerfile | SHA-256 a168f50c5705424cca3e64dc3619223cfc2a56d791b30198e2a5be016b3bf01e
+# syntax=docker/dockerfile:1
+# OCR Sandbox Runtime v0.1.2 — M3 Remediation Candidate (Linux amd64, CPython 3.13, Tesseract 5.5.5, PDFium 5.15.2)
+# Remediations: Debian DSA-6657-1 (libzstd1=1.5.7+dfsg-1+deb13u1) and full removal of unused pip/ensurepip from final runtime.
+# Only for CI verification; NOT approved for production deployment until all gates pass.
+
+FROM --platform=linux/amd64 python:3.13-slim-trixie@sha256:e123d49d13f666b842ae2b925bf30703910481c67c89edc0a6b42e09d2b2168d AS tesseract-builder
+
+ARG TESSERACT_COMMIT=4292f6890aa86ef64eba32090358f40f69dd6d28
+ARG TESSDATA_COMMIT=65727574dfcd264acbb0c3e07860e4e9e9b22185
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        build-essential \
+        ca-certificates \
+        cmake \
+        curl \
+        git \
+        libleptonica-dev \
+        pkg-config \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN git init /src/tesseract \
+    && git -C /src/tesseract remote add origin https://github.com/tesseract-ocr/tesseract.git \
+    && git -C /src/tesseract fetch --depth 1 origin "${TESSERACT_COMMIT}" \
+    && git -C /src/tesseract checkout --detach FETCH_HEAD \
+    && test "$(git -C /src/tesseract rev-parse HEAD)" = "${TESSERACT_COMMIT}"
+
+RUN cmake -S /src/tesseract -B /src/tesseract/build \
+        -DCMAKE_BUILD_TYPE=Release \
+        -DCMAKE_INSTALL_PREFIX=/usr/local \
+        -DBUILD_TRAINING_TOOLS=OFF \
+        -DDISABLE_CURL=ON \
+        -DDISABLE_ARCHIVE=ON \
+        -DGRAPHICS_DISABLED=ON \
+        -DOPENMP_BUILD=ON \
+    && cmake --build /src/tesseract/build -j"$(nproc)" \
+    && DESTDIR=/stage cmake --install /src/tesseract/build
+
+RUN mkdir -p /stage/usr/share/tesseract-ocr/5/tessdata/configs /stage/usr/share/licenses/tesseract \
+    && cp /src/tesseract/tessdata/configs/tsv /stage/usr/share/tesseract-ocr/5/tessdata/configs/tsv \
+    && cp /src/tesseract/LICENSE /stage/usr/share/licenses/tesseract/LICENSE \
+    && curl -fsSL "https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/${TESSDATA_COMMIT}/LICENSE" \
+        -o /stage/usr/share/licenses/tesseract/tessdata_fast-LICENSE \
+    && curl -fsSL "https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/${TESSDATA_COMMIT}/eng.traineddata" \
+        -o /stage/usr/share/tesseract-ocr/5/tessdata/eng.traineddata \
+    && curl -fsSL "https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/${TESSDATA_COMMIT}/vie.traineddata" \
+        -o /stage/usr/share/tesseract-ocr/5/tessdata/vie.traineddata \
+    && printf '%s\n' \
+        '7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2  /stage/usr/share/tesseract-ocr/5/tessdata/eng.traineddata' \
+        '79df64caf7bcfb2a27df5042ecb6121e196eada34da774956995747636d5bfa1  /stage/usr/share/tesseract-ocr/5/tessdata/vie.traineddata' \
+        '59d079bb75d8b3d7c839a3564580cb559e362c93a9d70f234e421c0c3e767e04  /stage/usr/share/tesseract-ocr/5/tessdata/configs/tsv' \
+        | sha256sum -c -
+
+FROM --platform=linux/amd64 python:3.13-slim-trixie@sha256:e123d49d13f666b842ae2b925bf30703910481c67c89edc0a6b42e09d2b2168d AS python-builder
+
+RUN python -m venv /opt/venv
+
+COPY requirements-linux-x86_64-cp313.lock /tmp/requirements-linux-x86_64-cp313.lock
+
+RUN /opt/venv/bin/pip install --no-cache-dir --no-deps --only-binary=:all: --require-hashes \
+        -r /tmp/requirements-linux-x86_64-cp313.lock \
+    && /opt/venv/bin/pip check \
+    && /opt/venv/bin/python -c "import importlib.util, pypdfium2 as p; from importlib.metadata import distribution; assert str(p.PYPDFIUM_INFO) == '5.15.2'; assert str(p.PDFIUM_INFO) == '159.0.8149.0@sourcebuild-toolchained'; assert any('/licenses/' in str(f) for f in distribution('pypdfium2').files); assert importlib.util.find_spec('fitz') is None and importlib.util.find_spec('pymupdf') is None; print(p.PYPDFIUM_INFO, p.PDFIUM_INFO)" \
+    && rm -rf /opt/venv/lib/python3.13/site-packages/pip \
+              /opt/venv/lib/python3.13/site-packages/pip-*.dist-info \
+              /opt/venv/bin/pip /opt/venv/bin/pip3 /opt/venv/bin/pip3.13
+
+FROM --platform=linux/amd64 python:3.13-slim-trixie@sha256:e123d49d13f666b842ae2b925bf30703910481c67c89edc0a6b42e09d2b2168d AS runtime
+
+ARG LIBZSTD1_VERSION=1.5.7+dfsg-1+deb13u1
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        libgomp1 \
+        libleptonica6 \
+        "libzstd1=${LIBZSTD1_VERSION}" \
+    && mkdir -p /usr/share/licenses \
+    && apt-cache policy libzstd1 > /usr/share/licenses/libzstd1-policy.txt \
+    && test "$(dpkg-query -W -f='${Version}' libzstd1)" = "${LIBZSTD1_VERSION}" \
+    && rm -rf /var/lib/apt/lists/* \
+    && rm -rf /usr/local/lib/python3.13/site-packages/pip \
+              /usr/local/lib/python3.13/site-packages/pip-*.dist-info \
+              /usr/local/bin/pip /usr/local/bin/pip3 /usr/local/bin/pip3.13 \
+              /usr/local/lib/python3.13/ensurepip/_bundled
+
+COPY --from=tesseract-builder /stage/usr/local/ /usr/local/
+COPY --from=tesseract-builder /stage/usr/share/tesseract-ocr/5/tessdata/ /usr/share/tesseract-ocr/5/tessdata/
+COPY --from=tesseract-builder /stage/usr/share/licenses/tesseract/ /usr/share/licenses/tesseract/
+COPY --from=python-builder /opt/venv /opt/venv
+
+RUN ldconfig \
+    && useradd -r -u 10001 -s /usr/sbin/nologin ocr
+
+ENV PATH="/opt/venv/bin:/usr/local/bin:/usr/bin:/bin" \
+    PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    OMP_THREAD_LIMIT=1 \
+    TESSDATA_PREFIX=/usr/share/tesseract-ocr/5/tessdata
+
+WORKDIR /app
+
+COPY --chmod=0444 app.py page_ocr.py coordinate_binder.py ./
+
+RUN tesseract --version | grep -q '^tesseract 5\.5\.5' \
+    && tesseract --list-langs | grep -qx 'eng' \
+    && tesseract --list-langs | grep -qx 'vie' \
+    && test -f /usr/share/tesseract-ocr/5/tessdata/configs/tsv \
+    && test -z "$(find /usr/local/lib/python3.13/ensurepip -name '*.whl' 2>/dev/null || true)" \
+    && /opt/venv/bin/python -c "import importlib.util, pypdfium2 as p; from importlib.metadata import distribution, distributions; assert str(p.PYPDFIUM_INFO) == '5.15.2'; assert str(p.PDFIUM_INFO) == '159.0.8149.0@sourcebuild-toolchained'; assert any('/licenses/' in str(f) for f in distribution('pypdfium2').files); forbidden = ('pip', 'msgpack', 'setuptools', 'urllib3', 'fitz', 'pymupdf'); assert all(importlib.util.find_spec(m) is None for m in forbidden); pkgs = sorted(d.metadata['Name'].lower().replace('-', '_') for d in distributions()); expected = ['annotated_doc','annotated_types','anyio','click','fastapi','h11','idna','opentelemetry_api','pillow','pydantic','pydantic_core','pypdfium2','starlette','typing_extensions','typing_inspection','uvicorn']; assert pkgs == expected, f'Unexpected pkgs: {pkgs}'" \
+    && dpkg-query -W -f='${Package}=${Version}\n' > /usr/share/licenses/dpkg-manifest.txt
+
+USER 10001
+
+CMD ["sh", "-c", "exec uvicorn app:app --host 0.0.0.0 --port ${PORT:-10000} --workers 1 --no-access-log --limit-concurrency 8"]
+
+
+## deploy/requirements-linux-x86_64-cp313.lock | SHA-256 0ccd3c8953cb2d216b8515fa0213b7e0687ec91ff272d586a99b28d4ed743419
+annotated_doc==0.0.7 --hash=sha256:6bc31bbbec6dfaaedc1676dbc11dbda96fe22a2b5c400e9ebad113fec44a9dc6
+annotated_types==0.8.0 --hash=sha256:f072f4d804ea359e4eaf198b1af7a8b0943881a87f31bb764f8bf219bb9419e0
+anyio==4.16.0 --hash=sha256:c66ae634e0b8228396b801741beb3294326d4b6102f7bba4041c0dfb58c29026
+click==8.5.1 --hash=sha256:8bb5376d2006950386f8c6427613334a2acadc5f559cb80e638d00b4df957e37
+fastapi==0.163.2 --hash=sha256:825a8fdd18d7bfcb1b86735e9805c59b7400d55c4060d3df5331b62ae452f004
+h11==0.16.0 --hash=sha256:63cf8bbe7522de3bf65932fda1d9c2772064ffb3dae62d55932da54b31cb6c86
+idna==3.20 --hash=sha256:ab7ae7122974553370f0bdb919e1a960b2cd1bc1ef0276416d896db81c14582c
+opentelemetry_api==1.45.2 --hash=sha256:2cbd737377e710ee740d261c94e93fa0f08e6d037c18f17513cc0a2d94479a34
+pillow==13.0.0 --hash=sha256:5f56499c1a74d2b862beb0c33b8016f99d095858455df9d21583bbbc1c15b582
+pydantic==2.14.4 --hash=sha256:653a2ad9f6d8858529c77c72717d0ea991d6c6837fe683246b2f4b2bbfc3fadc
+pydantic_core==2.50.5 --hash=sha256:cbfde3ad127786f1dea1a6cd89a5eb824a16203f24743ad2b4e07506f43bc844
+pypdfium2 @ https://github.com/pypdfium2-team/pypdfium2/releases/download/5.15.2/pypdfium2-5.15.2-py3-none-manylinux_2_17_x86_64.manylinux2014_x86_64.whl#sha256=dc31aea5b0fb9fefc9b537a65f4113980b2c40798445736a7e6565bc85161e37 --hash=sha256:dc31aea5b0fb9fefc9b537a65f4113980b2c40798445736a7e6565bc85161e37
+starlette==1.10.0 --hash=sha256:478c0ab3b4ced6e82719849c118fa406f0278a3499c1a898cd15cd31bdc38ce4
+typing_extensions==4.16.0 --hash=sha256:481caa481374e813c1b176ada14e97f1f67a4539ce9cfeb3f350d78d6370c2e8
+typing_inspection==0.4.5 --hash=sha256:bc210535442b39e1bf2805e0c7a17dfd6a4ace760c84c7f7d16245d23a6b1c39
+uvicorn==0.48.0 --hash=sha256:48097851328b87ec36117d3d575234519eb58c2b22d79666e9bbc6c49a761dad
+
+
+## deploy/page_ocr.py | SHA-256 139b1aac8464cc6adb19eab2877c4c964079c09105309416c96593f1686cf56d
+"""One-page isolated execution. Output is evidence/candidates, never VERIFIED.
+PATCH v0.1.1: (1) PDF closed before Tesseract runs, (2) kernel resource limits, (3) real peak-RSS measurement."""
+import hashlib, json, os, resource, subprocess, sys, time
+from pathlib import Path
+import math
+from contextlib import closing
+import pypdfium2 as pdfium
+from coordinate_binder import bind, load
+
+DPI=300
+MAX_PIXELS=12_000_000
+MAX_PAGES=300
+MAX_TSV=2_000_000
+TESS_WALL_SECONDS=240   # must stay below PAGE_WALL_SECONDS in app.py; sized for 0.1 CPU
+
+def limits():
+    resource.setrlimit(resource.RLIMIT_CORE,(0,0))
+    resource.setrlimit(resource.RLIMIT_CPU,(110,110))            # CPU seconds, inherited by tesseract
+    resource.setrlimit(resource.RLIMIT_FSIZE,(64<<20,64<<20))    # no file larger than 64 MiB
+    mb=int(os.environ.get('OCR_AS_MB','0') or 0)                 # enable only after VmPeak is measured
+    if mb: resource.setrlimit(resource.RLIMIT_AS,(mb<<20,mb<<20))
+
+def hwm(path='/proc/self/status'):
+    try:
+        for l in open(path):
+            if l.startswith('VmHWM:'): return int(l.split()[1])
+    except OSError: pass
+    return 0
+
+def run_tess(args,env,timeout):
+    """Run tesseract and return its own VmHWM (KiB, sampled at 20 Hz: a lower bound)."""
+    pr=subprocess.Popen(args,env=env,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL); peak=0; end=time.monotonic()+timeout
+    while True:
+        peak=max(peak,hwm(f'/proc/{pr.pid}/status'))
+        try: pr.wait(timeout=0.05); break
+        except subprocess.TimeoutExpired:
+            if time.monotonic()>end: pr.kill(); pr.wait(); raise
+    if pr.returncode: raise subprocess.CalledProcessError(pr.returncode,args)
+    return peak
+
+def sha(p):
+    with open(p,'rb') as f: return hashlib.file_digest(f,'sha256').hexdigest()
+
+def main(pdf,number,out):
+    limits()
+    start=time.monotonic(); p=Path(out); p.mkdir(exist_ok=True); image=None
+    result={'page':number,'dpi':DPI,'status':'NEEDS_REVIEW','verification':'NOT_PERFORMED','pdf_sha256':sha(pdf),'renderer':'pdfium','pypdfium2':str(pdfium.PYPDFIUM_INFO),'pdfium':str(pdfium.PDFIUM_INFO)}
+    with pdfium.PdfDocument(pdf) as d:
+        if not 1<=number<=len(d)<=MAX_PAGES:
+            raise ValueError('PDF_NOT_SUPPORTED')
+        with closing(d[number-1]) as page:
+            w,h=page.get_size()
+            result.update(page_count=len(d),page_rect_pt=[0,0,w,h],rotation=page.get_rotation(),page_bbox_pdf_pt=list(page.get_bbox()))
+            with closing(page.get_textpage()) as tp:
+                # Conservative: any character is treated as text/mixed, not scan-only.
+                has_text=tp.count_chars()>0
+            if has_text:
+                result['reason']='TEXT_OR_MIXED_PAGE_NOT_SUPPORTED_IN_THIS_SANDBOX'
+            else:
+                ww,hh=math.ceil(w*DPI/72),math.ceil(h*DPI/72)
+                if ww*hh>MAX_PIXELS or min(ww,hh)<1: raise ValueError('PIXEL_LIMIT')
+                if not any(True for _ in page.get_objects(filter=[pdfium.raw.FPDF_PAGEOBJ_IMAGE])): raise ValueError('NO_IMAGE')
+                with closing(page.render(scale=DPI/72,may_draw_forms=False)) as bitmap:
+                    result['render_dimensions']=[bitmap.width,bitmap.height]
+                    if bitmap.width*bitmap.height>MAX_PIXELS: raise ValueError('PIXEL_LIMIT')
+                    image=p/'render.png'
+                    with bitmap.to_pil() as pil:
+                        pil.save(image,dpi=(DPI,DPI))
+                result['render_sha256']=sha(image)
+    result['self_vmhwm_kib_before_ocr']=hwm()                    # PDF document is closed here
+    if image is not None:
+        env={'PATH':os.environ.get('PATH',''),'OMP_THREAD_LIMIT':'1','LANG':'C.UTF-8','TESSDATA_PREFIX':os.environ.get('TESSDATA_PREFIX','')}
+        tess=Path(os.environ.get('TESSDATA_PREFIX','/usr/share/tesseract-ocr/5/tessdata'))
+        result['traineddata_sha256']={k:sha(tess/f'{k}.traineddata') for k in ('vie','eng')}
+        result['tesseract']=subprocess.check_output(['tesseract','--version'],text=True,env=env).splitlines()[0]
+        result['ocr_args']=['-l','vie+eng','--psm','6']
+        t=time.monotonic()
+        result['tesseract_vmhwm_kib']=run_tess(['tesseract',str(image),str(p/'ocr'),*result['ocr_args'],'tsv'],env,TESS_WALL_SECONDS)
+        result['ocr_seconds']=round(time.monotonic()-t,3)
+        tsv=p/'ocr.tsv'
+        if tsv.stat().st_size>MAX_TSV: raise ValueError('TSV_LIMIT')
+        result['tsv_sha256']=sha(tsv); result['tsv']=tsv.read_text(encoding='utf-8')
+        words=load(tsv); result['candidates']=bind(words); result['status']=result['candidates']['status']
+        result['binder_sha256']=sha(Path(__file__).with_name('coordinate_binder.py'))
+    result['elapsed_seconds']=round(time.monotonic()-start,3)
+    result['self_vmhwm_kib']=hwm()
+    (p/'result.json').write_text(json.dumps(result,ensure_ascii=False),encoding='utf-8')
+
+if __name__=='__main__':
+    main(sys.argv[1],int(sys.argv[2]),sys.argv[3])
+
+
+## deploy/app.py | SHA-256 toàn tệp b1306199b887e8741cb66693455a90055d7ade957b70191041899d3f12c14133
+Trích dòng 1–61 và 103–125; không phải toàn bộ app.py.
+1: """SANDBOX only. Single process, ephemeral job; caller owns durable checkpoint."""
+2: import asyncio, ctypes, hashlib, hmac, json, os, re, secrets, shutil, signal, subprocess, sys, tempfile, time
+3: from pathlib import Path
+4: from contextlib import asynccontextmanager
+5: from fastapi import FastAPI, HTTPException, Request
+6: 
+7: MAX_BYTES=45_000_000
+8: MAX_RESULT=8_000_000
+9: MAX_PAGES_PER_JOB=3
+10: MAX_JOBS_PER_HOUR=3
+11: WINDOW=300
+12: VERSION='ocr-sandbox-v0.1.2'
+13: RETAIN_SECONDS=1200
+14: # Wall-clock limits are sized for Render Free (0.1 CPU): CPU-bound work can take ~10x longer in wall time.
+15: # RLIMIT_CPU in page_ocr.py (110 CPU-s) remains the real runaway guard.
+16: PAGE_WALL_SECONDS=300
+17: UPLOAD_SECONDS=180
+18: MAX_FAILED_UPLOADS_PER_HOUR=12
+19: # Child must not inherit OCR_SANDBOX_SECRET or any platform variable.
+20: CHILD_ENV={'PATH':os.environ.get('PATH','/usr/local/bin:/usr/bin:/bin'),
+21:  'TESSDATA_PREFIX':os.environ.get('TESSDATA_PREFIX','/usr/share/tesseract-ocr/5/tessdata'),
+22:  'OMP_THREAD_LIMIT':'1','LANG':'C.UTF-8','PYTHONDONTWRITEBYTECODE':'1','OCR_AS_MB':os.environ.get('OCR_AS_MB','0')}
+23: # Linux protection is deliberately limited to proc/ptrace exposure, not a full sandbox.
+24: BOOT=secrets.token_hex(16)
+25: config=None
+26: 
+27: def protect_parent():
+28:     if sys.platform != 'linux': raise RuntimeError('LINUX_REQUIRED')
+29:     libc=ctypes.CDLL(None,use_errno=True)
+30:     libc.prctl.argtypes=[ctypes.c_int,ctypes.c_ulong,ctypes.c_ulong,ctypes.c_ulong,ctypes.c_ulong]
+31:     libc.prctl.restype=ctypes.c_int
+32:     if libc.prctl(4,0,0,0,0)!=0 or libc.prctl(3,0,0,0,0)!=0:
+33:         raise RuntimeError('DUMP_PROTECTION_FAILED')
+34:     if libc.prctl(38,1,0,0,0)!=0 or libc.prctl(39,0,0,0,0)!=1:
+35:         raise RuntimeError('NO_NEW_PRIVS_FAILED')
+36: 
+37: def load_config():
+38:     key=os.environ.get('OCR_SANDBOX_SECRET','')
+39:     sha=os.environ.get('OCR_SANDBOX_PDF_SHA256','')
+40:     pages=os.environ.get('OCR_SANDBOX_PAGES','')
+41:     if not re.fullmatch(r'[a-f0-9]{64}',key): raise RuntimeError('SECRET_CONFIG_INVALID')
+42:     if not re.fullmatch(r'[a-f0-9]{64}',sha): raise RuntimeError('PDF_PIN_INVALID')
+43:     if not re.fullmatch(r'[1-9][0-9]{0,2}(,[1-9][0-9]{0,2}){0,2}',pages): raise RuntimeError('PAGE_PIN_INVALID')
+44:     nums=list(map(int,pages.split(',')))
+45:     if nums!=sorted(set(nums)) or max(nums)>300: raise RuntimeError('PAGE_PIN_INVALID')
+46:     return key,sha,frozenset(nums)
+47: 
+48: @asynccontextmanager
+49: async def lifespan(app):
+50:     global config
+51:     protect_parent()
+52:     config=load_config()
+53:     # No inherited secret for children; /proc original env protected by prctl above.
+54:     os.environ.pop('OCR_SANDBOX_SECRET',None)
+55:     try: yield
+56:     finally:
+57:         config=None
+58: 
+59: app=FastAPI(docs_url=None,redoc_url=None,openapi_url=None,lifespan=lifespan)
+60: lock=asyncio.Lock(); nonces={}; submissions=[]; failures=[]; current=None; tasks=set()
+61: root=Path(__file__).resolve().parent
+103: 
+104: async def run_job(j):
+105:     try:
+106:         for n in j['pages']:
+107:             out=Path(j['dir'])/str(n)
+108:             proc=await asyncio.create_subprocess_exec(sys.executable,str(root/'page_ocr.py'),str(Path(j['dir'])/'source.pdf'),str(n),str(out),stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,start_new_session=True,env=CHILD_ENV,cwd=j['dir'])
+109:             try: await asyncio.wait_for(proc.wait(),timeout=PAGE_WALL_SECONDS)
+110:             except asyncio.TimeoutError:
+111:                 try: os.killpg(proc.pid,signal.SIGKILL)
+112:                 except ProcessLookupError: pass
+113:                 await proc.wait(); raise RuntimeError('PAGE_TIMEOUT')
+114:             finally:
+115:                 try: os.killpg(proc.pid,signal.SIGKILL)   # reap stragglers (e.g. orphaned tesseract)
+116:                 except (ProcessLookupError,PermissionError): pass
+117:             if proc.returncode: raise RuntimeError('PAGE_PROCESS_FAILED')
+118:             result=out/'result.json'
+119:             if result.stat().st_size>MAX_RESULT: raise RuntimeError('RESULT_LIMIT')
+120:             data=json.loads(result.read_text(encoding='utf-8'))
+121:             if data['pdf_sha256']!=j['sha256'] or data['page']!=n: raise RuntimeError('EVIDENCE_MISMATCH')
+122:             j['results'][n]=data; j['completed'].append(n)
+123:             shutil.rmtree(out)
+124:         j['status']='COMPLETE'
+125:     except Exception as exc:

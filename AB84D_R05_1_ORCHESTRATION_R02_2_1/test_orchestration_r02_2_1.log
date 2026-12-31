@@ -1,0 +1,10 @@
+test_01_verify_cleanup_passes_after_real_watcher_stop_and_sidecar_restore (test_orchestration_r02_2_1.TestOrchestrationR0221.test_01_verify_cleanup_passes_after_real_watcher_stop_and_sidecar_restore) ... ok
+test_02_verify_cleanup_fails_closed_when_lock_stays_busy (test_orchestration_r02_2_1.TestOrchestrationR0221.test_02_verify_cleanup_fails_closed_when_lock_stays_busy) ... ok
+test_03_verify_cleanup_fails_closed_when_lease_remains_active (test_orchestration_r02_2_1.TestOrchestrationR0221.test_03_verify_cleanup_fails_closed_when_lease_remains_active) ... ok
+test_04_verify_cleanup_fails_closed_on_tampered_sidecar_backup (test_orchestration_r02_2_1.TestOrchestrationR0221.test_04_verify_cleanup_fails_closed_on_tampered_sidecar_backup) ... ok
+test_05_ps1_r02_2_1_ast_and_safety_gate_contracts (test_orchestration_r02_2_1.TestOrchestrationR0221.test_05_ps1_r02_2_1_ast_and_safety_gate_contracts) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 3.455s
+
+OK

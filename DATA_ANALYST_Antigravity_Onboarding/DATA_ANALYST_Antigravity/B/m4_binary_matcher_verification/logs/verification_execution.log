@@ -1,0 +1,45 @@
+M4 BINARY APPLICABILITY & TRIVY 0.76.2 MATCHER EXECUTION LOG
+Trivy binary verified: Version 0.76.2 (zip sha256=691f737a7e5566a673c3a74dab9160552ec32101e953b659e5c77443d16dddb6)
+Input ZIPs verified: M4_R1_CI_artifact.zip (25/25 & 22/22), R1 (3/3), R2 (4/4, 532/532 assertions reproduced)
+Debian Trixie official .deb & Sources.xz verified: 23/23 .deb SHA-256 OK, 6/6 .dsc+.debian.tar.xz SHA-256 OK
+M4 SPDX file hash reconciliation: 20/20 installed packages verified (100% file SHA-256 match, 0 mismatches)
+Trivy 0.76.2 live matcher cases executed: 39/35 rc=0
+  [B0_baseline_synthetic_image] mode=image active=55 suppressed=0 repo_digests=None
+  [B1_baseline_raw_m4_cdx_sbom] mode=sbom active=6 suppressed=0 repo_digests=None
+  [B2_baseline_raw_m4_spdx_sbom] mode=sbom active=0 suppressed=0 repo_digests=None
+  [B3_baseline_syft_purl_17pkgs_cdx] mode=sbom active=46 suppressed=0 repo_digests=None
+  [X1_all38_image_purl_on_image] mode=image active=17 suppressed=38 repo_digests=None
+  [X2_all38_sbom_purl_on_image] mode=image active=52 suppressed=3 repo_digests=None
+  [X3_all38_image_purl_on_syft_cdx] mode=sbom active=16 suppressed=30 repo_digests=None
+  [X4_all38_sbom_purl_on_syft_cdx] mode=sbom active=8 suppressed=38 repo_digests=None
+  [X5_all38_dual_exact_purl_on_image] mode=image active=17 suppressed=38 repo_digests=None
+  [X6_all38_dual_exact_purl_on_syft_cdx] mode=sbom active=8 suppressed=38 repo_digests=None
+  [X7_substantiated35_dual_on_image] mode=image active=20 suppressed=35 repo_digests=None
+  [X8_substantiated35_dual_on_raw_m4_cdx] mode=sbom active=6 suppressed=0 repo_digests=None
+  [E1_pos_bsdutils_epoch_qualifier] mode=image active=54 suppressed=1 repo_digests=None
+  [E2_neg_bsdutils_colon_in_version_on_img] mode=image active=55 suppressed=0 repo_digests=None
+  [E4_neg_bsdutils_wrong_epoch_2] mode=image active=55 suppressed=0 repo_digests=None
+  [E5_hazard_bsdutils_omitted_epoch] mode=image active=54 suppressed=1 repo_digests=None
+  [E6_pos_login_epoch_qualifier] mode=image active=54 suppressed=1 repo_digests=None
+  [E7_neg_login_colon_in_version_on_img] mode=image active=55 suppressed=0 repo_digests=None
+  [E8_neg_login_wrong_epoch_2] mode=image active=55 suppressed=0 repo_digests=None
+  [E9_hazard_login_omitted_epoch] mode=image active=54 suppressed=1 repo_digests=None
+  [F1_pos_libtiff6_exact] mode=image active=54 suppressed=1 repo_digests=None
+  [F2_neg_wrong_pkg_name] mode=image active=55 suppressed=0 repo_digests=None
+  [F3_neg_wrong_cve_id] mode=image active=55 suppressed=0 repo_digests=None
+  [F4_neg_wrong_version] mode=image active=55 suppressed=0 repo_digests=None
+  [F5_hazard_omitted_version] mode=image active=54 suppressed=1 repo_digests=None
+  [F6_neg_wrong_arch_arm64] mode=image active=55 suppressed=0 repo_digests=None
+  [F7_pos_ncurses_base_arch_all] mode=image active=54 suppressed=1 repo_digests=None
+  [F8_neg_ncurses_base_wrong_arch_amd64] mode=image active=55 suppressed=0 repo_digests=None
+  [F9_neg_wrong_distro] mode=image active=55 suppressed=0 repo_digests=None
+  [F10_neg_extra_upstream_qualifier_on_img] mode=image active=55 suppressed=0 repo_digests=None
+  [F11_hazard_no_qualifiers_at_all] mode=image active=54 suppressed=1 repo_digests=None
+  [P1_cfg_id_as_product_on_local_img] mode=image active=55 suppressed=0 repo_digests=None
+  [P2_oci_purl_on_local_unpushed_img] mode=image active=55 suppressed=0 repo_digests=None
+  [P3_oci_purl_on_oci_dir_no_registry] mode=image active=55 suppressed=0 repo_digests=None
+  [P4_cdx_bomref_product_on_raw_m4_cdx] mode=sbom active=6 suppressed=0 repo_digests=None
+  [P5_oci_purl_on_cdx_even_with_repodigest] mode=sbom active=46 suppressed=0 repo_digests=['ghcr.io/example/ocr-sandbox@sha256:b59acd00b7c64600ddc04ae911388ee2f1027b5cf7ca2cfbe9b709f924d586c0']
+  [C1_csaf_pos_libtiff6_img_purl] mode=image active=54 suppressed=1 repo_digests=None
+  [C2_csaf_neg_libtiff6_sbom_purl_on_img] mode=image active=55 suppressed=0 repo_digests=None
+  [C3_csaf_hazard_bsdutils_omitted_epoch] mode=image active=54 suppressed=1 repo_digests=None

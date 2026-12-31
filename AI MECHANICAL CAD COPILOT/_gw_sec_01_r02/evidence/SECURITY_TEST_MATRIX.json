@@ -1,0 +1,180 @@
+[
+  {
+    "id": 1,
+    "criterion": "Credential leakage (no token on stdout/stderr)",
+    "test": "test_02_no_credential_printed_on_startup",
+    "assertions": [
+      "assertEqual(rc, 0)",
+      "assertNotIn(fake_token, stdout)",
+      "assertNotIn(fake_token, stderr)"
+    ],
+    "status": "PASS"
+  },
+  {
+    "id": 2,
+    "criterion": "Fail-closed startup when AI_CAD_API_TOKEN missing",
+    "test": "test_01_fail_closed_missing_and_weak_token",
+    "assertions": [
+      "assertEqual(rc, 2)",
+      "assertIn('AI_CAD_API_TOKEN', stderr)"
+    ],
+    "status": "PASS"
+  },
+  {
+    "id": 3,
+    "criterion": "Fail-closed startup when token weak/short",
+    "test": "test_01_fail_closed_missing_and_weak_token",
+    "assertions": [
+      "assertEqual(rc2, 2)",
+      "assertNotIn(weak, stdout/stderr)"
+    ],
+    "status": "PASS"
+  },
+  {
+    "id": 4,
+    "criterion": "Parent session token generator (secrets.token_urlsafe(36))",
+    "test": "test_02_no_credential_printed_on_startup",
+    "assertions": [
+      "assertGreaterEqual(len(fake_token), 48)"
+    ],
+    "status": "PASS"
+  },
+  {
+    "id": 5,
+    "criterion": "Auth negative: wrong scheme / wrong token / Unicode / duplicate Authorization",
+    "test": "test_03_auth_negative_cases",
+    "assertions": [
+      "Basic -> 401",
+      "wrong token -> 401",
+      "Unicode token -> 401",
+      "duplicate Authorization -> 401"
+    ],
+    "status": "PASS"
+  },
+  {
+    "id": 6,
+    "criterion": "Host & Origin loopback validation + malformed URL ValueError handling",
+    "test": "test_04 + test_13",
+    "assertions": [
+      "evil Host -> 403",
+      "evil Origin -> 403",
+      "Host: [invalid -> 403",
+      "Origin: http://[::1:bad -> 403"
+    ],
+    "status": "PASS"
+  },
+  {
+    "id": 7,
+    "criterion": "HTTP framing: Transfer-Encoding, duplicate Content-Length, non-ASCII Content-Length",
+    "test": "test_04 + test_13",
+    "assertions": [
+      "Transfer-Encoding: chunked -> 400",
+      "duplicate Content-Length -> 400",
+      "non-ASCII digits -> 400"
+    ],
+    "status": "PASS"
+  },
+  {
+    "id": 8,
+    "criterion": "JSON duplicate keys rejected",
+    "test": "test_04_host_origin_framing_and_json_validation",
+    "assertions": [
+      "duplicate JSON key -> 400"
+    ],
+    "status": "PASS"
+  },
+  {
+    "id": 9,
+    "criterion": "Endpoint, HTTP method, model, mode allowlists & MAX_BODY=8192",
+    "test": "test_05 + test_13",
+    "assertions": [
+      "unknown model -> ValueError",
+      "/admin -> 404",
+      "PUT/DELETE -> 405",
+      "body>8192 -> 413",
+      "invalid mode -> 400",
+      "ollama_lab /api/delete -> RuntimeError"
+    ],
+    "status": "PASS"
+  },
+  {
+    "id": 10,
+    "criterion": "Upstream loopback enforcement, proxy disabled, redirect rejected, response size & JSON structure",
+    "test": "test_06_ollama_client_network_hardening",
+    "assertions": [
+      "non-loopback -> RuntimeError",
+      "302 redirect -> RuntimeError",
+      "oversize -> RuntimeError",
+      "non-dict JSON -> RuntimeError"
+    ],
+    "status": "PASS"
+  },
+  {
+    "id": 11,
+    "criterion": "Pre-thread handler admission control under saturation & cleanup",
+    "test": "test_09_pre_thread_admission_control_saturation",
+    "assertions": [
+      "active_workers == 2",
+      "3rd client -> 503 Server busy",
+      "peak_workers <= 2",
+      "rejected_connections >= 1",
+      "active_workers == 0 after close"
+    ],
+    "status": "PASS"
+  },
+  {
+    "id": 12,
+    "criterion": "Hard wall-clock request deadline (slow headers, slow body, incomplete body, inactivity timeout)",
+    "test": "test_07 + test_10",
+    "assertions": [
+      "inactivity -> 408",
+      "slow headers trickle -> 408 (0.7s..2.5s)",
+      "slow body trickle -> 408 (0.7s..2.5s)",
+      "EOF incomplete body -> 400"
+    ],
+    "status": "PASS"
+  },
+  {
+    "id": 13,
+    "criterion": "Strict upstream completion (done=true) vs legacy Lab compatibility",
+    "test": "test_11_strict_done_and_legacy_compatibility",
+    "assertions": [
+      "done=False -> 503",
+      "done=True -> 200 unverified_ai_response",
+      "legacy lab.chat missing done -> ok"
+    ],
+    "status": "PASS"
+  },
+  {
+    "id": 14,
+    "criterion": "Inference concurrency limit (max 1), bounded profile & upstream error sanitization",
+    "test": "test_08_concurrency_limit_and_error_sanitization",
+    "assertions": [
+      "2nd concurrent /ask -> 429",
+      "503 omits raw upstream error",
+      "strict_done=True, num_ctx=1024, num_predict=128, retries=0, timeout=120"
+    ],
+    "status": "PASS"
+  },
+  {
+    "id": 15,
+    "criterion": "Post-timeout resource quarantine (fail closed without killing Ollama)",
+    "test": "test_12_inference_timeout_quarantine",
+    "assertions": [
+      "timeout -> 504 quarantined",
+      "/health quarantined=True",
+      "subsequent /ask -> 503 without calling chat again"
+    ],
+    "status": "PASS"
+  },
+  {
+    "id": 16,
+    "criterion": "HTTPError ResourceWarning cleanup (0 warnings under -X dev)",
+    "test": "test_06 + test_gateway.py + test_ollama_resilience.py",
+    "assertions": [
+      "base_warnings == 0",
+      "sec_warnings == 0"
+    ],
+    "status": "PASS"
+  }
+]

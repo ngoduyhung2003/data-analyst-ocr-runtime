@@ -1,0 +1,10 @@
+﻿test_exact_owner_approved_filenames_and_hash (test_callback_transport_pilot_r01_1.TestCallbackPairPublisher.test_exact_owner_approved_filenames_and_hash) ... ok
+test_existing_checksum_rolls_back_new_envelope (test_callback_transport_pilot_r01_1.TestCallbackPairPublisher.test_existing_checksum_rolls_back_new_envelope) ... ok
+test_existing_envelope_blocks_without_overwrite (test_callback_transport_pilot_r01_1.TestCallbackPairPublisher.test_existing_envelope_blocks_without_overwrite) ... ok
+test_unsafe_task_id_rejected (test_callback_transport_pilot_r01_1.TestCallbackPairPublisher.test_unsafe_task_id_rejected) ... ok
+System.Management.Automation.RemoteException
+----------------------------------------------------------------------
+Ran 4 tests in 0.048s
+System.Management.Automation.RemoteException
+OK
+ACTUAL_EXIT_CODE=0

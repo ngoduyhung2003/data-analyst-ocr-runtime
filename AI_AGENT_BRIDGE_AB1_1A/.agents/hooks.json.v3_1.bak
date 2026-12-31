@@ -1,0 +1,23 @@
+{
+  "ab74-lifecycle-probe-v3-1": {
+    "PostToolUse": [
+      {
+        "matcher": "write_file",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"C:/Users/Asus-FPT/AppData/Local/Python/pythoncore-3.15-64/python.exe\" \"D:/AI-SYSTEM/AB74_LIFECYCLE_PROBE_V3_1.py\" post",
+            "timeout": 15
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "type": "command",
+        "command": "\"C:/Users/Asus-FPT/AppData/Local/Python/pythoncore-3.15-64/python.exe\" \"D:/AI-SYSTEM/AB74_LIFECYCLE_PROBE_V3_1.py\" stop",
+        "timeout": 15
+      }
+    ]
+  }
+}

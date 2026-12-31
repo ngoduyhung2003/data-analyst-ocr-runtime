@@ -1,0 +1,31 @@
+{
+  "utc": "2026-12-03T09:09:33.200986+00:00",
+  "processes": [
+    {
+      "ProcessId": 26592,
+      "ParentProcessId": 12600,
+      "Name": "ollama app.exe",
+      "ExecutablePath": "C:\\Users\\Asus-FPT\\AppData\\Local\\Programs\\Ollama\\ollama app.exe",
+      "CommandLine": "\"C:\\Users\\Asus-FPT\\AppData\\Local\\Programs\\Ollama\\ollama app.exe\" ",
+      "CreationDate": "/Date(1796281932222)/"
+    },
+    {
+      "ProcessId": 15084,
+      "ParentProcessId": 26592,
+      "Name": "ollama.exe",
+      "ExecutablePath": "C:\\Users\\Asus-FPT\\AppData\\Local\\Programs\\Ollama\\ollama.exe",
+      "CommandLine": "C:\\Users\\Asus-FPT\\AppData\\Local\\Programs\\Ollama\\ollama.exe serve",
+      "CreationDate": "/Date(1796281933817)/"
+    }
+  ],
+  "ports": [
+    {
+      "LocalAddress": "127.0.0.1",
+      "LocalPort": 11434,
+      "RemoteAddress": "0.0.0.0",
+      "RemotePort": 0,
+      "State": 2,
+      "OwningProcess": 15084
+    }
+  ]
+}

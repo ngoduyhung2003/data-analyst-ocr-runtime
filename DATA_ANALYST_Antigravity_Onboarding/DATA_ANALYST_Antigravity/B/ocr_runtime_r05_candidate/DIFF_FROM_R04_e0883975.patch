@@ -1,0 +1,275 @@
+--- a/SOURCE_PROVENANCE.md
++++ b/SOURCE_PROVENANCE.md
+@@ -80,3 +80,18 @@
+ - **Gói `libleptonica6`, `libgomp1` & 15 advisory Debian OS chưa có bản vá:**
+   - Dockerfile ghi toàn bộ `dpkg-query -W` vào `/usr/share/licenses/dpkg-manifest.txt`. Không dùng `--ignore-unfixed`, không hạ severity, và không tự áp dụng VEX khi chưa có phê duyệt của Master Supervisor.
+ 
++---
++
++## 8. Chuyển đổi Base Image sang Chainguard Wolfi (R05 Recovery — 2026-12-19)
++- **Lý do chuyển đổi:** Checkpoint R04 (`e088397597e6f316a4142fa8e84483b9429c065c`, CI `47498076183`) vẫn còn `48 HIGH / 12 CVE / 0 CRITICAL` thuộc các gói OS Debian 13 (Trixie), với đánh giá Debian stable delta ngày 16/12 kết luận `NO_ACTIONABLE_DELTA`. Không hạ Security Gate và không dùng VEX.
++- **Base image được chọn (Phương án 1):** `docker.io/chainguard/wolfi-base` (nhà phát hành chính thức `chainguardian` trên Docker Hub, cập nhật `2026-12-19T05:12:26Z`).
++  - **Multi-arch Index Digest:** `sha256:08fde33c72c0d405d41a7176291e445d12572ce9adc8fe494aa0be6e92f826a5`
++  - **`linux/amd64` Manifest Digest (ghim trong `deploy/Dockerfile`):** `sha256:1b4dfd90f611a62cff61d230aa6d9ced17626bae9f3364ea9eacd68768cd5ec6` (8.18 MB compressed, 24 gói Wolfi).
++  - **Kết quả quét Trivy `0.76.2` thực tế (DB `2026-12-19`):**
++    - Base image từ xa (`--image-src remote`): **`0 HIGH / 0 CRITICAL`** (`wolfi 20230201`, 24 gói).
++    - Mô phỏng SBOM đầy đủ 50 gói APK runtime Wolfi + 16 gói Python khóa hash: **`0 HIGH / 0 CRITICAL`** (và `0 MEDIUM / 0 LOW`).
++  - **ABI & tương thích:** Sử dụng `glibc-2.44` (`ld-linux-x86-64.so.2`) tương thích nguyên bản với các wheel `manylinux_2_17_x86_64` (`pypdfium2==5.15.2`, `pillow==13.0.0`, `pydantic_core==2.50.5`). Cung cấp sẵn `python-3.13>=3.13.18_git20261215-r0` (tái sử dụng 16/16 hash trong `deploy/requirements-linux-x86_64-cp313.lock`), `openssl-4.0-libssl>=4.0.4-r6`, và `leptonica-dev==1.87.0-r3` (`libleptonica.a` tĩnh + codec runtime `giflib`, `libjpeg-turbo`, `openjpeg`, `libpng16-16`, `libwebp`, `tiff>=4.7.2-r6`) để build nguyên vẹn Tesseract `5.5.5` tĩnh (`libtesseract.a`).
++- **Phương án 2 bị loại:** Microsoft Azure Linux 3.0 (`mcr.microsoft.com/azurelinux/base/core@sha256:ca46b51e02ec0740196a3caeb5c0682dba51fd3c329a2e2d1f70963abeae187e` & `python:3.12@sha256:8c6133f05d3247d5a6ae893737dc5a442c56c8315d5e6bdc2a05882696ef7545`).
++  - **Căn cứ loại (xác minh trực tiếp từ MCR, `packages.microsoft.com/azurelinux/3.0/`, và Trivy `0.76.2`):** (1) Không có `python3.13` trong cả `azl3-base` lẫn `azl3-extended` (chỉ có `python3 3.12.16-2.azl3`, image `python:3.13` HTTP 404, image `python:3.12` dừng ở `2026-03-04`), làm vỡ lockfile `cp313`; (2) Không có `leptonica` và không có `tesseract` trong kho chính thức; (3) Quét Trivy `0.76.2` trên base image gốc đã báo `9 HIGH / 0 CRITICAL` (`expat`, `pcre2` x6, `zstd-libs`).
++- **Giới hạn bằng chứng hiện tại:** Môi trường local Windows không có Docker daemon để build/chạy container Linux; trạng thái Security Gate thực tế chỉ được xác nhận sau 1 lượt CI tích hợp trên `ubuntu-24.04`.
++
+--- a/deploy/Dockerfile
++++ b/deploy/Dockerfile
+@@ -1,22 +1,23 @@
+ # syntax=docker/dockerfile:1
+-# OCR Sandbox Runtime v0.1.2 — M3 Remediation Candidate (Linux amd64, CPython 3.13, Tesseract 5.5.5, PDFium 5.15.2)
+-# Remediations: Debian DSA-6657-1 (libzstd1=1.5.7+dfsg-1+deb13u1) and full removal of unused pip/ensurepip from final runtime.
++# OCR Sandbox Runtime v0.1.2 — R05 Recovery Candidate (Linux amd64, Wolfi glibc 2.44, CPython 3.13, Tesseract 5.5.5 static, PDFium 5.15.2)
++# Replaces Debian 13 (trixie) base image (48 HIGH / 12 CVE with NO_ACTIONABLE_DELTA) with Chainguard Wolfi (glibc-based, 0 HIGH/CRITICAL in pre-CI simulation).
++# Preserves app.py, page_ocr.py, coordinate_binder.py, requirements-linux-x86_64-cp313.lock, and all M3/M4 security gates.
+ # Only for CI verification; NOT approved for production deployment until all gates pass.
+ 
+-FROM --platform=linux/amd64 python:3.13-slim-trixie@sha256:e123d49d13f666b842ae2b925bf30703910481c67c89edc0a6b42e09d2b2168d AS tesseract-builder
++FROM --platform=linux/amd64 docker.io/chainguard/wolfi-base@sha256:1b4dfd90f611a62cff61d230aa6d9ced17626bae9f3364ea9eacd68768cd5ec6 AS tesseract-builder
+ 
+ ARG TESSERACT_COMMIT=4292f6890aa86ef64eba32090358f40f69dd6d28
+ ARG TESSDATA_COMMIT=65727574dfcd264acbb0c3e07860e4e9e9b22185
+ 
+-RUN apt-get update && apt-get install -y --no-install-recommends \
+-        build-essential \
+-        ca-certificates \
++RUN apk upgrade --no-cache \
++    && apk add --no-cache \
++        build-base \
+         cmake \
+         curl \
++        giflib-dev \
+         git \
+-        libleptonica-dev \
+-        pkg-config \
+-    && rm -rf /var/lib/apt/lists/*
++        leptonica-dev \
++        pkgconf
+ 
+ RUN git init /src/tesseract \
+     && git -C /src/tesseract remote add origin https://github.com/tesseract-ocr/tesseract.git \
+@@ -27,12 +28,14 @@
+ RUN cmake -S /src/tesseract -B /src/tesseract/build \
+         -DCMAKE_BUILD_TYPE=Release \
+         -DCMAKE_INSTALL_PREFIX=/usr/local \
++        -DCMAKE_INSTALL_LIBDIR=lib \
++        -DBUILD_SHARED_LIBS=OFF \
+         -DBUILD_TRAINING_TOOLS=OFF \
+         -DDISABLE_CURL=ON \
+         -DDISABLE_ARCHIVE=ON \
+         -DGRAPHICS_DISABLED=ON \
+         -DOPENMP_BUILD=ON \
+-    && cmake --build /src/tesseract/build -j"$(nproc)" \
++    && cmake --build /src/tesseract/build -j"$(nproc 2>/dev/null || echo 2)" \
+     && DESTDIR=/stage cmake --install /src/tesseract/build
+ 
+ RUN mkdir -p /stage/usr/share/tesseract-ocr/5/tessdata/configs /stage/usr/share/licenses/tesseract \
+@@ -50,47 +53,46 @@
+         '59d079bb75d8b3d7c839a3564580cb559e362c93a9d70f234e421c0c3e767e04  /stage/usr/share/tesseract-ocr/5/tessdata/configs/tsv' \
+         | sha256sum -c -
+ 
+-FROM --platform=linux/amd64 python:3.13-slim-trixie@sha256:e123d49d13f666b842ae2b925bf30703910481c67c89edc0a6b42e09d2b2168d AS python-builder
++FROM --platform=linux/amd64 docker.io/chainguard/wolfi-base@sha256:1b4dfd90f611a62cff61d230aa6d9ced17626bae9f3364ea9eacd68768cd5ec6 AS python-builder
+ 
+-RUN python -m venv /opt/venv
++RUN apk upgrade --no-cache \
++    && apk add --no-cache \
++        "python-3.13>=3.13.18_git20261215-r0" \
++        "py3.13-pip>=26.3.1-r0" \
++    && python3.13 -m venv --without-pip /opt/venv
+ 
+ COPY requirements-linux-x86_64-cp313.lock /tmp/requirements-linux-x86_64-cp313.lock
+ 
+-RUN /opt/venv/bin/pip install --no-cache-dir --no-deps --only-binary=:all: --require-hashes \
++RUN python3.13 -m pip --python /opt/venv/bin/python install \
++        --no-cache-dir --no-deps --only-binary=:all: --require-hashes \
+         -r /tmp/requirements-linux-x86_64-cp313.lock \
+-    && /opt/venv/bin/pip check \
++    && python3.13 -m pip --python /opt/venv/bin/python check \
+     && /opt/venv/bin/python -c "import importlib.util, pypdfium2 as p; from importlib.metadata import distribution; assert str(p.PYPDFIUM_INFO) == '5.15.2'; assert str(p.PDFIUM_INFO) == '159.0.8149.0@sourcebuild-toolchained'; assert any('/licenses/' in str(f) for f in distribution('pypdfium2').files); assert importlib.util.find_spec('fitz') is None and importlib.util.find_spec('pymupdf') is None; print(p.PYPDFIUM_INFO, p.PDFIUM_INFO)" \
+     && rm -rf /opt/venv/lib/python3.13/site-packages/pip \
+               /opt/venv/lib/python3.13/site-packages/pip-*.dist-info \
+               /opt/venv/bin/pip /opt/venv/bin/pip3 /opt/venv/bin/pip3.13
+ 
+-FROM --platform=linux/amd64 python:3.13-slim-trixie@sha256:e123d49d13f666b842ae2b925bf30703910481c67c89edc0a6b42e09d2b2168d AS runtime
++FROM --platform=linux/amd64 docker.io/chainguard/wolfi-base@sha256:1b4dfd90f611a62cff61d230aa6d9ced17626bae9f3364ea9eacd68768cd5ec6 AS runtime
+ 
+-ARG LIBZSTD1_VERSION=1.5.7+dfsg-1+deb13u1
+-# DSA-6682-1: upgrade the three binary packages together, not the whole OS.
+-ARG OPENSSL_DEB_VERSION=3.5.10-1~deb13u1
+-
+-RUN apt-get -o APT::Update::Error-Mode=any update && apt-get install -y --no-install-recommends --no-remove \
+-        libgomp1 \
+-        libleptonica6 \
+-        "libzstd1=${LIBZSTD1_VERSION}" \
+-    && apt-get install -y --no-install-recommends --no-remove --only-upgrade \
+-        "libssl3t64=${OPENSSL_DEB_VERSION}" \
+-        "openssl=${OPENSSL_DEB_VERSION}" \
+-        "openssl-provider-legacy=${OPENSSL_DEB_VERSION}" \
+-    && for pkg in libssl3t64 openssl openssl-provider-legacy; do \
+-        actual="$(dpkg-query -W -f='${Version}' "$pkg")" || exit 1; \
+-        test "$actual" = "${OPENSSL_DEB_VERSION}" || exit 1; \
+-    done \
++# Minimum security-verified Wolfi package floors (2026-12-19); exact versions recorded in apk-manifest.txt.
++RUN apk upgrade --no-cache \
++    && apk add --no-cache \
++        "giflib>=6.1.3-r5" \
++        "libgomp>=16.2.0-r5" \
++        "libjpeg-turbo>=3.2.2-r0" \
++        "libpng16-16>=1.6.59-r3" \
++        "libstdc++>=16.2.0-r5" \
++        "libwebp>=1.6.0-r8" \
++        "openjpeg>=2.5.4-r5" \
++        "posix-libc-utils-2.44>=2.44-r38" \
++        "python-3.13>=3.13.18_git20261215-r0" \
++        "tiff>=4.7.2-r6" \
+     && mkdir -p /usr/share/licenses \
+-    && apt-cache policy libssl3t64 openssl openssl-provider-legacy > /usr/share/licenses/openssl-policy.txt \
+-    && apt-cache policy libzstd1 > /usr/share/licenses/libzstd1-policy.txt \
+-    && test "$(dpkg-query -W -f='${Version}' libzstd1)" = "${LIBZSTD1_VERSION}" \
+-    && rm -rf /var/lib/apt/lists/* \
+-    && rm -rf /usr/local/lib/python3.13/site-packages/pip \
+-              /usr/local/lib/python3.13/site-packages/pip-*.dist-info \
+-              /usr/local/bin/pip /usr/local/bin/pip3 /usr/local/bin/pip3.13 \
+-              /usr/local/lib/python3.13/ensurepip/_bundled
++    && rm -rf /usr/share/python-wheels \
++              /usr/lib/python3.13/ensurepip/_bundled \
++              /usr/lib/python3.13/site-packages/pip \
++              /usr/lib/python3.13/site-packages/pip-*.dist-info \
++              /usr/bin/pip /usr/bin/pip3 /usr/bin/pip3.13
+ 
+ COPY --from=tesseract-builder /stage/usr/local/ /usr/local/
+ COPY --from=tesseract-builder /stage/usr/share/tesseract-ocr/5/tessdata/ /usr/share/tesseract-ocr/5/tessdata/
+@@ -98,7 +100,11 @@
+ COPY --from=python-builder /opt/venv /opt/venv
+ 
+ RUN ldconfig \
+-    && useradd -r -u 10001 -s /usr/sbin/nologin ocr
++    && printf 'ocr:x:10001:\n' >> /etc/group \
++    && printf 'ocr:x:10001:10001:ocr:/nonexistent:/sbin/nologin\n' >> /etc/passwd \
++    && printf 'ocr:!:19000:0:99999:7:::\n' >> /etc/shadow \
++    && test "$(id -u ocr)" = "10001" \
++    && test "$(id -g ocr)" = "10001"
+ 
+ ENV PATH="/opt/venv/bin:/usr/local/bin:/usr/bin:/bin" \
+     PYTHONUNBUFFERED=1 \
+@@ -114,17 +120,13 @@
+     && tesseract --list-langs | grep -qx 'eng' \
+     && tesseract --list-langs | grep -qx 'vie' \
+     && test -f /usr/share/tesseract-ocr/5/tessdata/configs/tsv \
+-    && test -z "$(find /usr/local/lib/python3.13/ensurepip -name '*.whl' 2>/dev/null || true)" \
++    && test -z "$(find /usr/share/python-wheels /usr/lib/python3.13/ensurepip -name '*.whl' 2>/dev/null || true)" \
+     && /opt/venv/bin/python -c "import importlib.util, pypdfium2 as p; from importlib.metadata import distribution, distributions; assert str(p.PYPDFIUM_INFO) == '5.15.2'; assert str(p.PDFIUM_INFO) == '159.0.8149.0@sourcebuild-toolchained'; assert any('/licenses/' in str(f) for f in distribution('pypdfium2').files); forbidden = ('pip', 'msgpack', 'setuptools', 'urllib3', 'fitz', 'pymupdf'); assert all(importlib.util.find_spec(m) is None for m in forbidden); pkgs = sorted(d.metadata['Name'].lower().replace('-', '_') for d in distributions()); expected = ['annotated_doc','annotated_types','anyio','click','fastapi','h11','idna','opentelemetry_api','pillow','pydantic','pydantic_core','pypdfium2','starlette','typing_extensions','typing_inspection','uvicorn']; assert pkgs == expected, f'Unexpected pkgs: {pkgs}'" \
+-    && /opt/venv/bin/python -c "import ssl, sys; print('OPENSSL_RUNTIME', ssl.OPENSSL_VERSION, ssl.OPENSSL_VERSION_INFO, hex(ssl.OPENSSL_VERSION_NUMBER), flush=True); (ssl.OPENSSL_VERSION_NUMBER == 0x305000a0 and ssl.OPENSSL_VERSION_INFO == (3, 5, 0, 10, 0) and ssl.OPENSSL_VERSION.split()[:2] == ['OpenSSL', '3.5.10']) or sys.exit('OPENSSL_RUNTIME_VERSION_MISMATCH'); ssl.create_default_context(); print('OPENSSL_SSL_CONTEXT=PASS', flush=True)" \
+-    && dpkg-query -W -f='${Package}=${Version}\n' > /usr/share/licenses/dpkg-manifest.txt
++    && /opt/venv/bin/python -c "import ssl, sys; print('OPENSSL_RUNTIME', ssl.OPENSSL_VERSION, ssl.OPENSSL_VERSION_INFO, hex(ssl.OPENSSL_VERSION_NUMBER), flush=True); (ssl.OPENSSL_VERSION.startswith('OpenSSL 4.0.') and ssl.OPENSSL_VERSION_INFO[:2] == (4, 0) and ssl.OPENSSL_VERSION_INFO >= (4, 0, 0, 4, 0)) or sys.exit('OPENSSL_RUNTIME_VERSION_MISMATCH'); ssl.create_default_context(); print('OPENSSL_SSL_CONTEXT=PASS', flush=True)" \
++    && apk info -vv | sort > /usr/share/licenses/apk-manifest.txt
+ 
+-# M4: remove set-ID executable privilege on the final runtime root filesystem.
+-# The verification uses a separate command substitution whose exit is checked;
+-# a failed find must not be mistaken for an empty result.
+-RUN find / -xdev -type f -perm /6000 -exec chmod a-s {} + \
+-    && remaining="$(find / -xdev -type f -perm /6000 -print)" \
+-    && test -z "$remaining" \
++# M4: remove set-ID executable privilege on the final runtime root filesystem (Python os.lstat, BusyBox-independent).
++RUN /opt/venv/bin/python -c "import os, stat; rdev = os.lstat('/').st_dev; exec('def scan(cl):\n hits = []\n for dp, dn, fn in os.walk(\"/\"):\n  dn[:] = [d for d in dn if not os.path.islink(os.path.join(dp, d)) and os.lstat(os.path.join(dp, d)).st_dev == rdev]\n  for f in fn:\n   p = os.path.join(dp, f)\n   st = os.lstat(p)\n   if stat.S_ISREG(st.st_mode) and (st.st_mode & 0o6000):\n    if cl: os.chmod(p, st.st_mode & ~0o6000)\n    hits.append(p)\n return hits\ncleared = scan(True)\nrem = scan(False)\nassert not rem, f\"Remaining setid: {rem}\"\nprint(f\"CLEARED_SETID_REGULAR_FILES={len(cleared)}\")')" \
+     && printf '%s\n' 'BUILD_ROOTFS_SETID_REGULAR_FILES=0' > /usr/share/licenses/m4-setid-check.txt
+ 
+ USER 10001
+--- a/ci/verify_container_runtime.sh
++++ b/ci/verify_container_runtime.sh
+@@ -4,7 +4,8 @@
+ IMAGE_TAG="${1:?Usage: verify_container_runtime.sh <image-tag>}"
+ EVIDENCE_DIR="${2:-ci_evidence}"
+ CONTAINER_PORT=10000
+-BASE_PYTHON_IMAGE="python:3.13-slim-trixie@sha256:e123d49d13f666b842ae2b925bf30703910481c67c89edc0a6b42e09d2b2168d"
++# Disposable host-side helper ONLY to download hashed pure-Python test-only wheels into host temp dir as host UID:GID; never enters runtime image.
++TESTDEPS_HELPER_IMAGE="python:3.13-slim-trixie@sha256:e123d49d13f666b842ae2b925bf30703910481c67c89edc0a6b42e09d2b2168d"
+ CONTAINER_NAME="ocr-ci-verify-$$"
+ SCAN_RECEIPT="${EVIDENCE_DIR}/SECRET_SCAN_RECEIPT.json"
+ SCAN_MANIFEST="${EVIDENCE_DIR}/SCANNED_FILES_SHA256SUMS.txt"
+@@ -347,9 +348,9 @@
+     /usr/share/tesseract-ocr/5/tessdata/eng.traineddata \
+     /usr/share/tesseract-ocr/5/tessdata/vie.traineddata \
+     /usr/share/tesseract-ocr/5/tessdata/configs/tsv
+-  echo "=== LIBZSTD1 POLICY & VERSION (DSA-6657-1) ==="
+-  dpkg-query -W -f="\${Package}=\${Version}\n" libzstd1
+-  cat /usr/share/licenses/libzstd1-policy.txt
++  echo "=== WOLFI OS & CRYPTO/ZSTD VERSIONS ==="
++  cat /etc/os-release
++  apk info -v libzstd1 openssl-4.0-libssl openssl-4.0-libcrypto python-3.13 glibc-2.44
+   echo "=== PYTHON RUNTIME DISTRIBUTIONS (NO PIP) ==="
+   /opt/venv/bin/python -c "import importlib.util; from importlib.metadata import distributions; forbidden = (\"pip\",\"msgpack\",\"setuptools\",\"urllib3\",\"fitz\",\"pymupdf\"); assert all(importlib.util.find_spec(m) is None for m in forbidden); print(\"\n\".join(sorted(f\"{d.metadata[chr(78)+chr(97)+chr(109)+chr(101)]}=={d.version}\" for d in distributions())))"
+   echo "=== ABSENCE CHECKS (UNUSED BINARIES/MODULES) ==="
+@@ -359,8 +360,8 @@
+   test ! -e /usr/share/perl5/Archive/Tar.pm && echo "ABSENT:Archive/Tar.pm"
+   echo "=== PROCESS PRIVILEGE BOUNDARY ==="
+   grep -E "^(Uid|Gid|NoNewPrivs|CapEff|CapPrm):" /proc/self/status
+-  echo "=== DPKG MANIFEST ==="
+-  cat /usr/share/licenses/dpkg-manifest.txt
++  echo "=== APK MANIFEST ==="
++  cat /usr/share/licenses/apk-manifest.txt
+ ' > "${EVIDENCE_DIR}/container_inventory.log"
+ 
+ # 3. Pre-provision hashed test-only dependencies OUTSIDE final runtime image as host runner UID:GID (prevents root-owned cleanup failure)
+@@ -370,7 +371,7 @@
+   -e PIP_DISABLE_PIP_VERSION_CHECK=1 \
+   -v "${PWD}/tests:/tests:ro" \
+   -v "${TESTDEPS_DIR}:/testdeps" \
+-  "${BASE_PYTHON_IMAGE}" \
++  "${TESTDEPS_HELPER_IMAGE}" \
+   pip install --no-cache-dir --no-deps --only-binary=:all: --require-hashes \
+     --target /testdeps -r /tests/requirements-test.lock \
+   > "${EVIDENCE_DIR}/test_deps_install.log" 2>&1
+--- a/tests/m4_runtime_probe.py
++++ b/tests/m4_runtime_probe.py
+@@ -270,7 +270,15 @@
+         report['setid_build_record'] = Path('/usr/share/licenses/m4-setid-check.txt').read_text().strip()
+         if report['setid_build_record'] != 'BUILD_ROOTFS_SETID_REGULAR_FILES=0':
+             raise RuntimeError('missing build rootfs check')
+-        report['fstab'] = fstab_review(Path('/etc/fstab').read_text())
++        fstab_path = Path('/etc/fstab')
++        if fstab_path.is_file() and not fstab_path.is_symlink():
++            report['fstab_present'] = True
++            report['fstab'] = fstab_review(fstab_path.read_text())
++        elif not fstab_path.exists() and not fstab_path.is_symlink():
++            report['fstab_present'] = False
++            report['fstab'] = {'risky_entries': 0, 'malformed_entries': 0}
++        else:
++            raise RuntimeError('unexpected /etc/fstab symlink or non-regular file')
+         report['ghostscript_present'] = shutil.which('gs') is not None
+         report['stage'] = 'native_inventory'
+         site = Path(distribution('Pillow').locate_file('')).resolve()
+--- a/SHA256SUMS.txt
++++ b/SHA256SUMS.txt
+@@ -1,10 +1,10 @@
+ 88843a0367db0e6acb6edd7e837b91106d4de18b7eb0c35b29d9747e844353ba  .gitignore
+ 50704e2d617f5de6e333e1fd260425b63553fec46657dcd21cd6194037fbd825  .github/workflows/ocr-runtime-ci.yml
+ 034c73ff5b9e9b2d60667e7436e50881ba93d35abf14df271893574d0c6496c5  README.md
+-9a702a80036f0d7fc7e5b1f8a9203edc1e353f52958b941720c77e37523a7ba4  SOURCE_PROVENANCE.md
++0cfcb6367d77d26f038b73fd0338e5724d80e463bedd4f1c275da85ca928a824  SOURCE_PROVENANCE.md
+ 865789cd071cfeb6e05991e11ee7688e2b1917690877fda1996c80ad10a8dcf4  UPLOAD_ALLOWLIST.txt
+ 801f45f5a45b1489c03be6b1c2e435a0bb2744c567c9e99739521d7c4adf2a2c  deploy/.dockerignore
+-f8336b4bde928d6eb0fd228db7ac3fa2c35b3e2f539d244e6d2e8fc2f1a8e202  deploy/Dockerfile
++c0a214d4d260bb02d75ac8407c2529563295de87cb863be544d7d7ca95a15bd0  deploy/Dockerfile
+ b1306199b887e8741cb66693455a90055d7ade957b70191041899d3f12c14133  deploy/app.py
+ 67b16bfb17225b1141a9985e96f5580f48f4706c8c1bba9f6ca6cec36a366f8f  deploy/coordinate_binder.py
+ 139b1aac8464cc6adb19eab2877c4c964079c09105309416c96593f1686cf56d  deploy/page_ocr.py
+@@ -12,9 +12,9 @@
+ d3e0a94d08f9cf81cd79291524e2ddfa92ba76458e1c80e39d59baf6789c961c  ci/verify_source_integrity.sh
+ ec3bb6c52364cb2c2ce3e6e64e5a440070752bb9fbce9f0fa230e329eaf14807  ci/install_pinned_audit_tools.sh
+ 2f341be2673c076e3769745646d79c09dcb6ef16207514b4ba3fd3ad74b5eb1f  ci/audit_and_sbom.sh
+-340af62c2641acb6bf69e849f3874d3294bd043ba096de345115a50c929f5921  ci/verify_container_runtime.sh
++d5a0c5e11a602a259bf0765ad6ecc1c232775ea70588785b52e44dc7f2e14cfd  ci/verify_container_runtime.sh
+ 4ded76e27edf6ff47d03bf6aac0f58f2daebe515b2b534454401ff3701ddb609  ci/package_evidence.sh
+ 2ccbde481554cc119ecad42caa6a8476c7d7a94679e98253d558cb92c291596b  tests/requirements-test.lock
+ cc4dbc1c0d0f411a5f75641d5d4f4223e636d66a7c94b24d1484e9d7a714bba5  tests/test_security.py
+ 6bf3d44e7b661bd63f411b4b21b9566919c674510afe7a8edda37263553eb9a3  tests/test_container_http_synthetic.py
+-994f23e17db30461c0faf41feebaff7330b73544c80142f4af96358518f99e5e  tests/m4_runtime_probe.py
++02e9c03986facee5756959ee95d4b6fd4a2da75d4f97c267458a36643f59e542  tests/m4_runtime_probe.py

@@ -1,0 +1,17 @@
+{
+  "question": "Dữ liệu DXF MAU_KIEM_TRA (layout Model, đơn vị mm): 9 đối tượng (LINE 4: handles 8C=100, 8D=100, 8E=40, 8F=100; CIRCLE 1; ARC 1; LWPOLYLINE 1; INSERT 1; TEXT 1). Quan hệ LINE: PARALLEL=2, PERPENDICULAR=3, SHARED_ENDPOINT=4, COLLINEAR=1. Effective attributes: cả 9/9 đối tượng dùng lineweight BYLAYER nhưng layer có giá trị DEFAULT (-3), nên 9/9 ở trạng thái UNRESOLVED_DEFAULT (chưa xác định được lineweight số cụ thể, effective_max_to_min_ratio=null). Linetype đã giải quyết 9/9: CONTINUOUS=6, Continuous=2, HIDDEN=1. Hãy đánh giá ngắn gọn: có đủ dữ liệu để kết luận tỷ lệ nét đậm/nét mảnh và chức năng cơ khí của các nét không?",
+  "selected_card_ids": [
+    "VKT1-NET-02",
+    "VKT1-NET-01",
+    "VKT1-TL-01"
+  ],
+  "evidence_sent": "[VKT1-NET-02] Theo giáo trình, khi nét đậm và nét mảnh được sử dụng cùng nhau, tỉ số chiều rộng nét đậm/nét mảnh không nhỏ hơn 2:1. | giới hạn: Là quy tắc được trình bày trong giáo trình nguồn; không khẳng định thay thế cho tiêu chuẩn dự án hoặc bản TCVN/ISO mới. | VKT1 mục 1.4.2 trang in 10\n[VKT1-NET-01] Đường bao/cạnh thấy được biểu diễn bằng nét liền đậm; đường bao/cạnh khuất dùng nét đứt theo quy ước nêu trong bảng nét vẽ. | giới hạn: Chỉ áp dụng khi chức năng cạnh thấy/khuất đã được xác định từ hình chiếu hoặc mô hình; thuộc tính linetype đơn lẻ không chứng minh chức năng cạnh. | VKT1 mục 1.4.3 và Bảng 1-3 trang in 11\n[VKT1-TL-01] Kích thước ghi trên bản vẽ thể hiện giá trị kích thước thực của vật thể; tỷ lệ hình vẽ chỉ quy định mức phóng to/thu nhỏ hình biểu diễn. | giới hạn: Trường hợp áp dụng tiêu chuẩn vẽ kỹ thuật cơ khí và ghi kích thước thông thường; cần kiểm tra đơn vị/ngoại lệ trong bản vẽ. | VKT1 mục 1.3 và 1.6 trang in 18",
+  "http_status": 200,
+  "duration_s": 8.207,
+  "response": {
+    "model": "qwen3:1.7b",
+    "mode": "rag",
+    "answer": "**Kết luận:** CHƯA ĐỦ DỮ LIỆU\n\n**Giải thích kỹ thuật:**  \n- Tỷ lệ nét đậm/nét mảnh chưa được xác định rõ ràng do không có thông số lineweight cụ thể (effective_max_to_min_ratio=null) và layer có giá trị DEFAULT (-3), dẫn đến trạng thái UNRESOLVED_DEFAULT.\n- Chức năng cơ khí của các nét chưa được xác định do không có thông tin về linetype hoặc quy tắc biểu diễn (ví dụ: nét liền đậm, nét đứt, tỉ số chiều rộng nét đậm/nét mảnh).\n\n**H",
+    "status": "unverified_ai_response"
+  }
+}

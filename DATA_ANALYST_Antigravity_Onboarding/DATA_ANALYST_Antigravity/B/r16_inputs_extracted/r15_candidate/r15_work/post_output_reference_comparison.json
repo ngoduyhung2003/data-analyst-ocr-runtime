@@ -1,0 +1,43 @@
+{
+  "status": "POST_OUTPUT_MATCH_WITH_PRIOR_R12_VISUAL_REFERENCE_NOT_VERIFICATION",
+  "frozen_output_sha256": "bc13465db8b4aef1ba7c3f77abf68152d9a9efc23af621c845f45140cc3dc527",
+  "reference_report_sha256": "7bcf5fa682364bcd85d31065c0770edfb481a9147bee00bada2ca45b49ef9e85",
+  "rows": {
+    "TOTAL_ASSETS": {
+      "prior_visual_reference_vnd": 12698694587168,
+      "machine_value_vnd": null,
+      "machine_status": "NEEDS_REVIEW",
+      "match": null
+    },
+    "TOTAL_LIABILITIES": {
+      "prior_visual_reference_vnd": 6888378261826,
+      "machine_value_vnd": 6888378261826,
+      "machine_status": "PENDING",
+      "match": true
+    },
+    "TOTAL_EQUITY": {
+      "prior_visual_reference_vnd": 5810316325342,
+      "machine_value_vnd": 5810316325342,
+      "machine_status": "PENDING",
+      "match": true
+    },
+    "NET_REVENUE": {
+      "prior_visual_reference_vnd": 6915657906747,
+      "machine_value_vnd": 6915657906747,
+      "machine_status": "PENDING",
+      "match": true
+    },
+    "NET_PROFIT_AFTER_TAX": {
+      "prior_visual_reference_vnd": 317257779624,
+      "machine_value_vnd": 317257779624,
+      "machine_status": "PENDING",
+      "match": true
+    },
+    "OPERATING_CASH_FLOW": {
+      "prior_visual_reference_vnd": -173718055306,
+      "machine_value_vnd": -173718055306,
+      "machine_status": "PENDING",
+      "match": true
+    }
+  }
+}

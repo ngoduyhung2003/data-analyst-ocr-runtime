@@ -1,0 +1,1182 @@
+--- R01/unified_live_candidate.py
++++ R02/unified_live_candidate.py
+@@ -1,27 +1,20 @@
+-"""AB84D Unified Fail-Closed LIVE Candidate — R01 (READY-only, NOT a LIVE deployment).
+-
+-Addresses Independent Audit REV2 findings R01-R06 & remaining offline gates:
+-- R01: Separates true restart/admission gate (`check_restart_admission_gate`)
+-  from in-session phase gate (`check_in_session_gate`). Hard exit at ANY
+-  non-terminal/non-NEW/non-RELEASED phase (including RESULT_CONFIRMED before
+-  cleanup) persists HALT_RECONCILE_REQUIRED on reopen.
+-- R02: Strict LIVE_BOUNDED activation schema/mode & consent proof binding;
+-  explicitly separates REHEARSAL_BOUNDED_ONLY (incapable of enabling LIVE);
+-  mandatory IndependentAnchor for LIVE path; rejects generic injected verifier
+-  on real LIVE consent path; live issuance remains disabled.
+-- R03: Explicit LEGAL_TRANSITIONS edge table + role/lease + required evidence
+-  and reservation checks enforced inside AuthorityStore.transition_step; rejects
+-  NEW->RELEASED, arbitrary field updates, wrong-role or lease-less mutations.
+-- R04: LiveRoleLease strictly bound to canonical role-specific original lock
+-  path, same AuthorityStore/session/DB record, active OS handle and PID; rejects
+-  unrelated lock paths, store=None, mismatched store/role and closed leases.
+-- R05: UnifiedMeteredTransport bound to AuthorityStore, LiveRoleLease and pinned
+-  AttemptJournal path; rechecks permit/expiry/revocation/role/budget before
+-  every reservation and exchange; Controller finish_step rechecks Watcher's
+-  committed stop_evidence_sha256 & result_sha256 digests.
+-- READY-only CLI entrypoint (`ready_entrypoint`): verifies manifest, existing DB,
+-  restart admission gate, role lease and (for watcher) platform Sidecar context;
+-  zero real adapter, zero permit, zero network, zero Sidecar edits.
++"""AB84D Unified Fail-Closed LIVE Candidate — R02 (READY-only, NOT a LIVE deployment).
++
++Closes Independent Re-audit R01 findings P01-P03 while preserving all R01/V1 fixes:
++- P01 (residual R03/F02/F08): AuthorityStore.transition_step enforces typed,
++  identity-bound, durable evidence & filesystem/receipt validation inside every
++  mutation gate (not just key names or legal edge names). Direct legal-edge
++  chains with fake evidence or missing journal/slot/archive fail closed.
++- P02 (residual R05/F06): Active POST reservations bind exact kind, step, task,
++  nonce, target issue and body digest, with durable once-only consumption
++  (`consume_post_reservation`) BEFORE ScriptedWire.exchange and mandatory
++  receipt validation (`record_post_receipt`). Repeated POST on the same
++  reservation fails BEFORE exchange even while still ISSUE_RESERVED.
++- P03 (F01/F09 readiness scope): Clearly separates transient diagnostic
++  (`--mode=ready-diagnostic`, `READY_DIAGNOSTIC_ONLY`, `lease_held=False`) from
++  bounded sustained READY-only handshake (`--mode=ready-handshake`, holds real
++  role lease throughout READY interval with zero network/dispatch and controlled
++  exit). Platform Sidecar integration remains disabled/pending.
+ """
+ import argparse
+ import copy
+@@ -35,6 +28,7 @@
+ import shutil
+ import sqlite3
+ import sys
++import time
+ import uuid
+ from contextlib import contextmanager
+ from pathlib import Path
+@@ -64,12 +58,7 @@
+ CANDIDATE_MANIFEST_MODE = 'UNIFIED_LIVE_CANDIDATE_READY'
+ REPO_ID = 1476547815
+ 
+-# Measured mock GET path per step:
+-#   begin_step:  repo(1) + inventory(1) + [POST create] + issue(1) + comments(1) = 4 GET
+-#   finish_step: inventory(1) + comments(1) + [POST result]
+-#                + reconcile(release=False): inventory(1) + comments(1) = 2 GET
+-#                + release.release(): receipt(2) + reconcile(release=True)(2) = 4 GET
+-#   Total per step = 12 GET; two steps (A+B) = 24 GET <= 32 GET ceiling.
++# Measured mock GET path per step (unchanged: 24 GET total for A + B):
+ STEP_WORST_CASE_GET = 12
+ CREATE_READBACK_GET = 2
+ RESULT_READBACK_GET = 6
+@@ -111,11 +100,8 @@
+     'RELEASED',
+ )
+ 
+-# Phases that cannot be resumed after a process restart/hard-exit (R01):
+-# anything other than pristine NEW or completed RELEASED.
+ RESTART_INCOMPLETE_PHASES = frozenset(p for p in STEP_PHASES if p not in ('NEW', 'RELEASED'))
+ 
+-# Phases that block even in-session progression (unsettled reservation/clearing):
+ IN_SESSION_BLOCKING_PHASES = frozenset({
+     'ISSUE_RESERVED',
+     'ISSUE_UNCERTAIN',
+@@ -126,7 +112,6 @@
+     'SLOT_CLEARING',
+ })
+ 
+-# Explicit legal step transition edges with owning role, reservation & required fields (R03)
+ LEGAL_TRANSITIONS = {
+     ('NEW', 'ISSUE_RESERVED'): {
+         'role': 'controller', 'req_res': 'ISSUE_POST', 'clear_res': False, 'req_keys': frozenset(),
+@@ -220,6 +205,33 @@
+     return _canonical_abs_path(ws / rel, must_exist=True, is_dir=False)
+ 
+ 
++def _expected_issue_body(task):
++    return {'title': '[TASK] ' + task['task_id'], 'body': '```agent-bridge-task\n' + dumps(task) + '\n```'}
++
++
++def _issue_receipt_digest(step, issue, issue_id, issue_created_at, task_id, nonce):
++    return digest({
++        'kind': 'create',
++        'step': step,
++        'issue': issue,
++        'issue_id': issue_id,
++        'issue_created_at': issue_created_at,
++        'task_id': task_id,
++        'nonce': nonce,
++    })
++
++
++def _result_receipt_digest(step, issue, comment_id, comment_created_at, body_sha256):
++    return digest({
++        'kind': 'result',
++        'step': step,
++        'issue': issue,
++        'comment_id': comment_id,
++        'comment_created_at': comment_created_at,
++        'body_sha256': body_sha256,
++    })
++
++
+ # ---------------------------------------------------------------------------
+ # F01: Immutable Non-Secret Session Manifest
+ # ---------------------------------------------------------------------------
+@@ -235,7 +247,6 @@
+     watcher_role_id,
+     real_adapter_enabled=False,
+ ):
+-    """Build an immutable non-secret session manifest binding both roles."""
+     need(real_adapter_enabled is False, 'REAL_ADAPTER_DISABLED')
+     ws = _canonical_abs_path(workspace_path, must_exist=True, is_dir=True)
+     dbp = _canonical_abs_path(authority_db_path, must_exist=False, is_dir=False)
+@@ -293,9 +304,6 @@
+ 
+ 
+ def check_watcher_context(root, project_dir, *, env=None, which=shutil.which):
+-    """Verify platform-provided Sidecar context & exact three grants.
+-    Never reads or returns secret values in diagnostics.
+-    """
+     ws = _canonical_abs_path(root, must_exist=True, is_dir=True)
+     pdir = _canonical_abs_path(project_dir, must_exist=True, is_dir=True)
+     env = os.environ if env is None else env
+@@ -328,14 +336,6 @@
+ # R04 / F04 / F05: Canonical Live Role Leases & One-Sided Dual -> Role Handoff
+ # ---------------------------------------------------------------------------
+ class LiveRoleLease:
+-    """Live lock lease strictly bound to:
+-    - exact canonical role-specific original lock file (`AB7_slot_recycle.lock`
+-      for controller, `watch.lock` for watcher),
+-    - exact AuthorityStore instance & DB lease record (store=None rejected),
+-    - held OS file handle, active state, PID, role, session_id and db_uuid.
+-    Never removes or replaces lock files; preserves byte-0 length-1 msvcrt lock.
+-    """
+-
+     def __init__(self, lock_path, role, session_id, db_uuid, store):
+         need(role in ('controller', 'watcher'), 'LEASE_ROLE_INVALID')
+         need(isinstance(store, AuthorityStore), 'LEASE_STORE_REQUIRED')
+@@ -459,11 +459,6 @@
+ 
+ 
+ class DualToRoleHandoff:
+-    """Holds both original locks under Dual Lease, then hands over ONLY the
+-    Watcher lock once old launchers are confirmed disabled, while retaining the
+-    Controller lock throughout.
+-    """
+-
+     def __init__(self, workspace, session_id, db_uuid, store):
+         need(isinstance(store, AuthorityStore), 'LEASE_STORE_REQUIRED')
+         self.workspace = _canonical_abs_path(workspace, must_exist=True, is_dir=True)
+@@ -512,12 +507,6 @@
+ # R02 / F03: Independent Anchor, Explicit Rehearsal vs LIVE_BOUNDED Consent
+ # ---------------------------------------------------------------------------
+ class IndependentAnchor:
+-    """Separate durable local anchor database to detect cross-DB replay,
+-    revocation, consumption, and clock rollback.
+-    Limitation: cooperative local store; does not protect against same-user
+-    OS tampering or full filesystem rollback.
+-    """
+-
+     def __init__(self, path):
+         self.path = Path(path).absolute()
+ 
+@@ -593,9 +582,6 @@
+ 
+ 
+ def verify_windows_interactive_console(*, stdin=None, stdout=None, account_checker=None):
+-    """Require genuine Windows foreground interactive console and account/session check.
+-    Rejects pipes, non-TTY, env injection, and non-interactive sessions.
+-    """
+     stdin = sys.stdin if stdin is None else stdin
+     stdout = sys.stdout if stdout is None else stdout
+     need(os.name == 'nt', 'WINDOWS_INTERACTIVE_REQUIRED')
+@@ -653,7 +639,6 @@
+ 
+ 
+ def build_live_bounded_challenge(*, permit_id, manifest, plan, issued_at, challenge_ttl_seconds=120):
+-    """Create a fresh expiring LIVE_BOUNDED consent challenge."""
+     return _build_challenge(
+         mode=LIVE_BOUNDED_MODE, permit_id=permit_id, manifest=manifest,
+         plan=plan, issued_at=issued_at, challenge_ttl_seconds=challenge_ttl_seconds,
+@@ -661,7 +646,6 @@
+ 
+ 
+ def build_rehearsal_bounded_challenge(*, permit_id, manifest, plan, issued_at, challenge_ttl_seconds=120):
+-    """Create a fresh expiring REHEARSAL_BOUNDED_ONLY challenge (incapable of LIVE)."""
+     return _build_challenge(
+         mode=REHEARSAL_BOUNDED_MODE, permit_id=permit_id, manifest=manifest,
+         plan=plan, issued_at=issued_at, challenge_ttl_seconds=challenge_ttl_seconds,
+@@ -727,12 +711,6 @@
+     account_checker=None,
+     allow_live_issuance=False,
+ ):
+-    """Real LIVE_BOUNDED consent gate (R02).
+-    - Always disabled by default (`allow_live_issuance=False`).
+-    - Rejects generic injected console verifier callbacks: calls genuine
+-      `verify_windows_interactive_console` unconditionally.
+-    - Rejects fixture, pipe, env, imported receipt or non-Windows sources.
+-    """
+     need(allow_live_issuance is True, 'LIVE_PERMIT_ISSUANCE_DISABLED')
+     need(source_kind == 'WINDOWS_FOREGROUND_CONSOLE', 'LIVE_CONSENT_SOURCE_FORBIDDEN')
+     verify_windows_interactive_console(account_checker=account_checker)
+@@ -741,30 +719,20 @@
+     )
+ 
+ 
+-def verify_rehearsal_bounded_consent(
+-    *,
+-    challenge_obj,
+-    response_text,
+-    manifest,
+-    plan,
+-    now,
+-):
+-    """Explicit offline rehearsal consent (R02).
+-    Produces `mode=REHEARSAL_BOUNDED_ONLY, live_authorized=False`, incapable of
+-    activating LIVE authority or enabling real transport/dispatch.
+-    """
++def verify_rehearsal_bounded_consent(*, challenge_obj, response_text, manifest, plan, now):
+     return _validate_consent_common(
+         challenge_obj, response_text, manifest, plan, now, REHEARSAL_BOUNDED_MODE, 'OFFLINE_REHEARSAL_ONLY'
+     )
+ 
+ 
+ # ---------------------------------------------------------------------------
+-# R01 / R02 / R03 / F05: Durable Monotonic AuthorityStore
++# P01 / P02 / R01 / R02 / R03: Durable Monotonic AuthorityStore
+ # ---------------------------------------------------------------------------
+ class AuthorityStore:
+-    """Durable SQLite session/step/reservation store opened in existing-DB rw
+-    mode by both Controller and Watcher. Explicitly closes every connection and
+-    keeps default rollback journal (DELETE) with synchronous=FULL + BEGIN IMMEDIATE.
++    """Durable SQLite session/step/reservation store with strict inside-gate
++    evidence validation (P01) and once-only POST reservation consumption (P02).
++    Note: Cooperative local store; does not defend against same-user OS code
++    or raw database tampering.
+     """
+ 
+     def __init__(self, manifest, plan, *, anchor=None):
+@@ -795,7 +763,6 @@
+ 
+     @classmethod
+     def initialize(cls, manifest, plan, now, *, anchor=None):
+-        """Explicit one-time DB creation (O_EXCL). Never called implicitly by open()."""
+         need(manifest['real_adapter_enabled'] is False, 'REAL_ADAPTER_DISABLED')
+         dbp = _canonical_abs_path(manifest['authority_db_path'], must_exist=False, is_dir=False)
+         need(not dbp.exists(), 'AUTHORITY_DB_ALREADY_EXISTS')
+@@ -860,7 +827,6 @@
+             return copy.deepcopy(self._read(c))
+ 
+     def bind_journal_path(self, journal_path):
+-        """Pin the single AttemptJournal path for this session (R05/F06)."""
+         jp = str(_canonical_abs_path(journal_path, must_exist=True, is_dir=False))
+         with self.tx() as c:
+             s = self._read(c)
+@@ -886,14 +852,6 @@
+             return copy.deepcopy(self._read(c)['leases'].get(role))
+ 
+     def activate_permit(self, permit, now, *, allow_rehearsal=False):
+-        """Strict permit activation (R02).
+-        - Validates exact 16-field schema, both role IDs, DB/session/plan/
+-          candidate/repo/ceilings/times and consent proof hash.
+-        - Rejects rehearsal/malformed permits on the LIVE path (`allow_rehearsal=False`).
+-        - Requires IndependentAnchor on the LIVE path.
+-        - LIVE activation itself remains disabled (`LIVE_PERMIT_ISSUANCE_DISABLED`)
+-          in this candidate build.
+-        """
+         fields(permit, PERMIT_REQUIRED_FIELDS)
+         if allow_rehearsal:
+             need(permit['mode'] == REHEARSAL_BOUNDED_MODE and permit['live_authorized'] is False, 'REHEARSAL_PERMIT_MODE_REQUIRED')
+@@ -938,12 +896,6 @@
+             self._save(c, s)
+ 
+     def check_restart_admission_gate(self, now):
+-        """True restart/admission gate (R01).
+-        Called on process startup/reopen. ANY step not in ('NEW', 'RELEASED')
+-        (including RESULT_CONFIRMED before cleanup) OR any active_reservation
+-        durably transitions the session to HALT_RECONCILE_REQUIRED (no retry,
+-        no DB rollback) and raises Invalid('HALT_RECONCILE_REQUIRED').
+-        """
+         halted_now = False
+         terminal_state = None
+         permit_info = None
+@@ -979,14 +931,9 @@
+                 )
+             raise Invalid('HALT_RECONCILE_REQUIRED')
+ 
+-    # Backwards-compatible alias for restart admission gate
+     check_startup_gate = check_restart_admission_gate
+ 
+     def check_in_session_gate(self, now):
+-        """Ordinary in-session progression check (R01).
+-        Allows uninterrupted A->B progression across DISPATCH_ARMED / STOP_VERIFIED
+-        while still rejecting terminal states, clock rollback, or unsettled reservations.
+-        """
+         with self.tx() as c:
+             s = self._read(c)
+             need(timestamp(now) >= timestamp(s['clock']), 'CLOCK_ROLLBACK')
+@@ -1017,18 +964,84 @@
+         s['clock'] = now
+         return s
+ 
+-    def verify_transport_allowed(self, kind, now, *, lease):
+-        """Gate called by UnifiedMeteredTransport before every reservation & exchange (R05)."""
++    # ------------------------------------------------------------------
++    # P02: Atomic Once-Only POST Consumption & Mandatory Receipt Recording
++    # ------------------------------------------------------------------
++    def verify_get_allowed(self, kind, now, *, lease):
++        need(kind in ('repo', 'inventory', 'issue', 'comments'), 'GET_KIND_INVALID')
+         need(isinstance(lease, LiveRoleLease), 'CONTROLLER_LEASE_REQUIRED')
+         lease.verify(expected_role='controller', expected_store=self)
+         with self.tx() as c:
+             s = self._require_active(c, now)
+-            if kind == 'create':
+-                need(any(x['phase'] == 'ISSUE_RESERVED' for x in s['steps']), 'TRANSPORT_OP_NOT_RESERVED')
+-            elif kind == 'result':
+-                need(any(x['phase'] == 'RESULT_POST_RESERVED' for x in s['steps']), 'TRANSPORT_OP_NOT_RESERVED')
+             self._save(c, s)
+             return True
++
++    def consume_post_reservation(self, kind, issue, body, now, *, lease):
++        """Durably consume active POST reservation ONCE before ScriptedWire.exchange (P02).
++        Verifies exact kind, target issue, and canonical body digest. A second
++        POST on the same reservation fails closed with RESERVATION_ALREADY_CONSUMED
++        BEFORE any wire exchange occurs.
++        """
++        need(kind in ('create', 'result'), 'POST_KIND_INVALID')
++        need(isinstance(body, dict), 'POST_BODY_TYPE')
++        need(isinstance(lease, LiveRoleLease), 'CONTROLLER_LEASE_REQUIRED')
++        lease.verify(expected_role='controller', expected_store=self)
++        expected_res_kind = 'ISSUE_POST' if kind == 'create' else 'RESULT_POST'
++        expected_phase = 'ISSUE_RESERVED' if kind == 'create' else 'RESULT_POST_RESERVED'
++        body_sha = digest(body)
++        with self.tx() as c:
++            s = self._require_active(c, now)
++            res = s['active_reservation']
++            need(isinstance(res, dict) and res.get('kind') == expected_res_kind, 'TRANSPORT_OP_NOT_RESERVED')
++            step = res.get('step')
++            need(step in ('A', 'B'), 'RESERVATION_STEP_INVALID')
++            row = s['steps']['AB'.index(step)]
++            need(row['phase'] == expected_phase, 'RESERVATION_PHASE_MISMATCH')
++            need(res.get('consumed') is False, 'RESERVATION_ALREADY_CONSUMED')
++            need(res.get('target_issue') == issue, 'RESERVATION_TARGET_MISMATCH')
++            need(res.get('body_sha256') == body_sha, 'RESERVATION_BODY_MISMATCH')
++            # Durable once-only consumption BEFORE exchange (never reset on error)
++            res['consumed'] = True
++            res['consumed_at'] = now
++            self._save(c, s)
++            return copy.deepcopy(res)
++
++    def record_post_receipt(self, kind, obj, now, *, lease):
++        """Mandatory post-exchange receipt validation & binding inside AuthorityStore (P02)."""
++        need(kind in ('create', 'result'), 'POST_KIND_INVALID')
++        need(isinstance(obj, dict), 'RECEIPT_TYPE')
++        need(isinstance(lease, LiveRoleLease), 'CONTROLLER_LEASE_REQUIRED')
++        lease.verify(expected_role='controller', expected_store=self)
++        expected_res_kind = 'ISSUE_POST' if kind == 'create' else 'RESULT_POST'
++        with self.tx() as c:
++            s = self._require_active(c, now)
++            res = s['active_reservation']
++            need(isinstance(res, dict) and res.get('kind') == expected_res_kind and res.get('consumed') is True, 'RECEIPT_NO_CONSUMED_RESERVATION')
++            need(res.get('receipt_sha256') is None, 'RECEIPT_ALREADY_RECORDED')
++            step = res['step']
++            task = wire_task(self.plan, step)
++            if kind == 'create':
++                n, iid = Publisher._identity(obj)
++                need(n > 16 and 'pull_request' not in obj and obj.get('state') == 'open' and obj.get('user', {}).get('login') == LOGIN, 'RECEIPT_ISSUE_POLICY')
++                exp = _expected_issue_body(task)
++                need(obj.get('title') == exp['title'] and obj.get('body') == exp['body'], 'RECEIPT_ISSUE_BODY_MISMATCH')
++                need(timestamp(self.plan['created_at']) <= timestamp(obj['created_at']) <= timestamp(now), 'RECEIPT_ISSUE_TIME')
++                if step == 'B':
++                    prev = s['steps'][0]
++                    need(n > prev['issue'] and iid != prev['issue_id'], 'RECEIPT_ISSUE_REPLAY')
++                r_sha = _issue_receipt_digest(step, n, iid, obj['created_at'], task['task_id'], task['nonce'])
++            else:
++                target_n = res['target_issue']
++                cid = obj.get('id')
++                need(type(cid) is int and cid > 0 and obj.get('issue_url') == BASE + '/issues/' + str(target_n), 'RECEIPT_COMMENT_TARGET')
++                need(obj.get('user', {}).get('login') == LOGIN and isinstance(obj.get('body'), str), 'RECEIPT_COMMENT_AUTHOR')
++                need(digest({'body': obj['body']}) == res['body_sha256'], 'RECEIPT_COMMENT_BODY_MISMATCH')
++                need(obj.get('created_at') == obj.get('updated_at'), 'RECEIPT_COMMENT_EDITED')
++                timestamp(obj['created_at'])
++                r_sha = _result_receipt_digest(step, target_n, cid, obj['created_at'], res['body_sha256'])
++            res['receipt_sha256'] = r_sha
++            self._save(c, s)
++            return r_sha
+ 
+     def halt(self, reason, now):
+         with self.tx() as c:
+@@ -1073,7 +1086,6 @@
+                 )
+ 
+     def close_on_exit(self, now, *, abandoned=False):
+-        """Normal/error exit closes permit; hard crash is caught by restart gate."""
+         with self.tx() as c:
+             s = self._read(c)
+             if s['status'] in TERMINAL_SESSION_STATES:
+@@ -1099,6 +1111,128 @@
+                     pass
+             return new_st
+ 
++    # ------------------------------------------------------------------
++    # P01: Deep Evidence & Reservation Validation Inside Mutation Gate
++    # ------------------------------------------------------------------
++    def _validate_edge_evidence(self, s, step, edge, row, now, reservation, upd):
++        task = wire_task(self.plan, step)
++        ws = self.workspace
++
++        if edge == ('NEW', 'ISSUE_RESERVED'):
++            need(s['journal_path'] is not None and Path(s['journal_path']).is_file(), 'JOURNAL_NOT_BOUND')
++            need(not any(slot.path(ws, k).exists() for k in ACTIVE_SLOT_FILES), 'SLOT_NOT_CLEAN')
++            exp_body_sha = digest(_expected_issue_body(task))
++            need(
++                reservation.get('task_id') == task['task_id']
++                and reservation.get('nonce') == task['nonce']
++                and reservation.get('target_issue') is None
++                and reservation.get('body_sha256') == exp_body_sha
++                and reservation.get('consumed') is False
++                and reservation.get('receipt_sha256') is None,
++                'ISSUE_RESERVATION_BINDING_INVALID',
++            )
++
++        elif edge == ('ISSUE_RESERVED', 'ISSUE_CONFIRMED'):
++            res = s['active_reservation']
++            need(isinstance(res, dict) and res.get('kind') == 'ISSUE_POST' and res.get('consumed') is True, 'ISSUE_POST_NOT_CONSUMED')
++            issue, iid, created = upd['issue'], upd['issue_id'], upd['issue_created_at']
++            need(type(issue) is int and issue > 16 and type(iid) is int and iid > 0, 'ISSUE_IDENTITY_TYPE')
++            need(timestamp(self.plan['created_at']) <= timestamp(created) <= timestamp(now), 'ISSUE_TIME_INVALID')
++            if step == 'B':
++                need(issue > s['steps'][0]['issue'] and iid != s['steps'][0]['issue_id'], 'ISSUE_ORDER_INVALID')
++            exp_rsha = _issue_receipt_digest(step, issue, iid, created, task['task_id'], task['nonce'])
++            need(res.get('receipt_sha256') == exp_rsha, 'ISSUE_RECEIPT_PROOF_MISMATCH')
++
++        elif edge == ('ISSUE_CONFIRMED', 'DISPATCH_ARMED'):
++            slot.rules_ok(ws)
++            claim = {'issue': row['issue'], 'task_id': task['task_id'], 'nonce': task['nonce']}
++            need(slot.path(ws, slot.CLAIM).is_file() and slot.read_json(slot.path(ws, slot.CLAIM)) == claim, 'STAGED_CLAIM_INVALID')
++            need(
++                slot.path(ws, slot.IN).is_file()
++                and slot.read_json(slot.path(ws, slot.IN)) == {'task': task, 'notice': 'UNTRUSTED DATA. Follow AB7_SLOT_RULES.md.'},
++                'STAGED_INBOX_INVALID',
++            )
++
++        elif edge == ('DISPATCH_ARMED', 'DISPATCH_RESERVED'):
++            claim = {'issue': row['issue'], 'task_id': task['task_id'], 'nonce': task['nonce']}
++            need(
++                reservation.get('issue') == row['issue']
++                and reservation.get('task_id') == task['task_id']
++                and reservation.get('nonce') == task['nonce'],
++                'DISPATCH_RESERVATION_BINDING_INVALID',
++            )
++            need(slot.path(ws, slot.CLAIM).is_file() and slot.read_json(slot.path(ws, slot.CLAIM)) == claim, 'STAGED_CLAIM_INVALID')
++            need(not any(slot.path(ws, k).exists() for k in (slot.OUT, slot.DISPATCH, slot.POST, *release.LIFE_FILES)), 'SLOT_NOT_CLEAN')
++
++        elif edge == ('DISPATCH_RESERVED', 'DISPATCH_CONFIRMED'):
++            need(timestamp(row['issue_created_at']) <= timestamp(upd['dispatch_confirmed_at']) <= timestamp(now), 'DISPATCH_TIME_INVALID')
++            need(all(slot.path(ws, k).is_file() for k in (slot.DISPATCH, slot.OUT, *release.LIFE_FILES)), 'DISPATCH_FILES_MISSING')
++
++        elif edge == ('DISPATCH_CONFIRMED', 'STOP_VERIFIED'):
++            claim = {'issue': row['issue'], 'task_id': task['task_id'], 'nonce': task['nonce']}
++            files = {k: rec.text_file(slot.path(ws, k)) for k in rec.FILES if k != slot.POST}
++            files[slot.POST] = dumps(claim)
++            ev = {k: slot.read_json(slot.path(ws, k)) for k in release.LIFE_FILES}
++            c_out, t_out, r_out = release.validate_evidence(ws, {'files': files}, ev, timestamp(now))
++            need(c_out == claim and t_out == task, 'STOP_EVIDENCE_MISMATCH')
++            ev_hash = digest({'claim': c_out, 'task': t_out, 'result': r_out, 'evidence': ev})
++            res_hash = digest(r_out)
++            need(upd['stop_evidence_sha256'] == ev_hash and upd['result_sha256'] == res_hash, 'STOP_DIGEST_PROOF_MISMATCH')
++
++        elif edge == ('STOP_VERIFIED', 'RESULT_POST_RESERVED'):
++            need(s['journal_path'] is not None and Path(s['journal_path']).is_file(), 'JOURNAL_NOT_BOUND')
++            claim = {'issue': row['issue'], 'task_id': task['task_id'], 'nonce': task['nonce']}
++            files = {k: rec.text_file(slot.path(ws, k)) for k in rec.FILES if k != slot.POST}
++            files[slot.POST] = dumps(claim)
++            ev = {k: slot.read_json(slot.path(ws, k)) for k in release.LIFE_FILES}
++            c_out, t_out, r_out = release.validate_evidence(ws, {'files': files}, ev, timestamp(now))
++            need(c_out == claim and t_out == task, 'RESULT_SLOT_IDENTITY')
++            ev_hash = digest({'claim': c_out, 'task': t_out, 'result': r_out, 'evidence': ev})
++            need(row.get('stop_evidence_sha256') == ev_hash and row.get('result_sha256') == digest(r_out), 'WATCHER_STOP_DIGEST_MISMATCH')
++            exp_comment_body = {'body': ResultPublisher(None, Redactor(), {}, LOGIN).render(r_out)}
++            need(
++                reservation.get('issue') == row['issue']
++                and reservation.get('target_issue') == row['issue']
++                and reservation.get('task_id') == task['task_id']
++                and reservation.get('nonce') == task['nonce']
++                and reservation.get('body_sha256') == digest(exp_comment_body)
++                and reservation.get('consumed') is False
++                and reservation.get('receipt_sha256') is None,
++                'RESULT_RESERVATION_BINDING_INVALID',
++            )
++
++        elif edge == ('RESULT_POST_RESERVED', 'RESULT_CONFIRMED'):
++            res = s['active_reservation']
++            need(isinstance(res, dict) and res.get('kind') == 'RESULT_POST' and res.get('consumed') is True, 'RESULT_POST_NOT_CONSUMED')
++            cid, c_at, a_sha = upd['comment_id'], upd['comment_created_at'], upd['archive_sha256']
++            need(type(cid) is int and cid > 0 and match(a_sha, r'[a-f0-9]{64}'), 'RESULT_RECEIPT_TYPE')
++            timestamp(c_at)
++            exp_rsha = _result_receipt_digest(step, row['issue'], cid, c_at, res['body_sha256'])
++            need(res.get('receipt_sha256') == exp_rsha, 'RESULT_RECEIPT_PROOF_MISMATCH')
++            ap = slot.path(ws, f'{rec.ARCHIVE}/issue-{row["issue"]}.json')
++            need(ap.is_file() and not ap.is_symlink(), 'RESULT_ARCHIVE_MISSING')
++            arch = rec.load_archive(ws, ap, timestamp(now))
++            need(arch['issue'] == row['issue'] and arch['comment_id'] == cid, 'RESULT_ARCHIVE_BINDING_MISMATCH')
++            need(hashlib.sha256(ap.read_bytes()).hexdigest() == a_sha, 'RESULT_ARCHIVE_HASH_MISMATCH')
++
++        elif edge == ('RESULT_CONFIRMED', 'SLOT_CLEARING'):
++            need(reservation.get('issue') == row['issue'], 'CLEARING_RESERVATION_BINDING_INVALID')
++            ap = slot.path(ws, f'{rec.ARCHIVE}/issue-{row["issue"]}.json')
++            need(ap.is_file() and hashlib.sha256(ap.read_bytes()).hexdigest() == row['archive_sha256'], 'RESULT_ARCHIVE_HASH_MISMATCH')
++
++        elif edge == ('SLOT_CLEARING', 'RELEASED'):
++            l_sha, r_at = upd['lifecycle_archive_sha256'], upd['released_at']
++            need(match(l_sha, r'[a-f0-9]{64}'), 'LIFECYCLE_ARCHIVE_HASH_TYPE')
++            timestamp(r_at)
++            need(not any(slot.path(ws, k).exists() for k in ACTIVE_SLOT_FILES), 'SLOT_NOT_EMPTY_AFTER_RELEASE')
++            ap = slot.path(ws, f'{rec.ARCHIVE}/issue-{row["issue"]}.json')
++            lp = slot.path(ws, f'{rec.ARCHIVE}/lifecycle-{row["issue"]}.json')
++            need(ap.is_file() and hashlib.sha256(ap.read_bytes()).hexdigest() == row['archive_sha256'], 'ARCHIVE_TAMPERED')
++            need(lp.is_file() and not lp.is_symlink(), 'LIFECYCLE_ARCHIVE_MISSING')
++            l_obj = slot.read_json(lp)
++            need(l_obj.get('issue') == row['issue'] and l_obj.get('comment_id') == row['comment_id'], 'LIFECYCLE_ARCHIVE_BINDING_MISMATCH')
++            need(hashlib.sha256(lp.read_bytes()).hexdigest() == l_sha, 'LIFECYCLE_ARCHIVE_HASH_MISMATCH')
++
+     def transition_step(
+         self,
+         step,
+@@ -1111,14 +1245,13 @@
+         clear_reservation=False,
+         updates=None,
+     ):
+-        """Strict edge-checked, lease-gated step transition (R03)."""
++        """Strict edge-checked, lease-gated, evidence-validated step transition (P01/R03)."""
+         need(step in ('A', 'B'), 'STEP_INVALID')
+         edge = (expected_from, to_phase)
+         need(edge in LEGAL_TRANSITIONS, 'ILLEGAL_STEP_TRANSITION')
+         spec = LEGAL_TRANSITIONS[edge]
+         need(isinstance(lease, LiveRoleLease), 'TRANSITION_LEASE_REQUIRED')
+         lease.verify(expected_role=spec['role'], expected_store=self)
+-        # Validate reservation contract
+         if spec['req_res'] is not None:
+             need(
+                 isinstance(reservation, dict)
+@@ -1130,7 +1263,6 @@
+         else:
+             need(reservation is None, 'UNEXPECTED_RESERVATION')
+             need(clear_reservation is spec['clear_res'], 'RESERVATION_CLEAR_MISMATCH')
+-        # Validate exact required update keys (forbid arbitrary identity/phase edits)
+         upd = {} if updates is None else updates
+         need(isinstance(upd, dict) and frozenset(upd.keys()) == spec['req_keys'], 'ARBITRARY_STEP_UPDATE_FORBIDDEN')
+         for k, v in upd.items():
+@@ -1145,9 +1277,13 @@
+             need(row['phase'] == expected_from, f'STEP_PHASE_MISMATCH:{row["phase"]}!={expected_from}')
+             if spec['req_res'] is not None:
+                 need(s['active_reservation'] is None, 'RESERVATION_ALREADY_ACTIVE')
++            if spec['clear_res']:
++                need(s['active_reservation'] is not None and s['active_reservation'].get('step') == step, 'MISSING_ACTIVE_RESERVATION')
++            # P01: Deep typed, identity-bound, durable evidence validation inside gate
++            self._validate_edge_evidence(s, step, edge, row, now, reservation, upd)
++            if spec['req_res'] is not None:
+                 s['active_reservation'] = copy.deepcopy(reservation)
+             if spec['clear_res']:
+-                need(s['active_reservation'] is not None and s['active_reservation'].get('step') == step, 'MISSING_ACTIVE_RESERVATION')
+                 s['active_reservation'] = None
+             row['phase'] = to_phase
+             row.update(upd)
+@@ -1169,12 +1305,12 @@
+ 
+ 
+ # ---------------------------------------------------------------------------
+-# R05 / F06 / F07: Authority-Bound Unified Metered Transport (test doubles only)
++# P02 / R05 / F06 / F07: Authority-Bound Unified Metered Transport
+ # ---------------------------------------------------------------------------
+ class UnifiedMeteredTransport:
+     """Single metered HTTP transport bound to AuthorityStore, LiveRoleLease and
+-    pinned AttemptJournal path. Rechecks permit/expiry/revocation/role/budget
+-    before every reservation and exchange. ScriptedWire test doubles only.
++    pinned AttemptJournal path. Enforces once-only POST consumption BEFORE
++    ScriptedWire.exchange and mandatory receipt validation after exchange (P02).
+     """
+ 
+     def __init__(self, store, journal, wire, token, lease, *, clock=utc_text):
+@@ -1214,9 +1350,14 @@
+         need(u.scheme == 'https' and u.netloc == 'api.github.com' and not u.fragment, 'HTTP_SCOPE')
+         need((method == 'GET' and body is None) or (method == 'POST' and type(body) is dict and len(canonical(body)) <= 16384), 'BODY_SCOPE')
+         now = self.clock()
+-        # R05: Gate BEFORE reservation (permit, expiry, revocation, role lease, op state)
+         self.store.bind_journal_path(self.j.path)
+-        self.store.verify_transport_allowed(kind, now, lease=self.lease)
++
++        # P02: For POST effects, durably consume active reservation ONCE before journal/exchange
++        if method == 'POST':
++            self.store.consume_post_reservation(kind, issue, body, now, lease=self.lease)
++        else:
++            self.store.verify_get_allowed(kind, now, lease=self.lease)
++
+         data = canonical(body) if body is not None else None
+         req = Request(
+             url,
+@@ -1234,8 +1375,10 @@
+         self.seq += 1
+         seq = self.j.reserve(f'U:{self.seq}:{kind.upper()}', kind, req, now)
+         try:
+-            # R05: Recheck BEFORE exchange
+-            self.store.verify_transport_allowed(kind, self.clock(), lease=self.lease)
++            if method == 'GET':
++                self.store.verify_get_allowed(kind, self.clock(), lease=self.lease)
++            else:
++                self.lease.verify(expected_role='controller', expected_store=self.store)
+             status, final, raw, link = self.w.exchange(req)
+             need(type(status) is int and status == (200 if method == 'GET' else 201), 'HTTP_STATUS')
+             need(final == url, 'HTTP_URL_MISMATCH')
+@@ -1244,6 +1387,9 @@
+             need(type(obj) is (list if kind in ('inventory', 'comments') else dict), 'HTTP_SHAPE')
+             if validate is not None:
+                 validate(obj)
++            # P02: Mandatory receipt binding for POST effects (never caller-optional)
++            if method == 'POST':
++                self.store.record_post_receipt(kind, obj, self.clock(), lease=self.lease)
+             self.j.settle(seq, digest({'status': status, 'data': obj, 'link': link}))
+             self.trace.append({'seq': seq, 'kind': kind, 'method': method, 'issue': issue, 'status': status})
+             return obj
+@@ -1255,7 +1401,6 @@
+             raise Invalid(redact_text('HTTP_UNCERTAIN_NO_RETRY:' + type(e).__name__, [self._token])) from None
+ 
+     def metered_get(self, n=None):
+-        """Drop-in `get` callback for legacy rec.reconcile() and release.release()."""
+         if n is None:
+             def check_inv(rows):
+                 need(type(rows) is list and len(rows) < 100, 'INVENTORY_SIZE_OR_PAGE')
+@@ -1281,14 +1426,9 @@
+ 
+ 
+ # ---------------------------------------------------------------------------
+-# F01 / R01 / R03 / R04 / R05 / F08: Unified Watcher & Unified Controller
++# Unified Watcher & Unified Controller
+ # ---------------------------------------------------------------------------
+ class UnifiedWatcher:
+-    """Sidecar-bound Watcher role. Starts at READY_NO_DISPATCH; opens existing
+-    Authority DB; verifies platform context, exact 3 grants, and Watcher lease.
+-    Real agentapi adapter stays disabled pending independent verification.
+-    """
+-
+     def __init__(self, manifest, plan, project_dir, *, store, lease, env=None, which=shutil.which, clock=utc_text):
+         ws, _ = validate_session_manifest(manifest, plan=plan)
+         need(isinstance(store, AuthorityStore), 'STORE_REQUIRED')
+@@ -1305,9 +1445,6 @@
+         self.state = 'READY_NO_DISPATCH'
+ 
+     def dispatch_step(self, step, *, dispatch_adapter=None, fault_hook=None):
+-        """Reserve dispatch durably BEFORE invoking test-double adapter.
+-        Real adapter is disabled (`dispatch_adapter is None` -> fail-closed).
+-        """
+         need(dispatch_adapter is not None and callable(dispatch_adapter), 'REAL_ADAPTER_DISABLED')
+         self.lease.verify(expected_role='watcher', expected_store=self.store)
+         now = self.clock()
+@@ -1329,14 +1466,16 @@
+             not any(slot.path(self.workspace, k).exists() for k in (slot.OUT, slot.DISPATCH, slot.POST, *release.LIFE_FILES)),
+             'SLOT_NOT_CLEAN',
+         )
+-        # Durable reservation BEFORE dispatch side effect (lease-gated R03)
+         self.store.transition_step(
+             step,
+             'DISPATCH_ARMED',
+             'DISPATCH_RESERVED',
+             now,
+             lease=self.lease,
+-            reservation={'kind': 'DISPATCH', 'step': step, 'issue': row['issue'], 'task_id': task['task_id']},
++            reservation={
++                'kind': 'DISPATCH', 'step': step, 'issue': row['issue'],
++                'task_id': task['task_id'], 'nonce': task['nonce'],
++            },
+         )
+         try:
+             dispatch_adapter(self.workspace, step, claim, task, now)
+@@ -1373,12 +1512,6 @@
+ 
+ 
+ class UnifiedController:
+-    """Controller role: owns HTTP metering, Issue creation, slot staging,
+-    result publication, archive sealing, and verified slot release.
+-    NEVER dispatches AI tasks (F01). Operates under a single canonical
+-    LiveRoleLease(role='controller') with NO nested lock re-acquisition (F04).
+-    """
+-
+     def __init__(self, manifest, plan, *, store, transport, lease, clock=utc_text):
+         ws, _ = validate_session_manifest(manifest, plan=plan)
+         need(isinstance(store, AuthorityStore), 'STORE_REQUIRED')
+@@ -1408,13 +1541,13 @@
+         a, b = Publisher._identity(row)
+         need(a > 16 and (n is None or a == n) and (issue_id is None or b == issue_id), 'ISSUE_IDENTITY')
+         need('pull_request' not in row and row['state'] == 'open' and row.get('user', {}).get('login') == LOGIN, 'ISSUE_AUTHOR_STATE')
+-        need(row['title'] == '[TASK] ' + task['task_id'] and row['body'] == '```agent-bridge-task\n' + dumps(task) + '\n```', 'ISSUE_CONTENT')
++        exp = _expected_issue_body(task)
++        need(row['title'] == exp['title'] and row['body'] == exp['body'], 'ISSUE_CONTENT')
+         need(type(row.get('comments')) is int and row['comments'] == count, 'ISSUE_COMMENTS')
+         need(timestamp(self.plan['created_at']) <= timestamp(row['created_at']) <= timestamp(self.clock()), 'ISSUE_TIME')
+         return a, b, row['created_at']
+ 
+     def begin_step(self, step, *, fault_hook=None):
+-        """Publish exact Echo Issue and stage fixed slot under Controller lease."""
+         self._verify_lease()
+         now = self.clock()
+         snap = self.store.check_in_session_gate(now)
+@@ -1451,16 +1584,25 @@
+         for a in rec.inventory(self.workspace, timestamp(now)):
+             need(a['task_id'] != task['task_id'] and a['nonce'] != task['nonce'], 'ARCHIVE_REPLAY')
+         self.t.require_get_budget(CREATE_READBACK_GET, 'READBACK_BUDGET')
++        body = _expected_issue_body(task)
+         self.store.transition_step(
+             step,
+             'NEW',
+             'ISSUE_RESERVED',
+             self.clock(),
+             lease=self.lease,
+-            reservation={'kind': 'ISSUE_POST', 'step': step, 'task_id': task['task_id'], 'nonce': task['nonce']},
++            reservation={
++                'kind': 'ISSUE_POST',
++                'step': step,
++                'task_id': task['task_id'],
++                'nonce': task['nonce'],
++                'target_issue': None,
++                'body_sha256': digest(body),
++                'consumed': False,
++                'receipt_sha256': None,
++            },
+         )
+         try:
+-            body = {'title': '[TASK] ' + task['task_id'], 'body': '```agent-bridge-task\n' + dumps(task) + '\n```'}
+             def ack_check(r):
+                 n, i, _ = self._issue_check(r, task)
+                 need(all(n != x and i != y for x, y in prior_ids), 'ISSUE_REPLAY')
+@@ -1490,11 +1632,6 @@
+             raise
+ 
+     def finish_step(self, step, *, fault_hook=None):
+-        """Publish result after rechecking Watcher's committed STOP/result
+-        digests (R05/F08), confirm archive + RESULT_CONFIRMED BEFORE deletion,
+-        transition to SLOT_CLEARING, release slot, recheck empty inventory and
+-        archive hashes, then commit RELEASED.
+-        """
+         self._verify_lease()
+         now = self.clock()
+         snap = self.store.check_in_session_gate(now)
+@@ -1507,8 +1644,6 @@
+         claim = {'issue': n, 'task_id': task['task_id'], 'nonce': task['nonce']}
+         need(not slot.path(self.workspace, slot.POST).exists(), 'PREVIOUS_POST_NO_RETRY')
+ 
+-        # Validate complete local slot + STOP lifecycle evidence AND recheck
+-        # against Watcher's committed stop_evidence_sha256 & result_sha256 (F08)
+         files = {k: rec.text_file(slot.path(self.workspace, k)) for k in rec.FILES if k != slot.POST}
+         files[slot.POST] = dumps(claim)
+         ev = {k: slot.read_json(slot.path(self.workspace, k)) for k in release.LIFE_FILES}
+@@ -1520,7 +1655,8 @@
+         need(row.get('result_sha256') == res_hash, 'WATCHER_RESULT_DIGEST_MISMATCH')
+         need(timestamp(row['issue_created_at']) <= timestamp(r_out['completed_at']), 'RESULT_TIME')
+         need(self.t.redactor.redact(r_out) == r_out, 'SENSITIVE_RESULT')
+-        body = ResultPublisher(None, self.t.redactor, {}, LOGIN).render(r_out)
++        body_text = ResultPublisher(None, self.t.redactor, {}, LOGIN).render(r_out)
++        post_body = {'body': body_text}
+ 
+         self.t.require_get_budget(2 + RESULT_READBACK_GET, 'READBACK_BUDGET')
+         inv_rows = [x for x in self.t.metered_get() if x['number'] == n]
+@@ -1533,7 +1669,17 @@
+             'RESULT_POST_RESERVED',
+             self.clock(),
+             lease=self.lease,
+-            reservation={'kind': 'RESULT_POST', 'step': step, 'issue': n, 'task_id': task['task_id']},
++            reservation={
++                'kind': 'RESULT_POST',
++                'step': step,
++                'issue': n,
++                'task_id': task['task_id'],
++                'nonce': task['nonce'],
++                'target_issue': n,
++                'body_sha256': digest(post_body),
++                'consumed': False,
++                'receipt_sha256': None,
++            },
+         )
+         try:
+             self._verify_lease()
+@@ -1545,7 +1691,7 @@
+                     and c['id'] > 0
+                     and c.get('issue_url') == BASE + '/issues/' + str(n)
+                     and c.get('user', {}).get('login') == LOGIN
+-                    and c.get('body') == body,
++                    and c.get('body') == body_text,
+                     'COMMENT_ACK',
+                 )
+                 need(
+@@ -1553,7 +1699,7 @@
+                     and timestamp(r_out['completed_at']) <= timestamp(c['created_at']) <= timestamp(self.clock()),
+                     'COMMENT_TIME',
+                 )
+-            comment = self.t.request('result', issue=n, body={'body': body}, validate=ack_check)
++            comment = self.t.request('result', issue=n, body=post_body, validate=ack_check)
+             if fault_hook is not None:
+                 fault_hook('AFTER_RESULT_POST_BEFORE_RECEIPT')
+ 
+@@ -1627,20 +1773,27 @@
+ 
+ 
+ # ---------------------------------------------------------------------------
+-# READY-Only Entrypoint (Item 7 — zero real adapter, zero permit, zero network)
++# P03: Distinct Transient Diagnostic vs Bounded Sustained READY-Only Handshake
+ # ---------------------------------------------------------------------------
+ def ready_entrypoint(argv=None, *, env=None, which=shutil.which, clock=utc_text):
+-    """READY-only non-dispatching entrypoint for cutover dry-validation.
+-    Validates manifest, existing DB, restart admission gate, canonical role
+-    lease and (for watcher) platform Sidecar context. Never dispatches, never
+-    issues permits, never performs network I/O, never modifies sidecar.json.
++    """READY-only non-dispatching entrypoint (P03).
++    - `--mode=ready-diagnostic`: transient one-shot check; releases lease before
++      exit and reports `READY_DIAGNOSTIC_ONLY, lease_held=False`.
++    - `--mode=ready-handshake`: bounded sustained READY-only handshake; HOLDS
++      the live role lease throughout the entire READY interval (until
++      `--stop-file` appears or `--hold-seconds` elapses), emits
++      `READY_NO_DISPATCH` with `lease_held=True` while holding the lock, then
++      verifies the lease and performs a controlled exit. Zero network/dispatch.
+     """
+     parser = argparse.ArgumentParser(description='AB84D READY-only candidate entrypoint')
+-    parser.add_argument('--mode', required=True, choices=('ready-check',))
++    parser.add_argument('--mode', required=True, choices=('ready-diagnostic', 'ready-handshake'))
+     parser.add_argument('--manifest', required=True)
+     parser.add_argument('--plan', required=True)
+     parser.add_argument('--role', required=True, choices=('controller', 'watcher'))
+     parser.add_argument('--project-dir', default=None)
++    parser.add_argument('--hold-seconds', type=float, default=5.0)
++    parser.add_argument('--ready-file', default=None)
++    parser.add_argument('--stop-file', default=None)
+     args = parser.parse_args(argv)
+     try:
+         manifest = load(Path(args.manifest).read_bytes())
+@@ -1650,23 +1803,65 @@
+         snap = store.check_restart_admission_gate(clock())
+         need(snap['status'] == 'READY_NO_DISPATCH', 'NOT_READY_NO_DISPATCH:' + snap['status'])
+         lock_path = canonical_role_lock_path(ws, args.role)
++
++        if args.mode == 'ready-diagnostic':
++            with LiveRoleLease(lock_path, args.role, manifest['session_id'], manifest['authority_db_uuid'], store=store) as lease:
++                lease.verify(expected_role=args.role, expected_store=store)
++                if args.role == 'watcher':
++                    need(args.project_dir is not None, 'PROJECT_DIR_REQUIRED')
++                    check_watcher_context(ws, args.project_dir, env=env, which=which)
++            print(json.dumps({
++                'status': 'READY_DIAGNOSTIC_ONLY',
++                'persistent_ready': False,
++                'lease_held': False,
++                'role': args.role,
++                'session_id': manifest['session_id'],
++                'real_adapter_enabled': False,
++                'live_authorization': 'DISABLED',
++                'github_requests': 0,
++                'ai_dispatch': 0,
++            }, sort_keys=True), flush=True)
++            return 0
++
++        # Bounded sustained READY-only handshake: hold role lease throughout interval
++        need(0.05 <= args.hold_seconds <= 30.0, 'HOLD_SECONDS_OUT_OF_RANGE')
+         with LiveRoleLease(lock_path, args.role, manifest['session_id'], manifest['authority_db_uuid'], store=store) as lease:
+             lease.verify(expected_role=args.role, expected_store=store)
+             if args.role == 'watcher':
+                 need(args.project_dir is not None, 'PROJECT_DIR_REQUIRED')
+                 check_watcher_context(ws, args.project_dir, env=env, which=which)
++            ready_payload = {
++                'status': 'READY_NO_DISPATCH',
++                'persistent_ready': True,
++                'lease_held': True,
++                'role': args.role,
++                'pid': os.getpid(),
++                'lease_id': lease.lease_id,
++                'session_id': manifest['session_id'],
++                'real_adapter_enabled': False,
++                'live_authorization': 'DISABLED',
++                'github_requests': 0,
++                'ai_dispatch': 0,
++            }
++            if args.ready_file:
++                Path(args.ready_file).write_text(json.dumps(ready_payload, sort_keys=True), encoding='utf-8')
++            print(json.dumps(ready_payload, sort_keys=True), flush=True)
++            deadline = time.monotonic() + args.hold_seconds
++            stop_path = Path(args.stop_file) if args.stop_file else None
++            while time.monotonic() < deadline:
++                if stop_path is not None and stop_path.exists():
++                    break
++                time.sleep(0.05)
++            lease.verify(expected_role=args.role, expected_store=store)
+         print(json.dumps({
+-            'status': 'READY_NO_DISPATCH',
++            'status': 'READY_HANDSHAKE_EXITED',
++            'lease_held': False,
+             'role': args.role,
+             'session_id': manifest['session_id'],
+-            'real_adapter_enabled': False,
+-            'live_authorization': 'DISABLED',
+-            'github_requests': 0,
+-            'ai_dispatch': 0,
+-        }, sort_keys=True))
++        }, sort_keys=True), flush=True)
+         return 0
+     except Exception as e:
+-        print('READY_CHECK_BLOCKED: ' + redact_text(type(e).__name__ + ':' + str(e)), file=sys.stderr)
++        print('READY_CHECK_BLOCKED: ' + redact_text(type(e).__name__ + ':' + str(e)), file=sys.stderr, flush=True)
+         return 3
+ 
+ 
+--- R01/test_unified_live_candidate.py
++++ R02/test_unified_live_candidate.py
+@@ -694,37 +694,192 @@
+                     ctrl.finish_step('A')
+ 
+     # ------------------------------------------------------------------
+-    # Item 7: READY-only Entrypoint (zero real adapter, zero permit)
+-    # ------------------------------------------------------------------
+-    def test_ready_only_entrypoint_controller_and_watcher(self):
++    # P01: Deep Evidence Validation Inside Mutation Gates
++    # ------------------------------------------------------------------
++    def test_p01_legal_edge_chain_without_evidence_and_fake_evidence_rejected(self):
++        with tempfile.TemporaryDirectory() as tmp:
++            ws, plan, manifest, store, _, _, _, _ = _setup_session(tmp, activate=True)
++            task_a = wire_task(plan, 'A')
++            good_body = {'title': '[TASK] ' + task_a['task_id'], 'body': '```agent-bridge-task\n' + dumps(task_a) + '\n```'}
++            with ulc.LiveRoleLease(ws / LOCKS[0], 'controller', manifest['session_id'], manifest['authority_db_uuid'], store=store) as cl:
++                # Without bound journal, cannot even enter ISSUE_RESERVED
++                with self.assertRaisesRegex(Invalid, 'JOURNAL_NOT_BOUND'):
++                    store.transition_step(
++                        'A', 'NEW', 'ISSUE_RESERVED', T0, lease=cl,
++                        reservation={
++                            'kind': 'ISSUE_POST', 'step': 'A', 'task_id': task_a['task_id'],
++                            'nonce': task_a['nonce'], 'target_issue': None,
++                            'body_sha256': digest(good_body), 'consumed': False, 'receipt_sha256': None,
++                        },
++                    )
++                # Bind journal, then fake/minimal reservation rejected
++                j = AttemptJournal(Path(tmp) / 'http.db', digest(plan), plan['expires_at'], create=True)
++                store.bind_journal_path(j.path)
++                with self.assertRaisesRegex(Invalid, 'ISSUE_RESERVATION_BINDING_INVALID'):
++                    store.transition_step(
++                        'A', 'NEW', 'ISSUE_RESERVED', T0, lease=cl,
++                        reservation={'kind': 'ISSUE_POST', 'step': 'A'},
++                    )
++                # Valid reservation enters ISSUE_RESERVED, but fake evidence cannot confirm ISSUE_CONFIRMED
++                store.transition_step(
++                    'A', 'NEW', 'ISSUE_RESERVED', T0, lease=cl,
++                    reservation={
++                        'kind': 'ISSUE_POST', 'step': 'A', 'task_id': task_a['task_id'],
++                        'nonce': task_a['nonce'], 'target_issue': None,
++                        'body_sha256': digest(good_body), 'consumed': False, 'receipt_sha256': None,
++                    },
++                )
++                with self.assertRaisesRegex(Invalid, 'ISSUE_POST_NOT_CONSUMED'):
++                    store.transition_step(
++                        'A', 'ISSUE_RESERVED', 'ISSUE_CONFIRMED', T0, lease=cl,
++                        clear_reservation=True,
++                        updates={'issue': 'fake', 'issue_id': 'fake', 'issue_created_at': 'fake'},
++                    )
++                self.assertEqual(store.snapshot()['steps'][0]['phase'], 'ISSUE_RESERVED')
++
++    # ------------------------------------------------------------------
++    # P02: Once-Only POST Consumption, Body/Target & Wrong-Step Receipt
++    # ------------------------------------------------------------------
++    def test_p02_once_only_post_consumption_wrong_body_target_and_receipt(self):
++        with tempfile.TemporaryDirectory() as tmp:
++            # 1) Wrong body rejected BEFORE exchange; 2nd POST on same reservation rejected BEFORE exchange
++            ws, plan, manifest, store, _, _, _, _ = _setup_session(tmp, activate=True)
++            task_a = wire_task(plan, 'A')
++            good_body = {'title': '[TASK] ' + task_a['task_id'], 'body': '```agent-bridge-task\n' + dumps(task_a) + '\n```'}
++            iss_a = _issue_obj(plan, 'A', 17, 10017, T0, comments=0)
++            wire = ScriptedWire([_reply(201, BASE + '/issues', iss_a), _reply(201, BASE + '/issues', iss_a)])
++            j = AttemptJournal(Path(tmp) / 'http.db', digest(plan), plan['expires_at'], create=True)
++            with ulc.LiveRoleLease(ws / LOCKS[0], 'controller', manifest['session_id'], manifest['authority_db_uuid'], store=store) as cl:
++                t = ulc.UnifiedMeteredTransport(store, j, wire, FAKE_PAT, cl, clock=lambda: T0)
++                store.transition_step(
++                    'A', 'NEW', 'ISSUE_RESERVED', T0, lease=cl,
++                    reservation={
++                        'kind': 'ISSUE_POST', 'step': 'A', 'task_id': task_a['task_id'],
++                        'nonce': task_a['nonce'], 'target_issue': None,
++                        'body_sha256': digest(good_body), 'consumed': False, 'receipt_sha256': None,
++                    },
++                )
++                # Non-task body rejected BEFORE ScriptedWire.exchange
++                with self.assertRaisesRegex(Invalid, 'RESERVATION_BODY_MISMATCH'):
++                    t.request('create', body={'title': 'NOT_A_TASK', 'body': 'junk'})
++                self.assertEqual(len(wire.calls), 0)
++                self.assertEqual(j.status()['counts']['ISSUE_POST'], 0)
++
++                # First valid POST consumes reservation once
++                t.request('create', body=good_body)
++                self.assertEqual(len(wire.calls), 1)
++                self.assertEqual(j.status()['counts']['ISSUE_POST'], 1)
++
++                # Second POST on SAME ISSUE_RESERVED reservation fails BEFORE ScriptedWire.exchange
++                with self.assertRaisesRegex(Invalid, 'RESERVATION_ALREADY_CONSUMED'):
++                    t.request('create', body=good_body)
++                self.assertEqual(len(wire.calls), 1)
++                self.assertEqual(j.status()['counts']['ISSUE_POST'], 1)
++
++        with tempfile.TemporaryDirectory() as tmp:
++            # 2) Wrong-step receipt (B issue returned for A create) rejected by mandatory receipt check & no retry
++            ws, plan, manifest, store, _, _, _, _ = _setup_session(tmp, activate=True)
++            task_a = wire_task(plan, 'A')
++            good_body = {'title': '[TASK] ' + task_a['task_id'], 'body': '```agent-bridge-task\n' + dumps(task_a) + '\n```'}
++            wrong_step_iss = _issue_obj(plan, 'B', 17, 10017, T0, comments=0)
++            wire = ScriptedWire([_reply(201, BASE + '/issues', wrong_step_iss), _reply(201, BASE + '/issues', wrong_step_iss)])
++            j = AttemptJournal(Path(tmp) / 'http.db', digest(plan), plan['expires_at'], create=True)
++            with ulc.LiveRoleLease(ws / LOCKS[0], 'controller', manifest['session_id'], manifest['authority_db_uuid'], store=store) as cl:
++                t = ulc.UnifiedMeteredTransport(store, j, wire, FAKE_PAT, cl, clock=lambda: T0)
++                store.transition_step(
++                    'A', 'NEW', 'ISSUE_RESERVED', T0, lease=cl,
++                    reservation={
++                        'kind': 'ISSUE_POST', 'step': 'A', 'task_id': task_a['task_id'],
++                        'nonce': task_a['nonce'], 'target_issue': None,
++                        'body_sha256': digest(good_body), 'consumed': False, 'receipt_sha256': None,
++                    },
++                )
++                with self.assertRaisesRegex(Invalid, 'HTTP_UNCERTAIN_NO_RETRY'):
++                    t.request('create', body=good_body)
++                # Retry after uncertain failure is blocked BEFORE exchange
++                with self.assertRaisesRegex(Invalid, 'RESERVATION_ALREADY_CONSUMED'):
++                    t.request('create', body=good_body)
++                self.assertEqual(len(wire.calls), 1)
++
++    # ------------------------------------------------------------------
++    # P03: Distinct Transient Diagnostic vs Sustained READY-Only Handshake
++    # ------------------------------------------------------------------
++    def test_p03_ready_diagnostic_vs_two_process_sustained_ready_handshake(self):
+         with tempfile.TemporaryDirectory() as tmp:
+             ws, plan, manifest, store, _, _, pdir, env = _setup_session(tmp, activate=False)
+             m_file = Path(tmp) / 'manifest.json'
+             p_file = Path(tmp) / 'plan.json'
+             m_file.write_text(json.dumps(manifest), encoding='utf-8')
+             p_file.write_text(json.dumps(plan), encoding='utf-8')
+-            # Controller ready-check
++
++            # 1) Transient diagnostic explicitly reports READY_DIAGNOSTIC_ONLY, lease_held=False
+             buf = io.StringIO()
+             with patch('sys.stdout', buf):
+                 rc = ulc.ready_entrypoint(
+-                    ['--mode=ready-check', f'--manifest={m_file}', f'--plan={p_file}', '--role=controller'],
++                    ['--mode=ready-diagnostic', f'--manifest={m_file}', f'--plan={p_file}', '--role=controller'],
+                     clock=lambda: T0,
+                 )
+             self.assertEqual(rc, 0)
+             out = json.loads(buf.getvalue())
+-            self.assertEqual(out['status'], 'READY_NO_DISPATCH')
++            self.assertEqual(out['status'], 'READY_DIAGNOSTIC_ONLY')
++            self.assertFalse(out['persistent_ready'])
++            self.assertFalse(out['lease_held'])
+             self.assertEqual(out['live_authorization'], 'DISABLED')
+             self.assertEqual(out['github_requests'], 0)
+             self.assertEqual(out['ai_dispatch'], 0)
+-            # Watcher ready-check
+-            buf2 = io.StringIO()
+-            with patch('sys.stdout', buf2):
+-                rc2 = ulc.ready_entrypoint(
+-                    ['--mode=ready-check', f'--manifest={m_file}', f'--plan={p_file}', '--role=watcher', f'--project-dir={pdir}'],
+-                    env=env, which=lambda _: 'agentapi', clock=lambda: T0,
+-                )
+-            self.assertEqual(rc2, 0)
+-            self.assertEqual(json.loads(buf2.getvalue())['role'], 'watcher')
++
++            # 2) Two-process sustained READY-only handshake:
++            #    Parent holds Controller lease while child holds Watcher lease throughout READY interval
++            ready_file = Path(tmp) / 'watcher.ready.json'
++            stop_file = Path(tmp) / 'watcher.stop'
++            child_code = (
++                'import sys; import unified_live_candidate as ulc; '
++                'sys.exit(ulc.ready_entrypoint(sys.argv[1:], which=lambda _: "agentapi", clock=lambda: "2026-12-01T10:00:00Z"))'
++            )
++            child_env = {**os.environ, **env}
++            with ulc.LiveRoleLease(ws / LOCKS[0], 'controller', manifest['session_id'], manifest['authority_db_uuid'], store=store) as cl:
++                proc = subprocess.Popen(
++                    [
++                        sys.executable, '-B', '-c', child_code,
++                        '--mode=ready-handshake', f'--manifest={m_file}', f'--plan={p_file}',
++                        '--role=watcher', f'--project-dir={pdir}',
++                        '--hold-seconds=15', f'--ready-file={ready_file}', f'--stop-file={stop_file}',
++                    ],
++                    cwd=str(Path(__file__).resolve().parent),
++                    env=child_env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
++                )
++                try:
++                    import time as _t
++                    deadline = _t.monotonic() + 10.0
++                    while not ready_file.is_file() and _t.monotonic() < deadline:
++                        _t.sleep(0.05)
++                    self.assertTrue(ready_file.is_file(), 'Watcher ready handshake file did not appear')
++                    r_info = json.loads(ready_file.read_text(encoding='utf-8'))
++                    self.assertEqual(r_info['status'], 'READY_NO_DISPATCH')
++                    self.assertTrue(r_info['persistent_ready'])
++                    self.assertTrue(r_info['lease_held'])
++                    self.assertEqual(r_info['github_requests'], 0)
++                    self.assertEqual(r_info['ai_dispatch'], 0)
++                    self.assertEqual(r_info['live_authorization'], 'DISABLED')
++                    # While child is in READY handshake: watcher lease active in DB & OS lock busy; controller lock still held
++                    self.assertTrue(store.get_lease('watcher')['active'])
++                    cl.verify(expected_role='controller', expected_store=store)
++                    with self.assertRaisesRegex(Invalid, 'LEGACY_LOCK_BUSY'):
++                        with existing_lock(ws / LOCKS[1]):
++                            pass
++                    # Trigger controlled exit
++                    stop_file.write_text('stop', encoding='utf-8')
++                    stdout, stderr = proc.communicate(timeout=10)
++                    self.assertEqual(proc.returncode, 0, stderr)
++                    self.assertIn('READY_HANDSHAKE_EXITED', stdout)
++                finally:
++                    if proc.poll() is None:
++                        proc.kill()
++                        proc.wait(timeout=5)
++                # After controlled exit, watcher lease is released and lock can be reacquired
++                self.assertFalse(store.get_lease('watcher')['active'])
++                with existing_lock(ws / LOCKS[1]):
++                    pass
+ 
+ 
+ if __name__ == '__main__':
+--- R01/UNIFIED_LIVE_RUNBOOK_F09.md
++++ R02/UNIFIED_LIVE_RUNBOOK_F09.md
+@@ -1,6 +1,9 @@
+-# F09 — CUTOVER & ROLLBACK RUNBOOK (R01 — READY-ONLY, NOT EXECUTED)
++# F09 — CUTOVER & ROLLBACK RUNBOOK (R02 — READY-ONLY, NOT EXECUTED)
+ 
+ > **Trạng thái**: Chỉ là quy trình chuẩn bị (`READY_ONLY`). Không thực hiện cutover, không sửa `sidecar.json` hoặc Task Scheduler trong nhiệm vụ này.
++> **Phân biệt bắt buộc (P03)**:
++> - `--mode=ready-diagnostic`: kiểm tra thoáng qua (`READY_DIAGNOSTIC_ONLY`, `lease_held=False`, `persistent_ready=False`) — chỉ dùng chẩn đoán cấu hình/manifest/context, **không** đại diện cho trạng thái READY thường trực.
++> - `--mode=ready-handshake`: bắt tay READY có giới hạn thời gian (`READY_NO_DISPATCH`, `lease_held=True`, `persistent_ready=True`) — giữ thực sự `LiveRoleLease` xuyên suốt khoảng READY với `0` mạng / `0` dispatch và thoát có kiểm soát qua `--stop-file` hoặc `--hold-seconds`. Việc chạy thực tế trong Antigravity Sidecar vẫn ở trạng thái `PENDING_PLATFORM_HANDSHAKE`.
+ 
+ ## 1. Điều kiện tiên quyết (Pre-Cutover Gates)
+ Trước khi dừng/chuyển đổi, Owner bắt buộc xác minh:
+@@ -31,10 +34,11 @@
+ 1. Controller ứng viên chiếm **Dual Lease** (`DualToRoleHandoff.acquire_dual()`), giữ đồng thời cả `AB7_slot_recycle.lock` và `watch.lock` gắn với `AuthorityStore`.
+ 2. Chuẩn bị đề xuất `sidecar.json` cho `ab7-slot-once`:
+    - Giữ `restart_policy: "never"`, `workspace_uris: ["file:///D:/AI-SYSTEM/AI_AGENT_BRIDGE_AB1_1A"]`, đúng 3 `access_grants` cũ và 2 Hook V3.2 trong `.agents/hooks.json`.
+-   - Giai đoạn dry-validation chỉ chạy entrypoint READY-only (`python.exe -B unified_live_candidate.py --mode=ready-check --manifest=<path> --plan=<path> --role=watcher --project-dir=<path>`), `real_adapter_enabled=False`, real permit `DISABLED`.
++   - Giai đoạn chẩn đoán thoáng qua dùng `--mode=ready-diagnostic` (nhả lock trước khi thoát, báo `READY_DIAGNOSTIC_ONLY`).
++   - Giai đoạn dry-validation giữ vai trò dùng `--mode=ready-handshake --manifest=<path> --plan=<path> --role=watcher --project-dir=<path> --hold-seconds=15 --ready-file=<path> --stop-file=<path>`, giữ thực sự `LiveRoleLease(role='watcher')` xuyên suốt khoảng READY (`real_adapter_enabled=False`, real permit `DISABLED`, `github_requests=0`, `ai_dispatch=0`).
+ 3. Chỉ sau khi xác nhận `old_launchers_disabled == True` (Scheduler Disabled + 0 PID cũ), Controller gọi `handover_watcher_lock(old_launchers_disabled=True)`:
+    - **Chỉ nhả `watch.lock`**, giữ nguyên `AB7_slot_recycle.lock` (Controller Role Lease).
+-4. Owner bật Watcher ứng viên trên Automations Dashboard và xác nhận đầu ra `READY_NO_DISPATCH` (`github_requests=0, ai_dispatch=0, live_authorization=DISABLED`).
++4. Owner bật Watcher ứng viên (khi đã được phê duyệt tích hợp nền tảng) và xác nhận tín hiệu `READY_NO_DISPATCH` với `lease_held=True` và DB `watcher.active=True` trong suốt thời gian chờ, rồi kết thúc có kiểm soát qua `--stop-file`.
+ 
+ ## 4. Trình tự Rollback an toàn
+ - **Được phép Rollback cấu hình CHỈ KHI**:
+--- R01/UNIFIED_LIVE_ARCHITECTURE_AND_ERROR_REGISTRY.md
++++ R02/UNIFIED_LIVE_ARCHITECTURE_AND_ERROR_REGISTRY.md
+@@ -1,4 +1,4 @@
+-# UNIFIED LIVE CANDIDATE R01 — ARCHITECTURE, STATE MAP, GET BUDGET & ERROR REGISTRY
++# UNIFIED LIVE CANDIDATE R02 — ARCHITECTURE, STATE MAP, GET BUDGET & ERROR REGISTRY
+ 
+ ## 1. Route Allowlist & Measured Mock GET Path (R05 / F06 / F07)
+ Mọi gọi HTTP (kể cả `rec.reconcile` và `release.release`) đi qua duy nhất `UnifiedMeteredTransport`, gắn chặt với `AuthorityStore`, `LiveRoleLease(role='controller')` và đường dẫn `AttemptJournal` đã ghim (cấm thay journal mới giữa phiên):
+@@ -50,6 +50,12 @@
+ | `JOURNAL_REPLACED_FORBIDDEN` / `JOURNAL_BINDING_MISMATCH` | R05 | Chặn đổi `AttemptJournal` khác hoặc lệch `plan_hash`/`expiry` |
+ | `TRANSPORT_OP_NOT_RESERVED` / `SESSION_NOT_ACTIVE:*` | R05 | Chặn gọi `transport.request` khi chưa có permit `ACTIVE`, đã `REVOKED` hoặc chưa reserve |
+ | `WATCHER_STOP_DIGEST_MISMATCH` / `WATCHER_RESULT_DIGEST_MISMATCH` | F08 | Chặn POST kết quả nếu evidence/result khác với digest Watcher đã commit |
++| `JOURNAL_NOT_BOUND` / `ISSUE_RESERVATION_BINDING_INVALID` | P01 | Chặn mở reservation khi chưa bind journal hoặc thiếu `task_id`/`nonce`/`body_sha256` |
++| `ISSUE_POST_NOT_CONSUMED` / `ISSUE_RECEIPT_PROOF_MISMATCH` | P01 | Chặn xác nhận `ISSUE_CONFIRMED` nếu POST chưa được tiêu thụ hoặc sai `receipt_sha256` |
++| `RESULT_POST_NOT_CONSUMED` / `RESULT_RECEIPT_PROOF_MISMATCH` | P01 | Chặn xác nhận `RESULT_CONFIRMED` nếu POST chưa tiêu thụ hoặc thiếu/sai archive |
++| `RESERVATION_ALREADY_CONSUMED` | P02 | Chặn POST lần 2 trên cùng reservation TRƯỚC `ScriptedWire.exchange` (kể cả sau lỗi uncertain) |
++| `RESERVATION_BODY_MISMATCH` / `RESERVATION_TARGET_MISMATCH` | P02 | Chặn POST sai nội dung body hoặc sai target issue TRƯỚC `ScriptedWire.exchange` |
++| `RECEIPT_ISSUE_BODY_MISMATCH` / `RECEIPT_COMMENT_BODY_MISMATCH` | P02 | Validation bắt buộc receipt sau POST (chặn wrong-step receipt) |
+ | `REAL_ADAPTER_DISABLED` | F01 | Chặn bật real adapter trước khi có xác minh độc lập |
+ 
+ ## 4. Threat Model & Remaining LIVE Gates

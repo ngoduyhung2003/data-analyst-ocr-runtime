@@ -1,0 +1,10 @@
+{
+  "utc": "2026-12-03T09:09:33.250229+00:00",
+  "executable": "C:\\Users\\Asus-FPT\\AppData\\Local\\Programs\\Ollama\\ollama.exe",
+  "version_output": "ollama version is 0.40.19",
+  "ram_free_gb": 2.94,
+  "api_ps_before": {
+    "models": []
+  },
+  "port_8791_free": true
+}

@@ -1,0 +1,214 @@
+{
+  "task_id": "CAD-M1.3-GW-SEC-01-R04",
+  "run_id": "gw_sec_01_r04_20261202_1255",
+  "total_baseline_tests": 25,
+  "total_security_tests": 20,
+  "total_regression_tests": 45,
+  "entries": [
+    {
+      "id": "GW-SEC-01",
+      "test": "test_01_fail_closed_missing_and_weak_token",
+      "assertions": [
+        "missing token rc=2",
+        "weak token rc=2",
+        "token not echoed"
+      ],
+      "status": "PASS"
+    },
+    {
+      "id": "GW-SEC-02",
+      "test": "test_02_no_credential_printed_on_startup",
+      "assertions": [
+        "token length>=48",
+        "token absent from stdout/stderr"
+      ],
+      "status": "PASS"
+    },
+    {
+      "id": "GW-SEC-03",
+      "test": "test_03_auth_negative_cases",
+      "assertions": [
+        "Basic->401",
+        "wrong Bearer->401",
+        "non-ASCII Bearer->401",
+        "duplicate Authorization->401"
+      ],
+      "status": "PASS"
+    },
+    {
+      "id": "GW-SEC-04",
+      "test": "test_04_host_origin_framing_and_json_validation",
+      "assertions": [
+        "bad Host->403",
+        "bad Origin->403",
+        "Transfer-Encoding->400",
+        "duplicate CL->400",
+        "duplicate JSON key->400"
+      ],
+      "status": "PASS"
+    },
+    {
+      "id": "GW-SEC-05",
+      "test": "test_05_allowlists_and_body_size",
+      "assertions": [
+        "model allowlist ValueError",
+        "/admin->404",
+        "oversize body->413",
+        "bad mode->400"
+      ],
+      "status": "PASS"
+    },
+    {
+      "id": "GW-SEC-06",
+      "test": "test_06_ollama_client_network_hardening",
+      "assertions": [
+        "non-loopback rejected",
+        "302 redirect rejected",
+        "oversize body rejected with clean BrokenPipe handling",
+        "bad JSON rejected",
+        "HTTP 500 error with 0 ResourceWarnings"
+      ],
+      "status": "PASS"
+    },
+    {
+      "id": "GW-SEC-07",
+      "test": "test_07_request_read_timeout",
+      "assertions": [
+        "partial body inactivity timeout->408"
+      ],
+      "status": "PASS"
+    },
+    {
+      "id": "GW-SEC-07B",
+      "test": "test_08_concurrency_limit_and_error_sanitization",
+      "assertions": [
+        "2nd concurrent /ask->429",
+        "upstream error sanitized",
+        "strict_done=True & profile enforced"
+      ],
+      "status": "PASS"
+    },
+    {
+      "id": "GW-SEC-07C",
+      "test": "test_09_pre_thread_admission_control_saturation",
+      "assertions": [
+        "3rd conn rejected 503 pre-thread",
+        "peak_workers<=2",
+        "active_workers==0 after close"
+      ],
+      "status": "PASS"
+    },
+    {
+      "id": "GW-SEC-07D",
+      "test": "test_10_hard_deadline_slow_headers_slow_body_and_incomplete",
+      "assertions": [
+        "slow headers->408",
+        "slow body->408",
+        "EOF before CL->400"
+      ],
+      "status": "PASS"
+    },
+    {
+      "id": "GW-SEC-07E",
+      "test": "test_11_strict_done_and_legacy_compatibility",
+      "assertions": [
+        "done=True->200",
+        "done=False->503+quarantined",
+        "legacy lab.chat strict_done=False preserved"
+      ],
+      "status": "PASS"
+    },
+    {
+      "id": "GW-SEC-07F",
+      "test": "test_12_inference_timeout_quarantine",
+      "assertions": [
+        "timeout->504",
+        "/health quarantined=True",
+        "2nd /ask->503",
+        "chat call_count==1"
+      ],
+      "status": "PASS"
+    },
+    {
+      "id": "GW-SEC-07G",
+      "test": "test_13_additional_validation_and_endpoint_allowlist",
+      "assertions": [
+        "malformed Host/Origin->403",
+        "non-ASCII CL->400",
+        "PUT/DELETE->405",
+        "/api/delete blocked"
+      ],
+      "status": "PASS"
+    },
+    {
+      "id": "GW-SEC-08",
+      "test": "test_14_concurrent_quarantine_atomicity",
+      "assertions": [
+        "quarantine set BEFORE inference_sem release",
+        "Req A->504",
+        "Req B/C->503",
+        "calls==1"
+      ],
+      "status": "PASS"
+    },
+    {
+      "id": "GW-SEC-09",
+      "test": "test_15_enforced_upstream_hard_deadline",
+      "assertions": [
+        "normal 200 ok",
+        "slow_headers/slow_body/slow_error cutoff within [0.20s, 0.48s] for 0.25s deadline"
+      ],
+      "status": "PASS"
+    },
+    {
+      "id": "GW-SEC-09B",
+      "test": "test_16_quarantine_after_actual_http_client_timeout",
+      "assertions": [
+        "real HTTP timeout->504",
+        "/health quarantined=True",
+        "Req 2->503",
+        "upstream hits==1"
+      ],
+      "status": "PASS"
+    },
+    {
+      "id": "GW-SEC-10-POS",
+      "test": "test_17_upstream_http_response_validation_positive",
+      "assertions": [
+        "HTTP/1.1 CL 200",
+        "HTTP/1.0 CL 200",
+        "chunked single",
+        "chunked multi+ext+trailer",
+        "HTTP 500->UpstreamHTTPError"
+      ],
+      "status": "PASS"
+    },
+    {
+      "id": "GW-SEC-10-NEG",
+      "test": "test_18_upstream_http_response_validation_negative",
+      "assertions": [
+        "37 negative protocol cases: 304/204/201, malformed status lines, duplicate/conflicting/negative CL, TE+CL, unsupported TE, ambiguous close-delimited 200, truncated/extra CL, bad chunk terminator, missing final CRLF, trailing garbage, negative/signed/0x/non-hex chunk sizes, malformed/oversized headers, oversized chunk metadata/body, invalid/non-dict JSON"
+      ],
+      "status": "PASS"
+    },
+    {
+      "id": "GW-SEC-11-UNK",
+      "test": "test_19_quarantine_on_unknown_completion_end_to_end",
+      "assertions": [
+        "done=false, missing done, truncated body, malformed chunked, EOF after dispatch -> Req A 503, /health quarantined=True, Req B 503, hits==1; timed_out==False & completion_state=='unknown'"
+      ],
+      "status": "PASS"
+    },
+    {
+      "id": "GW-SEC-11-TERM",
+      "test": "test_20_terminal_error_normal_completion_and_unknown_atomicity",
+      "assertions": [
+        "normal done=true -> no quarantine (hits==2)",
+        "HTTP 500 terminal error -> no quarantine (hits==2)",
+        "connection refused pre-dispatch -> no quarantine",
+        "concurrent unknown completion quarantine atomic before sem release (calls==1)"
+      ],
+      "status": "PASS"
+    }
+  ]
+}

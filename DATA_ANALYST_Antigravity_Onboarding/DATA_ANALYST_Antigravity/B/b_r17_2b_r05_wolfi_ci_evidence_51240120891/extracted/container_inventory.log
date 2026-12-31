@@ -1,0 +1,145 @@
+=== TESSERACT VERSION ===
+tesseract 5.5.5
+ leptonica-1.87.0
+  libgif 6.1.3 : libjpeg 8d (libjpeg-turbo 3.2.1) : libpng 1.6.59 : libtiff 4.7.2 : zlib 1.4 : libwebp 1.6.0 : libopenjp2 2.5.4
+ Found AVX512BW
+ Found AVX512F
+ Found AVX512VNNI
+ Found AVX2
+ Found AVX
+ Found FMA
+ Found SSE4.1
+ Found OpenMP 202111
+=== TESSERACT LANGS ===
+List of available languages in "/usr/share/tesseract-ocr/5/tessdata/" (2):
+eng
+vie
+=== LDD TESSERACT ===
+	linux-vdso.so.1 (0x00007f1b3e435000)
+	libgomp.so.1 => /usr/lib/libgomp.so.1 (0x00007f1b3dd3c000)
+	libgif.so.7 => /usr/lib/libgif.so.7 (0x00007f1b3dd2f000)
+	libjpeg.so.8 => /usr/lib/libjpeg.so.8 (0x00007f1b3dc9d000)
+	libopenjp2.so.7 => /usr/lib/libopenjp2.so.7 (0x00007f1b3dc21000)
+	libpng16.so.16 => /usr/lib/libpng16.so.16 (0x00007f1b3dbe6000)
+	libz.so.1 => /usr/lib/libz.so.1 (0x00007f1b3dbc9000)
+	libtiff.so.6 => /usr/lib/libtiff.so.6 (0x00007f1b3db2f000)
+	libwebp.so.7 => /usr/lib/libwebp.so.7 (0x00007f1b3daaf000)
+	libstdc++.so.6 => /usr/lib/libstdc++.so.6 (0x00007f1b3d7e8000)
+	libm.so.6 => /usr/lib/libm.so.6 (0x00007f1b3d6d0000)
+	libgcc_s.so.1 => /usr/lib/libgcc_s.so.1 (0x00007f1b3d6a2000)
+	libc.so.6 => /usr/lib/libc.so.6 (0x00007f1b3d492000)
+	libzstd.so.1 => /usr/lib/libzstd.so.1 (0x00007f1b3d382000)
+	liblzma.so.5 => /usr/lib/liblzma.so.5 (0x00007f1b3d34e000)
+	libsharpyuv.so.0 => /usr/lib/libsharpyuv.so.0 (0x00007f1b3d345000)
+	/lib64/ld-linux-x86-64.so.2 (0x00007f1b3e437000)
+TESSERACT_LIBRARY_LAYOUT=STATIC_ARCHIVE
+=== NATIVE BINARIES & TESSDATA SHA256 ===
+e0809aba97f1c47c21be638f6c35ae0308c42e294de3e55af2f9af2ce441d4b7  /usr/local/bin/tesseract
+8b588ca7ae7355dfcd08149212359d55fcc6e0876053e87eb2bf1633f5590d3a  /usr/local/lib/libtesseract.a
+c76dc0f7839644bfa7c3e3107a6068df714e339c861bb7d4519907b821d427f9  /opt/venv/lib/python3.13/site-packages/pypdfium2_raw/libpdfium.so
+7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2  /usr/share/tesseract-ocr/5/tessdata/eng.traineddata
+79df64caf7bcfb2a27df5042ecb6121e196eada34da774956995747636d5bfa1  /usr/share/tesseract-ocr/5/tessdata/vie.traineddata
+59d079bb75d8b3d7c839a3564580cb559e362c93a9d70f234e421c0c3e767e04  /usr/share/tesseract-ocr/5/tessdata/configs/tsv
+=== WOLFI OS & CRYPTO/ZSTD VERSIONS ===
+ID=wolfi
+NAME="Wolfi"
+PRETTY_NAME="Wolfi"
+VERSION_ID="20230201"
+HOME_URL="https://wolfi.dev"
+BUG_REPORT_URL="https://github.com/wolfi-dev/os/issues"
+glibc-2.44: the GNU C library
+glibc-2.44: 
+glibc-2.44: 6440 KiB
+libzstd1: libzstd runtime libraries
+libzstd1: 
+libzstd1: 1153 KiB
+openssl-4.0-libcrypto: OpenSSL libcrypto library
+openssl-4.0-libcrypto: 
+openssl-4.0-libcrypto: 5987 KiB
+openssl-4.0-libssl: OpenSSL libssl library
+openssl-4.0-libssl: 
+openssl-4.0-libssl: 1205 KiB
+python-3.13: the Python programming language
+python-3.13: 
+python-3.13: 41 KiB
+=== PYTHON RUNTIME DISTRIBUTIONS (NO PIP) ===
+annotated-doc==0.0.7
+annotated-types==0.8.0
+anyio==4.16.0
+click==8.5.1
+fastapi==0.163.2
+h11==0.16.0
+idna==3.20
+opentelemetry-api==1.45.2
+pillow==13.0.0
+pydantic==2.14.4
+pydantic_core==2.50.5
+pypdfium2==5.15.2
+starlette==1.10.0
+typing-inspection==0.4.5
+typing_extensions==4.16.0
+uvicorn==0.48.0
+=== ABSENCE CHECKS (UNUSED BINARIES/MODULES) ===
+ABSENT:pip
+ABSENT:pip3
+PRESENT:tiffcrop
+ABSENT:systemd-homed
+ABSENT:setfacl
+ABSENT:Archive/Tar.pm
+=== PROCESS PRIVILEGE BOUNDARY ===
+Uid:	10001	10001	10001	10001
+Gid:	10001	10001	10001	10001
+CapPrm:	0000000000000000
+CapEff:	0000000000000000
+NoNewPrivs:	1
+=== APK MANIFEST ===
+PQC-MLDSA-1-r0 - NIST ML-DSA standardized post-quantum signature scheme metapackage
+PQC-MLKEM-1-r0 - NIST ML-KEM standardized post-quantum key exchange mechanism metapackage
+PQC-RFC-10024-1-r0 - IETF RFC for hybrid key agreement in TLS 1.3 metapackage
+PQC-SLHDSA-1-r0 - NIST SLH-DSA standardized post-quantum signature scheme metapackage
+apk-tools-2.14.13-r1 - apk-tools (Wolfi package manager)
+bash-5.3-r15 - GNU bourne again shell
+busybox-1.38.0-r4 - swiss-army knife for embedded systems
+ca-certificates-bundle-20261118-r0 - 
+gdbm-1.26-r10 - GNU dbm is a set of database routines which use extensible hashing
+giflib-6.1.3-r5 - A library for reading and writing GIF images
+glibc-2.44-2.44-r38 - the GNU C library
+glibc-2.44-locale-posix-2.44-r38 - POSIX locale data for glibc
+ld-linux-2.44-2.44-r38 - the GLIBC ELF interpreter
+libbrotlicommon1-1.2.1-r4 - 
+libbrotlidec1-1.2.1-r4 - 
+libbrotlienc1-1.2.1-r4 - 
+libbz2-1-1.0.8-r31 - bzip2 shared library
+libcrypt1-2.44-2.44-r38 - Password hashing library included with glibc
+libexpat1-2.11.0-r0 - libexpat shared library
+libffi-3.8.3-r0 - portable foreign function interface library
+libgcc-16.2.0-r5 - GCC runtime library
+libgomp-16.2.0-r5 - GNU parallel programming library
+libjpeg-turbo-3.2.2-r0 - Accelerated baseline JPEG compression and decompression library
+libpng16-16-1.6.59-r3 - Portable Network Graphics library
+libstdc++-16.2.0-r5 - 
+libuuid-2.42.4-r4 - DCE compatible Universally Unique Identifier library
+libwebp-1.6.0-r8 - Libraries for working with WebP images
+libxcrypt-4.5.2-r8 - Modern library for one-way hashing of passwords
+libzstd1-1.6.0-r0 - libzstd runtime libraries
+mpdecimal-4.0.1-r7 - complete implementation of the general decimal arithmetic specification
+ncurses-6.6.20261219-r0 - console display library
+ncurses-terminfo-base-6.6.20261219-r0 - descriptions of common terminals
+openjpeg-2.5.4-r5 - Open-source implementation of JPEG2000 image codec
+openssl-4.0-libcrypto-4.0.4-r6 - OpenSSL libcrypto library
+openssl-4.0-libssl-4.0.4-r6 - OpenSSL libssl library
+openssl-provider-legacy-allowed-4.1.1-r1 - Chainguard Legacy Allowed FIPS 140-3 I.G. 2.4.A Provider
+posix-libc-utils-2.44-2.44-r38 - POSIX XCU utilities included with the C library
+posix-libc-utils-bin-2.44-2.44-r38 - POSIX XCU utilities included with the C library (excluding ldd)
+py3-pip-wheel-26.3.1-r0 - wheel of pip
+python-3.13-3.13.18_git20261215-r0 - the Python programming language
+python-3.13-base-3.13.18_git20261215-r0 - python-3.13 without /usr/bin/python3
+readline-8.3-r4 - GNU readline library
+sqlite-libs-3.55.0-r0 - sqlite library
+tiff-4.7.2-r6 - Provides support for the Tag Image File Format or TIFF
+wolfi-base-1-r8 - Wolfi base metapackage
+wolfi-baselayout-20230201-r31 - baselayout data for Wolfi
+wolfi-keys-1-r15 - Wolfi signing keyring
+wolfi-openssl-cbom-1-r0 - Wolfi CBOM placeholder
+xz-5.8.5-r0 - Library and CLI tools for XZ and LZMA compressed files
+zlib-1.4-r1 - a library implementing the zlib compression algorithms

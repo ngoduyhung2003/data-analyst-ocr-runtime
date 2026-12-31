@@ -1,0 +1,32 @@
+[
+  {
+    "id": "OLL-SEC-ERR-06",
+    "status": "FIXED_R04A",
+    "summary": "Replaced Popen.terminate() with Windows CREATE_NEW_PROCESS_GROUP + signal.CTRL_BREAK_EVENT; preflight checks signal support; never calls terminate/kill/taskkill /F."
+  },
+  {
+    "id": "OLL-SEC-ERR-07",
+    "status": "FIXED_R04A",
+    "summary": "Full-inventory descendant cleanup tracking (PID + CreationDate + ExecutablePath); catches any lingering helper.exe after root exits."
+  },
+  {
+    "id": "OLL-SEC-ERR-08",
+    "status": "FIXED_R04A",
+    "summary": "PASS_LIVE_APP_SCOPE strictly requires preflight_ok=True, runtime_started=True, all mandatory boolean True gates, no primary/cleanup errors or security violations."
+  },
+  {
+    "id": "OLL-SEC-ERR-09",
+    "status": "FIXED_R04A",
+    "summary": "Rejects duplicate PIDs, parent cycles/self-parent, missing CreationDate, PID reuse drift, and TCP States outside verified Windows range 1..12 (e.g. State=99)."
+  },
+  {
+    "id": "OLL-SEC-ERR-10",
+    "status": "FIXED_R04A",
+    "summary": "Passes remaining absolute startup deadline into observer process/network queries; separates cleanup timeout budget."
+  },
+  {
+    "id": "OLL-SEC-ERR-11",
+    "status": "FIXED_R04A",
+    "summary": "Validates GPU nvidia-smi exit code & CSV format, requires qwen3:1.7b digest & positive size metadata, packages runtime evidence ZIP with SHA256SUMS.txt."
+  }
+]

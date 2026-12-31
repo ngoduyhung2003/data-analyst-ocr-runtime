@@ -1,0 +1,9 @@
+# Threat Model & Baseline Findings (`CAD-M1.3-GW-SEC-01`)
+
+- **GW-SEC-01 (Credential output):** `mechcad/local_gateway.py:131` printed bearer token to stdout. **Patched:** Removed token output completely.
+- **GW-SEC-02 (Upstream error disclosure):** `mechcad/local_gateway.py:111` returned raw upstream `result["error"][:250]` to clients. **Patched:** Returns generic `{"error": "Ollama request failed"}` on 503.
+- **GW-SEC-03 (Proxy and redirect):** `mechcad/ollama_lab.py` used default `urlopen` without disabling proxies or rejecting HTTP redirects, and had no response size limit. **Patched:** Enforced loopback-only `API`, `ProxyHandler({})`, `_NoRedirectHandler`, and `MAX_RESPONSE_BYTES = 2 MiB`.
+- **GW-SEC-04 (Unbounded concurrency):** `ThreadingHTTPServer` spawned unbounded threads and allowed concurrent Ollama inferences. **Patched:** `BoundedThreadingHTTPServer`, `MAX_CONCURRENT_HANDLERS = 8` (503 on overflow), `MAX_CONCURRENT_INFERENCE = 1` (429 on busy).
+- **GW-SEC-05 (Request read timeout):** No socket inactivity timeout or total read deadline. **Patched:** `REQUEST_READ_TIMEOUT = 5.0s` socket timeout and `REQUEST_READ_DEADLINE = 10.0s` total body read deadline (408 on timeout).
+- **GW-SEC-06 (Credential lifecycle):** `main()` auto-generated a random token if `AI_CAD_API_TOKEN` was missing. **Patched:** Fail-closed (exit code 2) when `AI_CAD_API_TOKEN` is missing or invalid; `generate_session_token()` provided for parent orchestrator.
+- **DIAG-ERR-02 (HTTPError ResourceWarning):** Baseline `-X dev` produced 5 `ResourceWarning`s (4 in `tests/test_gateway.py` + 1 in `tests/test_ollama_resilience.py`). **Patched:** Explicit `exc.close()` in `mechcad/ollama_lab.py`, `tests/test_gateway.py`, and `tests/test_ollama_resilience.py` -> 0 `ResourceWarning`s under `-X dev`.

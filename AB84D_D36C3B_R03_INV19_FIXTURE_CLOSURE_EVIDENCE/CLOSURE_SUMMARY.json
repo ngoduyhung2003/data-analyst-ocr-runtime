@@ -1,0 +1,18 @@
+{
+  "task_id": "AB84D-D36C3B-R03-INV19-FIXTURE-CLOSURE",
+  "checkpoint": "D3.6c3b",
+  "live_authorization": "DISABLED",
+  "remaining_github_get_budget": 0,
+  "phase_a_raw_reconciliation": "ACCEPTED (HTTP 200, 19/19, 16/16 checks, Issue #19 pinned)",
+  "phase_b_quarantine": "7/7 VERIFIED, active slot clean (inbox=0, outbox=0, rec.inventory=0), locks FREE",
+  "phase_c_r04_candidate": {
+    "zip_path": "D:\\AI-SYSTEM\\AB84D_D36C3B_TEMPORAL_RECOVERY_INV19_R04_CANDIDATE.zip",
+    "zip_size_bytes": 637527,
+    "zip_sha256": "a146d401c1c580e1efb8cadaa2512375b6b18cb73bfc7cd412c84eac29f06151",
+    "zip_entries": 231,
+    "manifest_count": "230/230",
+    "manifest_sha256": "19480fa6039fcb0ede16ece4bfe3d142a3738a085fcd0066912375a37835b926",
+    "targeted_regression": "35/35 PASS (ACTUAL_EXIT_CODE=0)"
+  },
+  "r03_preserved_manifest": "227/227"
+}

@@ -1,0 +1,84 @@
+{
+  "upstream_deadlines": {
+    "slow_headers": {
+      "configured_deadline_s": 0.25,
+      "actual_elapsed_s": 0.261,
+      "tolerance_s": [
+        0.2,
+        0.48
+      ],
+      "exception": "UpstreamTimeoutError"
+    },
+    "slow_body": {
+      "configured_deadline_s": 0.25,
+      "actual_elapsed_s": 0.255,
+      "tolerance_s": [
+        0.2,
+        0.48
+      ],
+      "exception": "UpstreamTimeoutError"
+    },
+    "slow_error": {
+      "configured_deadline_s": 0.25,
+      "actual_elapsed_s": 0.257,
+      "tolerance_s": [
+        0.2,
+        0.48
+      ],
+      "exception": "UpstreamTimeoutError"
+    }
+  },
+  "upstream_call_counts": {
+    "done_false": {
+      "req_a_status": 503,
+      "health_quarantined": true,
+      "req_b_status": 503,
+      "actual_upstream_hits": 1,
+      "active_workers_after": 0
+    },
+    "missing_done": {
+      "req_a_status": 503,
+      "health_quarantined": true,
+      "req_b_status": 503,
+      "actual_upstream_hits": 1,
+      "active_workers_after": 0
+    },
+    "truncated_after_dispatch": {
+      "req_a_status": 503,
+      "health_quarantined": true,
+      "req_b_status": 503,
+      "actual_upstream_hits": 1,
+      "active_workers_after": 0
+    },
+    "eof_after_dispatch": {
+      "req_a_status": 503,
+      "health_quarantined": true,
+      "req_b_status": 503,
+      "actual_upstream_hits": 1,
+      "active_workers_after": 0
+    },
+    "known_terminal_http_500": {
+      "req_a_status": 503,
+      "health_quarantined": false,
+      "req_b_status": 200,
+      "actual_upstream_hits": 2,
+      "active_workers_after": 0
+    },
+    "normal_done_true": {
+      "req_a_status": 200,
+      "health_quarantined": false,
+      "req_b_status": 200,
+      "actual_upstream_hits": 2,
+      "active_workers_after": 0
+    }
+  },
+  "resource_cleanup": {
+    "measurement_resource_warnings": 0,
+    "upstream_active_workers_after": 0,
+    "baseline_regression_resource_warnings": 0,
+    "security_regression_resource_warnings": 0,
+    "full_regression_resource_warnings": 0,
+    "security_regression_broken_pipe_tracebacks": 0,
+    "full_regression_broken_pipe_tracebacks": 0
+  }
+}

@@ -1,0 +1,67 @@
+﻿python.exe : test_15_historical_orch07_cannot_be_admitted 
+(test_admission_gate_r02.TestAdmissionGateR02.test_15_historical_orch07_cannot_be_admitted) ... ok
+At line:4 char:8
++ $out = & python -B -m unittest -v test_admission_gate_r02 2>&1
++        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (test_15_histori...dmitted) ... ok:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+test_16_missing_and_expired_proposal_rejected 
+(test_admission_gate_r02.TestAdmissionGateR02.test_16_missing_and_expired_proposal_rejected) ... ok
+test_17_unverified_cross_task_digest_tamper_and_injection_rejected 
+(test_admission_gate_r02.TestAdmissionGateR02.test_17_unverified_cross_task_digest_tamper_and_injection_rejected) ... 
+ok
+test_18_valid_admit_duplicate_concurrent_and_restart_replay 
+(test_admission_gate_r02.TestAdmissionGateR02.test_18_valid_admit_duplicate_concurrent_and_restart_replay) ... ok
+test_19_reg05_missing_admissions_table_rejected 
+(test_admission_gate_r02.TestAdmissionGateR02.test_19_reg05_missing_admissions_table_rejected) ... ok
+test_20_reg05_missing_columns_rejected 
+(test_admission_gate_r02.TestAdmissionGateR02.test_20_reg05_missing_columns_rejected) ... ok
+test_21_reg05_missing_unique_constraints_rejected 
+(test_admission_gate_r02.TestAdmissionGateR02.test_21_reg05_missing_unique_constraints_rejected) ... ok
+test_22_reg05_missing_check_constraints_rejected 
+(test_admission_gate_r02.TestAdmissionGateR02.test_22_reg05_missing_check_constraints_rejected) ... ok
+test_23_reg05_wrong_admission_schema_version_and_post_init_meta_tamper_rejected (test_admission_gate_r02.TestAdmissionG
+ateR02.test_23_reg05_wrong_admission_schema_version_and_post_init_meta_tamper_rejected) ... ok
+test_24_reg06_unrestricted_mark_uncertain_removed_and_arbitrary_recovery_rejected (test_admission_gate_r02.TestAdmissio
+nGateR02.test_24_reg06_unrestricted_mark_uncertain_removed_and_arbitrary_recovery_rejected) ... ok
+test_25_reg06_genuine_crash_blocks_retry_and_controlled_recovery_succeeds_once (test_admission_gate_r02.TestAdmissionGa
+teR02.test_25_reg06_genuine_crash_blocks_retry_and_controlled_recovery_succeeds_once) ... ok
+test_26_reg06_crash_during_recovery_rolls_back_safely 
+(test_admission_gate_r02.TestAdmissionGateR02.test_26_reg06_crash_during_recovery_rolls_back_safely) ... ok
+test_27_reg06_concurrent_recovery_exactly_one_wins 
+(test_admission_gate_r02.TestAdmissionGateR02.test_27_reg06_concurrent_recovery_exactly_one_wins) ... ok
+test_01_valid_synthetic_proposal_staged_unapproved 
+(test_admission_gate_r02.TestRegistryPreserved.test_01_valid_synthetic_proposal_staged_unapproved) ... ok
+test_02_historical_orch07_evidence_only_never_executable 
+(test_admission_gate_r02.TestRegistryPreserved.test_02_historical_orch07_evidence_only_never_executable) ... ok
+test_03_duplicate_submission_rejected 
+(test_admission_gate_r02.TestRegistryPreserved.test_03_duplicate_submission_rejected) ... ok
+test_04_duplicate_after_process_restart_rejected 
+(test_admission_gate_r02.TestRegistryPreserved.test_04_duplicate_after_process_restart_rejected) ... ok
+test_05_same_task_id_changed_payload_valid_schema_rejected 
+(test_admission_gate_r02.TestRegistryPreserved.test_05_same_task_id_changed_payload_valid_schema_rejected) ... ok
+test_06_concurrent_duplicate_registration_exactly_one_wins 
+(test_admission_gate_r02.TestRegistryPreserved.test_06_concurrent_duplicate_registration_exactly_one_wins) ... ok
+test_07_expired_proposal_rejected (test_admission_gate_r02.TestRegistryPreserved.test_07_expired_proposal_rejected) 
+... ok
+test_08_invalid_repository_identity_rejected 
+(test_admission_gate_r02.TestRegistryPreserved.test_08_invalid_repository_identity_rejected) ... ok
+test_09_invalid_schema_duplicate_key_nan_and_digest_rejected 
+(test_admission_gate_r02.TestRegistryPreserved.test_09_invalid_schema_duplicate_key_nan_and_digest_rejected) ... ok
+test_10_live_or_dispatch_authorization_injection_rejected 
+(test_admission_gate_r02.TestRegistryPreserved.test_10_live_or_dispatch_authorization_injection_rejected) ... ok
+test_11_transaction_rollback_and_database_error_fail_closed 
+(test_admission_gate_r02.TestRegistryPreserved.test_11_transaction_rollback_and_database_error_fail_closed) ... ok
+test_12_reg01_historical_identities_reserved 
+(test_admission_gate_r02.TestRegistryPreserved.test_12_reg01_historical_identities_reserved) ... ok
+test_13_reg02_unknown_fields_rejected 
+(test_admission_gate_r02.TestRegistryPreserved.test_13_reg02_unknown_fields_rejected) ... ok
+test_14_reg03_reg04_registry_meta_tamper_rejected 
+(test_admission_gate_r02.TestRegistryPreserved.test_14_reg03_reg04_registry_meta_tamper_rejected) ... ok
+
+----------------------------------------------------------------------
+Ran 27 tests in 1.844s
+
+OK
+ACTUAL_EXIT_CODE=0

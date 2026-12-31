@@ -1,0 +1,75 @@
+{
+  "task_id": "CAD-M1.3-OLL-SEC-01-R04-OFFLINE",
+  "real_ollama_starts": 0,
+  "total_tests": 35,
+  "passed_tests": 35,
+  "fixes": [
+    {
+      "id": "F01",
+      "title": "Query fail-closed",
+      "tests": [
+        "test_t17",
+        "test_t22",
+        "test_t23",
+        "test_t35"
+      ],
+      "status": "PASS"
+    },
+    {
+      "id": "F02",
+      "title": "Listener and network validation (root + descendants + PID identity)",
+      "tests": [
+        "test_t01..t16",
+        "test_t24",
+        "test_t27",
+        "test_t34",
+        "test_t35"
+      ],
+      "status": "PASS"
+    },
+    {
+      "id": "F03",
+      "title": "Absolute 60s startup deadline + body read deadline",
+      "tests": [
+        "test_t18",
+        "test_t19",
+        "test_t20",
+        "test_t25",
+        "test_t26",
+        "test_t33"
+      ],
+      "status": "PASS"
+    },
+    {
+      "id": "F04",
+      "title": "Periodic network observation",
+      "tests": [
+        "test_t23",
+        "test_t27",
+        "test_t28"
+      ],
+      "status": "PASS"
+    },
+    {
+      "id": "F05",
+      "title": "Cleanup (11434 + 8791 + tree), final gate, evidence isolation",
+      "tests": [
+        "test_t21",
+        "test_t29",
+        "test_t30",
+        "test_t31",
+        "test_t32"
+      ],
+      "status": "PASS"
+    },
+    {
+      "id": "F06",
+      "title": "Evidence completeness & NOT_RUN placeholders",
+      "tests": [
+        "test_t31",
+        "test_t32"
+      ],
+      "status": "PASS"
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "page": 1,
+  "pdf_rotate_deg": 0,
+  "pdfium_applied_pdf_rotate": true,
+  "pixel_orientation_correction_ccw_deg": 0,
+  "binder_coordinate_rotation_deg": 0,
+  "page_rect_pt": [
+    0,
+    0,
+    592.0,
+    841.0
+  ],
+  "render_dimensions": [
+    2467,
+    3505
+  ],
+  "render_sha256": "57b71ec26a103ce8b485d6e9bf2078e67a277b30c4f5b2a39fbcca8e56639790",
+  "tsv_sha256": "0f2fb3a867355d78925da95a599a5e399dffa096d075a0b87e2436b1cb74f702",
+  "elapsed_seconds": 1.085
+}

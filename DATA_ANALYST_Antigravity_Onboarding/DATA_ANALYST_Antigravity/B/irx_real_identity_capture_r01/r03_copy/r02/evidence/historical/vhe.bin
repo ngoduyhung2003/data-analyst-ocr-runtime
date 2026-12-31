@@ -1,0 +1,669 @@
+
+<!DOCTYPE html>
+<html>
+
+<script>
+    var _languagecodeInPortal = 'VI_VN';
+
+    var _language_datepicker_in_layout = _languagecodeInPortal;
+    if (_language_datepicker_in_layout == 'VI_VN') {
+        _language_datepicker_in_layout = "vi";
+    }
+    else {
+        _language_datepicker_in_layout = "en";
+    }
+</script>
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" /> 
+    <link rel="shortcut icon" href="/Content/img/icon_HNX.ico" />
+    <title>Tổ chức ph&#225;t h&#224;nh</title>
+    <script src="/bundles/modernizr?v=jmdBhqkI3eMaPZJduAyIYBj7MpXrGd2ZqmHAOSNeYcg1"></script>
+
+
+    <script src="/Scripts/jquery-3.7.1.min.js"></script>
+    <script src="/Scripts/jquery-ui-1.14.2.min.js"></script>
+    <script src="/Scripts/jquery.unobtrusive-ajax.min.js?v=3.2.6"></script>
+
+    <script src="/Content/datepicker/jquery.ui.datepicker-vi.js?v1.0"></script>
+    <link href="/Content/datepicker/ui-lightness-1.14.2/jquery-ui.min.css" rel="stylesheet" />
+    <link href="/Content/font.css" rel="stylesheet" />
+    <script src="/Scripts/jquery-validate-data.js?v=1.5.8.16"></script>
+    <link href="/Content/MobileCSS/Style.css?v=1.5.8.16" rel="stylesheet" />
+    <script>
+        $(function () {
+            $(".btn-menu-expand").on("click", function (e) {
+                $(".menu-left-popup").toggle("slide", { direction: "left" }, 200);
+            });
+
+            $(document).on("click", function (e) {
+                var container = $('.menu-container'), popupmenu = $('.menu-left-popup');
+
+                if (container.has(e.target).length <= 0 && popupmenu.is(e.target)) {
+                    $(".menu-left-popup").toggle("slide", { direction: "left" }, 200);
+                }
+            });
+
+            $(".am-clicksubmenu").on("click", function (e) {
+                if ($(this).parent().hasClass("active")) {
+                    $(".menu-left li.active").removeClass("active");
+                }
+                else {
+                    $(".menu-left li.active").removeClass("active");
+                    $(this).parent().addClass("active");
+                }
+            });
+
+            $('#txtGStockSearch').on("keypress", function (e) {
+                e = window.event || e;
+                if (e.keyCode == 13) {
+                    var _stock_code = this.value.trim();
+                    if (_stock_code != "") {
+                        window.location.href = "/m-tim-kiem-" + _stock_code + ".html";
+                    }
+                    else {
+                        this.value = "";
+                    }
+                }
+            });
+
+            $("#btnGStockSearch").on("click", function () {
+                var _stock_code = $('#txtGStockSearch').val().trim();
+                if (_stock_code != "") {
+                    window.location.href = "/m-tim-kiem-" + _stock_code + ".html";
+                }
+                else {
+                    $('#txtGStockSearch').val("");
+                }
+            });
+
+
+            $.ajax({
+                url: '/Home/MobileSearchAutocompleteStockCode',
+                type: 'POST',
+                data: {},
+                sync: false, cache: false, traditional: true,
+                success: function (data) {
+                    var lts = data.lst;
+                    $('#txtGStockSearch').autocomplete({
+                        autoFocus: true,
+                        source: function (request, response) {
+                            var matcher = new RegExp("" + $.ui.autocomplete.escapeRegex(request.term.toUpperCase()), "i");
+                            response($.grep(lts, function (item) {
+                                return matcher.test(item.STOCK_CODE);
+                            }));
+                        },
+                        select: function (event, ui) {
+                          
+                                window.location.href = "/m-tim-kiem-" + ui.item.STOCK_CODE + ".html";
+                           
+                           
+                        },
+                        focus: function (event, ui) {
+                            //this.value = ui.item.STOCK_CODE;
+                            var arrResult = $("ul .ui-corner-all");
+                            for (var i = 0; i < arrResult.length; i++) {
+                                var label = $.trim($(arrResult[i]).text().split("-")[0]);
+                                if (label == ui.item.STOCK_CODE) {
+                                    $(".clsLiActive").removeClass("clsLiActive")
+                                    $(arrResult[i]).addClass("clsLiActive");
+                                    break;
+                                }
+                            }
+                            event.preventDefault();
+                        },
+                        open: function (event, ui) {
+                            $("ul").scrollTop(0);
+                            event.preventDefault();
+                        },
+                    });
+                }
+            });
+
+            $.ui.autocomplete.prototype._renderItem = function (ul, item) {
+
+
+                
+
+                var re = new RegExp("" + this.term.toUpperCase());
+
+
+                if (item.MARKETCODE == "CB") {
+                    var t = ("<label style=\"color: red;\">" + item.STOCK_CODE + "</label> ");
+                }else{
+                    var t = ("<label style=\"color: red;\">" + item.STOCK_CODE + "</label> - " + item.NAME );
+                }
+
+                
+                t = t.replace(re, "<b>" + this.term.toUpperCase() + "</b></span>");
+
+                return $("<li></li>")
+                        .data("item.autocomplete", item)
+                        .append("<a>" + t + "</a>")
+                        .appendTo(ul);
+            };
+        });
+
+    </script>
+
+
+    <style>
+        #txtGStockSearch {
+            position: relative;
+        }
+
+        .ui-autocomplete {
+            position: fixed;
+            top: 45px !important;
+            left: 0 !important;
+            max-height: 80%;
+            overflow-y: auto;
+        }
+
+        .btn-menu-expand, .btn-search {
+            z-index: 1;
+        }
+    </style>
+</head>
+
+<body>
+    <div id="wrapper">
+        <div id="wrapper-header">
+            <div class="menu-head">
+                <button type="button" class="btn-menu-expand"><span class="fa fa-bar"></span></button>
+                <input type="text" value="VHE" placeholder="M&#227; CK/Sản phẩm" id="txtGStockSearch" />
+                <button type="button" class="btn-search" id="btnGStockSearch"><span class="fa fa-search"></span></button>
+            </div>
+        </div>
+        <!-- #header -->
+        <div id="wrapper-content">
+            <div class="content">
+                
+
+<script>
+    var _stock_code = 'VHE';
+    var _market_code = 'NY';
+
+    $(function () {
+        $(".tab-click").on("click", function () {
+            if ($(this).parent().hasClass("li-active")) {
+                $(this).parent().removeClass("li-active");
+                $(this).parent().children(".show-hide").slideUp();
+            }
+            else {
+                $(this).parent().addClass("li-active");
+                $(this).parent().children(".show-hide").slideDown();
+            }
+        });
+    });
+
+    function ChangePageTCB(_page) {
+        try {
+            $.ajax({
+                type: "POST",
+                url: "/ModuleMobile/MobileIssuer/ChangePageTCB",
+                data: { StockCode: _stock_code, MarketCode: _market_code, Page: _page },
+                async: false, cache: false, traditional: false,
+                success: function (data) {
+                    if (data != null) {
+                        $("#dTinCongBo").html(data);
+                    }
+                }
+            });
+
+        } catch (e) {
+
+        }
+    }
+
+    function ChangePageTHQ(_page) {
+        try {
+            $.ajax({
+                type: "POST",
+                url: "/ModuleMobile/MobileIssuer/ChangePageTHQ",
+                data: { StockCode: _stock_code, MarketCode: _market_code, Page: _page },
+                async: false, cache: false, traditional: false,
+                success: function (data) {
+                    if (data != null) {
+                        $("#dTHQ").html(data);
+                    }
+                }
+            });
+        } catch (e) {
+
+        }
+    }
+
+    function ChangePageKQGD(_page) {
+        try {
+            $.ajax({
+                type: "POST",
+                url: "/ModuleMobile/MobileIssuer/ChangePageKQGD",
+                data: { StockCode: _stock_code, MarketCode: _market_code, Page: _page },
+                async: false, cache: false, traditional: false,
+                success: function (data) {
+                    if (data != null) {
+                        $("#dKQGD").html(data);
+                    }
+                }
+            });
+        } catch (e) {
+
+        }
+    }
+</script>
+
+<div class="content-news">
+    <div class="main-header">
+        <div class="mh-big">Tổ chức ph&#225;t h&#224;nh</div>
+    </div>
+        <ul>
+            <li class="li-tab li-active">
+                <a href="javascript:;" class="tab-click a-tab-green">Hồ sơ chi tiết</a>
+                <div class="show-hide">
+                    <table class="tb-data tb-issuer-details">
+                        <thead>
+                            <tr>
+                                <th colspan="2">Th&#244;ng tin cơ bản</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td style="width: 40%;">T&#234;n TCPH:</td>
+                                <td style="width: 60%;">CTCP Dược liệu v&#224; Thực phẩm Việt Nam</td>
+                            </tr>
+                            <tr>
+                                <td>Trụ sở ch&#237;nh:</td>
+                                <td>Số 277 đường Vạn Xu&#226;n, X&#227; Hạ Mỗ, Huyện Đan Phượng, Th&#224;nh phố H&#224; Nội, Việt Nam</td>
+                            </tr>
+                            <tr>
+                                <td>Số điện thoại:</td>
+                                <td>02433816999</td>
+                            </tr>
+                            <tr>
+                                <td>Website:</td>
+                                <td><a href="http://vinaherbfoods.com" target="_blank">http://vinaherbfoods.com</a></td>
+                            </tr>
+                            <tr>
+                                <td>T&#234;n ng&#224;nh:</td>
+                                <td>
+
+                                     03000 - C&#244;ng nghiệp
+                                </td>
+                            </tr>
+                        </tbody>
+                        <thead>
+                            <tr>
+                                <th colspan="2" style="padding-top: 10px;">Th&#244;ng tin chứng kho&#225;n</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            
+                            <tr>
+                                <td>T&#236;nh trạng chứng kho&#225;n:</td>
+                                <td>
+                                    Trạng th&#225;i kiểm so&#225;t:
+B&#236;nh thường /
+                                    Trạng th&#225;i giao dịch:
+Hoạt động                                </td>
+                            </tr>
+                            <tr>
+                                <td>Ng&#224;y GD đầu ti&#234;n:</td>
+                                <td>14/01/2019</td>
+                            </tr>
+                            <tr>
+                                <td>Vốn điều lệ thực g&#243;p (Ngh&#236;n đồng):</td>
+                                <td>316.400.000</td>
+                            </tr>
+                            <tr>
+                                <td>KLLH (Cổ phiếu):</td>
+                                <td>33.139.996</td>
+                            </tr>
+                            <tr>
+                                <td>KLNY (Cổ phiếu):</td>
+                                <td>33.140.000</td>
+                            </tr>
+                            <tr>
+                                <td>Thị trường:</td>
+                                <td>Ni&#234;m yết</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </li>
+
+            <li class="li-tab li-active">
+                <a href="javascript:;" class="tab-click a-tab-green">Lịch sự kiện</a>
+                <div class="show-hide" id="dTHQ">
+                    
+
+
+<table class="tb-data">
+    <thead>
+        <tr>
+            <th style="width: 30%;">H&#236;nh thức thực hiện</th>
+            <th>Ng&#224;y GDKHQ</th>
+            <th>Ng&#224;y ĐKCC</th>
+            <th> Ng&#224;y thực hiện</th>
+        </tr>
+    </thead>
+    <tbody>
+                <tr>
+                    <td class="td-left">Họp Đại hội cổ đ&#244;ng thường ni&#234;n</td>
+                    <td>22/05/2026</td>
+                    <td>25/05/2026</td>
+                    <td>22/06/2026</td>
+                </tr>
+                <tr>
+                    <td class="td-left">Họp Đại hội cổ đ&#244;ng bất thường</td>
+                    <td>19/11/2025</td>
+                    <td>20/11/2025</td>
+                    <td></td>
+                </tr>
+                <tr>
+                    <td class="td-left">Họp Đại hội cổ đ&#244;ng thường ni&#234;n</td>
+                    <td>21/04/2025</td>
+                    <td>22/04/2025</td>
+                    <td>28/05/2025</td>
+                </tr>
+    </tbody>
+</table>
+
+                </div>
+            </li>
+
+            <li class="li-tab li-active">
+                <a href="javascript:;" class="tab-click a-tab-green">Th&#244;ng tin c&#244;ng bố</a>
+                <div class="show-hide" id="dTinCongBo">
+                    
+
+<table class="tb-data">
+    <thead>
+        <tr>
+            <th style="width: 35%;">Thời gian</th>
+            <th style="width: 65%;">Ti&#234;u đề tin</th>
+        </tr>
+    </thead>
+    <tbody>
+                <tr>
+                    <td>02/11/2026 15:19 </td>
+                    <td class="td-left"><a class="news-link" href="/m-niem-yet/tin-tuc/Bao cao tai chinh quy 32026-640450-1.html">B&#225;o c&#225;o t&#224;i ch&#237;nh qu&#253; 3/2026</a></td>
+                </tr>
+                <tr>
+                    <td>02/11/2026 15:18 </td>
+                    <td class="td-left"><a class="news-link" href="/m-niem-yet/tin-tuc/Bao cao tai chinh quy 32026 cong ty me-640449-1.html">B&#225;o c&#225;o t&#224;i ch&#237;nh qu&#253; 3/2026 (c&#244;ng ty mẹ)</a></td>
+                </tr>
+                <tr>
+                    <td>02/10/2026 15:18 </td>
+                    <td class="td-left"><a class="news-link" href="/m-niem-yet/tin-tuc/Cong bo thong tin Quyet dinh xu phat vi pham hanh chinh ve thue nam 2024 va 2025-636639-1.html">C&#244;ng bố th&#244;ng tin Quyết định xử phạt vi phạm h&#224;nh ch&#237;nh về thuế (năm 2024 v&#224; 2025)</a></td>
+                </tr>
+                <tr>
+                    <td>07/09/2026 09:45 </td>
+                    <td class="td-left"><a class="news-link" href="/m-niem-yet/tin-tuc/Bao cao tai chinh ban nien nam 2026-633606-1.html">B&#225;o c&#225;o t&#224;i ch&#237;nh b&#225;n ni&#234;n năm 2026</a></td>
+                </tr>
+                <tr>
+                    <td>07/09/2026 09:45 </td>
+                    <td class="td-left"><a class="news-link" href="/m-niem-yet/tin-tuc/Bao cao tai chinh ban nien nam 2026 cong ty me-633605-1.html">B&#225;o c&#225;o t&#224;i ch&#237;nh b&#225;n ni&#234;n năm 2026 (c&#244;ng ty mẹ)</a></td>
+                </tr>
+    </tbody>
+</table>
+
+<div class="mb-page"><a href="javascript:ChangePageTCB(2);" class="btn-next-page">Sau</a></div>
+                </div>
+            </li>
+
+            <li class="li-tab li-active">
+                <a href="javascript:;" class="tab-click a-tab-green">Kết quả giao dịch chi tiết</a>
+                <div class="show-hide" id="dKQGD">
+                    
+<div class="tb-dvt">* Đơn vị: ngh&#236;n đồng</div>
+<table class="tb-data">
+    <thead>
+        <tr>
+            <th style="width: 20%;">Ng&#224;y</th>
+            <th class="td-left" style="width: 20%;">Gi&#225;</th>
+            <th style="width: 20%;"></th>
+            <th class="td-left" style="width: 20%;">Tổng</th>
+            <th style="width: 20%;"></th>
+        </tr>
+    </thead>
+    <tbody>
+                <tr>
+                    <td>16/12/2026</td>
+                    <td class="td-left">
+                        <b>Đ&#243;ng cửa</b><br />
+                        <b>Thay đổi:</b><br />
+                        <b>% thay đổi:</b>
+                    </td>
+                    <td class="td-left">
+                        2,2<br />
+                        -0,100<span class="fa fa-arrow-down"></span><br />
+                        -4,35
+                    </td>
+                    <td class="td-left">
+                        <b>KLGD:</b><br />
+                        <b>GTGD:</b><br />
+                        <b>GTVH:</b>
+                    </td>
+                    <td class="td-left">
+                        114.420<br />
+                        251.876,00<br />
+                        72.907.991,2
+                    </td>
+                </tr>
+                <tr>
+                    <td>15/12/2026</td>
+                    <td class="td-left">
+                        <b>Đ&#243;ng cửa</b><br />
+                        <b>Thay đổi:</b><br />
+                        <b>% thay đổi:</b>
+                    </td>
+                    <td class="td-left">
+                        2,3<br />
+                        0,000<span class="fa "></span><br />
+                        0,00
+                    </td>
+                    <td class="td-left">
+                        <b>KLGD:</b><br />
+                        <b>GTGD:</b><br />
+                        <b>GTVH:</b>
+                    </td>
+                    <td class="td-left">
+                        69.101<br />
+                        155.052,20<br />
+                        76.221.990,8
+                    </td>
+                </tr>
+                <tr>
+                    <td>14/12/2026</td>
+                    <td class="td-left">
+                        <b>Đ&#243;ng cửa</b><br />
+                        <b>Thay đổi:</b><br />
+                        <b>% thay đổi:</b>
+                    </td>
+                    <td class="td-left">
+                        2,3<br />
+                        0,100<span class="fa fa-arrow-up"></span><br />
+                        4,55
+                    </td>
+                    <td class="td-left">
+                        <b>KLGD:</b><br />
+                        <b>GTGD:</b><br />
+                        <b>GTVH:</b>
+                    </td>
+                    <td class="td-left">
+                        21.528<br />
+                        49.083,40<br />
+                        76.221.990,8
+                    </td>
+                </tr>
+                <tr>
+                    <td>11/12/2026</td>
+                    <td class="td-left">
+                        <b>Đ&#243;ng cửa</b><br />
+                        <b>Thay đổi:</b><br />
+                        <b>% thay đổi:</b>
+                    </td>
+                    <td class="td-left">
+                        2,2<br />
+                        0,000<span class="fa "></span><br />
+                        0,00
+                    </td>
+                    <td class="td-left">
+                        <b>KLGD:</b><br />
+                        <b>GTGD:</b><br />
+                        <b>GTVH:</b>
+                    </td>
+                    <td class="td-left">
+                        99.719<br />
+                        214.253,60<br />
+                        72.907.991,2
+                    </td>
+                </tr>
+                <tr>
+                    <td>10/12/2026</td>
+                    <td class="td-left">
+                        <b>Đ&#243;ng cửa</b><br />
+                        <b>Thay đổi:</b><br />
+                        <b>% thay đổi:</b>
+                    </td>
+                    <td class="td-left">
+                        2,2<br />
+                        -0,100<span class="fa fa-arrow-down"></span><br />
+                        -4,35
+                    </td>
+                    <td class="td-left">
+                        <b>KLGD:</b><br />
+                        <b>GTGD:</b><br />
+                        <b>GTVH:</b>
+                    </td>
+                    <td class="td-left">
+                        91.901<br />
+                        202.602,20<br />
+                        72.907.991,2
+                    </td>
+                </tr>
+    </tbody>
+</table>
+
+<div class="mb-page"><a href="javascript:ChangePageKQGD(2);" class="btn-next-page">Sau</a></div>
+                </div>
+            </li>
+        </ul>
+
+    
+
+<div class="mn-root">
+    <ul>
+        <li class=""><a href="/trang-chu-mobile.html"><span class="fa fa-chevron-right"></span>Trang chủ</a></li>
+        <li class=""><a href="/m-tin-tuc-hnx.html"><span class="fa fa-chevron-right"></span>Tin tức</a></li>
+        <li class="mn-root-acive"><a href="javascript:;"><span class="fa fa-chevron-right"></span>T&#236;m kiếm</a></li>
+    </ul>
+</div> 
+</div>
+
+            </div>
+        </div>
+        <!-- #content -->
+        <div id="wrapper-footer">
+            <!-- #footer -->
+            <p style="padding: 10px; border-top: 2px solid #cacaca; font-size: 14px;">&#169; 2009 Bản quyển thuộc &quot;Sở Giao dịch Chứng kho&#225;n H&#224; Nội&quot;. Ph&#225;t triển bởi <a target="_blank" href="http://www.navisoft.com.vn/" style="color: orange;">Navisoft.</a></p>
+        </div>
+    </div>
+    <!-- #wrapper -->
+
+    <div class="menu-left-popup">
+        
+
+<div class="menu-container">
+    <div class="menu-left-logo">
+        <a class="left-logo">
+            <img src="/Content/MobileImages/logo.png?v=1.5.8.16" /></a>
+            <a href="/Home/Language?culture=en-GB&returnUrl=Home/MobileIndex" class="lang-en"></a>
+    </div>
+
+    <ul class="menu-left">
+        <li><a href="/trang-chu-mobile.html">Trang chủ</a></li>
+        <li class="">
+            <a class="am-clicksubmenu" href="javascript:;">Ni&#234;m yết<span class="am-btnsubmenu fa fa-angle"></span></a>
+            <ul class="ul-small">
+                <li><a href="/m-niem-yet/du-lieu-thi-truong.html" class="">Dữ liệu thị trường</a></li>
+                <li><a href="/m-niem-yet/chi-so.html" class="">Chỉ số</a></li>
+                <li><a href="/m-niem-yet/tin-tuc.html" class="">Tin tức</a></li>
+            </ul>
+        </li>
+        <li class="">
+            <a class="am-clicksubmenu" href="javascript:;" style="text-transform: none;">UPCoM<span class="am-btnsubmenu fa fa-angle"></span></a>
+            <ul class="ul-small">
+                <li><a href="/m-upcom/du-lieu-thi-truong.html" class="">Dữ liệu thị trường</a></li>
+                <li><a href="/m-upcom/chi-so.html" class="">Chỉ số</a></li>
+                <li><a href="/m-upcom/tin-tuc.html" class="">Tin tức</a></li>
+            </ul>
+        </li>
+        <li class="">
+            <a class="am-clicksubmenu" href="javascript:;">Tr&#225;i phiếu<span class="am-btnsubmenu fa fa-angle"></span></a>
+            <ul>
+                <li><a href="/m-trai-phieu/thong-tin-giao-dich.html" class="">Th&#244;ng tin giao dịch</a></li>
+                <li><a href="/m-trai-phieu/lich-phat-hanh.html" class="">Lịch ph&#225;t h&#224;nh</a></li>
+                <li><a href="/m-trai-phieu/dau-thau-va-ket-qua-dau-thau.html" class="">Đấu thầu v&#224; kết quả đấu thầu</a></li>
+                <li><a href="/m-trai-phieu/duong-cong-loi-suat.html" class="">Đường cong Spot Rate</a></li>
+                <li><a href="/m-trai-phieu/chi-so.html" class="">Chỉ số</a></li>
+            </ul>
+        </li>
+
+        <li class="">
+            <a class="am-clicksubmenu" href="javascript:;">Chứng kho&#225;n Ph&#225;i sinh<span class="am-btnsubmenu fa fa-angle"></span></a>
+            <ul>
+                <li><a href="/m-phai-sinh/hop-dong-tuong-lai-cscp.html" class="">HĐTL Chỉ số cổ phiếu</a></li>
+                <li><a href="/m-phai-sinh/hop-dong-tuong-lai-tpcp.html" class="">HĐTL Tr&#225;i phiếu ch&#237;nh phủ</a></li>
+                
+                
+            </ul>
+        </li>
+
+
+
+
+
+
+        <li class="">
+            <a class="am-clicksubmenu" href="javascript:;">Đấu gi&#225;<span class="am-btnsubmenu fa fa-angle"></span></a>
+            <ul class="ul-small">
+                <li><a href="/m-dau-gia/lich-dau-gia.html" class="">Lịch đấu gi&#225;</a></li>
+                <li><a href="/m-dau-gia/ket-qua-dau-gia.html" class="">Kết quả đấu gi&#225;</a></li>
+                <li><a href="/m-dau-gia/tin-tuc.html" class="">Th&#244;ng tin c&#244;ng bố</a></li>
+            </ul>
+        </li>
+
+
+
+
+
+        <li class="">
+            <a class="am-clicksubmenu" href="javascript:;">Sản phẩm c&#225;c-bon<span class="am-btnsubmenu fa fa-angle"></span></a>
+            <ul>
+                <li><a href="/m-cac-bon/han-ngach.html" class="">Hạn ngạch ph&#225;t thải</a></li>
+                <li><a href="/m-cac-bon/tin-chi.html" class="">T&#237;n chỉ</a></li>
+                
+            </ul>
+        </li>
+
+
+
+
+
+
+
+
+        <li>
+            <a href="/m-tin-tuc-hnx.html">Tin tức</a>
+        </li>
+        <li>
+            <a href="/home/Desktop">Phi&#234;n bản Desktop</a>
+        </li>
+    </ul>
+</div>
+
+    </div>
+</body>
+</html>

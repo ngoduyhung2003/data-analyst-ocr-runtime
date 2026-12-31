@@ -1,0 +1,41 @@
+$ C:\Users\Asus-FPT\AppData\Local\Python\pythoncore-3.15-64\python.exe -B d:\AI-SYSTEM\DATA_ANALYST_Antigravity_Onboarding\DATA_ANALYST_Antigravity\B\b_binder_r07_offline_recovery_candidate\tests\test_da03_patch.py
+exit_code=0
+
+--- STDOUT ---
+
+--- STDERR ---
+test_01_observed_modern_assets (__main__.PatchTests.test_01_observed_modern_assets) ... ok
+test_02_legacy_profile (__main__.PatchTests.test_02_legacy_profile) ... ok
+test_03_missing_profile (__main__.PatchTests.test_03_missing_profile) ... ok
+test_04_wrong_form_code (__main__.PatchTests.test_04_wrong_form_code) ... ok
+test_05_conflicting_form (__main__.PatchTests.test_05_conflicting_form) ... ok
+test_06_wrong_label (__main__.PatchTests.test_06_wrong_label) ... ok
+test_07_missing_point (__main__.PatchTests.test_07_missing_point) ... ok
+test_08_impossible_date (__main__.PatchTests.test_08_impossible_date) ... ok
+test_09_conflicting_point (__main__.PatchTests.test_09_conflicting_point) ... ok
+test_10_explicit_column_date (__main__.PatchTests.test_10_explicit_column_date) ... ok
+test_11_conflicting_column_date (__main__.PatchTests.test_11_conflicting_column_date) ... ok
+test_12_positive_cf (__main__.PatchTests.test_12_positive_cf) ... ok
+test_13_qualified_cf (__main__.PatchTests.test_13_qualified_cf) ... ok
+test_14_wrapped_cf_qualifier (__main__.PatchTests.test_14_wrapped_cf_qualifier) ... ok
+test_15_quarter_title_only (__main__.PatchTests.test_15_quarter_title_only) ... ok
+test_16_bad_range (__main__.PatchTests.test_16_bad_range) ... ok
+test_17_continuation_retains_point (__main__.PatchTests.test_17_continuation_retains_point) ... ok
+test_18_continuation_conflicting_point (__main__.PatchTests.test_18_continuation_conflicting_point) ... ok
+test_19_no_cross_statement_period_inheritance (__main__.PatchTests.test_19_no_cross_statement_period_inheritance) ... ok
+test_20_low_conf_period (__main__.PatchTests.test_20_low_conf_period) ... ok
+test_21_low_conf_profile (__main__.PatchTests.test_21_low_conf_profile) ... ok
+test_22_ytd_explicit_range (__main__.PatchTests.test_22_ytd_explicit_range) ... ok
+test_23_quarter_range_mismatch (__main__.PatchTests.test_23_quarter_range_mismatch) ... ok
+test_24_quarter_explicit_range (__main__.PatchTests.test_24_quarter_explicit_range) ... ok
+test_25_all_six_positive (__main__.PatchTests.test_25_all_six_positive) ... ok
+test_26_cumulative_parent_not_balance_leaf (__main__.PatchTests.test_26_cumulative_parent_not_balance_leaf) ... ok
+test_27_conflicting_statement_family (__main__.PatchTests.test_27_conflicting_statement_family) ... ok
+test_28_ambiguous_cumulative_parent (__main__.PatchTests.test_28_ambiguous_cumulative_parent) ... ok
+test_29_low_conf_column_header (__main__.PatchTests.test_29_low_conf_column_header) ... ok
+test_30_unknown_observed_profile (__main__.PatchTests.test_30_unknown_observed_profile) ... ok
+
+----------------------------------------------------------------------
+Ran 30 tests in 0.153s
+
+OK

@@ -1,0 +1,11 @@
+test_01_valid_256bit_binding_and_exact_plan_validation (test_prepare_proposal_bound_r05_session.TestPrepareProposalBoundR05Session.test_01_valid_256bit_binding_and_exact_plan_validation) ... ok
+test_02_wrong_proposal_rejected (test_prepare_proposal_bound_r05_session.TestPrepareProposalBoundR05Session.test_02_wrong_proposal_rejected) ... ok
+test_03_duplicate_session_and_untrusted_paths_rejected (test_prepare_proposal_bound_r05_session.TestPrepareProposalBoundR05Session.test_03_duplicate_session_and_untrusted_paths_rejected) ... ok
+test_04_r05_1_launch_gate_and_build_launch_config_compatibility (test_prepare_proposal_bound_r05_session.TestPrepareProposalBoundR05Session.test_04_r05_1_launch_gate_and_build_launch_config_compatibility) ... ok
+test_05_cli_entrypoint_smoke (test_prepare_proposal_bound_r05_session.TestPrepareProposalBoundR05Session.test_05_cli_entrypoint_smoke) ... ok
+test_06_offline_guard_enforced (test_prepare_proposal_bound_r05_session.TestPrepareProposalBoundR05Session.test_06_offline_guard_enforced) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 2.295s
+
+OK

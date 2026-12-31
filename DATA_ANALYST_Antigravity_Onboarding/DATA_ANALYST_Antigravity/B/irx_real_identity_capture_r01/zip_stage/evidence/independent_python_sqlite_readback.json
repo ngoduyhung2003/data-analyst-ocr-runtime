@@ -1,0 +1,10 @@
+{
+  "sqlite_integrity": "PASS",
+  "snapshot_pin_match": true,
+  "db_file_sha256": "dcd4b289c771189dce8ee2dcdcd6400cdae0d93be7287e74f707a81db83a95fe",
+  "snapshot_sha256": "383db0cc975c0c6d1e621b33e9bdbbdb1bce720f899be4c0be91f0e15de00641",
+  "objects_exact_raw_match": 3,
+  "records_count": 1,
+  "provider_ready": false,
+  "quarantine_enforced": true
+}

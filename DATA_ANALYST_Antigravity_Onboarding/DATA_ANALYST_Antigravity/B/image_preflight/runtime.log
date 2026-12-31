@@ -1,0 +1,13 @@
+uid=1000(agent) gid=1000(agent) groups=1000(agent)
+docker: missing
+podman: missing
+nerdctl: missing
+buildctl: missing
+buildah: missing
+kaniko: missing
+buildkitd: missing
+runc: missing
+crun: missing
+ctr: missing
+/var/run/docker.sock: absent
+/run/podman/podman.sock: absent

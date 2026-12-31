@@ -1,0 +1,74 @@
+--- SangLocThiTruong.gs
++++ SangLocThiTruong.gs
+@@ -411,13 +411,16 @@
+   let calls = 0;
+   let attempted = 0;
+   let updated = 0;
++  let freshCount = 0, staleCount = 0, missingCount = 0;
++  let stopReason = 'NONE';
++  const started = Date.now();
+   const window = ssiDateWindow_(new Date(),45);
+   if (!state.plan) {
+     state.plan=da5SelectMarketSymbols_(inventory,watchlist,prices,finance,cache.entries,day).map(symbol=>({symbol,board:inventory.get(symbol).board}));
+     daScanPersist_(state);
+   }
+   const selected=state.plan.map(x=>x.symbol).filter(symbol=>!watchlist.includes(symbol) && !state.finished.includes(symbol));
+-  const trace = {day, run:(state.run || (state.run=Utilities.getUuid())), selected:selected.map(symbol=>({symbol,board:inventory.get(symbol).board,prior:cache.entries.has(symbol)})), requested:[], received:[], saved:state.saved};
++  const trace = {day, run:(state.run || (state.run=Utilities.getUuid())), selected:selected.map(symbol=>({symbol,board:inventory.get(symbol).board,prior:cache.entries.has(symbol)})), requested:[], received:[], responses:[], saved:state.saved};
+   Logger.log('V621_SELECTED '+JSON.stringify(trace));
+   for (const symbol of selected) {
+     if (!allowed || remaining<1) break;
+@@ -443,8 +446,13 @@
+         const headers = response.getAllHeaders();
+         const key = Object.keys(headers).find(name=>name.toLowerCase()==='x-ratelimit-remaining');
+         const code = response.getResponseCode();
+-        if (!key || Number(headers[key])<=0 || code===429 || (code>=400 && code<500)) {state.done=true; daScanPersist_(state);}
+-        allowed = !!key && Number(headers[key])>0 && code===200 && remaining>0;
++        const raw = key ? String(headers[key]).trim() : '';
++        const quota = /^\d+$/.test(raw) && Number.isSafeInteger(Number(raw)) ? Number(raw) : null;
++        stopReason = code===429?'HTTP_429':code!==200?'HTTP_'+code:
++          !key?'QUOTA_HEADER_MISSING':quota===null?'QUOTA_HEADER_INVALID':quota===0?'QUOTA_REMAINING_ZERO':remaining<=0?'TASK_BUDGET_EXHAUSTED':'NONE';
++        trace.responses.push({symbol,board,http:code,quotaRemaining:quota,stopReason});
++        if (!key || quota===null || quota===0 || code===429 || (code>=400 && code<500)) {state.done=true; daScanPersist_(state);}
++        allowed = stopReason==='NONE';
+         return allowed;
+       }, (event,page,http)=>{
+         if (event==='REQUEST_ATTEMPTED') {
+@@ -473,13 +481,24 @@
+       }
+       status = fresh.some(r=>r.day===day)?'PENDING':fresh.length?'STALE':'NO_DATA';
+     } catch (error) {
+-      Logger.log('DA5_CANDIDATE_OHLC_UNAVAILABLE '+symbol);
++      if (stopReason==='NONE') stopReason='TRANSPORT_OR_PARSER_ERROR';
++      Logger.log('DA5_CANDIDATE_OHLC_UNAVAILABLE '+symbol+' '+stopReason);
+       allowed = false;
+     }
+     if (status==='SOURCE_ERROR') break;
+     const row = [symbol,board,day,saved,status,JSON.stringify(quotes)];
+-    if (previous) cache.sheet.getRange(previous.row,1,1,row.length).setValues([row]);
++    const rowIndex = previous ? previous.row : cache.sheet.getLastRow()+1;
++    if (previous) cache.sheet.getRange(rowIndex,1,1,row.length).setValues([row]);
+     else cache.sheet.appendRow(row);
++    SpreadsheetApp.flush();
++    const readback = cache.sheet.getRange(rowIndex,1,1,row.length).getValues()[0];
++    if (String(readback[0])!==symbol || String(readback[1])!==board || daAiDate_(readback[2])!==day ||
++        String(readback[4])!==status || String(readback[5])!==row[5]) {
++      throw new Error('DA5_OHLC_READBACK_MISMATCH');
++    }
++    if (status==='PENDING') freshCount++;
++    else if (status==='STALE') staleCount++;
++    else missingCount++;
+     if (saved===stamp && status!=='SOURCE_ERROR') {
+       const history = da5Price_(prices.get(symbol)||[],day,true);
+       const stage = history.last?.day!==day ? 'NO_SESSION_PRICE' : history.medianVolume==null ? 'INSUFFICIENT_HISTORY' : history.medianVolume<DA5.minVolume ? 'LOW_VOLUME' : 'RESEARCH_QUEUE';
+@@ -492,7 +511,9 @@
+   if (selected.every(symbol=>state.finished.includes(symbol))) state.done=true;
+   daScanPersist_(state);
+   Logger.log('V621_TRACE '+JSON.stringify(trace));
+-  return {trace,calls,attempted,updated,planned:selected.length,stopped:!allowed};
++  return {trace,calls,attempted,updated,planned:selected.length,stopped:!allowed,
++    freshCount,staleCount,missingCount,stopReason,runtimeMs:Date.now()-started,
++    dailyQuotaStatus:'DAILY_QUOTA_UNVERIFIED'};
+ }
+ 
+ function da5DeriveTtm_(rows, day) {

@@ -1,0 +1,11 @@
+{
+  "utc": "2026-12-04T14:43:36.022001+00:00",
+  "command": "python -X dev -m unittest tests.test_geometry_analyzer -v",
+  "m2_01_passed": 5,
+  "m2_01_total": 5,
+  "full_suite_prior": 56,
+  "resource_warnings": 0,
+  "sample_dxf": "examples/MAU_KIEM_TRA.dxf",
+  "sample_dxf_sha256": "b4d562eb390cc7fb5b7fdabefe4ee22dea5848c70f422ffb3126a3ffa9e9e7ab",
+  "sample_dxf_unchanged": true
+}

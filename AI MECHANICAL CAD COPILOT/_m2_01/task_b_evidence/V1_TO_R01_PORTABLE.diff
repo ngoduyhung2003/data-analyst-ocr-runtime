@@ -1,0 +1,992 @@
+diff --git a/mechcad/drawing_structure.py b/mechcad/drawing_structure.py
+index 5dae237..493f5ca 100644
+--- a/mechcad/drawing_structure.py
++++ b/mechcad/drawing_structure.py
+@@ -115,6 +115,60 @@ def _is_planar_wcs_extrusion(extrusion: Any) -> bool:
+     return abs(ex) <= 1e-6 and abs(ey) <= 1e-6 and abs(abs(ez) - 1.0) <= 1e-6
+ 
+ 
++def _angle_in_ccw_arc(angle_deg: float, start_deg: float, sweep_deg: float) -> bool:
++    rel = (angle_deg - start_deg) % 360.0
++    return rel <= sweep_deg + 1e-9
++
++
++def _planar_arc_bbox_and_midpoint(
++    center_wcs: Any,
++    radius: Any,
++    start_angle_deg: Any,
++    end_angle_deg: Any,
++    extrusion: Any,
++    p0: tuple[float, float, float],
++    p1: tuple[float, float, float],
++) -> tuple[list[float], tuple[float, float, float], str]:
++    """Compute exact 2D WCS bounding box (including cardinal extrema) and arc midpoint for planar WCS arcs."""
++    if (
++        _is_finite_pt(center_wcs, 3)
++        and isinstance(radius, (int, float))
++        and not isinstance(radius, bool)
++        and math.isfinite(float(radius))
++        and float(radius) > 0.0
++        and isinstance(start_angle_deg, (int, float))
++        and isinstance(end_angle_deg, (int, float))
++        and math.isfinite(float(start_angle_deg))
++        and math.isfinite(float(end_angle_deg))
++        and _is_planar_wcs_extrusion(extrusion)
++    ):
++        cx, cy, cz = float(center_wcs[0]), float(center_wcs[1]), float(center_wcs[2])
++        r = float(radius)
++        s_ang = float(start_angle_deg) % 360.0
++        e_ang = float(end_angle_deg) % 360.0
++        sweep = (e_ang - s_ang) % 360.0
++        if sweep <= 1e-9 and abs(float(end_angle_deg) - float(start_angle_deg)) > 1e-9:
++            sweep = 360.0
++        ez = float(extrusion[2]) if _is_finite_pt(extrusion, 3) else 1.0
++        sx_sign = -1.0 if ez < 0.0 else 1.0
++
++        xs = [p0[0], p1[0]]
++        ys = [p0[1], p1[1]]
++        for card in (0.0, 90.0, 180.0, 270.0):
++            if _angle_in_ccw_arc(card, s_ang, sweep):
++                rad = math.radians(card)
++                xs.append(cx + sx_sign * r * math.cos(rad))
++                ys.append(cy + r * math.sin(rad))
++
++        mid_rad = math.radians((s_ang + sweep * 0.5) % 360.0)
++        mid_pt = (cx + sx_sign * r * math.cos(mid_rad), cy + r * math.sin(mid_rad), cz)
++        return [min(xs), min(ys), max(xs), max(ys)], mid_pt, "EXACT_PLANAR_WCS"
++
++    # Fallback conservative chord bbox when arc parameters are incomplete
++    mid_pt = ((p0[0] + p1[0]) * 0.5, (p0[1] + p1[1]) * 0.5, (p0[2] + p1[2]) * 0.5)
++    return [min(p0[0], p1[0]), min(p0[1], p1[1]), max(p0[0], p1[0]), max(p0[1], p1[1])], mid_pt, "UNVERIFIED_CHORD_FALLBACK"
++
++
+ def _extract_scope_records(report: dict[str, Any], fmt: str) -> dict[str, dict[str, Any]]:
+     """Normalize DXF or PDF objects per isolated scope (layout or page_ref)."""
+     scopes: dict[str, dict[str, Any]] = {}
+@@ -218,6 +272,15 @@ def _extract_scope_records(report: dict[str, Any], fmt: str) -> dict[str, dict[s
+                             "reason": "degenerate_zero_length_arc",
+                         })
+                     else:
++                        arc_bbox, arc_mid, bbox_acc = _planar_arc_bbox_and_midpoint(
++                            geom.get("center_wcs"),
++                            geom.get("radius"),
++                            geom.get("start_angle_deg"),
++                            geom.get("end_angle_deg"),
++                            geom.get("extrusion"),
++                            p0,
++                            p1,
++                        )
+                         sc["edges"].append({
+                             "edge_id": obj_id,
+                             "object_id": obj_id,
+@@ -226,7 +289,9 @@ def _extract_scope_records(report: dict[str, Any], fmt: str) -> dict[str, dict[s
+                             "is_curved": True,
+                             "p0": p0,
+                             "p1": p1,
+-                            "bbox": bbox or [min(p0[0], p1[0]), min(p0[1], p1[1]), max(p0[0], p1[0]), max(p0[1], p1[1])],
++                            "midpoint": arc_mid,
++                            "bbox": arc_bbox,
++                            "bbox_accuracy": bbox_acc,
+                             "evidence": {"source_type": "dxf", "layout": layout, "handle": handle, "type": "ARC"},
+                         })
+             elif etype == "LWPOLYLINE":
+@@ -255,6 +320,20 @@ def _extract_scope_records(report: dict[str, Any], fmt: str) -> dict[str, dict[s
+                             p0 = (float(s_pt[0]), float(s_pt[1]), float(s_pt[2]))
+                             p1 = (float(e_pt[0]), float(e_pt[1]), float(e_pt[2]))
+                             is_bulge = seg.get("type") == "bulge_arc"
++                            if is_bulge:
++                                seg_bbox, seg_mid, seg_acc = _planar_arc_bbox_and_midpoint(
++                                    seg.get("center_wcs"),
++                                    seg.get("radius"),
++                                    seg.get("start_angle_deg"),
++                                    seg.get("end_angle_deg"),
++                                    geom.get("extrusion"),
++                                    p0,
++                                    p1,
++                                )
++                            else:
++                                seg_bbox = [min(p0[0], p1[0]), min(p0[1], p1[1]), max(p0[0], p1[0]), max(p0[1], p1[1])]
++                                seg_mid = ((p0[0] + p1[0]) * 0.5, (p0[1] + p1[1]) * 0.5, (p0[2] + p1[2]) * 0.5)
++                                seg_acc = "EXACT_SEGMENT"
+                             sc["edges"].append({
+                                 "edge_id": f"{obj_id}:s{s_idx}",
+                                 "object_id": obj_id,
+@@ -263,7 +342,9 @@ def _extract_scope_records(report: dict[str, Any], fmt: str) -> dict[str, dict[s
+                                 "is_curved": is_bulge,
+                                 "p0": p0,
+                                 "p1": p1,
+-                                "bbox": [min(p0[0], p1[0]), min(p0[1], p1[1]), max(p0[0], p1[0]), max(p0[1], p1[1])],
++                                "midpoint": seg_mid,
++                                "bbox": seg_bbox,
++                                "bbox_accuracy": seg_acc,
+                                 "evidence": {"source_type": "dxf", "layout": layout, "handle": handle, "segment_index": s_idx},
+                             })
+                             added_seg += 1
+@@ -466,6 +547,28 @@ def _build_topology_for_scope(scope_id: str, edges: list[dict[str, Any]], endpoi
+             topo_kind = "single_segment"
+         elif cyclomatic > 0 and all(deg[n] == 2 for n in comp_nodes) and e_cnt >= 3:
+             topo_kind = "closed_loop_candidate"
++        elif cyclomatic == 1 and e_cnt == 2 and v_cnt == 2 and all(deg[n] == 2 for n in comp_nodes):
++            # BUG-04 fix: Validate 2-edge cycles geometrically (must include >=1 curve and distinct paths)
++            ed0, ed1 = edges[comp_edges[0]], edges[comp_edges[1]]
++            has_curve = bool(ed0.get("is_curved")) or bool(ed1.get("is_curved"))
++            if not has_curve:
++                topo_kind = "coincident_or_overlapping_pair"
++            else:
++                m0 = ed0.get("midpoint") or (
++                    (ed0["p0"][0] + ed0["p1"][0]) * 0.5,
++                    (ed0["p0"][1] + ed0["p1"][1]) * 0.5,
++                    (ed0["p0"][2] + ed0["p1"][2]) * 0.5,
++                )
++                m1 = ed1.get("midpoint") or (
++                    (ed1["p0"][0] + ed1["p1"][0]) * 0.5,
++                    (ed1["p0"][1] + ed1["p1"][1]) * 0.5,
++                    (ed1["p0"][2] + ed1["p1"][2]) * 0.5,
++                )
++                mid_dist = math.sqrt(sum((m0[k] - m1[k]) ** 2 for k in range(3)))
++                if mid_dist > endpoint_tol:
++                    topo_kind = "closed_loop_candidate"
++                else:
++                    topo_kind = "coincident_or_overlapping_pair"
+         elif cyclomatic > 0:
+             topo_kind = "branched_with_cycles_candidate"
+         else:
+@@ -797,8 +900,12 @@ def analyze_drawing_structure(
+                 "line_relationships_count": len(rel.get("line_relationships", [])),
+                 "circle_relationships_count": len(rel.get("circle_relationships", [])),
+                 "checked_line_candidate_pairs": rel.get("checked_line_candidate_pairs"),
++                "checked_circle_pairs": rel.get("checked_circle_pairs"),
+                 "total_possible_line_pairs": rel.get("total_possible_line_pairs"),
+-                "directional_summary": rel.get("directional_summary"),
++                "total_possible_circle_pairs": rel.get("total_possible_circle_pairs"),
++                "truncated": rel.get("truncated"),
++                "workload_accounting": rel.get("workload_accounting"),
++                "directional_candidate_statistics": rel.get("directional_candidate_statistics"),
+             }
+ 
+         chains = _build_topology_for_scope(scope_id, sc["edges"], endpoint_tol=endpoint_tol)
+@@ -923,8 +1030,20 @@ def main(argv: list[str] | None = None) -> int:
+     parser.add_argument("--endpoint-tol", type=float, default=1e-3, help="Endpoint connection tolerance")
+     parser.add_argument("--region-margin-factor", type=float, default=0.5, help="Adaptive region clustering margin factor")
+     parser.add_argument("--annotation-margin-factor", type=float, default=1.0, help="Adaptive annotation search margin factor")
++    parser.add_argument(
++        "--analysis-mode",
++        choices=["exact", "bounded"],
++        default="exact",
++        help="Geometric relationship analysis mode (default: exact)",
++    )
++    parser.add_argument("--max-candidate-pairs", type=int, default=50000, help="Global candidate pair budget for bounded mode")
++    parser.add_argument("--max-output-relations", type=int, default=10000, help="Global output relation budget for bounded mode")
+     args = parser.parse_args(argv)
+ 
++    if args.max_candidate_pairs <= 0 or args.max_output_relations <= 0:
++        print("LỖI: --max-candidate-pairs và --max-output-relations phải là số nguyên dương (> 0).", file=sys.stderr)
++        return 2
++
+     in_path = args.input_json
+     out_path = args.out or (in_path.parent / f"{in_path.stem}_structure.json")
+     if out_path.suffix.lower() != ".json":
+@@ -940,6 +1059,9 @@ def main(argv: list[str] | None = None) -> int:
+             endpoint_tol=args.endpoint_tol,
+             region_margin_factor=args.region_margin_factor,
+             annotation_margin_factor=args.annotation_margin_factor,
++            relationship_mode=args.analysis_mode,
++            max_candidate_pairs=args.max_candidate_pairs,
++            max_output_relations=args.max_output_relations,
+         )
+         out_path.parent.mkdir(parents=True, exist_ok=True)
+         with out_path.open("x", encoding="utf-8") as stream:
+diff --git a/mechcad/geometric_relationships.py b/mechcad/geometric_relationships.py
+index e2d63ab..4a38f6f 100644
+--- a/mechcad/geometric_relationships.py
++++ b/mechcad/geometric_relationships.py
+@@ -1,13 +1,14 @@
+ #!/usr/bin/env python3
+ # -*- coding: utf-8 -*-
+-"""AI CAD Copilot M2-02 / M2-04: Deterministic 3D geometric relationship detection.
++"""AI CAD Copilot M2-02 / M2-04-R01: Deterministic 3D geometric relationship detection.
+ 
+ Computes LINE-LINE and CIRCLE-CIRCLE relationships within the same layout.
+-M2-04 P0 upgrade:
+-  - Spatial grid AABB candidate filtering for contact/intersection checks (0 false negatives).
+-  - Orientation bucketing for directional checks.
+-  - Explicit `mode="exact"` (default, preserves full exact semantics) vs `mode="bounded"`
+-    (explicit candidate/output bounds checked before materialization + completeness metrics).
++M2-04-R01 corrective patch:
++  - BUG-01: Orientation bucket counts are reported strictly as unverified directional
++    candidate statistics (never as a verified lower bound).
++  - BUG-02: Global bounded workload budget (`max_candidate_pairs`, `max_output_relations`)
++    is enforced across the combined LINE + CIRCLE workload before materialization, with
++    lazy CIRCLE iteration and explicit workload accounting.
+ 
+ Offline, deterministic, read-only; never calls an LLM and never infers engineering function.
+ """
+@@ -134,13 +135,13 @@ def _contact_candidate_pairs_3d(
+     tol: float,
+     max_pairs: int | None = None,
+ ) -> tuple[list[tuple[int, int]], bool]:
+-    """Find all pairs (i, j) whose 3D AABBs overlap within `tol` using a uniform 2D grid + large-item list.
++    """Find pairs (i, j) whose 3D AABBs overlap within `tol` using a uniform 2D grid + large-item list.
+ 
+-    Guaranteed zero false negatives when not truncated (`truncated=False`).
++    Enforces `max_pairs` before materializing beyond budget; guaranteed zero false negatives when not truncated.
+     """
+     n = len(aabbs)
+-    if n < 2:
+-        return [], False
++    if n < 2 or (max_pairs is not None and max_pairs <= 0):
++        return [], (n >= 2 and max_pairs is not None and max_pairs <= 0)
+ 
+     spans = [max(b[3] - b[0], b[4] - b[1]) for b in aabbs]
+     positive_spans = [s for s in spans if s > 1e-9]
+@@ -166,10 +167,8 @@ def _contact_candidate_pairs_3d(
+ 
+     seen: set[tuple[int, int]] = set()
+     candidates: list[tuple[int, int]] = []
+-    truncated = False
+ 
+     def try_add(i: int, j: int) -> bool:
+-        nonlocal truncated
+         pair = (i, j) if i < j else (j, i)
+         if pair in seen:
+             return True
+@@ -177,7 +176,6 @@ def _contact_candidate_pairs_3d(
+             return True
+         seen.add(pair)
+         if max_pairs is not None and len(candidates) >= max_pairs:
+-            truncated = True
+             return False
+         candidates.append(pair)
+         return True
+@@ -190,17 +188,19 @@ def _contact_candidate_pairs_3d(
+             i = bucket[a_i]
+             for b_i in range(a_i + 1, blen):
+                 if not try_add(i, bucket[b_i]):
+-                    return sorted(candidates), True
++                    candidates.sort()
++                    return candidates, True
+ 
+     for li in large:
+         for other in range(n):
+             if other == li:
+                 continue
+             if not try_add(li, other):
+-                return sorted(candidates), True
++                candidates.sort()
++                return candidates, True
+ 
+     candidates.sort()
+-    return candidates, truncated
++    return candidates, False
+ 
+ 
+ def _evaluate_line_pair(
+@@ -290,6 +290,93 @@ def _evaluate_line_pair(
+     return out
+ 
+ 
++def _evaluate_circle_pair(
++    layout_name: str,
++    c_item1: tuple,
++    c_item2: tuple,
++    dist_tol: float,
++    angle_tol: float,
++    tol_meta: dict,
++) -> list[dict]:
++    """Exact evaluation of one CIRCLE-CIRCLE pair."""
++    h1, c1, r1, n1 = c_item1
++    h2, c2, r2, n2 = c_item2
++    if abs(_dot(n1, n2)) < 1.0 - angle_tol:
++        return []
++    plane_offset = abs(_dot(_sub(c2, c1), n1))
++    if plane_offset > dist_tol:
++        return []
++
++    handles = sorted([h1, h2])
++    d = _dist(c1, c2)
++    r_sum = r1 + r2
++    r_diff = abs(r1 - r2)
++    base_ev = {
++        "center_distance": round(d, 8),
++        "plane_offset": round(plane_offset, 8),
++        "radii": sorted([round(r1, 6), round(r2, 6)]),
++    }
++    out: list[dict] = []
++    if d <= dist_tol:
++        out.append({
++            "type": "CONCENTRIC",
++            "handles": handles,
++            "layout": layout_name,
++            "evidence": base_ev,
++            "tolerances": tol_meta,
++            "status": "OBSERVED",
++        })
++        if r_diff > dist_tol:
++            outer_h, inner_h = (h1, h2) if r1 > r2 else (h2, h1)
++            out.append({
++                "type": "CONTAINED",
++                "handles": handles,
++                "layout": layout_name,
++                "evidence": {**base_ev, "outer_handle": outer_h, "inner_handle": inner_h},
++                "tolerances": tol_meta,
++                "status": "OBSERVED",
++            })
++    elif abs(d - r_sum) <= dist_tol:
++        out.append({
++            "type": "TANGENT_EXTERNAL",
++            "handles": handles,
++            "layout": layout_name,
++            "evidence": base_ev,
++            "tolerances": tol_meta,
++            "status": "OBSERVED",
++        })
++    elif r_diff > dist_tol and abs(d - r_diff) <= dist_tol:
++        outer_h, inner_h = (h1, h2) if r1 > r2 else (h2, h1)
++        out.append({
++            "type": "TANGENT_INTERNAL",
++            "handles": handles,
++            "layout": layout_name,
++            "evidence": {**base_ev, "outer_handle": outer_h, "inner_handle": inner_h},
++            "tolerances": tol_meta,
++            "status": "OBSERVED",
++        })
++    elif d < r_diff - dist_tol:
++        outer_h, inner_h = (h1, h2) if r1 > r2 else (h2, h1)
++        out.append({
++            "type": "CONTAINED",
++            "handles": handles,
++            "layout": layout_name,
++            "evidence": {**base_ev, "outer_handle": outer_h, "inner_handle": inner_h},
++            "tolerances": tol_meta,
++            "status": "OBSERVED",
++        })
++    elif r_diff + dist_tol < d < r_sum - dist_tol:
++        out.append({
++            "type": "INTERSECTING_CIRCLES",
++            "handles": handles,
++            "layout": layout_name,
++            "evidence": base_ev,
++            "tolerances": tol_meta,
++            "status": "OBSERVED",
++        })
++    return out
++
++
+ def analyze_layout_relationships(
+     layout_name: str,
+     entities: list[dict],
+@@ -304,11 +391,16 @@ def analyze_layout_relationships(
+ 
+     Modes:
+       - "exact" (default): Full exact pairwise semantics preserved for all directional & contact relations.
+-      - "bounded": Spatial-grid exact contact verification (SHARED_ENDPOINT, INTERSECTING_SEGMENTS)
+-        plus orientation-bucket directional summary/lower-bounds without O(N^2) materialization blowup.
++      - "bounded": Global candidate-pair and output-relation budgets enforced across the combined
++        LINE + CIRCLE workload (allocation: sequential LINE contact candidates then lazy CIRCLE pairs),
++        with unverified directional candidate statistics (never claimed as a verified lower bound).
+     """
+     if mode not in ("exact", "bounded"):
+         raise ValueError(f"Unsupported mode: {mode!r}; expected 'exact' or 'bounded'.")
++    if not isinstance(max_candidate_pairs, int) or isinstance(max_candidate_pairs, bool) or max_candidate_pairs <= 0:
++        raise ValueError(f"max_candidate_pairs must be a positive integer, got {max_candidate_pairs!r}.")
++    if not isinstance(max_output_relations, int) or isinstance(max_output_relations, bool) or max_output_relations <= 0:
++        raise ValueError(f"max_output_relations must be a positive integer, got {max_output_relations!r}.")
+ 
+     tol_meta = {"dist_tol": dist_tol, "angle_tol": angle_tol}
+     lines = []
+@@ -353,147 +445,146 @@ def analyze_layout_relationships(
+             circles.append((handle, tuple(float(x) for x in c_wcs), float(rad), norm))
+ 
+     n_l = len(lines)
++    n_c = len(circles)
+     total_possible_line_pairs = n_l * (n_l - 1) // 2
++    total_possible_circle_pairs = n_c * (n_c - 1) // 2
++    total_eligible_pairs = total_possible_line_pairs + total_possible_circle_pairs
++
+     line_rels: list[dict] = []
+-    checked_contact_pairs = 0
+-    contact_pairs_truncated = False
+-    output_truncated = False
+-    directional_summary: dict | None = None
++    circle_rels: list[dict] = []
++    examined_line_pairs = 0
++    examined_circle_pairs = 0
++    generated_relations = 0
++    candidate_budget_exhausted = False
++    output_budget_exhausted = False
++    directional_candidate_statistics: dict | None = None
+ 
+     if mode == "exact":
+         for i in range(n_l):
+             for j in range(i + 1, n_l):
+-                line_rels.extend(
+-                    _evaluate_line_pair(layout_name, lines[i], lines[j], dist_tol, angle_tol, tol_meta)
+-                )
+-        checked_contact_pairs = total_possible_line_pairs
++                examined_line_pairs += 1
++                rels = _evaluate_line_pair(layout_name, lines[i], lines[j], dist_tol, angle_tol, tol_meta)
++                generated_relations += len(rels)
++                line_rels.extend(rels)
++        for i in range(n_c):
++            for j in range(i + 1, n_c):
++                examined_circle_pairs += 1
++                rels = _evaluate_circle_pair(layout_name, circles[i], circles[j], dist_tol, angle_tol, tol_meta)
++                generated_relations += len(rels)
++                circle_rels.extend(rels)
+         analysis_completeness = "EXACT_COMPLETE"
+     else:
+-        # Bounded mode:
+-        # 1. Exact spatial-grid candidate filtering for contact/intersection/collinear-overlapping pairs
+-        contact_cands, contact_pairs_truncated = _contact_candidate_pairs_3d(
++        # Bounded mode: enforce global budgets sequentially (LINE contact candidates, then lazy CIRCLE pairs)
++        contact_cands, line_cands_truncated = _contact_candidate_pairs_3d(
+             line_aabbs, dist_tol, max_pairs=max_candidate_pairs
+         )
++        if line_cands_truncated:
++            candidate_budget_exhausted = True
++
+         for i, j in contact_cands:
+-            checked_contact_pairs += 1
++            if examined_line_pairs >= max_candidate_pairs:
++                candidate_budget_exhausted = True
++                break
++            if len(line_rels) >= max_output_relations:
++                output_budget_exhausted = True
++                break
++            examined_line_pairs += 1
+             rels = _evaluate_line_pair(
+                 layout_name, lines[i], lines[j], dist_tol, angle_tol, tol_meta,
+                 include_directional=True, include_contact=True,
+             )
+-            if len(line_rels) + len(rels) > max_output_relations:
+-                output_truncated = True
+-                remaining = max(0, max_output_relations - len(line_rels))
+-                line_rels.extend(rels[:remaining])
++            generated_relations += len(rels)
++            rem_out = max_output_relations - len(line_rels)
++            if len(rels) > rem_out:
++                line_rels.extend(rels[:rem_out])
++                output_budget_exhausted = True
+                 break
+             line_rels.extend(rels)
+ 
+-        # 2. O(N) orientation bucketing for global directional lower-bound counts (no O(N^2) blowup)
++        # Lazy CIRCLE iteration sharing the remaining global candidate & output budgets
++        stop_circles = False
++        for i in range(n_c):
++            if stop_circles:
++                break
++            for j in range(i + 1, n_c):
++                if examined_line_pairs + examined_circle_pairs >= max_candidate_pairs:
++                    candidate_budget_exhausted = True
++                    stop_circles = True
++                    break
++                if len(line_rels) + len(circle_rels) >= max_output_relations:
++                    output_budget_exhausted = True
++                    stop_circles = True
++                    break
++                examined_circle_pairs += 1
++                rels = _evaluate_circle_pair(layout_name, circles[i], circles[j], dist_tol, angle_tol, tol_meta)
++                generated_relations += len(rels)
++                rem_out = max_output_relations - (len(line_rels) + len(circle_rels))
++                if len(rels) > rem_out:
++                    circle_rels.extend(rels[:rem_out])
++                    output_budget_exhausted = True
++                    stop_circles = True
++                    break
++                circle_rels.extend(rels)
++
++        # BUG-01 fix: Honest directional candidate statistics (never presented as verified lower bound)
+         orient_buckets: Counter[tuple[int, int, int]] = Counter()
+         for _, _, _, u in lines:
+             cu = _canonical_unit(u)
+             key = (round(cu[0] * 1000), round(cu[1] * 1000), round(cu[2] * 1000))
+             orient_buckets[key] += 1
+-        same_bucket_parallel_lower_bound = sum(c * (c - 1) // 2 for c in orient_buckets.values() if c >= 2)
+-        directional_summary = {
++        same_bucket_candidates = sum(c * (c - 1) // 2 for c in orient_buckets.values() if c >= 2)
++        verified_dir_cnt = sum(1 for r in line_rels if r["type"] in ("PARALLEL", "COLLINEAR", "PERPENDICULAR"))
++        directional_candidate_statistics = {
+             "orientation_bucket_count": len(orient_buckets),
+-            "same_bucket_parallel_or_collinear_pairs_lower_bound": same_bucket_parallel_lower_bound,
++            "same_bucket_candidate_pairs": same_bucket_candidates,
++            "verified_directional_relations_count": verified_dir_cnt,
++            "unexamined_directional_pairs_possible": (total_possible_line_pairs > examined_line_pairs),
+             "non_overlapping_directional_pairs_materialized": False,
++            "is_verified_lower_bound": False,
+             "note": (
+-                "Bounded mode verifies spatially overlapping candidate pairs exactly and reports "
+-                "orientation-bucket lower bounds for distant parallel/perpendicular pairs."
++                "Orientation bucket pair counts are UNVERIFIED directional candidates only; "
++                "they are NOT verified parallel/collinear relations and NOT a mathematical lower bound."
+             ),
+         }
+-        analysis_completeness = (
+-            "BOUNDED_TRUNCATED" if (contact_pairs_truncated or output_truncated)
+-            else "BOUNDED_CONTACT_COMPLETE_DIRECTIONAL_SUMMARIZED"
+-        )
+ 
+-    circle_rels = []
+-    n_c = len(circles)
+-    circle_pairs_checked = 0
+-    for i in range(n_c):
+-        h1, c1, r1, n1 = circles[i]
+-        for j in range(i + 1, n_c):
+-            circle_pairs_checked += 1
+-            h2, c2, r2, n2 = circles[j]
+-            if abs(_dot(n1, n2)) < 1.0 - angle_tol:
+-                continue  # Different plane orientation
+-            plane_offset = abs(_dot(_sub(c2, c1), n1))
+-            if plane_offset > dist_tol:
+-                continue  # Parallel offset planes
+-
+-            handles = sorted([h1, h2])
+-            d = _dist(c1, c2)
+-            r_sum = r1 + r2
+-            r_diff = abs(r1 - r2)
+-            base_ev = {
+-                "center_distance": round(d, 8),
+-                "plane_offset": round(plane_offset, 8),
+-                "radii": sorted([round(r1, 6), round(r2, 6)]),
+-            }
+-
+-            if d <= dist_tol:
+-                circle_rels.append({
+-                    "type": "CONCENTRIC",
+-                    "handles": handles,
+-                    "layout": layout_name,
+-                    "evidence": base_ev,
+-                    "tolerances": tol_meta,
+-                    "status": "OBSERVED",
+-                })
+-                if r_diff > dist_tol:
+-                    outer_h, inner_h = (h1, h2) if r1 > r2 else (h2, h1)
+-                    circle_rels.append({
+-                        "type": "CONTAINED",
+-                        "handles": handles,
+-                        "layout": layout_name,
+-                        "evidence": {**base_ev, "outer_handle": outer_h, "inner_handle": inner_h},
+-                        "tolerances": tol_meta,
+-                        "status": "OBSERVED",
+-                    })
+-            elif abs(d - r_sum) <= dist_tol:
+-                circle_rels.append({
+-                    "type": "TANGENT_EXTERNAL",
+-                    "handles": handles,
+-                    "layout": layout_name,
+-                    "evidence": base_ev,
+-                    "tolerances": tol_meta,
+-                    "status": "OBSERVED",
+-                })
+-            elif r_diff > dist_tol and abs(d - r_diff) <= dist_tol:
+-                outer_h, inner_h = (h1, h2) if r1 > r2 else (h2, h1)
+-                circle_rels.append({
+-                    "type": "TANGENT_INTERNAL",
+-                    "handles": handles,
+-                    "layout": layout_name,
+-                    "evidence": {**base_ev, "outer_handle": outer_h, "inner_handle": inner_h},
+-                    "tolerances": tol_meta,
+-                    "status": "OBSERVED",
+-                })
+-            elif d < r_diff - dist_tol:
+-                outer_h, inner_h = (h1, h2) if r1 > r2 else (h2, h1)
+-                circle_rels.append({
+-                    "type": "CONTAINED",
+-                    "handles": handles,
+-                    "layout": layout_name,
+-                    "evidence": {**base_ev, "outer_handle": outer_h, "inner_handle": inner_h},
+-                    "tolerances": tol_meta,
+-                    "status": "OBSERVED",
+-                })
+-            elif r_diff + dist_tol < d < r_sum - dist_tol:
+-                circle_rels.append({
+-                    "type": "INTERSECTING_CIRCLES",
+-                    "handles": handles,
+-                    "layout": layout_name,
+-                    "evidence": base_ev,
+-                    "tolerances": tol_meta,
+-                    "status": "OBSERVED",
+-                })
++        truncated = candidate_budget_exhausted or output_budget_exhausted
++        if truncated:
++            analysis_completeness = "BOUNDED_TRUNCATED"
++        elif total_possible_line_pairs > examined_line_pairs:
++            analysis_completeness = "BOUNDED_CONTACT_COMPLETE_DIRECTIONAL_UNEXAMINED"
++        else:
++            analysis_completeness = "BOUNDED_COMPLETE_WITHIN_BUDGET"
+ 
+     line_rels.sort(key=lambda r: (r["type"], r["handles"][0], r["handles"][1]))
+     circle_rels.sort(key=lambda r: (r["type"], r["handles"][0], r["handles"][1]))
+     counts = Counter(r["type"] for r in line_rels + circle_rels)
+ 
++    global_examined_pairs = examined_line_pairs + examined_circle_pairs
++    global_returned_relations = len(line_rels) + len(circle_rels)
++    truncated_flag = candidate_budget_exhausted or output_budget_exhausted
++
++    workload_accounting = {
++        "mode": mode,
++        "budget_allocation": "sequential_line_then_circle" if mode == "bounded" else "unbounded_exact",
++        "max_candidate_pairs": max_candidate_pairs if mode == "bounded" else None,
++        "max_output_relations": max_output_relations if mode == "bounded" else None,
++        "eligible_line_pairs": total_possible_line_pairs,
++        "eligible_circle_pairs": total_possible_circle_pairs,
++        "eligible_total_pairs": total_eligible_pairs,
++        "examined_line_pairs": examined_line_pairs,
++        "examined_circle_pairs": examined_circle_pairs,
++        "examined_total_pairs": global_examined_pairs,
++        "skipped_line_pairs": total_possible_line_pairs - examined_line_pairs,
++        "skipped_circle_pairs": total_possible_circle_pairs - examined_circle_pairs,
++        "skipped_total_pairs": total_eligible_pairs - global_examined_pairs,
++        "generated_relations": generated_relations,
++        "returned_relations": global_returned_relations,
++        "candidate_budget_exhausted": candidate_budget_exhausted,
++        "output_budget_exhausted": output_budget_exhausted,
++        "truncated": truncated_flag,
++        "analysis_completeness": analysis_completeness,
++    }
++
+     return {
+         "layout": layout_name,
+         "mode": mode,
+@@ -504,11 +595,14 @@ def analyze_layout_relationships(
+         "eligible_line_count": n_l,
+         "eligible_circle_count": n_c,
+         "total_possible_line_pairs": total_possible_line_pairs,
+-        "checked_line_candidate_pairs": checked_contact_pairs,
+-        "checked_circle_pairs": circle_pairs_checked,
+-        "contact_pairs_truncated": contact_pairs_truncated,
+-        "output_relations_truncated": output_truncated,
+-        "directional_summary": directional_summary,
++        "total_possible_circle_pairs": total_possible_circle_pairs,
++        "checked_line_candidate_pairs": examined_line_pairs,
++        "checked_circle_pairs": examined_circle_pairs,
++        "contact_pairs_truncated": candidate_budget_exhausted,
++        "output_relations_truncated": output_budget_exhausted,
++        "truncated": truncated_flag,
++        "workload_accounting": workload_accounting,
++        "directional_candidate_statistics": directional_candidate_statistics,
+         "skipped": {
+             "degenerate_lines": degenerate_lines,
+             "circles_missing_plane": missing_plane_circles,
+diff --git a/mechcad/geometry_analyzer.py b/mechcad/geometry_analyzer.py
+index 2206131..ce72caa 100644
+--- a/mechcad/geometry_analyzer.py
++++ b/mechcad/geometry_analyzer.py
+@@ -395,11 +395,14 @@ def analyze_report(
+             "eligible_line_count": layout_rels["eligible_line_count"],
+             "eligible_circle_count": layout_rels["eligible_circle_count"],
+             "total_possible_line_pairs": layout_rels["total_possible_line_pairs"],
++            "total_possible_circle_pairs": layout_rels["total_possible_circle_pairs"],
+             "checked_line_candidate_pairs": layout_rels["checked_line_candidate_pairs"],
+             "checked_circle_pairs": layout_rels["checked_circle_pairs"],
+             "contact_pairs_truncated": layout_rels["contact_pairs_truncated"],
+             "output_relations_truncated": layout_rels["output_relations_truncated"],
+-            "directional_summary": layout_rels["directional_summary"],
++            "truncated": layout_rels["truncated"],
++            "workload_accounting": layout_rels["workload_accounting"],
++            "directional_candidate_statistics": layout_rels["directional_candidate_statistics"],
+         }
+         skipped_degenerate_lines += layout_rels["skipped"]["degenerate_lines"]
+         skipped_missing_plane_circles += layout_rels["skipped"]["circles_missing_plane"]
+@@ -464,6 +467,11 @@ def analyze_report(
+         },
+         "geometric_relationships": {
+             "mode": relationship_mode,
++            "budgets": {
++                "max_candidate_pairs": max_candidate_pairs if relationship_mode == "bounded" else None,
++                "max_output_relations": max_output_relations if relationship_mode == "bounded" else None,
++            },
++            "truncated": any(m.get("truncated", False) for m in rel_meta_by_layout.values()),
+             "by_layout_meta": rel_meta_by_layout,
+             "line_relationships": all_line_rels,
+             "circle_relationships": all_circle_rels,
+@@ -493,8 +501,20 @@ def main(argv=None) -> int:
+     parser.add_argument("--out", type=Path, default=None, help="Output path for geometry_report.json")
+     parser.add_argument("--center-tol", type=float, default=1e-4, help="Geometric center comparison tolerance")
+     parser.add_argument("--normal-tol", type=float, default=1e-6, help="Geometric normal comparison tolerance")
++    parser.add_argument(
++        "--analysis-mode",
++        choices=["exact", "bounded"],
++        default="exact",
++        help="Geometric relationship analysis mode (default: exact)",
++    )
++    parser.add_argument("--max-candidate-pairs", type=int, default=50000, help="Global candidate pair budget for bounded mode")
++    parser.add_argument("--max-output-relations", type=int, default=10000, help="Global output relation budget for bounded mode")
+     args = parser.parse_args(argv)
+ 
++    if args.max_candidate_pairs <= 0 or args.max_output_relations <= 0:
++        print("LỖI: --max-candidate-pairs và --max-output-relations phải là số nguyên dương (> 0).", file=sys.stderr)
++        return 2
++
+     in_path = args.input_json
+     out_path = args.out or (in_path.parent / "geometry_report.json")
+     if out_path.suffix.lower() != ".json":
+@@ -505,7 +525,14 @@ def main(argv=None) -> int:
+         return 2
+     try:
+         parser_report = json.loads(in_path.read_text(encoding="utf-8"))
+-        report = analyze_report(parser_report, center_tol=args.center_tol, normal_tol=args.normal_tol)
++        report = analyze_report(
++            parser_report,
++            center_tol=args.center_tol,
++            normal_tol=args.normal_tol,
++            relationship_mode=args.analysis_mode,
++            max_candidate_pairs=args.max_candidate_pairs,
++            max_output_relations=args.max_output_relations,
++        )
+         out_path.parent.mkdir(parents=True, exist_ok=True)
+         with out_path.open("x", encoding="utf-8") as stream:
+             stream.write(json.dumps(report, ensure_ascii=False, indent=2) + "\n")
+diff --git a/tests/test_m2_04_r01_corrections.py b/tests/test_m2_04_r01_corrections.py
+new file mode 100644
+index 0000000..87b7404
+--- /dev/null
++++ b/tests/test_m2_04_r01_corrections.py
+@@ -0,0 +1,224 @@
++#!/usr/bin/env python3
++# -*- coding: utf-8 -*-
++"""Targeted correctness regression tests for CAD-M2-04-R01 (BUG-01..04 & INT-01)."""
++from __future__ import annotations
++
++import json
++import math
++import tempfile
++import unittest
++from pathlib import Path
++
++import ezdxf
++
++from mechcad import cad_parser, drawing_structure, geometric_relationships, geometry_analyzer
++
++
++class TestM204R01Corrections(unittest.TestCase):
++    # ------------------------------------------------------------------
++    # BUG-01: Invalid orientation lower bound counterexample
++    # ------------------------------------------------------------------
++    def test_01_bug01_near_parallel_counterexample_not_claimed_as_lower_bound(self):
++        u1 = (-0.8106456496869405, 0.21547449433188823, -0.5444486871469664)
++        u2 = (-0.811449440061095, 0.21462139119100498, -0.5435875869331206)
++        entities = [
++            {"handle": "L1", "layout": "Model", "type": "LINE", "geometry": {"start": [0.0, 0.0, 0.0], "end": list(u1)}},
++            {"handle": "L2", "layout": "Model", "type": "LINE", "geometry": {"start": [100.0, 0.0, 0.0], "end": [100.0 + u2[0], u2[1], u2[2]]}},
++        ]
++        exact = geometric_relationships.analyze_layout_relationships("Model", entities, angle_tol=1e-6, mode="exact")
++        bounded = geometric_relationships.analyze_layout_relationships("Model", entities, angle_tol=1e-6, mode="bounded")
++
++        self.assertEqual(exact["line_relationships"], [])
++        self.assertNotIn("directional_summary", bounded)
++        dcs = bounded["directional_candidate_statistics"]
++        self.assertFalse(dcs["is_verified_lower_bound"])
++        self.assertEqual(dcs["verified_directional_relations_count"], 0)
++        self.assertTrue(dcs["unexamined_directional_pairs_possible"])
++        self.assertEqual(bounded["analysis_completeness"], "BOUNDED_CONTACT_COMPLETE_DIRECTIONAL_UNEXAMINED")
++
++    # ------------------------------------------------------------------
++    # BUG-02: Global bounded workload budget (6 concentric circles + mixed)
++    # ------------------------------------------------------------------
++    def test_02_bug02_six_concentric_circles_global_budget_1_1(self):
++        circles = [
++            {
++                "handle": f"C{r}",
++                "layout": "Model",
++                "type": "CIRCLE",
++                "geometry": {"center_wcs": [0.0, 0.0, 0.0], "radius": float(r), "extrusion": [0.0, 0.0, 1.0]},
++            }
++            for r in range(1, 7)
++        ]
++        res = geometric_relationships.analyze_layout_relationships(
++            "Model", circles, mode="bounded", max_candidate_pairs=1, max_output_relations=1
++        )
++        wa = res["workload_accounting"]
++        self.assertEqual(wa["eligible_circle_pairs"], 15)
++        self.assertEqual(wa["examined_circle_pairs"], 1)
++        self.assertEqual(wa["examined_total_pairs"], 1)
++        self.assertEqual(wa["skipped_circle_pairs"], 14)
++        self.assertEqual(wa["generated_relations"], 2)  # 1 pair -> CONCENTRIC + CONTAINED
++        self.assertEqual(wa["returned_relations"], 1)
++        self.assertEqual(len(res["circle_relationships"]), 1)
++        self.assertTrue(wa["output_budget_exhausted"])
++        self.assertTrue(wa["truncated"])
++        self.assertEqual(res["analysis_completeness"], "BOUNDED_TRUNCATED")
++
++    def test_03_bug02_mixed_line_circle_global_budget_enforcement(self):
++        entities = [
++            {"handle": "L1", "layout": "Model", "type": "LINE", "geometry": {"start": [0, 0, 0], "end": [10, 0, 0]}},
++            {"handle": "L2", "layout": "Model", "type": "LINE", "geometry": {"start": [10, 0, 0], "end": [10, 10, 0]}},
++            {"handle": "C1", "layout": "Model", "type": "CIRCLE", "geometry": {"center_wcs": [0, 0, 0], "radius": 5.0, "extrusion": [0, 0, 1]}},
++            {"handle": "C2", "layout": "Model", "type": "CIRCLE", "geometry": {"center_wcs": [0, 0, 0], "radius": 10.0, "extrusion": [0, 0, 1]}},
++            {"handle": "C3", "layout": "Model", "type": "CIRCLE", "geometry": {"center_wcs": [0, 0, 0], "radius": 15.0, "extrusion": [0, 0, 1]}},
++        ]
++        # Global candidate budget = 2 -> 1 LINE pair + 1 CIRCLE pair = 2 total examined
++        res = geometric_relationships.analyze_layout_relationships(
++            "Model", entities, mode="bounded", max_candidate_pairs=2, max_output_relations=10
++        )
++        wa = res["workload_accounting"]
++        self.assertLessEqual(wa["examined_total_pairs"], 2)
++        self.assertEqual(wa["examined_line_pairs"], 1)
++        self.assertEqual(wa["examined_circle_pairs"], 1)
++        self.assertEqual(wa["skipped_circle_pairs"], 2)
++        self.assertTrue(wa["candidate_budget_exhausted"])
++        self.assertEqual(res["analysis_completeness"], "BOUNDED_TRUNCATED")
++
++        # Invalid budgets rejected
++        with self.assertRaises(ValueError):
++            geometric_relationships.analyze_layout_relationships("Model", entities, mode="bounded", max_candidate_pairs=0)
++        with self.assertRaises(ValueError):
++            geometric_relationships.analyze_layout_relationships("Model", entities, mode="bounded", max_output_relations=-1)
++
++    # ------------------------------------------------------------------
++    # BUG-03: Curved geometry bounding box (bulge=+1, bulge=-1, arc crossing 0)
++    # ------------------------------------------------------------------
++    def test_04_bug03_lwpolyline_bulge_and_arc_extrema_bboxes(self):
++        with tempfile.TemporaryDirectory() as td:
++            p = Path(td) / "bulge_bbox.dxf"
++            doc = ezdxf.new("R2010")
++            msp = doc.modelspace()
++            # Independent counterexample: (0,0) -> (10,0), bulge = +1 -> exact bbox [0, -5, 10, 0]
++            msp.add_lwpolyline([(0, 0, 0, 0, 1.0), (10, 0, 0, 0, 0.0)], close=False)
++            # Negative bulge: (0,20) -> (10,20), bulge = -1 -> exact bbox [0, 20, 10, 25]
++            msp.add_lwpolyline([(0, 20, 0, 0, -1.0), (10, 20, 0, 0, 0.0)], close=False)
++            # Arc crossing 0 deg: center (50,0), r=10, 315..45 -> rightmost extremum at (60, 0)
++            msp.add_arc(center=(50, 0), radius=10, start_angle=315, end_angle=45)
++            doc.saveas(p)
++            rep = cad_parser.analyze(p)
++            struct = drawing_structure.analyze_drawing_structure(rep)
++
++        chains = struct["topology"]["chains"]
++        bboxes = [c["bbox_2d"] for c in chains]
++        # Counterexample bulge=+1 chain bbox must be [0.0, -5.0, 10.0, 0.0]
++        self.assertTrue(
++            any(
++                abs(b[0] - 0.0) < 1e-3 and abs(b[1] - (-5.0)) < 1e-3
++                and abs(b[2] - 10.0) < 1e-3 and abs(b[3] - 0.0) < 1e-3
++                for b in bboxes
++            ),
++            f"Expected [0, -5, 10, 0] in {bboxes}",
++        )
++        # Negative bulge=-1 chain bbox must be [0.0, 20.0, 10.0, 25.0]
++        self.assertTrue(
++            any(
++                abs(b[0] - 0.0) < 1e-3 and abs(b[1] - 20.0) < 1e-3
++                and abs(b[2] - 10.0) < 1e-3 and abs(b[3] - 25.0) < 1e-3
++                for b in bboxes
++            ),
++            f"Expected [0, 20, 10, 25] in {bboxes}",
++        )
++        # Arc crossing 0 deg must reach x=60.0 (beyond chord x=50+10*cos(45)=57.071)
++        self.assertTrue(any(abs(b[2] - 60.0) < 1e-3 for b in bboxes), f"Expected xmax=60.0 in {bboxes}")
++
++    # ------------------------------------------------------------------
++    # BUG-04: Two-curve closed loop positive & negative fixtures
++    # ------------------------------------------------------------------
++    def test_05_bug04_two_curve_closed_loop_positive_and_negative_fixtures(self):
++        with tempfile.TemporaryDirectory() as td:
++            # Positive 1: Two complementary semicircular ARCs -> closed_loop_candidate
++            p_pos = Path(td) / "two_arcs.dxf"
++            doc = ezdxf.new("R2010")
++            msp = doc.modelspace()
++            msp.add_arc(center=(0, 0), radius=10, start_angle=0, end_angle=180)
++            msp.add_arc(center=(0, 0), radius=10, start_angle=180, end_angle=360)
++            doc.saveas(p_pos)
++            st_pos = drawing_structure.analyze_drawing_structure(cad_parser.analyze(p_pos))
++            self.assertEqual(st_pos["topology"]["chains"][0]["classification"], "closed_loop_candidate")
++
++            # Negative 1: Two reversed coincident LINEs -> coincident_or_overlapping_pair (NOT closed_loop)
++            p_neg_line = Path(td) / "dup_lines.dxf"
++            doc2 = ezdxf.new("R2010")
++            msp2 = doc2.modelspace()
++            msp2.add_line((0, 0), (10, 0))
++            msp2.add_line((10, 0), (0, 0))
++            doc2.saveas(p_neg_line)
++            st_neg_l = drawing_structure.analyze_drawing_structure(cad_parser.analyze(p_neg_line))
++            self.assertEqual(st_neg_l["topology"]["chains"][0]["classification"], "coincident_or_overlapping_pair")
++
++            # Negative 2: Two identical overlapping ARCs (0..180 and 0..180) -> coincident_or_overlapping_pair
++            p_neg_arc = Path(td) / "dup_arcs.dxf"
++            doc3 = ezdxf.new("R2010")
++            msp3 = doc3.modelspace()
++            msp3.add_arc(center=(0, 0), radius=10, start_angle=0, end_angle=180)
++            msp3.add_arc(center=(0, 0), radius=10, start_angle=0, end_angle=180)
++            doc3.saveas(p_neg_arc)
++            st_neg_a = drawing_structure.analyze_drawing_structure(cad_parser.analyze(p_neg_arc))
++            self.assertEqual(st_neg_a["topology"]["chains"][0]["classification"], "coincident_or_overlapping_pair")
++
++    # ------------------------------------------------------------------
++    # INT-01: CLI bounded mode & budget propagation + invalid rejection
++    # ------------------------------------------------------------------
++    def test_06_int01_cli_bounded_mode_and_budget_propagation(self):
++        with tempfile.TemporaryDirectory() as td:
++            tmp = Path(td)
++            dxf_p = tmp / "circles.dxf"
++            doc = ezdxf.new("R2010")
++            msp = doc.modelspace()
++            for r in range(1, 7):
++                msp.add_circle((0, 0), r)
++            doc.saveas(dxf_p)
++            in_json = tmp / "cad_entities.json"
++            in_json.write_text(json.dumps(cad_parser.analyze(dxf_p)), encoding="utf-8")
++
++            # 1. geometry_analyzer default (exact)
++            ga_exact = tmp / "ga_exact.json"
++            self.assertEqual(geometry_analyzer.main([str(in_json), "--out", str(ga_exact)]), 0)
++            d_ex = json.loads(ga_exact.read_text(encoding="utf-8"))
++            self.assertEqual(d_ex["geometric_relationships"]["mode"], "exact")
++            self.assertEqual(len(d_ex["geometric_relationships"]["circle_relationships"]), 30)
++
++            # 2. geometry_analyzer bounded with budget 1/1
++            ga_bnd = tmp / "ga_bnd.json"
++            rc = geometry_analyzer.main([
++                str(in_json), "--out", str(ga_bnd),
++                "--analysis-mode", "bounded", "--max-candidate-pairs", "1", "--max-output-relations", "1",
++            ])
++            self.assertEqual(rc, 0)
++            d_bd = json.loads(ga_bnd.read_text(encoding="utf-8"))
++            self.assertEqual(d_bd["geometric_relationships"]["mode"], "bounded")
++            self.assertTrue(d_bd["geometric_relationships"]["truncated"])
++            self.assertEqual(len(d_bd["geometric_relationships"]["circle_relationships"]), 1)
++
++            # 3. drawing_structure bounded with budget 1/1
++            ds_bnd = tmp / "ds_bnd.json"
++            rc_ds = drawing_structure.main([
++                str(in_json), "--out", str(ds_bnd),
++                "--analysis-mode", "bounded", "--max-candidate-pairs", "1", "--max-output-relations", "1",
++            ])
++            self.assertEqual(rc_ds, 0)
++            d_ds = json.loads(ds_bnd.read_text(encoding="utf-8"))
++            self.assertEqual(d_ds["reused_dxf_relationships"]["Model"]["mode"], "bounded")
++            self.assertTrue(d_ds["reused_dxf_relationships"]["Model"]["truncated"])
++
++            # 4. Invalid budget rejected with exit code 2
++            self.assertEqual(
++                geometry_analyzer.main([str(in_json), "--out", str(tmp / "bad1.json"), "--max-candidate-pairs", "0"]), 2
++            )
++            self.assertEqual(
++                drawing_structure.main([str(in_json), "--out", str(tmp / "bad2.json"), "--max-output-relations", "-5"]), 2
++            )
++
++
++if __name__ == "__main__":
++    unittest.main()
+diff --git a/tests/test_m2_04_upgrades.py b/tests/test_m2_04_upgrades.py
+index 7a093e0..9a20e7b 100644
+--- a/tests/test_m2_04_upgrades.py
++++ b/tests/test_m2_04_upgrades.py
+@@ -31,13 +31,13 @@ class TestM204PerformanceAndScaling(unittest.TestCase):
+         self.assertIn(("PERPENDICULAR", ("L1", "L3")), exact_types)
+         self.assertIn(("SHARED_ENDPOINT", ("L1", "L4")), exact_types)
+ 
+-        # Bounded mode preserves contact relations and reports directional lower bound transparently
++        # Bounded mode preserves contact relations and reports unverified directional candidate statistics (BUG-01 contract)
+         bounded_types = {(r["type"], tuple(r["handles"])) for r in bounded["line_relationships"]}
+         self.assertIn(("SHARED_ENDPOINT", ("L1", "L4")), bounded_types)
+-        self.assertEqual(bounded["analysis_completeness"], "BOUNDED_CONTACT_COMPLETE_DIRECTIONAL_SUMMARIZED")
+-        self.assertGreaterEqual(
+-            bounded["directional_summary"]["same_bucket_parallel_or_collinear_pairs_lower_bound"], 2
+-        )
++        self.assertEqual(bounded["analysis_completeness"], "BOUNDED_CONTACT_COMPLETE_DIRECTIONAL_UNEXAMINED")
++        dcs = bounded["directional_candidate_statistics"]
++        self.assertFalse(dcs["is_verified_lower_bound"])
++        self.assertGreaterEqual(dcs["same_bucket_candidate_pairs"], 2)
+ 
+     def test_02_bounded_output_limit_and_negative_cell_boundary(self):
+         # Overlapping segments near negative cell boundary

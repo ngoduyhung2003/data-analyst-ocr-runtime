@@ -1,0 +1,138 @@
+{
+  "arc_total": 1215,
+  "arc_with_wcs_endpoints": 1215,
+  "lwpolyline_total": 1462,
+  "lwpolyline_segment_counts_by_type": {
+    "straight": 41295,
+    "degenerate": 3
+  },
+  "topology_chains_by_classification": {
+    "branched_with_cycles_candidate": 692,
+    "closed_loop_candidate": 235,
+    "open_chain": 770,
+    "single_segment": 2181
+  },
+  "insufficient_topology_breakdown": {
+    "ELLIPSE:vertex_or_arc_endpoint_geometry_not_in_parser_m0_report": 357,
+    "LWPOLYLINE_SEGMENT:degenerate_lwpolyline_segment": 3,
+    "SPLINE:vertex_or_arc_endpoint_geometry_not_in_parser_m0_report": 461
+  },
+  "representative_arcs": [
+    {
+      "center": [
+        -1895.366705556725,
+        1697.238040391247,
+        0.0
+      ],
+      "radius": 0.162499999999935,
+      "center_wcs": [
+        -1895.366705556725,
+        1697.238040391247,
+        0.0
+      ],
+      "extrusion": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "start_angle_deg": 163.751872540606,
+      "end_angle_deg": 180.8886980460425,
+      "sweep_angle_deg": 17.136826,
+      "arc_length": 0.04860278,
+      "start_point_wcs": [
+        -1895.5227151441022,
+        1697.2835075073463,
+        0.0
+      ],
+      "end_point_wcs": [
+        -1895.5291860098268,
+        1697.235520002429,
+        0.0
+      ],
+      "coordinate_system": "WCS_FROM_OCS"
+    },
+    {
+      "center": [
+        -1895.344684173572,
+        1695.81840057736,
+        0.0
+      ],
+      "radius": 0.1624999999999467,
+      "center_wcs": [
+        -1895.344684173572,
+        1695.81840057736,
+        0.0
+      ],
+      "extrusion": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "start_angle_deg": 154.0178990840173,
+      "end_angle_deg": 180.8886980460947,
+      "sweep_angle_deg": 26.870799,
+      "arc_length": 0.07620989,
+      "start_point_wcs": [
+        -1895.4907604527334,
+        1695.8895902582578,
+        0.0
+      ],
+      "end_point_wcs": [
+        -1895.5071646266738,
+        1695.815880188542,
+        0.0
+      ],
+      "coordinate_system": "WCS_FROM_OCS"
+    },
+    {
+      "center": [
+        -1894.992382845584,
+        1696.541298425575,
+        0.0
+      ],
+      "radius": 0.1625000000000639,
+      "center_wcs": [
+        -1894.992382845584,
+        1696.541298425575,
+        0.0
+      ],
+      "extrusion": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "start_angle_deg": 114.4224269888286,
+      "end_angle_deg": 154.0178990839708,
+      "sweep_angle_deg": 39.595472,
+      "arc_length": 0.1122991,
+      "start_point_wcs": [
+        -1895.0595702357134,
+        1696.6892582329808,
+        0.0
+      ],
+      "end_point_wcs": [
+        -1895.1384591247454,
+        1696.6124881064727,
+        0.0
+      ],
+      "coordinate_system": "WCS_FROM_OCS"
+    }
+  ],
+  "representative_lwpolylines": [
+    {
+      "handle": "2A4",
+      "closed": false,
+      "segment_count": 16
+    },
+    {
+      "handle": "2A5",
+      "closed": false,
+      "segment_count": 16
+    },
+    {
+      "handle": "2A6",
+      "closed": false,
+      "segment_count": 16
+    }
+  ]
+}

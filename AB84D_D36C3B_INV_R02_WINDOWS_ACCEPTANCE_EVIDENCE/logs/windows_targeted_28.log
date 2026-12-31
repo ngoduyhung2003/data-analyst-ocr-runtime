@@ -1,0 +1,81 @@
+﻿python.exe : test_1_production_baseline_preserves_17_and_binds_18 (test_inventory_reconciliation_r01.TestInventoryRecon
+ciliationR01.test_1_production_baseline_preserves_17_and_binds_18) ... ok
+At line:11 char:7
++ $p1 = & python -B -m unittest -v test_inventory_reconciliation_r01 te ...
++       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (test_1_producti...inds_18) ... ok:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+test_2_valid_18_inventory_creates_19 
+(test_inventory_reconciliation_r01.TestInventoryReconciliationR01.test_2_valid_18_inventory_creates_19) ... ok
+test_3_each_historical_artifact_tamper_rejected 
+(test_inventory_reconciliation_r01.TestInventoryReconciliationR01.test_3_each_historical_artifact_tamper_rejected) ... 
+ok
+test_4_missing_extra_duplicate_inventory_rejected 
+(test_inventory_reconciliation_r01.TestInventoryReconciliationR01.test_4_missing_extra_duplicate_inventory_rejected) 
+... ok
+test_5_each_historical_task_and_nonce_replay_rejected (test_inventory_reconciliation_r01.TestInventoryReconciliationR01
+.test_5_each_historical_task_and_nonce_replay_rejected) ... ok
+test_6_each_historical_issue_reuse_rejected_before_dispatch (test_inventory_reconciliation_r01.TestInventoryReconciliat
+ionR01.test_6_each_historical_issue_reuse_rejected_before_dispatch) ... ok
+test_inventory (test_inventory_reconciliation_r02.TestInventoryR02.test_inventory) ... ok
+test_pins (test_inventory_reconciliation_r02.TestInventoryR02.test_pins) ... ok
+test_1_github_201_with_pinned_location_accepted_and_ack_recorded 
+(test_http_ack_recovery_r01.TestHttpAckRecoveryR01.test_1_github_201_with_pinned_location_accepted_and_ack_recorded) 
+... ok
+test_2_cross_host_location_on_201_rejected_with_safe_diagnostic 
+(test_http_ack_recovery_r01.TestHttpAckRecoveryR01.test_2_cross_host_location_on_201_rejected_with_safe_diagnostic) 
+... ok
+test_3_location_on_get_200_and_302_redirect_rejected 
+(test_http_ack_recovery_r01.TestHttpAckRecoveryR01.test_3_location_on_get_200_and_302_redirect_rejected) ... ok
+test_4_issue_time_failure_preserved_in_safe_diagnostic_no_retry 
+(test_http_ack_recovery_r01.TestHttpAckRecoveryR01.test_4_issue_time_failure_preserved_in_safe_diagnostic_no_retry) 
+... ok
+test_1_ack_e01_real_controller_begin_step_a_with_201_location_reaches_dispatch_armed (test_http_ack_recovery_r02.TestHt
+tpAckRecoveryR02.test_1_ack_e01_real_controller_begin_step_a_with_201_location_reaches_dispatch_armed)
+ACK-E01: Real UnifiedController.begin_step('A') runs real ack_check, ... ok
+test_2_ack_e01_real_controller_begin_step_rejects_prior_inventory_replay (test_http_ack_recovery_r02.TestHttpAckRecover
+yR02.test_2_ack_e01_real_controller_begin_step_rejects_prior_inventory_replay)
+ACK-E01 negative: Real ack_check rejects replayed issue_id from prior inventory. ... ok
+test_3_ack_e02_real_controller_finish_step_result_post_with_201_location (test_http_ack_recovery_r02.TestHttpAckRecover
+yR02.test_3_ack_e02_real_controller_finish_step_result_post_with_201_location)
+ACK-E02: Positive RESULT_POST through real UnifiedController.finish_step('A') ... ok
+test_4_ack_e02_location_resource_or_id_mismatch_rejected 
+(test_http_ack_recovery_r02.TestHttpAckRecoveryR02.test_4_ack_e02_location_resource_or_id_mismatch_rejected)
+ACK-E02 negative: 201 Location with wrong resource type or wrong ID is rejected. ... ok
+test_5_ack_e02_actual_302_redirect_rejected_and_never_followed 
+(test_http_ack_recovery_r02.TestHttpAckRecoveryR02.test_5_ack_e02_actual_302_redirect_rejected_and_never_followed)
+ACK-E02: Actual 302 redirect response is rejected and NEVER followed. ... ok
+test_6_ack_e03_per_attempt_http_status_reset_prevents_stale_status_inheritance (test_http_ack_recovery_r02.TestHttpAckR
+ecoveryR02.test_6_ack_e03_per_attempt_http_status_reset_prevents_stale_status_inheritance)
+ACK-E03: Pre-response failure after a prior 200 OK must report http_status=None. ... ok
+test_7_ack_e03_static_allowlist_blocks_arbitrary_error_strings 
+(test_http_ack_recovery_r02.TestHttpAckRecoveryR02.test_7_ack_e03_static_allowlist_blocks_arbitrary_error_strings)
+ACK-E03: Non-allowlisted Invalid message is stripped from diagnostic and raised error. ... ok
+E2E_OFFLINE: A=RELEASED B=RELEASED status=COMPLETE mock_GET=24 mock_ISSUE_POST=2 mock_COMMENT_POST=2 mock_AGENTAPI=2 archive=2 slot_empty=True
+test_full_A_B_production_controller_watcher_adapter_hooks 
+(test_post_link_full_path.TestPostLinkFullPath.test_full_A_B_production_controller_watcher_adapter_hooks) ... ok
+test_get_link_still_fails_closed_no_follow 
+(test_post_link_full_path.TestPostLinkFullPath.test_get_link_still_fails_closed_no_follow) ... ok
+FAIL_CLOSED_OFFLINE: post_ack_confirmed=True receipt_missing=True reservation_consumed=True terminal=HALT_RECONCILE_REQUIRED retry_wire_calls=0
+test_post_receipt_failure_halts_and_cannot_retry 
+(test_post_link_full_path.TestPostLinkFullPath.test_post_receipt_failure_halts_and_cannot_retry) ... ok
+test_OC_R01_E01_E02_real_agentapi_adapter_fixture_prompt_literal_marker_and_real_hooks (test_operational_execution_clos
+ure_r02.TestOperationalExecutionClosureR02.test_OC_R01_E01_E02_real_agentapi_adapter_fixture_prompt_literal_marker_and_
+real_hooks) ... ok
+test_OC_R01_E03_freshness_refresh_rejects_identity_or_lock_mutation (test_operational_execution_closure_r02.TestOperati
+onalExecutionClosureR02.test_OC_R01_E03_freshness_refresh_rejects_identity_or_lock_mutation) ... ok
+test_OC_R01_E04_consent_sequencing_bypasses_fail_closed (test_operational_execution_closure_r02.TestOperationalExecutio
+nClosureR02.test_OC_R01_E04_consent_sequencing_bypasses_fail_closed) ... ok
+test_allowlist_outbound_plan_uses_echo_ping_and_no_secrets (test_operational_execution_closure_r02.TestOperationalExecu
+tionClosureR02.test_allowlist_outbound_plan_uses_echo_ping_and_no_secrets) ... ok
+test_FIX1_post_consent_refresh_with_real_args_and_permit_activation (test_operational_final_wiring_r03.TestOperationalF
+inalWiringR03.test_FIX1_post_consent_refresh_with_real_args_and_permit_activation) ... ok
+test_FIX2_hook_cli_subprocess_stdout_and_malformed_rejection (test_operational_final_wiring_r03.TestOperationalFinalWir
+ingR03.test_FIX2_hook_cli_subprocess_stdout_and_malformed_rejection) ... ok
+
+----------------------------------------------------------------------
+Ran 28 tests in 10.935s
+
+OK
+ACTUAL_EXIT_CODE=0

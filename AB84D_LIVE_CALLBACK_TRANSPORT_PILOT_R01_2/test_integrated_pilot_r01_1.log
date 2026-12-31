@@ -1,0 +1,10 @@
+﻿test_01_full_integrated_dry_run_exact_owner_filenames_and_sha256_readback (test_integrated_pilot_r01_1.TestIntegratedPilotR01_1.test_01_full_integrated_dry_run_exact_owner_filenames_and_sha256_readback) ... ok
+test_02_integrated_rollback_when_second_file_exists (test_integrated_pilot_r01_1.TestIntegratedPilotR01_1.test_02_integrated_rollback_when_second_file_exists) ... ok
+test_03_publish_onedrive_blocked_without_owner_flag (test_integrated_pilot_r01_1.TestIntegratedPilotR01_1.test_03_publish_onedrive_blocked_without_owner_flag) ... BLOCKED: --confirm-owner-approved is mandatory for --mode publish-onedrive.
+ok
+System.Management.Automation.RemoteException
+----------------------------------------------------------------------
+Ran 3 tests in 0.422s
+System.Management.Automation.RemoteException
+OK
+ACTUAL_EXIT_CODE=0

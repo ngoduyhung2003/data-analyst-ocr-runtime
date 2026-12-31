@@ -1,0 +1,39 @@
+--- a/ci/verify_container_runtime.sh
++++ b/ci/verify_container_runtime.sh
+@@ -52,10 +52,23 @@
+   echo "=== TESSERACT LANGS ==="
+   tesseract --list-langs
+   echo "=== LDD TESSERACT ==="
+-  ldd /usr/local/bin/tesseract
++  LDD_OUTPUT="$(ldd /usr/local/bin/tesseract)"
++  printf "%s\n" "$LDD_OUTPUT"
++  if printf "%s\n" "$LDD_OUTPUT" | grep -Eq "=>[[:space:]]+not found([[:space:]]|$)"; then
++    echo "ERROR: Tesseract has unresolved dynamic dependencies" >&2
++    exit 1
++  fi
++  # Run 46377044063 built and installed libtesseract.a, not a shared library.
++  # Require the observed static archive; never silently skip native evidence.
++  TESS_ARCHIVE=/usr/local/lib/libtesseract.a
++  if [ ! -f "$TESS_ARCHIVE" ] || [ ! -s "$TESS_ARCHIVE" ] || [ ! -r "$TESS_ARCHIVE" ]; then
++    echo "ERROR: Expected Tesseract static archive missing, empty or unreadable: $TESS_ARCHIVE" >&2
++    exit 1
++  fi
++  echo "TESSERACT_LIBRARY_LAYOUT=STATIC_ARCHIVE"
+   echo "=== NATIVE BINARIES & TESSDATA SHA256 ==="
+   sha256sum /usr/local/bin/tesseract \
+-    /usr/local/lib/libtesseract.so* \
++    "$TESS_ARCHIVE" \
+     /opt/venv/lib/python3.13/site-packages/pypdfium2_raw/libpdfium.so \
+     /usr/share/tesseract-ocr/5/tessdata/eng.traineddata \
+     /usr/share/tesseract-ocr/5/tessdata/vie.traineddata \
+--- a/SHA256SUMS.txt
++++ b/SHA256SUMS.txt
+@@ -6,7 +6,7 @@
+ dadd10bd325ced25a403d817fafab7a9ef920d0cfae093d5fabb117a882aa57e  ci/audit_and_sbom.sh
+ ec3bb6c52364cb2c2ce3e6e64e5a440070752bb9fbce9f0fa230e329eaf14807  ci/install_pinned_audit_tools.sh
+ 5cdbbb0a15a4defaa5540801052c75a9dca2a17f222cae1587111b10d04e78ac  ci/package_evidence.sh
+-10122f9dd4f4e980d5615f7d6e429fe8aadf417bdc0830b346185e93ec677692  ci/verify_container_runtime.sh
++cacc33a96cd040544451bac1c39ba14809848ed993985892549f1dac447a13ea  ci/verify_container_runtime.sh
+ 456c1a4954b246be65a452ac6514bd070c1cc2ce1ab7a2e84270b78684349dc0  ci/verify_source_integrity.sh
+ 801f45f5a45b1489c03be6b1c2e435a0bb2744c567c9e99739521d7c4adf2a2c  deploy/.dockerignore
+ a168f50c5705424cca3e64dc3619223cfc2a56d791b30198e2a5be016b3bf01e  deploy/Dockerfile

@@ -1,0 +1,111 @@
+{
+  "callback_journal": [
+    {
+      "at": "2026-12-24T05:00:00Z",
+      "callback_id": "CBK-208dddc3ba2eb771dc935630",
+      "detail": "1914a26ca45a21b062d1bce38f90123ef75980df01de1c7d43ed1e5856b94729",
+      "event": "CALLBACK_PERSISTED",
+      "seq": 1,
+      "task_id": "SYNTH-CB01-MP-01"
+    },
+    {
+      "at": "2026-12-24T05:00:00Z",
+      "callback_id": "CBK-208dddc3ba2eb771dc935630",
+      "detail": "1914a26ca45a21b062d1bce38f90123ef75980df01de1c7d43ed1e5856b94729",
+      "event": "CALLBACK_VERIFIED",
+      "seq": 2,
+      "task_id": "SYNTH-CB01-MP-01"
+    },
+    {
+      "at": "2026-12-24T05:00:00Z",
+      "callback_id": "CBK-208dddc3ba2eb771dc935630",
+      "detail": "ACK-72b8de62ca826357cf6b5d58",
+      "event": "CALLBACK_ACKNOWLEDGED",
+      "seq": 3,
+      "task_id": "SYNTH-CB01-MP-01"
+    },
+    {
+      "at": "2026-12-24T05:00:00Z",
+      "callback_id": "CBK-208dddc3ba2eb771dc935630",
+      "detail": "ACK-72b8de62ca826357cf6b5d58",
+      "event": "ACK_IDEMPOTENT_REPLAY",
+      "seq": 4,
+      "task_id": "SYNTH-CB01-MP-01"
+    },
+    {
+      "at": "2026-12-24T05:00:00Z",
+      "callback_id": "CBK-208dddc3ba2eb771dc935630",
+      "detail": "ACK-72b8de62ca826357cf6b5d58",
+      "event": "ACK_IDEMPOTENT_REPLAY",
+      "seq": 5,
+      "task_id": "SYNTH-CB01-MP-01"
+    },
+    {
+      "at": "2026-12-24T05:00:00Z",
+      "callback_id": "CBK-208dddc3ba2eb771dc935630",
+      "detail": "ACK-72b8de62ca826357cf6b5d58",
+      "event": "ACK_IDEMPOTENT_REPLAY",
+      "seq": 6,
+      "task_id": "SYNTH-CB01-MP-01"
+    },
+    {
+      "at": "2026-12-24T05:00:00Z",
+      "callback_id": "CBK-208dddc3ba2eb771dc935630",
+      "detail": "ACK-72b8de62ca826357cf6b5d58",
+      "event": "ACK_IDEMPOTENT_REPLAY",
+      "seq": 7,
+      "task_id": "SYNTH-CB01-MP-01"
+    },
+    {
+      "at": "2026-12-24T05:00:00Z",
+      "callback_id": "CBK-208dddc3ba2eb771dc935630",
+      "detail": "ACK-72b8de62ca826357cf6b5d58",
+      "event": "ACK_IDEMPOTENT_REPLAY",
+      "seq": 8,
+      "task_id": "SYNTH-CB01-MP-01"
+    }
+  ],
+  "guard_proof": {
+    "agentapi_blocked": true,
+    "guard_path": "D:\\AI-SYSTEM\\AB84D_SUPERVISOR_CALLBACK_ADAPTER_R02_2\\offline_test_guard\\sitecustomize.py",
+    "guard_sha256": "7a1c2b28fc82a4847d9f3b7aacdd417220d8126c672dc37521347a8b203ecab7",
+    "guard_verified": true,
+    "socket_blocked": true
+  },
+  "idempotent_replay_count": 5,
+  "multiprocess_workers": 6,
+  "primary_ack_count": 1,
+  "supervisor_callback_row": {
+    "ack_id": "ACK-72b8de62ca826357cf6b5d58",
+    "acknowledged_at": "2026-12-24T05:00:00Z",
+    "archive_bundle_sha256": "3b3743ce4d8d6cf5f42e0a8e09d1734253cf7221f204c056e1edf28ec900ef4d",
+    "authority_db_path": null,
+    "authorization_origin": "OFFLINE_SYNTHETIC_MOCK_NOT_REAL_OWNER",
+    "callback_id": "CBK-208dddc3ba2eb771dc935630",
+    "candidate_sha256": null,
+    "created_at": "2026-12-24T05:00:00Z",
+    "dispatch_authorized": 0,
+    "execution_mode": "SANDBOX_MOCKED",
+    "handoff_seq": null,
+    "live_authorized": 0,
+    "permit_id": "PRM-CALLBACKR01001",
+    "plan_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "provenance_anchor_path": null,
+    "provenance_anchor_sha256": null,
+    "provenance_db_path": null,
+    "provenance_db_uuid": null,
+    "reason": null,
+    "result_json": "{\"operation\":\"echo_ping\",\"session_id\":\"dff4426d-4a89-46e0-80f7-26ba872005ac\",\"status\":\"completed\",\"synthetic\":true,\"task_id\":\"SYNTH-CB01-MP-01\",\"worker_output\":{\"echo\":\"ok\"}}",
+    "result_sha256": "1914a26ca45a21b062d1bce38f90123ef75980df01de1c7d43ed1e5856b94729",
+    "session_id": "dff4426d-4a89-46e0-80f7-26ba872005ac",
+    "state": "ACKNOWLEDGED",
+    "task_id": "SYNTH-CB01-MP-01",
+    "terminal_state": "COMPLETE_MOCKED",
+    "updated_at": "2026-12-24T05:00:00Z"
+  },
+  "terminal_ack_journal_events": 1,
+  "unique_ack_ids": [
+    "ACK-72b8de62ca826357cf6b5d58"
+  ],
+  "worker_execution_count": 1
+}

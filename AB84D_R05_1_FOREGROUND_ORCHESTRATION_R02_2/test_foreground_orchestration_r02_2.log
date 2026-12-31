@@ -1,0 +1,12 @@
+test_01_real_dual_process_startup_and_ready_handshake (test_foreground_orchestration_r02_2.TestForegroundOrchestrationR022.test_01_real_dual_process_startup_and_ready_handshake) ... ok
+test_02_missing_watcher_fails_closed_no_permit_no_dispatch (test_foreground_orchestration_r02_2.TestForegroundOrchestrationR022.test_02_missing_watcher_fails_closed_no_permit_no_dispatch) ... CONTROLLER_WAITING_FOR_READY_15S
+ok
+test_03_wrong_session_binding_rejected_by_watcher (test_foreground_orchestration_r02_2.TestForegroundOrchestrationR022.test_03_wrong_session_binding_rejected_by_watcher) ... ok
+test_04_sidecar_backup_bind_and_byte_verified_restore (test_foreground_orchestration_r02_2.TestForegroundOrchestrationR022.test_04_sidecar_backup_bind_and_byte_verified_restore) ... ok
+test_05_trusted_root_preserves_real_failed_session_and_rejects_active (test_foreground_orchestration_r02_2.TestForegroundOrchestrationR022.test_05_trusted_root_preserves_real_failed_session_and_rejects_active) ... ok
+test_06_ps1_r02_2_ast_syntax_and_offline_guard (test_foreground_orchestration_r02_2.TestForegroundOrchestrationR022.test_06_ps1_r02_2_ast_syntax_and_offline_guard) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 2.495s
+
+OK

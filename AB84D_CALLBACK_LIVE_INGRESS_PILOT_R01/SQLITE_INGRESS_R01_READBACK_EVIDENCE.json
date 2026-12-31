@@ -1,0 +1,71 @@
+{
+  "adapter_callback_ro": {
+    "ack_id": "ACK-347df98fb09f45852ebdf64d",
+    "acknowledged_at": "2026-12-24T22:25:00Z",
+    "archive_bundle_sha256": "804db3efade08ba11b780698735666aef94f938f6db9d0b114549482ff47335f",
+    "authority_db_path": "C:\\Users\\Asus-FPT\\AppData\\Local\\Temp\\ab84d_ingress_r01_aaepp2x9\\r04_ws_78781d27\\authority.db",
+    "authorization_origin": "R04_AUTHORITY_DB_LIVE_BOUNDED",
+    "callback_id": "CBK-45b2c0d0ea9422bef065b126",
+    "candidate_sha256": "4b73bae460fd004c584830b43b959b07436873ac0243355654855b10dcdb367d",
+    "created_at": "2026-12-24T22:25:00Z",
+    "dispatch_authorized": 1,
+    "execution_mode": "R04_LIVE_BOUNDED",
+    "handoff_seq": 1,
+    "live_authorized": 1,
+    "permit_id": "PRM-INGR0100000001",
+    "plan_sha256": "b06966de7aa836509992f20d06e0196260b255b47ea5b978811b51f4480cb9ac",
+    "provenance_anchor_path": "C:\\Users\\Asus-FPT\\AppData\\Local\\Temp\\ab84d_ingress_r01_aaepp2x9\\provenance\\PROVENANCE_ANCHOR.json",
+    "provenance_anchor_sha256": "c2e6ad4879a94b372521030ab8e8a44c546aed223f1abcf48caf36caefc711b4",
+    "provenance_db_path": "C:\\Users\\Asus-FPT\\AppData\\Local\\Temp\\ab84d_ingress_r01_aaepp2x9\\provenance\\provenance.db",
+    "provenance_db_uuid": "bbad013c-a9b5-4e50-a025-b4f756c7c566",
+    "reason": null,
+    "result_sha256": "0460c70dc19fcc944ef9354bd357f574583a89b021bdfa127e00138db9f6d250",
+    "session_id": "78781d27-bf59-403d-b8e3-d1ffa6dbe455",
+    "state": "ACKNOWLEDGED",
+    "task_id": "SYNTH-ING-R01-001",
+    "terminal_state": "COMPLETE",
+    "updated_at": "2026-12-24T22:25:00Z"
+  },
+  "adapter_hwm_ro": {
+    "anchor_sha256": "c2e6ad4879a94b372521030ab8e8a44c546aed223f1abcf48caf36caefc711b4",
+    "id": 1,
+    "last_handoff_digest": "9a37cff9ccc7a66ee5566ace3af0ef8c2ab8ddf2db8b6d28c6373f7f3bf45830",
+    "max_handoff_seq": 1,
+    "provenance_db_uuid": "bbad013c-a9b5-4e50-a025-b4f756c7c566",
+    "updated_at": "2026-12-24T22:25:00Z"
+  },
+  "authority_db_byte_identical": true,
+  "e2e_flow": "Publisher -> Transport Fixture -> Ingress Receiver -> Callback Adapter R02.2.1 -> Verified ACK",
+  "ingress_journal_events": [
+    "INGESTION_RESERVED",
+    "INGESTION_ACKED"
+  ],
+  "ingress_receipt_ro": {
+    "ack_id": "ACK-347df98fb09f45852ebdf64d",
+    "acknowledged_at": "2026-12-24T22:25:00Z",
+    "callback_id": "CBK-45b2c0d0ea9422bef065b126",
+    "created_at": "2026-12-24T22:25:00Z",
+    "envelope_filename": "SYNTH-ING-R01-001.callback.json",
+    "envelope_sha256": "cf866daee62ff63cc9e27aa255da5854bf769a7ab15512c075b764525c0360db",
+    "hwm_max_seq": 1,
+    "reason": null,
+    "receipt_id": 1,
+    "result_sha256": "0460c70dc19fcc944ef9354bd357f574583a89b021bdfa127e00138db9f6d250",
+    "session_id": "78781d27-bf59-403d-b8e3-d1ffa6dbe455",
+    "sidecar_sha256": "d9163c76553aced1f961dacb941cca54c814ba996a1c1607357f53f0d750f2dc",
+    "state": "INGESTED_ACKED",
+    "task_id": "SYNTH-ING-R01-001",
+    "updated_at": "2026-12-24T22:25:00Z",
+    "worker_executions": 0
+  },
+  "metrics": {
+    "ADDITIONAL_COST": 0,
+    "DUPLICATE_INGESTION_COUNT": 0,
+    "EXECUTION_SUCCESS": true,
+    "MANUAL_EVIDENCE_TRANSFER_COUNT": 0,
+    "MANUAL_PROMPT_TRANSFER_COUNT": 0,
+    "OWNER_INTERVENTION_COUNT": 0,
+    "TOTAL_EXECUTION_TIME_SEC": 0.3404
+  },
+  "provenance_db_byte_identical": true
+}

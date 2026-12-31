@@ -1,0 +1,1021 @@
+{
+  "schema": "omnicad-resource-index-v1",
+  "date": "2026-12-08",
+  "archive": "OmniCAD-Skill-main (cad skill).zip",
+  "archive_sha256": "71057627d28f385b4ccfd0b96665b6bd39036631636b6e662b1a5aa69b74c06b",
+  "archive_bytes": 2174706,
+  "package_version_declared": "1.3.0",
+  "upstream_ref_reference": "f717b5b64c79ae8d09d4aa793aac70e9698e6696",
+  "upstream_equivalence": "Five previously fetched blobs match; full upstream archive equivalence not verified. Archive hash matches Supervisor provenance. Ten selected files byte-identical to offline pilot.",
+  "cad_baseline_last_verified": "2387e8c00a8ece71ca75c0b27c796ab30b7d82ef",
+  "crc": "PASS",
+  "file_count": 98,
+  "python_module_files": 28,
+  "test_files": 15,
+  "static_test_definitions": 130,
+  "status": "RESOURCE_PREPARED_READ_ONLY; integration not started",
+  "license_paths": [
+    "LICENSE",
+    "src/omnicad/OMNIGB_LICENSE.txt",
+    "references/provenance.md"
+  ],
+  "constraints": [
+    "No installation or execution of upstream package in this intake.",
+    "Classifications are candidates, not integrated acceptance.",
+    "Preserve copyright and provenance; no unverified standards in registry.",
+    "Real Drawing Pilot remains blocked until supported DXF/vector PDF supplied."
+  ],
+  "files": [
+    {
+      "path": ".github/ISSUE_TEMPLATE/bug_report.md",
+      "bytes": 372,
+      "sha256": "0cfa9475229eb5b40dcc65fa84883f01cba44b512bc71c2514c210bfe338f084",
+      "git_blob_sha1": "120b850fd5cff7c90d3a7f94a9982d0d9bf3d01b"
+    },
+    {
+      "path": ".github/ISSUE_TEMPLATE/feature_request.md",
+      "bytes": 274,
+      "sha256": "6657fa2ecdd0f56048695c64ac07d7786452b7db676c3bc9a8934c7fa1b68dd2",
+      "git_blob_sha1": "cd11c46b8fa8e907ad8f48e27c85428e3781b5fc"
+    },
+    {
+      "path": ".github/workflows/ci.yml",
+      "bytes": 2157,
+      "sha256": "20544b57f53224216d140883c7bb5c9c3a759086f348fd3d613963e6853b650e",
+      "git_blob_sha1": "9d2cc9f57fafb12ea6785a904281511cc0c34650"
+    },
+    {
+      "path": ".gitignore",
+      "bytes": 245,
+      "sha256": "9fa4bbd838bb127b190e8e2e4f97f82bdda846e7c9846f6c3ce0d5d52ce7cb5a",
+      "git_blob_sha1": "da13329e9e7d271839e9c830ab61bb90c9e6456b"
+    },
+    {
+      "path": "CHANGELOG.md",
+      "bytes": 9996,
+      "sha256": "42fb09e38cd022c6f9b5ebe71403fe47824a66ed2a0d45f83f761f45dd0ef956",
+      "git_blob_sha1": "6dc13d692aa306fd9ff97ebcae1514a7a26d338f"
+    },
+    {
+      "path": "CONTRIBUTING.md",
+      "bytes": 700,
+      "sha256": "6a8f73298ab55f72ab8604513c8a04aa3df87973931a7d6c1e5a20e69b6c6711",
+      "git_blob_sha1": "c23e3f47fc91474f225a91a4f5f43ab4cbab0775"
+    },
+    {
+      "path": "LICENSE",
+      "bytes": 1083,
+      "sha256": "8841847f8132e634e340946fb808a6a48c68a4b728961197c33bdb5cd6c49d8f",
+      "git_blob_sha1": "163435a474f106200b17a76c44fe402edb75eecc"
+    },
+    {
+      "path": "README.md",
+      "bytes": 15701,
+      "sha256": "f299ed938206208317b04c6d8f72fda9c3bd53081fca0b545d811034d2a2881b",
+      "git_blob_sha1": "c760528d0390fb2e234de0bdbb537845cca0c00b"
+    },
+    {
+      "path": "README_EN.md",
+      "bytes": 14570,
+      "sha256": "4c3850e2eda1c188ef9578f34c729d61039da7f8f9da5b68a265841464c14fba",
+      "git_blob_sha1": "dd76c37b5b908d1a4a78cc3ed178872412fcc2ce"
+    },
+    {
+      "path": "SKILL.md",
+      "bytes": 4913,
+      "sha256": "4862851cc98edbd19ff40b5973a92b267d616797d3637c3a91ada4ce423a866a",
+      "git_blob_sha1": "9dd905450ac7cc7e5d453786ddb1d589d32a3d87"
+    },
+    {
+      "path": "TEST_REPORT_V121.md",
+      "bytes": 3234,
+      "sha256": "e3bec6b5eb68c02430e66ba06e11e9f1ea615d7bbda00d8f014f703dfd3a1087",
+      "git_blob_sha1": "6441bfc7185523285f8b22a598a0dd9d8f70d459"
+    },
+    {
+      "path": "V13_HANDOFF.md",
+      "bytes": 1712,
+      "sha256": "d3361c236295592382435718b21900c76e4bcd02b9ffb4f769010d25d3470de8",
+      "git_blob_sha1": "28cd7825353bfd75711866421ac94c8ca07d878a"
+    },
+    {
+      "path": "assets/OmniCAD-light(1).gif",
+      "bytes": 1868202,
+      "sha256": "8a595bb1a0ee754d9bd28a6cb2d40f70da5b4b8811c7db2ab13c4597c0086d96",
+      "git_blob_sha1": "8f0047bb217879aa4166fdf9ccad75351b1f5259"
+    },
+    {
+      "path": "assets/evidence-driven.svg",
+      "bytes": 7591,
+      "sha256": "98d71d0797a101ea1fdc7af76d3c67f87c4e7ee4130472941975cba648ec6ed8",
+      "git_blob_sha1": "e86d7d67dd143254d16770d1d253c18f89c13ba8"
+    },
+    {
+      "path": "assets/omnicad-banner.svg",
+      "bytes": 3616,
+      "sha256": "6a47076f9285c859568b91077cff2d71a2b1b3e615ab866fa9b713d26906a813",
+      "git_blob_sha1": "150c661fbedb0642dd55da22c7d14bc04a70db0f"
+    },
+    {
+      "path": "assets/omnicad-community-card.svg",
+      "bytes": 2489,
+      "sha256": "891fff1644b94191e87a9d32861570c311f0fdce9bdda218fa19306b55039e01",
+      "git_blob_sha1": "d0cb7c377926770397d4b488b2441a846889efa8"
+    },
+    {
+      "path": "assets/omnicad-disciplines.svg",
+      "bytes": 1694,
+      "sha256": "19388e8ded5b8a528a8fc4c0d2005b2476adc5a18a441342ddb9a8c2364704ae",
+      "git_blob_sha1": "bf8d45866c1cc780aaeac728f4314ccee0786354"
+    },
+    {
+      "path": "assets/omnicad-evidence-crystal.svg",
+      "bytes": 7591,
+      "sha256": "98d71d0797a101ea1fdc7af76d3c67f87c4e7ee4130472941975cba648ec6ed8",
+      "git_blob_sha1": "e86d7d67dd143254d16770d1d253c18f89c13ba8"
+    },
+    {
+      "path": "assets/omnicad-logo.svg",
+      "bytes": 1442,
+      "sha256": "27ff5673d5de509a27f62769089d0682764be5b0a39ffc954565ea4e65799400",
+      "git_blob_sha1": "138631df17a096c44032d88c60d9762e7f02ffa5"
+    },
+    {
+      "path": "assets/omnicad-precision-crystal.svg",
+      "bytes": 1442,
+      "sha256": "27ff5673d5de509a27f62769089d0682764be5b0a39ffc954565ea4e65799400",
+      "git_blob_sha1": "138631df17a096c44032d88c60d9762e7f02ffa5"
+    },
+    {
+      "path": "assets/omnicad-precision-hero.svg",
+      "bytes": 3616,
+      "sha256": "6a47076f9285c859568b91077cff2d71a2b1b3e615ab866fa9b713d26906a813",
+      "git_blob_sha1": "150c661fbedb0642dd55da22c7d14bc04a70db0f"
+    },
+    {
+      "path": "assets/omnicad-workflow.svg",
+      "bytes": 1627,
+      "sha256": "ae49991ad2075d83b8affc549c84a45727b6690889ef4945aa93c5b672b7fa8b",
+      "git_blob_sha1": "6ac817b8b6f059a96289fffc3beed3e9848aefab"
+    },
+    {
+      "path": "examples/bracket.json",
+      "bytes": 1924,
+      "sha256": "40ae9bf56856eec4a41bf2f185d5ca0f5915314a324fe5f4cb15ff54faf15004",
+      "git_blob_sha1": "e057fa4467dd74d7d32782d675f5465e59a26108"
+    },
+    {
+      "path": "examples/flange-b.json",
+      "bytes": 453,
+      "sha256": "cdd683d489aa24fd37db6e0a9b33d46fc277c1a34e8c1307a7efc7361cc8f626",
+      "git_blob_sha1": "f238d908e6e62e3ec97f777d764061833e8d68e5"
+    },
+    {
+      "path": "examples/previews/flange-b.png",
+      "bytes": 72361,
+      "sha256": "47663250aaac5a6a28791affd4369d4a44440558613a66cfb458a9cc9d9b09a9",
+      "git_blob_sha1": "77866658797a7526a78efae9522cd8f1cff9ce4f"
+    },
+    {
+      "path": "examples/previews/shaft-c.png",
+      "bytes": 61944,
+      "sha256": "5a5a732e9c2d1a7191c29b03ab34dac34b305e2ed2308ff6ea7d9fd0cf745380",
+      "git_blob_sha1": "d82ad5fbc0bfa1bbc63562590d5390f5e5f47994"
+    },
+    {
+      "path": "examples/shaft-a.json",
+      "bytes": 751,
+      "sha256": "670815e0b467bf80eba4f1fa78a7a8906b4c204244d3618de84b0bafe8706910",
+      "git_blob_sha1": "62e9435eb44a3a098bf039ce6397e074b27bcc80"
+    },
+    {
+      "path": "examples/shaft-c.json",
+      "bytes": 1212,
+      "sha256": "f55b6b6168fac8a7380377ce5ed74b10481d49c6a529f3457c36eda381b4688e",
+      "git_blob_sha1": "cd69a75e8c86a1b23b775db9561732cf52fccb34"
+    },
+    {
+      "path": "prototypes/entities.py",
+      "bytes": 1521,
+      "sha256": "59c665a5af2275dca87478de86d43015f708280647112e2707e555b9a50bcef9",
+      "git_blob_sha1": "6685b4ba4f1c526f2e3d83fd300ed8041e2abfd1"
+    },
+    {
+      "path": "prototypes/units.py",
+      "bytes": 560,
+      "sha256": "5c8e56816c2042bb59931948e9359addbf34fab4323a6f6ea345028d83fdb839",
+      "git_blob_sha1": "8413c4a843d40ba11fbdc7c83531a9911b3404c2"
+    },
+    {
+      "path": "prototypes/vector_pdf.py",
+      "bytes": 219,
+      "sha256": "2cf6425f4a0af6151eb2e8a2925575997c387aa1ec8f448511abcb23e4879267",
+      "git_blob_sha1": "798e69d8a17dcac43dbdba4c7bbfc349ec80dc12"
+    },
+    {
+      "path": "pyproject.toml",
+      "bytes": 733,
+      "sha256": "de75a761237dd08becd3eba306997a794343db1a1e4ee750831e3557ff93eb46",
+      "git_blob_sha1": "53979e2bc012f135cc6779cd470b75bb7c55f7fa"
+    },
+    {
+      "path": "references/acceptance-v12.md",
+      "bytes": 4291,
+      "sha256": "fcef327658a0dac65abc2c583ec460954de898544d892d177c23361a2194a497",
+      "git_blob_sha1": "e77f448bae9aa8e460fd354f444d31d71b477eae"
+    },
+    {
+      "path": "references/design-backlog-v121.md",
+      "bytes": 1400,
+      "sha256": "4a876771f9336eb9db8d57aedc4a223e5d9b001a25e2cf1cebb1c8694b148795",
+      "git_blob_sha1": "2072e32a04a7ba616dbb1e2becf6286ade873a9a"
+    },
+    {
+      "path": "references/drafting-v13.md",
+      "bytes": 8106,
+      "sha256": "e7e4602a9380255a2ffe290a6611ba297d08f900807cbbd110d157757732a2c6",
+      "git_blob_sha1": "d522371584d347cec848fcee1b8cbfb252253b70"
+    },
+    {
+      "path": "references/evidence-index.md",
+      "bytes": 4349,
+      "sha256": "da34ded19b390bb93fd32f4395935d82af0144f13176b34ecac9457df75e7d0c",
+      "git_blob_sha1": "9bb305811edbcf3f378d699a47f515d36c68af91"
+    },
+    {
+      "path": "references/install-v12.md",
+      "bytes": 9582,
+      "sha256": "01a0ebd5d755fc660733bf29fc10ee5070f0351d8874ac23f689142641cc1743",
+      "git_blob_sha1": "58163abfecead01e6e61b29c592e2deb6e2724b5"
+    },
+    {
+      "path": "references/lt-compatibility.md",
+      "bytes": 6070,
+      "sha256": "7e588915f90b753c480c1df364e816b6f70f842beb3cb2696782246f0e5ef3cd",
+      "git_blob_sha1": "7c8025b340285287ae4b90fc2619e67cf651ffca"
+    },
+    {
+      "path": "references/manifest.md",
+      "bytes": 2743,
+      "sha256": "9aca73c5306afa9bddd43705d66452cac4cc3dcbce4caf10f6447aecb87d7bbb",
+      "git_blob_sha1": "c06bb760fe8208acd4c47bdbdbd1d98c0e9fed27"
+    },
+    {
+      "path": "references/omnigb-rc1-audit.md",
+      "bytes": 4880,
+      "sha256": "a32ef50a0cb2f0975d316ea1c3c53e59f5dbaf2ee21d7ea7099560039c8f01a4",
+      "git_blob_sha1": "9fc55fddb573ee967f7ec13908df0427b9f58fb8"
+    },
+    {
+      "path": "references/provenance.md",
+      "bytes": 4100,
+      "sha256": "58596c632cbbe7f26ba16f2ac03e86b624ca6a0fef6ee181e770cbc8fea6bdb8",
+      "git_blob_sha1": "095e579fd5bda55d930e29d49de3d7804cde4f37"
+    },
+    {
+      "path": "references/rc2-experiments.md",
+      "bytes": 2549,
+      "sha256": "91c4eabc234f9ec7b8c6011ab35b28f0d49a7015f4e667370ac17a33512a0641",
+      "git_blob_sha1": "60e3da4618ccf86716567a785e69837a92cbc525"
+    },
+    {
+      "path": "references/rc3-workflows.md",
+      "bytes": 5440,
+      "sha256": "0ce5bf170fb7275293116430522e856892de3c0b5ba21a400375cc0ba099b4ef",
+      "git_blob_sha1": "6cce5aaac417508e01d8147b2f24a1f6b2affa9d"
+    },
+    {
+      "path": "references/v11.md",
+      "bytes": 6351,
+      "sha256": "485f1b5f50361d529b049f9fc7f79ddcfd7af8ceddf4472f7eb0453709a6bc43",
+      "git_blob_sha1": "315f9baa8eb2daf91964a1dc2af03898cb381e26"
+    },
+    {
+      "path": "references/validation.md",
+      "bytes": 6060,
+      "sha256": "8e7148db8d0d23a922a6b561ee8ecae73bd84707490f5f3aed04ac100a30a1af",
+      "git_blob_sha1": "1589da9dcae738dfbf9322ef53726d8e1e60d80a"
+    },
+    {
+      "path": "references/workflow.md",
+      "bytes": 4070,
+      "sha256": "72bd7f56482b2e71f4f671617c6193413609d7346172cbf1c4f29b44fdb58416",
+      "git_blob_sha1": "f5c1704e0bb5513d3f1272211fd9c721ca7023cf"
+    },
+    {
+      "path": "scripts/autocad_smoke.py",
+      "bytes": 1181,
+      "sha256": "e3d060bcc96e263ba32fb89e08ab9289aeae21c09b59509209a93bba6a9f8c7c",
+      "git_blob_sha1": "1c4a5da5175ebd3412524fb060d1a205061b0350"
+    },
+    {
+      "path": "scripts/benchmark_rc2.py",
+      "bytes": 3279,
+      "sha256": "8fa46242dbf836ba228c931411b5ba22ce95d5490de04c59c894c91da692b752",
+      "git_blob_sha1": "b2e61c1d69892d9b05fe91a856a6e80756759a6b"
+    },
+    {
+      "path": "scripts/benchmark_rc3.py",
+      "bytes": 3150,
+      "sha256": "b9a9986a585eb8844dc155251c77251386b0eb57884fbaab11f8ac0ab67f8a04",
+      "git_blob_sha1": "7ec4e30aceb29c9ac1950a3edebc52ba46a3dc0d"
+    },
+    {
+      "path": "scripts/check_native_regression.py",
+      "bytes": 1560,
+      "sha256": "fb639274db9eea2f0b4eaaea6e0c74ca744ec6cd259c56f62df2bf86892881f7",
+      "git_blob_sha1": "fd0adb65c9823f87f8f285bb9534cc172e9dbcb1"
+    },
+    {
+      "path": "scripts/prepare_rc4_native.py",
+      "bytes": 3002,
+      "sha256": "3bd622421fdf65126e9764ce7a7c789544e0d3ff7b091d6d07e66d43955ea18d",
+      "git_blob_sha1": "887f5d0ed9c2ac68d222357b74d4aafcac1d9a82"
+    },
+    {
+      "path": "scripts/prepare_v13_qualification.py",
+      "bytes": 4708,
+      "sha256": "b8bc498bcc89a846e42f37eca240409e10c7bfba9f72b96719a72d05bcf660d7",
+      "git_blob_sha1": "e57abde2da032d7b45421e13249f209cc3772fab"
+    },
+    {
+      "path": "scripts/verify_wheel_source.py",
+      "bytes": 1875,
+      "sha256": "296a5e7ecb017bf1a83dcaff526f4e413b7517c8083bde94db83af3c4459187c",
+      "git_blob_sha1": "883edf2d7be370447f3c43fea5aa67b4b70283f4"
+    },
+    {
+      "path": "src/omnicad/OMNIGB_LICENSE.txt",
+      "bytes": 1066,
+      "sha256": "c7ad88ca5b9d7018b6d4bf2be8d8746c377ea22baead05e5e0ee952e58a7213d",
+      "git_blob_sha1": "876f266d99588968d25b343145f990e61c1ff254"
+    },
+    {
+      "path": "src/omnicad/__init__.py",
+      "bytes": 64,
+      "sha256": "8af23c89605ad2ec8824f247b2002504dc2f43be47ce923b913a2de070c2e4e1",
+      "git_blob_sha1": "b2fe5c276b5ee5982de8d6ffcae70975c0c81ddd",
+      "milestone": "M4",
+      "proposed_reuse": "RESEARCH_REFERENCE",
+      "review_status": "STATIC_INVENTORY_ONLY",
+      "top_level_symbols": []
+    },
+    {
+      "path": "src/omnicad/__main__.py",
+      "bytes": 48,
+      "sha256": "935a1c1166b0c1ea35a82256345000bf2c73ded718d77773bc27a71ecce28f7d",
+      "git_blob_sha1": "eb53e2f31b2f703ad32ef64b8a41faa3e7d18e08",
+      "milestone": "M4",
+      "proposed_reuse": "RESEARCH_REFERENCE",
+      "review_status": "STATIC_INVENTORY_ONLY",
+      "top_level_symbols": []
+    },
+    {
+      "path": "src/omnicad/acceptance.py",
+      "bytes": 7569,
+      "sha256": "efcfa84ce924b779125a7b6d9d0420557ef7e8219ace0f8c200b5fc7e5c9d534",
+      "git_blob_sha1": "8ff49dbc483fbc433caec78af36214644e1349fc",
+      "milestone": "M3",
+      "proposed_reuse": "EXTEND",
+      "review_status": "STATIC_INVENTORY_ONLY",
+      "top_level_symbols": [
+        "_check_dimensions",
+        "evaluate"
+      ]
+    },
+    {
+      "path": "src/omnicad/annotations.py",
+      "bytes": 5129,
+      "sha256": "0fab4e6a118751fa2633b78a86b856af01c0fd502252dfc99e7cf0e513074c66",
+      "git_blob_sha1": "5f4ba183c8aeb45fa3eee629f2d4c17eea335e9d",
+      "milestone": "M3",
+      "proposed_reuse": "REUSE_WITH_ADAPTER",
+      "review_status": "STATIC_INVENTORY_ONLY",
+      "top_level_symbols": [
+        "runout_content",
+        "edge_endpoints",
+        "validate",
+        "draw",
+        "compare"
+      ]
+    },
+    {
+      "path": "src/omnicad/backend.py",
+      "bytes": 20608,
+      "sha256": "fdf9485f9365f91c93e2d34f8a8753daab285dd753c82aa919402578de5de868",
+      "git_blob_sha1": "a7bd75c18ecef36eb0edf67f81b4f2c9092d0f07",
+      "milestone": "M5",
+      "proposed_reuse": "REUSE_WITH_ADAPTER",
+      "review_status": "STATIC_INVENTORY_ONLY",
+      "top_level_symbols": [
+        "CadBackend",
+        "_transient_read",
+        "ready_identity",
+        "_connect",
+        "connect",
+        "active",
+        "open_exact",
+        "save_as",
+        "layout_to_pdf",
+        "plot",
+        "_edit_inputs",
+        "_verify_scaled_dimension",
+        "_verify_anchor_move",
+        "edit_samples",
+        "owned_documents",
+        "AutoCAD"
+      ],
+      "constraint": "No COM activation until separate approval and Windows host acceptance."
+    },
+    {
+      "path": "src/omnicad/capabilities.py",
+      "bytes": 15247,
+      "sha256": "8d2d8608df56800a44d5838932683ae030ae6126091e916d82d348f6dadc6a24",
+      "git_blob_sha1": "23901661fc2002ca757a46aae9e50c2423147c67",
+      "milestone": "M5",
+      "proposed_reuse": "REUSE_WITH_ADAPTER",
+      "review_status": "STATIC_INVENTORY_ONLY",
+      "top_level_symbols": [
+        "platform_name",
+        "VersionConflict",
+        "ComRegistration",
+        "ComRoute",
+        "_registry_default",
+        "_server_executable",
+        "_executable_year",
+        "executable_release",
+        "_com_registration",
+        "com_registration",
+        "version_registration",
+        "require_registered_year",
+        "Host",
+        "identity",
+        "release_year",
+        "acadver_year",
+        "installed_windows",
+        "session_identity",
+        "probe_session_file",
+        "choose",
+        "publication_route"
+      ]
+    },
+    {
+      "path": "src/omnicad/cli.py",
+      "bytes": 24074,
+      "sha256": "d44716ef111119cd1fb589f1b82c48668d8005e874628f415ebcc7377fdc2890",
+      "git_blob_sha1": "2e40ebe09307d5e3c23e5a5c40a877b28b5d3927",
+      "milestone": "M4",
+      "proposed_reuse": "REUSE_WITH_ADAPTER",
+      "review_status": "STATIC_INVENTORY_ONLY",
+      "top_level_symbols": [
+        "parser",
+        "json_input",
+        "report",
+        "run",
+        "main"
+      ]
+    },
+    {
+      "path": "src/omnicad/diagnostic.py",
+      "bytes": 4801,
+      "sha256": "9ef2bcf3e5662b9f39721c662e26b09b0f4fd794945af0fd31cad8f93a6d4fa3",
+      "git_blob_sha1": "5ea71ea5828149962fb02a50029ce344e2baf9e5",
+      "milestone": "M6",
+      "proposed_reuse": "REUSE_WITH_ADAPTER",
+      "review_status": "STATIC_INVENTORY_ONLY",
+      "top_level_symbols": [
+        "public_registration",
+        "public_route",
+        "probe_instance",
+        "inspect"
+      ]
+    },
+    {
+      "path": "src/omnicad/dimensions.py",
+      "bytes": 5833,
+      "sha256": "d5e09e53e5e9d7bc24c6e9ab2a7561ff9b74c30e6d391e710ff26f8e6a691ba2",
+      "git_blob_sha1": "b16b943a2a0eedee7bc7210ebe629d2706bd1c99",
+      "milestone": "M2",
+      "proposed_reuse": "REUSE_WITH_ADAPTER",
+      "review_status": "STATIC_INVENTORY_ONLY",
+      "top_level_symbols": [
+        "validate",
+        "options",
+        "draw",
+        "geometry_errors",
+        "style_errors"
+      ],
+      "constraint": "Requires reviewed manifest and witness references; no inferred association."
+    },
+    {
+      "path": "src/omnicad/draft_audit.py",
+      "bytes": 12538,
+      "sha256": "6883456afcf55a0a4e316bbb5f315d6c363dd1849aa11d3f1f922785a696ee72",
+      "git_blob_sha1": "d11e08531b9aba5937a2397760feef1b47b9aa97",
+      "milestone": "M3",
+      "proposed_reuse": "EXTEND",
+      "review_status": "STATIC_INVENTORY_ONLY",
+      "top_level_symbols": [
+        "_issue",
+        "_chains",
+        "_connectors",
+        "box_corners",
+        "point_on_line",
+        "_paper",
+        "_dimension_line",
+        "_dimension_line_conflicts",
+        "inspect"
+      ],
+      "constraint": "Explicit dimension chains and confirmed anchors; do not infer chain closure from proximity."
+    },
+    {
+      "path": "src/omnicad/draft_layout.py",
+      "bytes": 15318,
+      "sha256": "2916782d2d762175bce8c2f470d9649be74300540e729ddc4dd3eb138eccbd0b",
+      "git_blob_sha1": "aa8d7e130af2d3194355bbf039d2eb704cf9d892",
+      "milestone": "M3",
+      "proposed_reuse": "REUSE_WITH_ADAPTER",
+      "review_status": "STATIC_INVENTORY_ONLY",
+      "top_level_symbols": [
+        "_font_chars",
+        "font_problem",
+        "bounds",
+        "overlaps",
+        "inside",
+        "segment_hits_box",
+        "crosses",
+        "HatchRegion",
+        "segments",
+        "dimension_strokes",
+        "stroke_collision",
+        "extension_hits_outline",
+        "obstacle_strokes",
+        "dimension_graphics",
+        "model_entities",
+        "view_region",
+        "_line_parts",
+        "_label_parts",
+        "features",
+        "plan",
+        "bounds_points"
+      ],
+      "constraint": "Candidate overlap checks; no automatic modifications."
+    },
+    {
+      "path": "src/omnicad/dxf.py",
+      "bytes": 14085,
+      "sha256": "2357a21a331e5d4ef093c148bf1cc36420729aee20dd76764966d20d8ce78cb3",
+      "git_blob_sha1": "cbab6434679c95ae9b45955dc9eb888faf4323a7",
+      "milestone": "M2",
+      "proposed_reuse": "REUSE_WITH_ADAPTER",
+      "review_status": "STATIC_INVENTORY_ONLY",
+      "top_level_symbols": [
+        "plotsize",
+        "sheet_geometry",
+        "rectangle",
+        "build",
+        "save_new",
+        "indexed",
+        "compare",
+        "duplicates",
+        "text_collisions",
+        "check_sheet",
+        "audit"
+      ],
+      "constraint": "audit uses manifest/OmniCAD IDs; independent functions need adapter for external DXF handles. Keep existing parser."
+    },
+    {
+      "path": "src/omnicad/exchange.py",
+      "bytes": 6294,
+      "sha256": "1ca6767c4c2f839ccde33f3f5a84716bdd20038f73aaa20852a357a5763f8fa4",
+      "git_blob_sha1": "e6df532beee68ed8448b02ab3a79911e7fd6d16a",
+      "milestone": "M5",
+      "proposed_reuse": "REUSE_WITH_ADAPTER",
+      "review_status": "STATIC_INVENTORY_ONLY",
+      "top_level_symbols": [
+        "_script",
+        "_probe_script",
+        "prepare",
+        "verify"
+      ],
+      "constraint": "LT exchange experimental."
+    },
+    {
+      "path": "src/omnicad/formal.py",
+      "bytes": 3252,
+      "sha256": "7486388e01d7c2bbd1eace14e48ead301aaf7bbc68375755b6f62275aa090884",
+      "git_blob_sha1": "77c1e47dec30df828598a8818c483fb57e5920d9",
+      "milestone": "M3",
+      "proposed_reuse": "EXTEND",
+      "review_status": "STATIC_INVENTORY_ONLY",
+      "top_level_symbols": [
+        "drawing_text",
+        "internal_notes",
+        "pdf_metadata_notes"
+      ],
+      "constraint": "Existing checks include Chinese internal notes; adapt for Vietnamese, never claim general semantics."
+    },
+    {
+      "path": "src/omnicad/intake.py",
+      "bytes": 4876,
+      "sha256": "18a6896f5a8dd3a918d4768c7e5b47b211e73652aa07521c51efee4b1a738dc8",
+      "git_blob_sha1": "a6c66934f05e55ba86a529e154147e03b513eab5",
+      "milestone": "M4",
+      "proposed_reuse": "REUSE_WITH_ADAPTER",
+      "review_status": "STATIC_INVENTORY_ONLY",
+      "top_level_symbols": [
+        "parser_version",
+        "pdf_info",
+        "inspect_source",
+        "inspect"
+      ]
+    },
+    {
+      "path": "src/omnicad/intent.py",
+      "bytes": 3912,
+      "sha256": "dfad7c87914466cefc837eb8264a93a310c9aad45009c3daa1a0bb3944a2a509",
+      "git_blob_sha1": "e8e65fdee1338aa86d508c7c715bbef48d22d535",
+      "milestone": "M4",
+      "proposed_reuse": "EXTEND",
+      "review_status": "STATIC_INVENTORY_ONLY",
+      "top_level_symbols": [
+        "analyze",
+        "_geometry",
+        "snapshot",
+        "compare_drawings"
+      ],
+      "constraint": "Chinese/English regex requires Vietnamese adaptation and explicit approval."
+    },
+    {
+      "path": "src/omnicad/manifest.py",
+      "bytes": 8089,
+      "sha256": "3d29d960301792afd0518d35b12fe48d5b2147ba6a70d6fcbb2cc3c4fc51c28a",
+      "git_blob_sha1": "58afc854872eec98f61735816e63e2799e007abb",
+      "milestone": "M4",
+      "proposed_reuse": "REUSE_WITH_ADAPTER",
+      "review_status": "STATIC_INVENTORY_ONLY",
+      "top_level_symbols": [
+        "InvalidJob",
+        "number",
+        "point",
+        "nonempty",
+        "validate",
+        "load"
+      ]
+    },
+    {
+      "path": "src/omnicad/mechanical.py",
+      "bytes": 22342,
+      "sha256": "e13fb2ed692135f69a5bf5a45276f95c3b40e1f637130d060ba48b27de2d3492",
+      "git_blob_sha1": "af380f9abc990791b4f127f4f9382dcebf41c5cb",
+      "milestone": "M4",
+      "proposed_reuse": "REUSE_WITH_ADAPTER",
+      "review_status": "STATIC_INVENTORY_ONLY",
+      "top_level_symbols": [
+        "Recipe",
+        "lines",
+        "_surface",
+        "_datum",
+        "_cut",
+        "_slot_section",
+        "_shaft",
+        "_flange",
+        "compile_recipe"
+      ],
+      "constraint": "Shaft/flange generators are reviewed recipes, not general mechanical design."
+    },
+    {
+      "path": "src/omnicad/native_worker.py",
+      "bytes": 2530,
+      "sha256": "340155917df45f212f07298ed23b175a7a47c3a8c0eb5462f4ce466fc96a6ce0",
+      "git_blob_sha1": "df6bc754088cf7ea0be6801710f50a2c5c293d08",
+      "milestone": "M5",
+      "proposed_reuse": "REUSE_WITH_ADAPTER",
+      "review_status": "STATIC_INVENTORY_ONLY",
+      "top_level_symbols": [
+        "validate_output",
+        "main"
+      ],
+      "constraint": "Native subprocess only after approval."
+    },
+    {
+      "path": "src/omnicad/omni_gb_standards.json",
+      "bytes": 5649,
+      "sha256": "83ce11129a22b702620d98dcf04e946910d98e4550b90b088f31ef130bb42a41",
+      "git_blob_sha1": "eb09a893c5ef119aada56416259669a156885592"
+    },
+    {
+      "path": "src/omnicad/omnigb.py",
+      "bytes": 7508,
+      "sha256": "940a4f7e5d6f854ede61b65008a24062ce5cbbdfeb9228a6ebb28155d95344fe",
+      "git_blob_sha1": "be89dfccc6f649c2cdb1526af04cab9316eb40fd",
+      "milestone": "M3",
+      "proposed_reuse": "RESEARCH_REFERENCE",
+      "review_status": "STATIC_INVENTORY_ONLY",
+      "top_level_symbols": [
+        "_catalog",
+        "sources",
+        "style",
+        "declaration",
+        "chain_issues",
+        "axis"
+      ],
+      "constraint": "Do not import catalog as verified ISO/TCVN/ASME rules."
+    },
+    {
+      "path": "src/omnicad/oqa.py",
+      "bytes": 15576,
+      "sha256": "ad0c71898dc97210fb0c614422510f7dbd829e45cd1959c8bd328ea8f8d272f2",
+      "git_blob_sha1": "fee83c9c7645acce153602e65d747887020531ec",
+      "milestone": "M3",
+      "proposed_reuse": "REUSE_WITH_ADAPTER",
+      "review_status": "STATIC_INVENTORY_ONLY",
+      "top_level_symbols": [
+        "choose_depth",
+        "_row",
+        "_role_values",
+        "_known_parts",
+        "_dimension_duplicates",
+        "verify_print",
+        "validate_publication",
+        "_pdf_checks",
+        "inspect"
+      ],
+      "constraint": "Separate numeric/visual/native evidence and applicable profiles; do not import unverified standards."
+    },
+    {
+      "path": "src/omnicad/paper.py",
+      "bytes": 1974,
+      "sha256": "47590f7eb3107311d53a28c90b31fb46709091f23a4a10c4b9a948564d025044",
+      "git_blob_sha1": "8ec6e9bb2c8fd0e0da6d277286a22668eaddee9f",
+      "milestone": "M5",
+      "proposed_reuse": "REUSE_WITH_ADAPTER",
+      "review_status": "STATIC_INVENTORY_ONLY",
+      "top_level_symbols": [
+        "check_pdf",
+        "preview"
+      ],
+      "constraint": "Poppler external dependency; no install approval."
+    },
+    {
+      "path": "src/omnicad/pdfquality.py",
+      "bytes": 3586,
+      "sha256": "18bb3975e3b215af0ac02649bdc30e02f23a2bc7810b108b3f2600663e70c7df",
+      "git_blob_sha1": "c98e7725989df1965e788664f3e85084e6d51ca6",
+      "milestone": "M5",
+      "proposed_reuse": "REUSE_WITH_ADAPTER",
+      "review_status": "STATIC_INVENTORY_ONLY",
+      "top_level_symbols": [
+        "strict_reader",
+        "repair_plot",
+        "_catalog_modes"
+      ],
+      "constraint": "Optional pypdf dependency; do not repair source."
+    },
+    {
+      "path": "src/omnicad/primitives.py",
+      "bytes": 11452,
+      "sha256": "70e76ce5bb7e1e45e206b4497a23b163ef53b942044e174ba0812a47da7e1fb6",
+      "git_blob_sha1": "ced879557a32dcd9c739aa6d1ece4f9c94b9ecc2",
+      "milestone": "M2",
+      "proposed_reuse": "REUSE_WITH_ADAPTER",
+      "review_status": "STATIC_INVENTORY_ONLY",
+      "top_level_symbols": [
+        "intersect",
+        "validate_text",
+        "validate",
+        "draw",
+        "compare"
+      ]
+    },
+    {
+      "path": "src/omnicad/records.py",
+      "bytes": 6914,
+      "sha256": "8d02b851a831a5ae875674c61bf3a045dd7bb126efa19cf805d89fb07677eb0c",
+      "git_blob_sha1": "feaefa28a3ef89198aa83bcee10cefe9030d8dc2",
+      "milestone": "M6",
+      "proposed_reuse": "REUSE_WITH_ADAPTER",
+      "review_status": "STATIC_INVENTORY_ONLY",
+      "top_level_symbols": [
+        "digest",
+        "write_json",
+        "drawing_checkpoint",
+        "clean",
+        "trace",
+        "revise",
+        "copy_new",
+        "restore",
+        "lesson"
+      ],
+      "constraint": "Revision restricted to supported operations and new copies; preserve lineage and approval."
+    },
+    {
+      "path": "src/omnicad/reference_pdf.py",
+      "bytes": 15089,
+      "sha256": "5f0695c9c05595d45740cf04845458814189c2f52f5fa1fc2a168e7921d7b13c",
+      "git_blob_sha1": "7d9e4dd1c5e387755286284416f02d1dd5ee7748",
+      "milestone": "M2",
+      "proposed_reuse": "RESEARCH_REFERENCE",
+      "review_status": "STATIC_INVENTORY_ONLY",
+      "top_level_symbols": [
+        "compose",
+        "transform",
+        "page_coordinates",
+        "graphics",
+        "extract",
+        "register",
+        "differences",
+        "overlay_png",
+        "overlay"
+      ],
+      "constraint": "Existing pdfplumber parser stays; pypdf optional dependency; paper coordinates only."
+    },
+    {
+      "path": "src/omnicad/supervisor.py",
+      "bytes": 10068,
+      "sha256": "4461dfd7870e4b7e17f56d32e50ae8c897092ec8d9ed479186bd7cbbc3ffb364",
+      "git_blob_sha1": "c6af789948af74cc252ed6668a833707b6d92fd7",
+      "milestone": "M6",
+      "proposed_reuse": "REUSE_WITH_ADAPTER",
+      "review_status": "STATIC_INVENTORY_ONLY",
+      "top_level_symbols": [
+        "atomic_json",
+        "exclusive",
+        "default_state",
+        "classify",
+        "_fingerprint",
+        "backend_fingerprint",
+        "_artifact_hashes",
+        "execute",
+        "reset_circuit"
+      ],
+      "constraint": "No automatic reset or retry of uncertain writes."
+    },
+    {
+      "path": "src/omnicad/units.py",
+      "bytes": 560,
+      "sha256": "bb83263026e346c0cbd2f897d60765719ff7e3a13f2b31e270f0a3a44952b080",
+      "git_blob_sha1": "f5d3e10a193222452fefc710b380fc6cce98d9ab",
+      "milestone": "M2",
+      "proposed_reuse": "REUSE_DIRECTLY",
+      "review_status": "STATIC_INVENTORY_ONLY",
+      "top_level_symbols": [
+        "measurement",
+        "model_tolerance",
+        "dimension_factor",
+        "viewport_scale"
+      ],
+      "constraint": "Explicit units only; default numerical tolerance is not manufacturing tolerance."
+    },
+    {
+      "path": "tests/test_feedback_followup.py",
+      "bytes": 6563,
+      "sha256": "a6effe23ad23168fdd8e1f8a388ad996dd37f0a8eafcde9d5184905066bb502a",
+      "git_blob_sha1": "1d4e4649f1d9a5ee63c318d1c501ef3fd832ab62",
+      "milestone": "M2-M6",
+      "proposed_reuse": "REUSE_DIRECTLY / EXTEND",
+      "static_test_definitions": 6,
+      "review_status": "NOT_EXECUTED"
+    },
+    {
+      "path": "tests/test_prototypes.py",
+      "bytes": 3950,
+      "sha256": "6862a523aa10f071add452c78295d45a62fc80414c2d34442debe2bd43eed440",
+      "git_blob_sha1": "ea82dbe49b91d87f01753221b8ebd193d9b5e8d9",
+      "milestone": "M2-M6",
+      "proposed_reuse": "REUSE_DIRECTLY / EXTEND",
+      "static_test_definitions": 4,
+      "review_status": "NOT_EXECUTED"
+    },
+    {
+      "path": "tests/test_rc2.py",
+      "bytes": 6715,
+      "sha256": "a6b0f1a315fd13975eb2f5ce6d332a77c7c2a1f62af91704ee9f30bbda0f3e5e",
+      "git_blob_sha1": "9398e33efecd490121eaaca8783285d0945ba2e0",
+      "milestone": "M2-M6",
+      "proposed_reuse": "REUSE_DIRECTLY / EXTEND",
+      "static_test_definitions": 6,
+      "review_status": "NOT_EXECUTED"
+    },
+    {
+      "path": "tests/test_rc3_connection.py",
+      "bytes": 4490,
+      "sha256": "446b84650bbc77951ef86c04820038a416b76f27d26a9930cd82988e3ceab2dd",
+      "git_blob_sha1": "53fb3e0657cdc44b518e132bd00bd9130ebd26ed",
+      "milestone": "M2-M6",
+      "proposed_reuse": "REUSE_DIRECTLY / EXTEND",
+      "static_test_definitions": 6,
+      "review_status": "NOT_EXECUTED"
+    },
+    {
+      "path": "tests/test_rc3_drawing.py",
+      "bytes": 10899,
+      "sha256": "bc31eccf0e2e15ce3b5219e573d23b0f5ea0e1a208cb17c0f0a91599f9ca100c",
+      "git_blob_sha1": "08b8e461cd4e9f4999eff5f4992395334140e051",
+      "milestone": "M2-M6",
+      "proposed_reuse": "REUSE_DIRECTLY / EXTEND",
+      "static_test_definitions": 8,
+      "review_status": "NOT_EXECUTED"
+    },
+    {
+      "path": "tests/test_rc3_lifecycle.py",
+      "bytes": 14097,
+      "sha256": "93aca6c86cab7d9a4a67aa36983333eccca5a9f42ef49a509817254931e3872b",
+      "git_blob_sha1": "6a83c3470d8351c155de6b5fd5a126c58c18e3c0",
+      "milestone": "M2-M6",
+      "proposed_reuse": "REUSE_DIRECTLY / EXTEND",
+      "static_test_definitions": 13,
+      "review_status": "NOT_EXECUTED"
+    },
+    {
+      "path": "tests/test_rc4.py",
+      "bytes": 9133,
+      "sha256": "3c5035b1c2de1ba16fcde91c5156862616b685eb9625d95deba9977e30671bcf",
+      "git_blob_sha1": "cecb391e230a8249743cce9c85f80bdc395804c6",
+      "milestone": "M2-M6",
+      "proposed_reuse": "REUSE_DIRECTLY / EXTEND",
+      "static_test_definitions": 8,
+      "review_status": "NOT_EXECUTED"
+    },
+    {
+      "path": "tests/test_v1.py",
+      "bytes": 7611,
+      "sha256": "cd1c9c65cd5645426d14318a76fc8addb9700833d68cf9084b5b4f4db8077f26",
+      "git_blob_sha1": "da5549717c86092bc4176effa337296b83ad36eb",
+      "milestone": "M2-M6",
+      "proposed_reuse": "REUSE_DIRECTLY / EXTEND",
+      "static_test_definitions": 17,
+      "review_status": "NOT_EXECUTED"
+    },
+    {
+      "path": "tests/test_v11.py",
+      "bytes": 9965,
+      "sha256": "ef90cb9c73fed24eb587cf148ea00331f076486fe8eddd3e29d07f6dc8d3c567",
+      "git_blob_sha1": "e552ba0954d41c224ab67e47a0bb65f7075c21ca",
+      "milestone": "M2-M6",
+      "proposed_reuse": "REUSE_DIRECTLY / EXTEND",
+      "static_test_definitions": 10,
+      "review_status": "NOT_EXECUTED"
+    },
+    {
+      "path": "tests/test_v12.py",
+      "bytes": 15096,
+      "sha256": "8bb7b4ff2e95818ad652910d3a3a7a83d94fe8e1ac62880958f41875f9c9250e",
+      "git_blob_sha1": "7713cd21bc0e49590c1ae3e23fbc4ca6cfd5394e",
+      "milestone": "M2-M6",
+      "proposed_reuse": "REUSE_DIRECTLY / EXTEND",
+      "static_test_definitions": 17,
+      "review_status": "NOT_EXECUTED"
+    },
+    {
+      "path": "tests/test_v121.py",
+      "bytes": 12307,
+      "sha256": "755cca6aaba1a51d5a3b0f3ad53e886a4a479eabb853a62ef0dcabcd98550a7b",
+      "git_blob_sha1": "28b93796055f4cd9adaf3b80f9fa7f2fdf775b28",
+      "milestone": "M2-M6",
+      "proposed_reuse": "REUSE_DIRECTLY / EXTEND",
+      "static_test_definitions": 11,
+      "review_status": "NOT_EXECUTED"
+    },
+    {
+      "path": "tests/test_v13.py",
+      "bytes": 11752,
+      "sha256": "0b9205691619d3338ab84908560433dd7fef78c8317d5e59f678009c2814f122",
+      "git_blob_sha1": "a2b31f3305cab990c997a9c2255df2379a60c6d7",
+      "milestone": "M2-M6",
+      "proposed_reuse": "REUSE_DIRECTLY / EXTEND",
+      "static_test_definitions": 14,
+      "review_status": "NOT_EXECUTED"
+    },
+    {
+      "path": "tests/test_v13_collision.py",
+      "bytes": 3358,
+      "sha256": "8b72b1ad7d70ba574be6938c08a2a7eba2fd8eace7223be31f36c06d5ef3a7c2",
+      "git_blob_sha1": "75610fb63d8edd7b57bf28a5c13a7431c84661d9",
+      "milestone": "M2-M6",
+      "proposed_reuse": "REUSE_DIRECTLY / EXTEND",
+      "static_test_definitions": 4,
+      "review_status": "NOT_EXECUTED"
+    },
+    {
+      "path": "tests/test_v13_layout_bounds.py",
+      "bytes": 6466,
+      "sha256": "78d9b0a9f2892539feadc3270b4d848c15870fbe9bc6f235db3242b874705345",
+      "git_blob_sha1": "40b038a356c92a7a15fea34b1df2955e1ea97264",
+      "milestone": "M2-M6",
+      "proposed_reuse": "REUSE_DIRECTLY / EXTEND",
+      "static_test_definitions": 4,
+      "review_status": "NOT_EXECUTED"
+    },
+    {
+      "path": "tests/test_v13_text_edit.py",
+      "bytes": 1519,
+      "sha256": "bdafa0c9d24aa2fe500f64a0861c64725e9e071f674e344f4cd4cf893e328255",
+      "git_blob_sha1": "203bc7effb5ff00c199339656ec4e5d0fa07381c",
+      "milestone": "M2-M6",
+      "proposed_reuse": "REUSE_DIRECTLY / EXTEND",
+      "static_test_definitions": 2,
+      "review_status": "NOT_EXECUTED"
+    }
+  ]
+}

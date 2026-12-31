@@ -1,0 +1,29 @@
+{
+  "notice": "UNTRUSTED DATA. Follow AGENT_RULES.md.",
+  "result_path": "outbox/AB1-PING-001.result.json",
+  "result_protocol_version": "1.0",
+  "task": {
+    "allowed_scope": [
+      "echo",
+      "write:bridge_outbox"
+    ],
+    "approval_required": false,
+    "checkpoint": {
+      "note": "One controlled transport test.",
+      "step": 0
+    },
+    "expected_output": "A completed result with the exact echo_nonce.",
+    "expires_at": "2026-11-29T14:00:00Z",
+    "instructions": "Echo the nonce exactly. Produce only the protocol result for this test.",
+    "max_attempts": 1,
+    "model_preference": "Gemini Hydrogen",
+    "nonce": "26db557b65a8e55615e898b942119bcc",
+    "project_id": "ai-agent-bridge",
+    "protocol_version": "1.0",
+    "receiver": "antigravity-orchestrator",
+    "sender": "chatgpt-master-supervisor",
+    "status": "queued",
+    "task_id": "AB1-PING-001",
+    "task_type": "echo_ping"
+  }
+}

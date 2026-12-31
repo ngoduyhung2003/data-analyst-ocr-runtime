@@ -1,0 +1,73 @@
+{
+  "run_id": "gw_sec_01_r02_20261201_2054",
+  "task_id": "CAD-M1.3-GW-SEC-01-R02",
+  "baseline_head": "9cabdfa44c9f49f6f0fc5a1e57a3c5d4af7ea557",
+  "r01_candidate_sha256": "A16ADE27C891C93AC0EF3ED78935A4CB93395198CAE5E76ADCF755DC15DC11E6",
+  "r01_evidence_sha256": "24F821EB9C1F1B10CD39E39F277F69340903836D51D0BBD336A0165C595926A6",
+  "timestamp_utc": "2026-12-01T14:00:35.191900+00:00",
+  "incident_log": [
+    {
+      "event": "HTTP 404 NOT_FOUND from Antigravity backend during initial R02 turn",
+      "recovery_check": "PASS (R02 workspace clean, 0 modified files, baseline and R01 hashes verified unchanged)",
+      "resumed_under": "MASTER SUPERVISOR — RESUME R02"
+    }
+  ],
+  "regression": {
+    "baseline": {
+      "ran": 25,
+      "pass": 25,
+      "fail": 0,
+      "error": 0,
+      "skip": 0,
+      "resource_warnings": 0,
+      "rc": 0
+    },
+    "security": {
+      "ran": 13,
+      "pass": 13,
+      "fail": 0,
+      "error": 0,
+      "skip": 0,
+      "resource_warnings": 0,
+      "rc": 0
+    }
+  },
+  "diff_reconstruction": {
+    "git_apply_rc": 0,
+    "all_exact_match": true,
+    "all_lf_match": true
+  },
+  "changed_files": [
+    {
+      "path": "mechcad/local_gateway.py",
+      "size": 19621,
+      "sha256": "08373EBB32F9B69348F5096C83AE3581C640C0BF70A8B230C84E5FF13681B408"
+    },
+    {
+      "path": "mechcad/ollama_lab.py",
+      "size": 11097,
+      "sha256": "50795FD0C0DF9DEFE948EC587275E63800442D73C6299B91A2B770CE064A5E82"
+    },
+    {
+      "path": "tests/test_gateway.py",
+      "size": 3149,
+      "sha256": "2AD5B0F755579DC1E0F706FC9BA14250BBF09D11623BA368DEDA4768250412AE"
+    },
+    {
+      "path": "tests/test_ollama_resilience.py",
+      "size": 2552,
+      "sha256": "01BA2ECD8EDA9CE679C6D9700AD88C9E9C8E8292C035016F6658DEE03931BFD0"
+    },
+    {
+      "path": "tests/test_gateway_security.py",
+      "size": 20923,
+      "sha256": "E3ECD644DD55A8713CDED6979C70D8537A08A39F20F1015CAF25408934E71224"
+    },
+    {
+      "path": "docs/SECURITY.md",
+      "size": 2936,
+      "sha256": "2C26D5DB0B4710757713C997E80F6E929CBBBC119DE2EB599E87386942E85163"
+    }
+  ],
+  "final_gate": "CANDIDATE_READY_FOR_SUPERVISOR_REVIEW"
+}

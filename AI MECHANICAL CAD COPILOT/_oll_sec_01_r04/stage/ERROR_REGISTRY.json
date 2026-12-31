@@ -1,0 +1,27 @@
+[
+  {
+    "id": "OLL-SEC-ERR-01",
+    "status": "FIXED_R02",
+    "summary": "False-positive port 11434 conflict on TIME_WAIT (State=11, OwningProcess=0)."
+  },
+  {
+    "id": "OLL-SEC-ERR-02",
+    "status": "FIXED_R03_HARDENED_R04",
+    "summary": "Readiness probe loop bound to single monotonic 60s absolute deadline from startup; unbuffered HTTP body deadline; rejects HTTP 200 after deadline."
+  },
+  {
+    "id": "OLL-SEC-ERR-03",
+    "status": "FIXED_R03_HARDENED_R04",
+    "summary": "Fail-closed port & network schema validator; rejects wildcard 0.0.0.0/:: on all ports and unexpected descendant connections."
+  },
+  {
+    "id": "OLL-SEC-ERR-04",
+    "status": "FIXED_R03_HARDENED_R04",
+    "summary": "Removed SilentlyContinue; non-empty stderr (even rc=0, stdout=[]), nonzero rc, timeout, invalid JSON, malformed schema all fail closed."
+  },
+  {
+    "id": "OLL-SEC-ERR-05",
+    "status": "FIXED_R03_HARDENED_R04",
+    "summary": "Per-run isolated evidence directory, explicit NOT_RUN placeholders, distinct BLOCKED/PARTIAL/FAIL/PASS_LIVE_APP_SCOPE, port 8791 & process tree cleanup verification."
+  }
+]

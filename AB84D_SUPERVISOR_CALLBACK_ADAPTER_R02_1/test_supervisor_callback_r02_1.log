@@ -1,0 +1,16 @@
+﻿test_cb_r02_01_archive_modified_after_metadata_capture_rejected (test_supervisor_callback_r02_1.TestCallbackR02_1Findings.test_cb_r02_01_archive_modified_after_metadata_capture_rejected) ... ok
+test_cb_r02_01_missing_archive_rejected (test_supervisor_callback_r02_1.TestCallbackR02_1Findings.test_cb_r02_01_missing_archive_rejected) ... ok
+test_cb_r02_01_path_traversal_and_issue_collision_rejected (test_supervisor_callback_r02_1.TestCallbackR02_1Findings.test_cb_r02_01_path_traversal_and_issue_collision_rejected) ... ok
+test_cb_r02_01_substituted_archive_and_hash_mismatch_rejected (test_supervisor_callback_r02_1.TestCallbackR02_1Findings.test_cb_r02_01_substituted_archive_and_hash_mismatch_rejected) ... ok
+test_cb_r02_01_valid_four_archives_and_live06_actual_archives_copy (test_supervisor_callback_r02_1.TestCallbackR02_1Findings.test_cb_r02_01_valid_four_archives_and_live06_actual_archives_copy) ... ok
+test_cb_r02_02_caller_injected_task_id_and_wrong_session_rejected (test_supervisor_callback_r02_1.TestCallbackR02_1Findings.test_cb_r02_02_caller_injected_task_id_and_wrong_session_rejected) ... ok
+test_cb_r02_02_duplicate_and_conflicting_mappings_rejected (test_supervisor_callback_r02_1.TestCallbackR02_1Findings.test_cb_r02_02_duplicate_and_conflicting_mappings_rejected) ... ok
+test_cb_r02_02_missing_provenance_source_and_historical_live06_blocked (test_supervisor_callback_r02_1.TestCallbackR02_1Findings.test_cb_r02_02_missing_provenance_source_and_historical_live06_blocked) ... ok
+test_cb_r02_02_process_restart_and_replay_preserves_verification (test_supervisor_callback_r02_1.TestCallbackR02_1Findings.test_cb_r02_02_process_restart_and_replay_preserves_verification) ... ok
+test_v2_0_silent_migration_forbidden_and_offline_guard_active (test_supervisor_callback_r02_1.TestCallbackR02_1Findings.test_v2_0_silent_migration_forbidden_and_offline_guard_active) ... ok
+System.Management.Automation.RemoteException
+----------------------------------------------------------------------
+Ran 10 tests in 1.121s
+System.Management.Automation.RemoteException
+OK
+ACTUAL_EXIT_CODE=0

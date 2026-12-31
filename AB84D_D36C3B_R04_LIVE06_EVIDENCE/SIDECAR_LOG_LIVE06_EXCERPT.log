@@ -1,0 +1,11 @@
+=== sidecar "ab84d-ready-probe-once" started at 2026-12-21T21:05:52+07:00 ===
+=== sidecar "ab84d-ready-probe-once" runs unsandboxed ===
+{
+  "authority_terminal_status": "COMPLETE",
+  "dispatched_steps": [
+    "A",
+    "B"
+  ],
+  "session_id": "70c60df8-f5b3-4208-9944-88dbee4b6fb5",
+  "status": "WATCHER_CLOSED"
+}

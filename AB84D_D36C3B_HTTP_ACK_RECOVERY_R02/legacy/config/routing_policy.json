@@ -1,0 +1,20 @@
+{
+  "policy_version": "1.0",
+  "status": "PLANNED_UNVERIFIED",
+  "note": "Logical names only. agentapi_model is null and verified is false for every entry: no model-ID or API mapping has been verified, so no --model flag is ever emitted. Owner/ChatGPT must verify a mapping before setting verified=true. ChatGPT is Master Supervisor and is not an execution target.",
+  "master_supervisor": "ChatGPT",
+  "models": {
+    "Gemini Neon":     {"role": "research",                "agentapi_model": null, "verified": false},
+    "Claude Sonnet":   {"role": "coding",                  "agentapi_model": null, "verified": false},
+    "Claude Opus":     {"role": "complex verification",    "agentapi_model": null, "verified": false},
+    "Gemini Hydrogen": {"role": "routine operations",      "agentapi_model": null, "verified": false}
+  },
+  "routes": {
+    "research":  {"default": "Gemini Neon",     "allowed_overrides": ["Claude Sonnet"]},
+    "code":      {"default": "Claude Sonnet",   "allowed_overrides": ["Claude Opus"]},
+    "review":    {"default": "Claude Opus",     "allowed_overrides": ["Claude Sonnet"]},
+    "general":   {"default": "Gemini Hydrogen", "allowed_overrides": []},
+    "echo_ping": {"default": "Gemini Hydrogen", "allowed_overrides": []}
+  },
+  "forbidden_terms": ["turbo"]
+}

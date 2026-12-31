@@ -1,0 +1,17 @@
+{
+  "claim": {
+    "issue": 16,
+    "nonce": "538bba641670d2c3becfbcabf22d0e78",
+    "task_id": "AB7-AB84-A"
+  },
+  "stop": {
+    "conversationId": "76084420-c614-4753-aff3-eccd94555c79",
+    "fullyIdle": true,
+    "issue": 16,
+    "marker": "bbed7cedf166b56894047e00cc2685d5a8dd0fa00a5c0477b268974997fbcee8",
+    "nonce": "538bba641670d2c3becfbcabf22d0e78",
+    "result_sha256": "b73291429af54b82615ba4e6eace6aec54a1deb9145f5141a2f5e96091ffc7b5",
+    "task_id": "AB7-AB84-A",
+    "terminationReason": "NO_TOOL_CALL"
+  }
+}

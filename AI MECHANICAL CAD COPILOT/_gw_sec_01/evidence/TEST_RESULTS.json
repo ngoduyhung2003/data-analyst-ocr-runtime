@@ -1,0 +1,27 @@
+{
+  "baseline_before_patch": {
+    "ran": 25,
+    "pass": 25,
+    "fail": 0,
+    "error": 0,
+    "skip": 0,
+    "resource_warnings": 5
+  },
+  "baseline_after_patch": {
+    "ran": 25,
+    "pass": 25,
+    "fail": 0,
+    "error": 0,
+    "skip": 0,
+    "resource_warnings": 0
+  },
+  "security_suite": {
+    "ran": 8,
+    "pass": 8,
+    "fail": 0,
+    "error": 0,
+    "skip": 0,
+    "resource_warnings": 0,
+    "criteria_covered": 21
+  }
+}

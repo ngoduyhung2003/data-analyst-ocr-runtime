@@ -1,0 +1,281 @@
+# SECURITY EVIDENCE — RUN 46426420328 (SELECTED FIELDS)
+Trích xuất trực tiếp từ artifact M3_NATIVE_CI_evidence.zip; SHA-256 2d800103c4859b751e1a940d30b62ad7b2459c3d73b1f464af3d0f6fe93675ad
+22/22 hash manifest khớp. Toàn vẹn không chứng minh không có secret. Không phân phối ZIP/log thô. Đây là bản trích thông tin package/advisory/inventory; chưa phải VEX hoặc xác nhận CVE thực tế áp dụng.
+Image ID: sha256:5a798e75011e614c708ceeae67718e6902ddcb38aed3536fd630e488a8923471
+OS: {'Family': 'debian', 'Name': '13.8'}
+55 findings; {'HIGH': 55}; 15 CVE riêng. Không suy scan coverage thành mọi thư viện an toàn.
+
+## 1. Kết quả gate và suite
+# CI Evidence Summary
+- Image tag: `ocr-sandbox:ci-candidate`
+- Runner arch: `x86_64`
+- Security suite: SUMMARY 46 PASS
+- Synthetic HTTP suite: SUMMARY 29 PASS
+- AAN real PDF OCR regression: NOT_RUN (BLOCKED_FIXTURE)
+- Financial verification: synthetic test only; no VERIFIED financial data; real AAN NOT_RUN
+- Audit gate:
+  - IMAGE_TAG=ocr-sandbox:ci-candidate
+  - SYFT_SPDX=ci_evidence/sbom.spdx.json
+  - SYFT_CDX=ci_evidence/sbom.cdx.json
+  - TRIVY_TABLE_RC=0
+  - TRIVY_IMAGE_GATE_RC=1
+  - TRIVY_SBOM_GATE_RC=1
+  - TRIVY_SECRET_GATE_RC=0
+  - NATIVE_AUDIT_LIMIT=Scanner coverage is not proof of all CVEs in source-built or bundled libraries; review inventory/provenance.
+  - OPEN_NOTE=pypdfium2 wheel native version.json hash=null; source ancestry does not prove binary-to-commit identity
+
+
+## 2. Tất cả finding của Trivy image (55 dòng, không bỏ lọt)
+CVE | Package | Installed version | Severity | Scanner status | Fixed version | Primary URL
+CVE-2025-69720 | libncursesw6 | 6.5+20250216-2 | HIGH | affected |  | https://avd.aquasec.com/nvd/cve-2025-69720
+CVE-2025-69720 | libtinfo6 | 6.5+20250216-2 | HIGH | affected |  | https://avd.aquasec.com/nvd/cve-2025-69720
+CVE-2025-69720 | ncurses-base | 6.5+20250216-2 | HIGH | affected |  | https://avd.aquasec.com/nvd/cve-2025-69720
+CVE-2025-69720 | ncurses-bin | 6.5+20250216-2 | HIGH | affected |  | https://avd.aquasec.com/nvd/cve-2025-69720
+CVE-2026-107494 | libssl3t64 | 3.5.9-1~deb13u1 | HIGH | fix_deferred |  | https://avd.aquasec.com/nvd/cve-2026-107494
+CVE-2026-107494 | openssl | 3.5.9-1~deb13u1 | HIGH | fix_deferred |  | https://avd.aquasec.com/nvd/cve-2026-107494
+CVE-2026-107494 | openssl-provider-legacy | 3.5.9-1~deb13u1 | HIGH | fix_deferred |  | https://avd.aquasec.com/nvd/cve-2026-107494
+CVE-2026-119373 | libsqlite3-0 | 3.46.1-7+deb13u2 | HIGH | affected |  | https://avd.aquasec.com/nvd/cve-2026-119373
+CVE-2026-119374 | libsqlite3-0 | 3.46.1-7+deb13u2 | HIGH | affected |  | https://avd.aquasec.com/nvd/cve-2026-119374
+CVE-2026-119379 | libsqlite3-0 | 3.46.1-7+deb13u2 | HIGH | affected |  | https://avd.aquasec.com/nvd/cve-2026-119379
+CVE-2026-124709 | libssl3t64 | 3.5.9-1~deb13u1 | HIGH | fix_deferred |  | https://avd.aquasec.com/nvd/cve-2026-124709
+CVE-2026-124709 | openssl | 3.5.9-1~deb13u1 | HIGH | fix_deferred |  | https://avd.aquasec.com/nvd/cve-2026-124709
+CVE-2026-124709 | openssl-provider-legacy | 3.5.9-1~deb13u1 | HIGH | fix_deferred |  | https://avd.aquasec.com/nvd/cve-2026-124709
+CVE-2026-16742 | libsystemd0 | 257.13-1~deb13u1 | HIGH | affected |  | https://avd.aquasec.com/nvd/cve-2026-16742
+CVE-2026-16742 | libudev1 | 257.13-1~deb13u1 | HIGH | affected |  | https://avd.aquasec.com/nvd/cve-2026-16742
+CVE-2026-36849 | libtiff6 | 4.7.0-3+deb13u3 | HIGH | will_not_fix |  | https://avd.aquasec.com/nvd/cve-2026-36849
+CVE-2026-52490 | libtiff6 | 4.7.0-3+deb13u3 | HIGH | affected |  | https://avd.aquasec.com/nvd/cve-2026-52490
+CVE-2026-54369 | libacl1 | 2.3.2-2+b1 | HIGH | affected |  | https://avd.aquasec.com/nvd/cve-2026-54369
+CVE-2026-76642 | bsdutils | 1:2.41.5-0+deb13u1 | HIGH | affected |  | https://avd.aquasec.com/nvd/cve-2026-76642
+CVE-2026-76642 | libblkid1 | 2.41.5-0+deb13u1 | HIGH | affected |  | https://avd.aquasec.com/nvd/cve-2026-76642
+CVE-2026-76642 | liblastlog2-2 | 2.41.5-0+deb13u1 | HIGH | affected |  | https://avd.aquasec.com/nvd/cve-2026-76642
+CVE-2026-76642 | libmount1 | 2.41.5-0+deb13u1 | HIGH | affected |  | https://avd.aquasec.com/nvd/cve-2026-76642
+CVE-2026-76642 | libsmartcols1 | 2.41.5-0+deb13u1 | HIGH | affected |  | https://avd.aquasec.com/nvd/cve-2026-76642
+CVE-2026-76642 | libuuid1 | 2.41.5-0+deb13u1 | HIGH | affected |  | https://avd.aquasec.com/nvd/cve-2026-76642
+CVE-2026-76642 | login | 1:4.16.0-2+really2.41.5-0+deb13u1 | HIGH | affected |  | https://avd.aquasec.com/nvd/cve-2026-76642
+CVE-2026-76642 | mount | 2.41.5-0+deb13u1 | HIGH | affected |  | https://avd.aquasec.com/nvd/cve-2026-76642
+CVE-2026-76642 | util-linux | 2.41.5-0+deb13u1 | HIGH | affected |  | https://avd.aquasec.com/nvd/cve-2026-76642
+CVE-2026-78408 | bsdutils | 1:2.41.5-0+deb13u1 | HIGH | affected |  | https://avd.aquasec.com/nvd/cve-2026-78408
+CVE-2026-78408 | libblkid1 | 2.41.5-0+deb13u1 | HIGH | affected |  | https://avd.aquasec.com/nvd/cve-2026-78408
+CVE-2026-78408 | liblastlog2-2 | 2.41.5-0+deb13u1 | HIGH | affected |  | https://avd.aquasec.com/nvd/cve-2026-78408
+CVE-2026-78408 | libmount1 | 2.41.5-0+deb13u1 | HIGH | affected |  | https://avd.aquasec.com/nvd/cve-2026-78408
+CVE-2026-78408 | libsmartcols1 | 2.41.5-0+deb13u1 | HIGH | affected |  | https://avd.aquasec.com/nvd/cve-2026-78408
+CVE-2026-78408 | libuuid1 | 2.41.5-0+deb13u1 | HIGH | affected |  | https://avd.aquasec.com/nvd/cve-2026-78408
+CVE-2026-78408 | login | 1:4.16.0-2+really2.41.5-0+deb13u1 | HIGH | affected |  | https://avd.aquasec.com/nvd/cve-2026-78408
+CVE-2026-78408 | mount | 2.41.5-0+deb13u1 | HIGH | affected |  | https://avd.aquasec.com/nvd/cve-2026-78408
+CVE-2026-78408 | util-linux | 2.41.5-0+deb13u1 | HIGH | affected |  | https://avd.aquasec.com/nvd/cve-2026-78408
+CVE-2026-78409 | bsdutils | 1:2.41.5-0+deb13u1 | HIGH | affected |  | https://avd.aquasec.com/nvd/cve-2026-78409
+CVE-2026-78409 | libblkid1 | 2.41.5-0+deb13u1 | HIGH | affected |  | https://avd.aquasec.com/nvd/cve-2026-78409
+CVE-2026-78409 | liblastlog2-2 | 2.41.5-0+deb13u1 | HIGH | affected |  | https://avd.aquasec.com/nvd/cve-2026-78409
+CVE-2026-78409 | libmount1 | 2.41.5-0+deb13u1 | HIGH | affected |  | https://avd.aquasec.com/nvd/cve-2026-78409
+CVE-2026-78409 | libsmartcols1 | 2.41.5-0+deb13u1 | HIGH | affected |  | https://avd.aquasec.com/nvd/cve-2026-78409
+CVE-2026-78409 | libuuid1 | 2.41.5-0+deb13u1 | HIGH | affected |  | https://avd.aquasec.com/nvd/cve-2026-78409
+CVE-2026-78409 | login | 1:4.16.0-2+really2.41.5-0+deb13u1 | HIGH | affected |  | https://avd.aquasec.com/nvd/cve-2026-78409
+CVE-2026-78409 | mount | 2.41.5-0+deb13u1 | HIGH | affected |  | https://avd.aquasec.com/nvd/cve-2026-78409
+CVE-2026-78409 | util-linux | 2.41.5-0+deb13u1 | HIGH | affected |  | https://avd.aquasec.com/nvd/cve-2026-78409
+CVE-2026-78410 | bsdutils | 1:2.41.5-0+deb13u1 | HIGH | affected |  | https://avd.aquasec.com/nvd/cve-2026-78410
+CVE-2026-78410 | libblkid1 | 2.41.5-0+deb13u1 | HIGH | affected |  | https://avd.aquasec.com/nvd/cve-2026-78410
+CVE-2026-78410 | liblastlog2-2 | 2.41.5-0+deb13u1 | HIGH | affected |  | https://avd.aquasec.com/nvd/cve-2026-78410
+CVE-2026-78410 | libmount1 | 2.41.5-0+deb13u1 | HIGH | affected |  | https://avd.aquasec.com/nvd/cve-2026-78410
+CVE-2026-78410 | libsmartcols1 | 2.41.5-0+deb13u1 | HIGH | affected |  | https://avd.aquasec.com/nvd/cve-2026-78410
+CVE-2026-78410 | libuuid1 | 2.41.5-0+deb13u1 | HIGH | affected |  | https://avd.aquasec.com/nvd/cve-2026-78410
+CVE-2026-78410 | login | 1:4.16.0-2+really2.41.5-0+deb13u1 | HIGH | affected |  | https://avd.aquasec.com/nvd/cve-2026-78410
+CVE-2026-78410 | mount | 2.41.5-0+deb13u1 | HIGH | affected |  | https://avd.aquasec.com/nvd/cve-2026-78410
+CVE-2026-78410 | util-linux | 2.41.5-0+deb13u1 | HIGH | affected |  | https://avd.aquasec.com/nvd/cve-2026-78410
+CVE-2026-9538 | perl-base | 5.40.1-6+deb13u1 | HIGH | fix_deferred |  | https://avd.aquasec.com/nvd/cve-2026-9538
+
+## 3. Tiêu đề scanner theo CVE (không thay advisory gốc)
+CVE-2025-69720 | ncurses: ncurses: Buffer overflow vulnerability may lead to arbitrary code execution.
+CVE-2026-107494 | openssl: OpenSSL: Denial of Service via unbounded QUIC frame queueing
+CVE-2026-119373 | sqlite: sqlite: Denial of service via heap-based buffer overflow in FTS5
+CVE-2026-119374 | sqlite: sqlite: Arbitrary code execution via corrupted FTS5 index
+CVE-2026-119379 | sqlite: sqlite: Arbitrary code execution via crafted session changesets
+CVE-2026-124709 | openssl: openssl: Denial of Service via memory leak in QUIC stream handling
+CVE-2026-16742 | systemd: systemd-homed: Local privilege escalation via missing home-record signature verification
+CVE-2026-36849 | [Denial of Service via large SamplesPerPixel tag]
+CVE-2026-52490 | libtiff: libtiff: Arbitrary code execution via process_command_opts() function
+CVE-2026-54369 | acl: Symlink traversal privilege escalation via libacl functions
+CVE-2026-76642 | util-linux: util-linux: failed external mount helper still runs privileged X-mount post-hooks
+CVE-2026-78408 | util-linux: util-linux: nsenter --join-cgroup leaks root cgroup migration authority
+CVE-2026-78409 | util-linux: util-linux: X-mount.subdir detached-tree resolution can escape via intermediate symlinks
+CVE-2026-78410 | util-linux: util-linux: restricted bind mounts do not pin the source, allowing X-mount.owner/group/mode redirection
+CVE-2026-9538 | perl-Archive-Tar: perl-Archive-Tar: Denial of Service via crafted tar header with large entry size
+
+## 4. Inventory trích chọn (không chứa raw runtime logs)
+=== TESSERACT VERSION ===
+tesseract 5.5.5
+ leptonica-1.84.1
+  libgif 5.2.2 : libjpeg 6b (libjpeg-turbo 2.1.5) : libpng 1.6.48 : libtiff 4.7.0 : zlib 1.3.1 : libwebp 1.5.0 : libopenjp2 2.5.3
+ Found AVX512BW
+ Found AVX512F
+ Found AVX512VNNI
+ Found AVX2
+ Found AVX
+ Found FMA
+ Found SSE4.1
+ Found OpenMP 201511
+=== TESSERACT LANGS ===
+List of available languages in "/usr/share/tesseract-ocr/5/tessdata/" (2):
+eng
+vie
+=== LDD TESSERACT ===
+	linux-vdso.so.1
+	libgomp.so.1 => /lib/x86_64-linux-gnu/libgomp.so.1
+	libleptonica.so.6 => /lib/x86_64-linux-gnu/libleptonica.so.6
+	libstdc++.so.6 => /lib/x86_64-linux-gnu/libstdc++.so.6
+	libm.so.6 => /lib/x86_64-linux-gnu/libm.so.6
+	libgcc_s.so.1 => /lib/x86_64-linux-gnu/libgcc_s.so.1
+	libc.so.6 => /lib/x86_64-linux-gnu/libc.so.6
+	libpng16.so.16 => /lib/x86_64-linux-gnu/libpng16.so.16
+	libjpeg.so.62 => /lib/x86_64-linux-gnu/libjpeg.so.62
+	libgif.so.7 => /lib/x86_64-linux-gnu/libgif.so.7
+	libtiff.so.6 => /lib/x86_64-linux-gnu/libtiff.so.6
+	libwebp.so.7 => /lib/x86_64-linux-gnu/libwebp.so.7
+	libwebpmux.so.3 => /lib/x86_64-linux-gnu/libwebpmux.so.3
+	libopenjp2.so.7 => /lib/x86_64-linux-gnu/libopenjp2.so.7
+	libz.so.1 => /lib/x86_64-linux-gnu/libz.so.1
+	/lib64/ld-linux-x86-64.so.2
+	libzstd.so.1 => /lib/x86_64-linux-gnu/libzstd.so.1
+	liblzma.so.5 => /lib/x86_64-linux-gnu/liblzma.so.5
+	libLerc.so.4 => /lib/x86_64-linux-gnu/libLerc.so.4
+	libjbig.so.0 => /lib/x86_64-linux-gnu/libjbig.so.0
+	libdeflate.so.0 => /lib/x86_64-linux-gnu/libdeflate.so.0
+	libsharpyuv.so.0 => /lib/x86_64-linux-gnu/libsharpyuv.so.0
+TESSERACT_LIBRARY_LAYOUT=STATIC_ARCHIVE
+=== NATIVE BINARIES & TESSDATA SHA256 ===
+5d62ba465f158bf9fd6aac896f8a7f1e74156707657e1bf102ddc6a1c6c4b91c  /usr/local/bin/tesseract
+19d0301e1ee3585520a1dac5a035161c2b3ce52167363aaa86ecabf67b4b25f7  /usr/local/lib/libtesseract.a
+c76dc0f7839644bfa7c3e3107a6068df714e339c861bb7d4519907b821d427f9  /opt/venv/lib/python3.13/site-packages/pypdfium2_raw/libpdfium.so
+7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2  /usr/share/tesseract-ocr/5/tessdata/eng.traineddata
+79df64caf7bcfb2a27df5042ecb6121e196eada34da774956995747636d5bfa1  /usr/share/tesseract-ocr/5/tessdata/vie.traineddata
+59d079bb75d8b3d7c839a3564580cb559e362c93a9d70f234e421c0c3e767e04  /usr/share/tesseract-ocr/5/tessdata/configs/tsv
+=== LIBZSTD1 POLICY & VERSION (DSA-6657-1) ===
+libzstd1=1.5.7+dfsg-1+deb13u1
+libzstd1:
+  Installed: 1.5.7+dfsg-1+deb13u1
+  Candidate: 1.5.7+dfsg-1+deb13u1
+  Version table:
+ *** 1.5.7+dfsg-1+deb13u1 500
+        500 http://deb.debian.org/debian-security trixie-security/main amd64 Packages
+        100 /var/lib/dpkg/status
+     1.5.7+dfsg-1 500
+        500 http://deb.debian.org/debian trixie/main amd64 Packages
+=== PYTHON RUNTIME DISTRIBUTIONS (NO PIP) ===
+annotated-doc==0.0.7
+annotated-types==0.8.0
+anyio==4.16.0
+click==8.5.1
+fastapi==0.163.2
+h11==0.16.0
+idna==3.20
+opentelemetry-api==1.45.2
+pillow==13.0.0
+pydantic==2.14.4
+pydantic_core==2.50.5
+pypdfium2==5.15.2
+starlette==1.10.0
+typing-inspection==0.4.5
+typing_extensions==4.16.0
+uvicorn==0.48.0
+=== ABSENCE CHECKS (UNUSED BINARIES/MODULES) ===
+ABSENT:pip
+ABSENT:pip3
+ABSENT:tiffcrop
+ABSENT:systemd-homed
+ABSENT:setfacl
+ABSENT:Archive/Tar.pm
+=== PROCESS PRIVILEGE BOUNDARY ===
+Uid:	10001	10001	10001	10001
+Gid:	999	999	999	999
+CapPrm:	0000000000000000
+CapEff:	0000000000000000
+NoNewPrivs:	1
+
+
+## 5. SBOM: các quan hệ dependency liên quan trực tiếp đến package bị scan (CycloneDX, không khẳng định reachability)
+apt 3.0.4 -> libssl3t64 3.5.9-1~deb13u1
+apt 3.0.4 -> libsystemd0 257.13-1~deb13u1
+bash 5.2.37-2+b10 -> libtinfo6 6.5+20250216-2
+bsdutils 1:2.41.5-0+deb13u1 -> libc6 2.41-12+deb13u5
+bsdutils 1:2.41.5-0+deb13u1 -> libsystemd0 257.13-1~deb13u1
+ca-certificates 20250419+deb13u1 -> openssl 3.5.9-1~deb13u1
+coreutils 9.7-3 -> libacl1 2.3.2-2+b1
+coreutils 9.7-3 -> libssl3t64 3.5.9-1~deb13u1
+coreutils 9.7-3 -> libsystemd0 257.13-1~deb13u1
+libacl1 2.3.2-2+b1 -> libc6 2.41-12+deb13u5
+libapt-pkg7.0 3.0.4 -> libssl3t64 3.5.9-1~deb13u1
+libapt-pkg7.0 3.0.4 -> libsystemd0 257.13-1~deb13u1
+libapt-pkg7.0 3.0.4 -> libudev1 257.13-1~deb13u1
+libblkid1 2.41.5-0+deb13u1 -> libc6 2.41-12+deb13u5
+liblastlog2-2 2.41.5-0+deb13u1 -> libc6 2.41-12+deb13u5
+liblastlog2-2 2.41.5-0+deb13u1 -> libsqlite3-0 3.46.1-7+deb13u2
+libleptonica6 1.84.1-4 -> libtiff6 4.7.0-3+deb13u3
+libmount1 2.41.5-0+deb13u1 -> libblkid1 2.41.5-0+deb13u1
+libmount1 2.41.5-0+deb13u1 -> libc6 2.41-12+deb13u5
+libmount1 2.41.5-0+deb13u1 -> libselinux1 3.8.1-1
+libncursesw6 6.5+20250216-2 -> libc6 2.41-12+deb13u5
+libncursesw6 6.5+20250216-2 -> libtinfo6 6.5+20250216-2
+libpam-modules-bin 1.7.0-5 -> libsystemd0 257.13-1~deb13u1
+libpam-modules 1.7.0-5 -> libsystemd0 257.13-1~deb13u1
+libreadline8t64 8.2-6 -> libtinfo6 6.5+20250216-2
+libsmartcols1 2.41.5-0+deb13u1 -> libc6 2.41-12+deb13u5
+libsqlite3-0 3.46.1-7+deb13u2 -> libc6 2.41-12+deb13u5
+libssl3t64 3.5.9-1~deb13u1 -> libc6 2.41-12+deb13u5
+libssl3t64 3.5.9-1~deb13u1 -> libzstd1 1.5.7+dfsg-1+deb13u1
+libssl3t64 3.5.9-1~deb13u1 -> openssl-provider-legacy 3.5.9-1~deb13u1
+libssl3t64 3.5.9-1~deb13u1 -> zlib1g 1:1.3.dfsg+really1.3.1-1+deb13u1
+libsystemd0 257.13-1~deb13u1 -> libc6 2.41-12+deb13u5
+libsystemd0 257.13-1~deb13u1 -> libcap2 1:2.75-10+deb13u1+b3
+libtiff6 4.7.0-3+deb13u3 -> libc6 2.41-12+deb13u5
+libtiff6 4.7.0-3+deb13u3 -> libdeflate0 1.23-2
+libtiff6 4.7.0-3+deb13u3 -> libjbig0 2.1-6.1+b2
+libtiff6 4.7.0-3+deb13u3 -> libjpeg62-turbo 1:2.1.5-4
+libtiff6 4.7.0-3+deb13u3 -> liblerc4 4.0.0+ds-5
+libtiff6 4.7.0-3+deb13u3 -> liblzma5 5.8.1-1+deb13u2
+libtiff6 4.7.0-3+deb13u3 -> libwebp7 1.5.0-0.1
+libtiff6 4.7.0-3+deb13u3 -> libzstd1 1.5.7+dfsg-1+deb13u1
+libtiff6 4.7.0-3+deb13u3 -> zlib1g 1:1.3.dfsg+really1.3.1-1+deb13u1
+libtinfo6 6.5+20250216-2 -> libc6 2.41-12+deb13u5
+libudev1 257.13-1~deb13u1 -> libc6 2.41-12+deb13u5
+libudev1 257.13-1~deb13u1 -> libcap2 1:2.75-10+deb13u1+b3
+libuuid1 2.41.5-0+deb13u1 -> libc6 2.41-12+deb13u5
+login 1:4.16.0-2+really2.41.5-0+deb13u1 -> libaudit1 1:4.0.2-2+deb13u1
+login 1:4.16.0-2+really2.41.5-0+deb13u1 -> libc6 2.41-12+deb13u5
+login 1:4.16.0-2+really2.41.5-0+deb13u1 -> libcrypt1 1:4.4.38-1
+login 1:4.16.0-2+really2.41.5-0+deb13u1 -> libpam-modules 1.7.0-5
+login 1:4.16.0-2+really2.41.5-0+deb13u1 -> libpam-runtime 1.7.0-5
+login 1:4.16.0-2+really2.41.5-0+deb13u1 -> libpam0g 1.7.0-5
+login 1:4.16.0-2+really2.41.5-0+deb13u1 -> login.defs 1:4.17.4-2
+mount 2.41.5-0+deb13u1 -> libblkid1 2.41.5-0+deb13u1
+mount 2.41.5-0+deb13u1 -> libc6 2.41-12+deb13u5
+mount 2.41.5-0+deb13u1 -> libmount1 2.41.5-0+deb13u1
+mount 2.41.5-0+deb13u1 -> libselinux1 3.8.1-1
+mount 2.41.5-0+deb13u1 -> libsmartcols1 2.41.5-0+deb13u1
+ncurses-bin 6.5+20250216-2 -> libc6 2.41-12+deb13u5
+ncurses-bin 6.5+20250216-2 -> libtinfo6 6.5+20250216-2
+openssl-provider-legacy 3.5.9-1~deb13u1 -> libc6 2.41-12+deb13u5
+openssl-provider-legacy 3.5.9-1~deb13u1 -> libssl3t64 3.5.9-1~deb13u1
+openssl 3.5.9-1~deb13u1 -> libc6 2.41-12+deb13u5
+openssl 3.5.9-1~deb13u1 -> libssl3t64 3.5.9-1~deb13u1
+passwd 1:4.17.4-2 -> libacl1 2.3.2-2+b1
+perl-base 5.40.1-6+deb13u1 -> libc6 2.41-12+deb13u5
+perl-base 5.40.1-6+deb13u1 -> libcrypt1 1:4.4.38-1
+sed 4.9-2+deb13u1 -> libacl1 2.3.2-2+b1
+tar 1.35+dfsg-3.1 -> libacl1 2.3.2-2+b1
+util-linux 2.41.5-0+deb13u1 -> libblkid1 2.41.5-0+deb13u1
+util-linux 2.41.5-0+deb13u1 -> libc6 2.41-12+deb13u5
+util-linux 2.41.5-0+deb13u1 -> libcap-ng0 0.8.5-4+b1
+util-linux 2.41.5-0+deb13u1 -> libcrypt1 1:4.4.38-1
+util-linux 2.41.5-0+deb13u1 -> liblastlog2-2 2.41.5-0+deb13u1
+util-linux 2.41.5-0+deb13u1 -> libmount1 2.41.5-0+deb13u1
+util-linux 2.41.5-0+deb13u1 -> libpam-modules 1.7.0-5
+util-linux 2.41.5-0+deb13u1 -> libpam-runtime 1.7.0-5
+util-linux 2.41.5-0+deb13u1 -> libpam0g 1.7.0-5
+util-linux 2.41.5-0+deb13u1 -> libselinux1 3.8.1-1
+util-linux 2.41.5-0+deb13u1 -> libsmartcols1 2.41.5-0+deb13u1
+util-linux 2.41.5-0+deb13u1 -> libsystemd0 257.13-1~deb13u1
+util-linux 2.41.5-0+deb13u1 -> libtinfo6 6.5+20250216-2
+util-linux 2.41.5-0+deb13u1 -> libudev1 257.13-1~deb13u1
+util-linux 2.41.5-0+deb13u1 -> libuuid1 2.41.5-0+deb13u1
+
+## 6. Giới hạn
+Trivy gate image/SBOM=1; secret gate=0 không thay thế kiểm exact ephemeral secret. Runtime cleanup chưa PASS. Inventory có NoNewPrivs=1 trong CI có cờ Docker; chưa chứng minh riêng khi bỏ cờ. Tesseract ldd có libtiff.so.6, không tự chứng minh đường gọi hàm lỗi. Native PDFium version metadata hash=null; chưa chứng minh binary-to-commit. Nghiên cứu phải kiểm advisory gốc và không dùng VEX tự động.

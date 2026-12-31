@@ -1,0 +1,117 @@
+{
+  "schema": "DA_CAPTURE_RUNTIME_CODE_PIN_R02",
+  "scope": "ISOLATED_REVIEW_PIN_NOT_REAL_ROOT_ATTESTATION",
+  "pin": "b5c903ff2b615a0d6d48cf8366f0602d4edef686eff311a569cf598c70bc8c0c",
+  "files": [
+    {
+      "file": "src/trusted_capture_runtime.js",
+      "sha256": "79212f9a8080d3495459bcc9a5bde2bef145ff168e20bd8c4d38de2941d18038",
+      "bytes": 23150
+    },
+    {
+      "file": "src/gas_handoff_boundary.js",
+      "sha256": "3b3a43ac06ea5df0358658d8bae6bb9269fd24ed88ba5b4bc8601e8f88edbd54",
+      "bytes": 8393
+    },
+    {
+      "file": "src/exchange_document_authority.js",
+      "sha256": "fdbe24ffbe48b981cb2b747cb69a2b801d4d47256c35cf9526d4d0c840805e96",
+      "bytes": 12183
+    },
+    {
+      "file": "src/range_pdf_transport.js",
+      "sha256": "87009ede6f85da9ef6b30e5bcf98ef33884bd03b634503ec4dd9c50c11eddf11",
+      "bytes": 3982
+    },
+    {
+      "file": "src/compare_exchange_directories.py",
+      "sha256": "e29dc1843e233749f87dd76a5690638a2a8b07c52ec0fe7f6a4fb5215f5007cf",
+      "bytes": 769
+    },
+    {
+      "file": "legacy/hnx/IRRegistryProvider.gs",
+      "sha256": "742a523af6c7b10ac7adee83342b8f75a90094e1a7958827ea3ee67ef473b78f",
+      "bytes": 8748
+    },
+    {
+      "file": "legacy/hnx/HnxProfileReader.gs",
+      "sha256": "79602ec42c03ab45a1c05d6e510c65e7c0cc9336cd1711ba0d7065c69b6c245d",
+      "bytes": 4719
+    },
+    {
+      "file": "legacy/hnx/HnxDisclosureChain.gs",
+      "sha256": "7763bd5f49439274834f1e5bfdf7d547b33d4c5ef56e601825f02758de203c73",
+      "bytes": 4993
+    },
+    {
+      "file": "legacy/hnx/HnxChainR02.gs",
+      "sha256": "687a27a2f505c5be403883234c720dadd3ff59ef80ff061322898e27bcb44b35",
+      "bytes": 4146
+    },
+    {
+      "file": "legacy/acq/RangeCoreR01.gs",
+      "sha256": "4bb07e89918437aed129d06aed47d94e80995f19f46c0a5b8a1c55fdd9c440f8",
+      "bytes": 4421
+    },
+    {
+      "file": "legacy/acq/AcquisitionCoreR01.gs",
+      "sha256": "039e5af580b2aab00ec4c51c9f3dff7f71baad705dd03e75491ebf659f3b444b",
+      "bytes": 11665
+    },
+    {
+      "file": "legacy/gate/proof_store.js",
+      "sha256": "7fc8631637b28f8889ea1fa50911aa0ddd9be0158f36c1dbdfe3acce661b3711",
+      "bytes": 5934
+    },
+    {
+      "file": "legacy/gate/real_archive.js",
+      "sha256": "b24b1b578d82e7c70b2a262fbe2975ba2003f07b3b8d048c76208fabbcb19281",
+      "bytes": 1868
+    },
+    {
+      "file": "src/trusted_capture_verifier.js",
+      "sha256": "2857901d051974b18f8ea12afd4fd3ba8d5bf543d437bec6865a0f6489589c85",
+      "bytes": 11664
+    },
+    {
+      "file": "src/persistent_replay_ledger.js",
+      "sha256": "ad42497e3d23b05b69086158260b53a95b7416038bd40e181cd94bd26cfb1d90",
+      "bytes": 5059
+    },
+    {
+      "file": "legacy/r02/src/registry.js",
+      "sha256": "b108e38b9e42bd342ad71100ef4b3a935180b74ff0528fc3c490b67af54d78c1",
+      "bytes": 9119
+    },
+    {
+      "file": "legacy/r02/baseline/test/pinned/BIntegrationSandbox.core.gs",
+      "sha256": "0fd9df013f6e8027be1af6851def334f3e38e91fdf6c071bc2767e24a82928ed",
+      "bytes": 12357
+    },
+    {
+      "file": "legacy/r02/baseline/test/pinned/G2B1Adapter.gs",
+      "sha256": "2675adb2061c66b8f10fab1c82be4114fe1c7ae89e8702917cd70d7f87418c95",
+      "bytes": 41199
+    },
+    {
+      "file": "legacy/r02/baseline/test/pinned/IRRegistryProvider.gs",
+      "sha256": "742a523af6c7b10ac7adee83342b8f75a90094e1a7958827ea3ee67ef473b78f",
+      "bytes": 8748
+    },
+    {
+      "file": "legacy/verifier/authority_verifier.py",
+      "sha256": "dcf6a38f51ba812fd54da5af3cebeb2e0b1295f59f1a702cb53dc16a06b19bf1",
+      "bytes": 16116
+    },
+    {
+      "file": "legacy/verifier/authority_replay.py",
+      "sha256": "5e3611dcd6495fed19c5caf7ee74628a92f234d664a979732c5723171f7560dc",
+      "bytes": 8087
+    },
+    {
+      "file": "legacy/verifier/certificate_fields.py",
+      "sha256": "c070008968905f69100036aad1a49b46e048417da74776184014e91b835399ee",
+      "bytes": 1375
+    }
+  ]
+}

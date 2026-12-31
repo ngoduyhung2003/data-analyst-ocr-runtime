@@ -1,0 +1,14 @@
+﻿test_01_normal_lifecycle_reconcile_and_readonly_readback (test_provenance_store_v3.TestProvenanceStoreV3.test_01_normal_lifecycle_reconcile_and_readonly_readback) ... ok
+test_02_duplicate_task_session_permit_and_permit_mismatch_rejected (test_provenance_store_v3.TestProvenanceStoreV3.test_02_duplicate_task_session_permit_and_permit_mismatch_rejected) ... ok
+test_03_invalid_foreign_keys_and_tx_interruption_rollback (test_provenance_store_v3.TestProvenanceStoreV3.test_03_invalid_foreign_keys_and_tx_interruption_rollback) ... ok
+test_04_process_restart_readonly_verification (test_provenance_store_v3.TestProvenanceStoreV3.test_04_process_restart_readonly_verification) ... ok
+test_05_wal_failure_anchor_tamper_db_substitution_and_uuid_mismatch (test_provenance_store_v3.TestProvenanceStoreV3.test_05_wal_failure_anchor_tamper_db_substitution_and_uuid_mismatch) ... ok
+test_06_path_traversal_and_ntfs_junction_rejected (test_provenance_store_v3.TestProvenanceStoreV3.test_06_path_traversal_and_ntfs_junction_rejected) ... ok
+test_07_stale_snapshot_hwm_concurrent_rw_terminal_states_and_guards (test_provenance_store_v3.TestProvenanceStoreV3.test_07_stale_snapshot_hwm_concurrent_rw_terminal_states_and_guards) ... BLOCKED: --confirm-owner-init is required for one-shot canonical provenance initialization.
+ok
+System.Management.Automation.RemoteException
+----------------------------------------------------------------------
+Ran 7 tests in 0.919s
+System.Management.Automation.RemoteException
+OK
+ACTUAL_EXIT_CODE=0

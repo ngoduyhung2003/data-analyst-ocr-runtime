@@ -1,0 +1,130 @@
+[
+  {
+    "id": "VKT1-NET-01", "title": "Đường bao thấy và đường bao khuất", "domain": "net_ve",
+    "keywords": "cạnh thấy đường bao thấy nét liền đậm cạnh khuất nét đứt HIDDEN visible hidden",
+    "rule": "Đường bao/cạnh thấy được biểu diễn bằng nét liền đậm; đường bao/cạnh khuất dùng nét đứt theo quy ước nêu trong bảng nét vẽ.",
+    "scope": "Chỉ áp dụng khi chức năng cạnh thấy/khuất đã được xác định từ hình chiếu hoặc mô hình; thuộc tính linetype đơn lẻ không chứng minh chức năng cạnh.",
+    "source_id": "VKT1", "section": "1.4.3 và Bảng 1-3", "pdf_page": 11, "printed_page": 11,
+    "review": "Đã đối chiếu trực quan trang PDF và bảng nét; cần đối chiếu tiêu chuẩn hiện hành khi phát hành bản vẽ"
+  },
+  {
+    "id": "VKT1-NET-02", "title": "Tỉ số chiều rộng nét đậm/nét mảnh", "domain": "net_ve",
+    "keywords": "tỷ số chiều rộng nét đậm nét mảnh 0.35 0.25 0,35 0,25 hai một",
+    "rule": "Theo giáo trình, khi nét đậm và nét mảnh được sử dụng cùng nhau, tỉ số chiều rộng nét đậm/nét mảnh không nhỏ hơn 2:1.",
+    "scope": "Là quy tắc được trình bày trong giáo trình nguồn; không khẳng định thay thế cho tiêu chuẩn dự án hoặc bản TCVN/ISO mới.",
+    "source_id": "VKT1", "section": "1.4.2", "pdf_page": 10, "printed_page": 10,
+    "review": "Đã đối chiếu trực quan"
+  },
+  {
+    "id": "VKT1-NET-03", "title": "Không cấm tuyệt đối nét 0,18 mm", "domain": "net_ve",
+    "keywords": "0.18 0,18 mm nét vẽ cấm bắt buộc công nghệ in hiện nay 2026",
+    "rule": "Giáo trình nêu việc sử dụng nét 0,18 mm không được khuyến khích do hạn chế của một số phương tiện in/chép trong bối cảnh biên soạn.",
+    "scope": "Không thể suy ra lệnh cấm phổ quát đối với mọi bản vẽ phát hành hiện nay; phải xác định tiêu chuẩn và phương tiện in áp dụng.",
+    "source_id": "VKT1", "section": "1.4.2", "pdf_page": 10, "printed_page": 10,
+    "review": "Đã đối chiếu trực quan; kết luận tính áp dụng hiện nay là suy luận có điều kiện"
+  },
+  {
+    "id": "VKT1-NET-04", "title": "Ưu tiên đường thấy khi hai loại cạnh trùng", "domain": "net_ve",
+    "keywords": "cạnh thấy cạnh khuất trùng chồng nét ưu tiên đường thấy",
+    "rule": "Quy tắc biểu diễn trong giáo trình ưu tiên đường bao/cạnh thấy so với cạnh khuất khi trùng hình học trong cùng hình chiếu.",
+    "scope": "Chỉ khi đã xác nhận hai yếu tố thực sự trùng hình chiếu; không tự xóa đối tượng trên CAD nếu thiếu bối cảnh.",
+    "source_id": "VKT1", "section": "1.4.3, thứ tự ưu tiên nét", "pdf_page": 10, "printed_page": 10,
+    "review": "Đã đối chiếu trực quan"
+  },
+  {
+    "id": "VKT1-TL-01", "title": "Kích thước thật không đổi theo tỉ lệ bản vẽ", "domain": "kich_thuoc",
+    "keywords": "tỷ lệ 1:2 một hai đường trên giấy kích thước thật con số ghi kích thước",
+    "rule": "Kích thước ghi trên bản vẽ thể hiện giá trị kích thước thực của vật thể; tỷ lệ hình vẽ chỉ quy định mức phóng to/thu nhỏ hình biểu diễn.",
+    "scope": "Trường hợp áp dụng tiêu chuẩn vẽ kỹ thuật cơ khí và ghi kích thước thông thường; cần kiểm tra đơn vị/ngoại lệ trong bản vẽ.",
+    "source_id": "VKT1", "section": "1.3 và 1.6", "pdf_page": 18, "printed_page": 18,
+    "review": "Đã đối chiếu trực quan các trang 9 và 18"
+  },
+  {
+    "id": "VKT1-KT-01", "title": "Hạn chế ghi lặp kích thước", "domain": "kich_thuoc",
+    "keywords": "ghi lặp trùng kích thước 50 hai hình chiếu ghi hai lần kích thước chế tạo",
+    "rule": "Giáo trình yêu cầu mỗi kích thước chỉ nên ghi một lần trên bản vẽ, trừ trường hợp có lý do và quy định trình bày cho phép.",
+    "scope": "Phải xác nhận hai kích thước chỉ cùng một đại lượng; không tự xóa kích thước trên DXF khi chưa đối chiếu cấu trúc hình học.",
+    "source_id": "VKT1", "section": "1.6.1", "pdf_page": 18, "printed_page": 18,
+    "review": "Đã đối chiếu trực quan"
+  },
+  {
+    "id": "VKT2-LAP-01", "title": "Bảng kê bản vẽ lắp và số vị trí", "domain": "ban_ve_lap",
+    "keywords": "bảng kê bản vẽ lắp số vị trí balloon số lượng chi tiết",
+    "rule": "Bản vẽ lắp sử dụng số vị trí và bảng kê để nhận dạng các thành phần cấu thành; số vị trí trong hình biểu diễn cần nhất quán với bảng kê.",
+    "scope": "Khớp số vị trí chưa chứng minh tính đúng chức năng, số lượng thực tế hoặc đủ điều kiện lắp ráp.",
+    "source_id": "VKT2", "section": "9.2, hình 9-2", "pdf_page": 61, "printed_page": 62,
+    "review": "Đã đối chiếu trực quan hình bảng kê"
+  },
+  {
+    "id": "VKT2-LAP-02", "title": "Kích thước cần thể hiện trên bản vẽ lắp", "domain": "ban_ve_lap",
+    "keywords": "bản vẽ lắp kích thước gia công từng chi tiết lắp ráp chức năng đặt máy kích thước lắp",
+    "rule": "Bản vẽ lắp tập trung vào các kích thước phục vụ chức năng, lắp ráp, lắp đặt, giới hạn và thông tin lắp; không bắt buộc sao chép toàn bộ kích thước chế tạo từng chi tiết riêng.",
+    "scope": "Phải xét loại sản phẩm và yêu cầu hồ sơ; không được tự xóa tất cả kích thước chi tiết nếu có lý do công nghệ.",
+    "source_id": "VKT2", "section": "9.4", "pdf_page": 69, "printed_page": 70,
+    "review": "Đã đối chiếu trực quan"
+  },
+  {
+    "id": "DS-LAP-01", "title": "Giới hạn kích thước và dung sai", "domain": "dung_sai",
+    "keywords": "Dmax Dmin ES EI giới hạn kích thước dung sai T Ø25 0,021",
+    "rule": "Với lỗ có kích thước danh nghĩa D và sai lệch ES, EI: Dmax=D+ES, Dmin=D+EI, T=Dmax-Dmin=ES-EI.",
+    "scope": "Chỉ tính theo các sai lệch đã cho; không tự gán dung sai từ ký hiệu cấp chính xác nếu chưa xác định tiêu chuẩn/bảng áp dụng.",
+    "source_id": "DS", "section": "1.2.3-1.2.5, công thức sai lệch/dung sai", "pdf_page": 9, "printed_page": 9,
+    "review": "Đã đối chiếu trực quan trang 8-9"
+  },
+  {
+    "id": "DS-LAP-02", "title": "Kiểu lắp phải xét cả lỗ và trục", "domain": "dung_sai",
+    "keywords": "Ø25H7 H7 trục lỗ lắp lỏng lắp chặt lắp trung gian độ hở độ dôi",
+    "rule": "Xác định lắp lỏng, lắp chặt hay trung gian cần biết miền dung sai của cả lỗ và trục; kích thước danh nghĩa hoặc miền dung sai lỗ riêng không đủ để kết luận.",
+    "scope": "Không suy ra điều kiện quay/trượt, khả năng tháo lắp hoặc an toàn vận hành chỉ từ một kích thước danh nghĩa.",
+    "source_id": "DS", "section": "1.3, khái niệm về lắp ghép", "pdf_page": 14, "printed_page": 14,
+    "review": "Đã đối chiếu trực quan các trang 13-15"
+  },
+  {
+    "id": "DGA-DV-01", "title": "Bậc tự do và định vị chi tiết", "domain": "do_ga",
+    "keywords": "định vị 6 bậc tự do ba tịnh tiến ba xoay gá đặt sáu điểm",
+    "rule": "Mô hình chi tiết cứng trong không gian có ba chuyển động tịnh tiến và ba chuyển động quay; phần tử định vị phải được phân tích theo các chuyển động bị hạn chế thực tế.",
+    "scope": "Không mặc nhiên yêu cầu khống chế đủ sáu bậc trong mọi nguyên công; cần xét chuyển động nào có ảnh hưởng đến yêu cầu công nghệ.",
+    "source_id": "DGA", "section": "2.1, hình 2.1", "pdf_page": 7, "printed_page": 7,
+    "review": "Đã đối chiếu trực quan"
+  },
+  {
+    "id": "DGA-TY-01", "title": "Chốt tỳ phụ tăng độ cứng vững", "domain": "do_ga",
+    "keywords": "tỳ phụ chốt tỳ chính tỳ phụ điều chỉnh siêu định vị bậc tự do cứng vững",
+    "rule": "Tỳ phụ được đưa vào để tăng độ cứng vững, không được tự cộng thêm bậc tự do định vị nếu được điều chỉnh đúng cách sau khi chi tiết đã định vị.",
+    "scope": "Tỳ phụ đặt/siết sai vẫn có thể gây biến dạng hoặc ràng buộc thực; phải kiểm tra trình tự tiếp xúc và lực tỳ.",
+    "source_id": "DGA", "section": "2.1, hình 2.4", "pdf_page": 9, "printed_page": 9,
+    "review": "Đã đối chiếu trực quan"
+  },
+  {
+    "id": "DGA-W-01", "title": "Lực kẹp không phải bậc tự do định vị", "domain": "do_ga",
+    "keywords": "lực kẹp W kẹp chặt định vị bậc tự do W sáu bậc chống trượt",
+    "rule": "Lực kẹp W có nhiệm vụ giữ chi tiết áp vào các phần tử định vị và chống dịch chuyển do tác động gia công; không được cộng lực kẹp thành một bậc tự do định vị.",
+    "scope": "Phải kiểm tra lực kẹp, phương lực cắt, độ cứng vững và cơ chế chống xoay/trượt; kết luận bậc tự do phải xuất phát từ tiếp xúc định vị.",
+    "source_id": "DGA", "section": "2.1, hình 2.2-2.4; nguyên lý phân biệt định vị-kẹp chặt", "pdf_page": 8, "printed_page": 8,
+    "review": "Căn cứ hình 2.2-2.4 và suy luận kỹ thuật bổ sung; không phải câu trích nguyên văn"
+  },
+  {
+    "id": "ATLAS-DG-01", "title": "Kết cấu chốt tỳ và cơ cấu chỉnh", "domain": "do_ga",
+    "keywords": "atlas đồ gá chốt tỳ cố định chốt tỳ thay đổi điều chỉnh chốt trụ chốt trám",
+    "rule": "Atlas minh họa các phương án chốt tỳ cố định, chốt tỳ thay đổi và các chi tiết điều chỉnh, cho thấy phải chọn theo chức năng định vị/đỡ phụ và kết cấu lắp.",
+    "scope": "Các kết cấu trong atlas là ví dụ và chi tiết tham khảo, không tự động phù hợp mọi kích thước hoặc tải trọng của đồ gá.",
+    "source_id": "ATLAS", "section": "Chương 2, mục 2.23-2.24", "pdf_page": 13, "printed_page": 12,
+    "review": "Đã đối chiếu trực quan bảng/hình atlas trang in 12"
+  },
+  {
+    "id": "CN1-CN-01", "title": "Thiết kế nguyên công và chuẩn gá", "domain": "cong_nghe",
+    "keywords": "nguyên công lần gá chuẩn định vị chuẩn thống nhất trình tự công nghệ",
+    "rule": "Khi lập quá trình công nghệ phải chọn chuẩn, phương án gá đặt, trình tự nguyên công theo yêu cầu chất lượng và điều kiện sản xuất; không chỉ tối thiểu hóa số lần gá.",
+    "scope": "Là nguyên tắc tổ chức quy trình; không suy ra phương án tối ưu cho một chi tiết cụ thể khi thiếu bản vẽ, máy và điều kiện gia công.",
+    "source_id": "CN1", "section": "Chương I, thiết kế quy trình công nghệ", "pdf_page": 9, "printed_page": 9,
+    "review": "Đã đối chiếu trực quan; câu kết luận về ưu tiên độ chính xác là tổng hợp/suy luận kỹ thuật"
+  },
+  {
+    "id": "TD-01", "title": "Trình tự nghiên cứu bản vẽ và thiết kế quy trình", "domain": "cong_nghe",
+    "keywords": "phôi quy trình nguyên công chế độ cắt lực kẹp chọn máy chọn dao thiết kế đồ gá",
+    "rule": "Sách Thiết kế đồ án mô tả trình tự phân tích chức năng chi tiết, tính công nghệ, xác định dạng sản xuất, chọn phôi, xây dựng quy trình, chế độ cắt và thiết kế đồ gá.",
+    "scope": "Đây là trình tự xây dựng hồ sơ công nghệ, không phải một quy trình gia công duy nhất áp dụng cho mọi chi tiết.",
+    "source_id": "TD", "section": "Chương 1, mục 1.2", "pdf_page": 6, "printed_page": 6,
+    "review": "Đã đối chiếu trực quan trang 4-7"
+  }
+]

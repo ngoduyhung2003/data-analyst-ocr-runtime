@@ -1,0 +1,771 @@
+--- /dev/null
++++ b/bridge_runtime/collect_ocr.py
+@@ -0,0 +1,95 @@
++"""In-container raw OCR collector derived from the Real Document Sandbox adapter."""
++import base64
++import hashlib
++import importlib.metadata
++import json
++import os
++from pathlib import Path
++import subprocess
++import sys
++import tempfile
++import time
++
++MAX_BYTES = 12_000_000
++MAX_PAGES = 9
++MAX_TSV = 2_000_000
++MAX_RENDER = 12_000_000
++ROOT = Path(__file__).resolve().parent
++WORKER = ROOT / "page_ocr.py"
++
++
++def digest(path):
++    with path.open("rb") as source:
++        return hashlib.file_digest(source, "sha256").hexdigest()
++
++
++def emit(record):
++    print(json.dumps(record, ensure_ascii=True, separators=(",", ":")), flush=True)
++
++
++def collect(pdf, request):
++    started = time.monotonic()
++    size = pdf.stat().st_size
++    if not 1 <= size <= MAX_BYTES or size != request["pdf_bytes"] or digest(pdf) != request["pdf_sha256"]:
++        raise ValueError("PDF_IDENTITY_MISMATCH")
++    pages = request["pages"]
++    if (not 1 <= len(pages) <= request["max_pages"] <= MAX_PAGES
++            or any(type(n) is not int or not 1 <= n <= 300 for n in pages)
++            or pages != sorted(set(pages))):
++        raise ValueError("PAGE_BUDGET_OR_IDENTITY_INVALID")
++
++    policy = json.loads((ROOT / "r05_policy.json").read_text("utf-8"))
++    packages = sorted((d.metadata["Name"].lower().replace("-", "_"), d.version)
++                      for d in importlib.metadata.distributions())
++    sources = {name: digest(ROOT / name) for name in
++               ("collect_ocr.py", "page_ocr.py", "requirements-linux-x86_64-cp313.lock", "r05_policy.json")}
++    runtime = {"packages": dict(packages), "python": list(sys.version_info[:2]),
++               "platform": sys.platform, "uid": os.getuid(), "source_sha256": sources}
++    if (runtime["packages"] != policy["packages"] or runtime["python"] != [3, 13]
++            or len(packages) != len(policy["packages"]) or sys.platform != "linux"
++            or runtime["uid"] != 10001 or os.geteuid() != 10001
++            or sources != request["source_sha256"]):
++        raise ValueError("R05_RUNTIME_IDENTITY_MISMATCH")
++    emit({"kind": "header", "schema": "b-r05-raw-ocr-v1", "request": request, "runtime": runtime})
++
++    with tempfile.TemporaryDirectory(prefix="raw-ocr-", dir="/tmp") as temporary:
++        for number in pages:
++            with tempfile.TemporaryDirectory(dir=temporary) as page_dir:
++                destination = Path(page_dir)
++                proc = subprocess.run(
++                    [sys.executable, "-I", "-B", str(WORKER), str(pdf), str(number),
++                     page_dir, "--raw-only"],
++                    cwd="/tmp", stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
++                    timeout=260, check=False,
++                )
++                if proc.returncode:
++                    raise RuntimeError(f"R05_PAGE_PROCESS_FAILED:{number}:rc={proc.returncode}")
++                meta = json.loads((destination / "result.json").read_text("utf-8"))
++                if meta.get("status") != "RAW_OCR_COMPLETE":
++                    raise RuntimeError(f"R05_PAGE_REJECTED:{number}:{meta.get('reason', 'unknown')}")
++                if (meta["page"] != number or meta["pdf_sha256"] != request["pdf_sha256"]
++                        or meta["page_count"] != request["page_count"]):
++                    raise ValueError("OCR_PAGE_OR_DOCUMENT_IDENTITY_MISMATCH")
++                tsv, render = destination / "ocr.tsv", destination / "render.png"
++                for file, limit, key in ((tsv, MAX_TSV, "tsv_sha256"),
++                                         (render, MAX_RENDER, "render_sha256")):
++                    if not 1 <= file.stat().st_size <= limit or digest(file) != meta[key]:
++                        raise ValueError(f"R05_PAGE_ARTIFACT_MISMATCH:{key}")
++                rendered = render.read_bytes()
++                tsv_bytes = tsv.read_bytes()
++                if meta.pop("tsv").encode("utf-8") != tsv_bytes:
++                    raise ValueError("R05_TSV_PAYLOAD_MISMATCH")
++                meta.update(pdf_rotate_deg=meta.pop("rotation"), pdfium_applied_pdf_rotate=True,
++                            pixel_orientation_correction_ccw_deg=0, binder_coordinate_rotation_deg=0)
++                emit({"kind": "page", "metadata": meta,
++                      "render_base64": base64.b64encode(rendered).decode("ascii"),
++                      "tsv_base64": base64.b64encode(tsv_bytes).decode("ascii")})
++    if pdf.stat().st_size != size or digest(pdf) != request["pdf_sha256"]:
++        raise ValueError("PDF_CHANGED_DURING_OCR")
++    emit({"kind": "complete", "pages": pages, "ocr_calls": len(pages),
++          "elapsed_seconds": round(time.monotonic() - started, 3)})
++
++
++if __name__ == "__main__":
++    pdf_path, request_path = map(Path, sys.argv[1:])
++    collect(pdf_path, json.loads(request_path.read_text("utf-8")))
+--- a/deploy/page_ocr.py
++++ b/bridge_runtime/page_ocr.py
+@@ -5,7 +5,6 @@
+ import math
+ from contextlib import closing
+ import pypdfium2 as pdfium
+-from coordinate_binder import bind, load
+ 
+ DPI=300
+ MAX_PIXELS=12_000_000
+@@ -41,7 +40,7 @@
+ def sha(p):
+     with open(p,'rb') as f: return hashlib.file_digest(f,'sha256').hexdigest()
+ 
+-def main(pdf,number,out):
++def main(pdf,number,out,*,raw_only=False):
+     limits()
+     start=time.monotonic(); p=Path(out); p.mkdir(exist_ok=True); image=None
+     result={'page':number,'dpi':DPI,'status':'NEEDS_REVIEW','verification':'NOT_PERFORMED','pdf_sha256':sha(pdf),'renderer':'pdfium','pypdfium2':str(pdfium.PYPDFIUM_INFO),'pdfium':str(pdfium.PDFIUM_INFO)}
+@@ -80,11 +79,22 @@
+         tsv=p/'ocr.tsv'
+         if tsv.stat().st_size>MAX_TSV: raise ValueError('TSV_LIMIT')
+         result['tsv_sha256']=sha(tsv); result['tsv']=tsv.read_text(encoding='utf-8')
+-        words=load(tsv); result['candidates']=bind(words); result['status']=result['candidates']['status']
+-        result['binder_sha256']=sha(Path(__file__).with_name('coordinate_binder.py'))
++        if raw_only:
++            result['status']='RAW_OCR_COMPLETE'
++        else:
++            from coordinate_binder import bind, load
++            words=load(tsv); result['candidates']=bind(words); result['status']=result['candidates']['status']
++            result['binder_sha256']=sha(Path(__file__).with_name('coordinate_binder.py'))
+     result['elapsed_seconds']=round(time.monotonic()-start,3)
+     result['self_vmhwm_kib']=hwm()
+     (p/'result.json').write_text(json.dumps(result,ensure_ascii=False),encoding='utf-8')
+ 
+ if __name__=='__main__':
+-    main(sys.argv[1],int(sys.argv[2]),sys.argv[3])
++    import argparse
++    parser=argparse.ArgumentParser(description=__doc__)
++    parser.add_argument('pdf')
++    parser.add_argument('page',type=int)
++    parser.add_argument('out')
++    parser.add_argument('--raw-only',action='store_true')
++    args=parser.parse_args()
++    main(args.pdf,args.page,args.out,raw_only=args.raw_only)
+--- /dev/null
++++ b/bridge_runtime/r05_policy.json
+@@ -0,0 +1,41 @@
++{
++  "image_id": "sha256:b31bdda2bb9f5ec63a6ecd9f365ba4754c0b2873b729749b6e04380d78a50daa",
++  "os": "linux",
++  "architecture": "amd64",
++  "uid": 10001,
++  "packages": {
++    "annotated_doc": "0.0.7",
++    "annotated_types": "0.8.0",
++    "anyio": "4.16.0",
++    "click": "8.5.1",
++    "fastapi": "0.163.2",
++    "h11": "0.16.0",
++    "idna": "3.20",
++    "opentelemetry_api": "1.45.2",
++    "pillow": "13.0.0",
++    "pydantic": "2.14.4",
++    "pydantic_core": "2.50.5",
++    "starlette": "1.10.0",
++    "typing_extensions": "4.16.0",
++    "typing_inspection": "0.4.5",
++    "uvicorn": "0.48.0",
++    "pypdfium2": "5.15.2"
++  },
++  "ocr": {
++    "dpi": 300,
++    "renderer": "pdfium",
++    "pypdfium2": "5.15.2",
++    "pdfium": "159.0.8149.0@sourcebuild-toolchained",
++    "traineddata_sha256": {
++      "vie": "79df64caf7bcfb2a27df5042ecb6121e196eada34da774956995747636d5bfa1",
++      "eng": "7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2"
++    },
++    "tesseract": "tesseract 5.5.5",
++    "ocr_args": [
++      "-l",
++      "vie+eng",
++      "--psm",
++      "6"
++    ]
++  }
++}
+--- /dev/null
++++ b/src/ocr_evidence.py
+@@ -0,0 +1,195 @@
++"""Host-side transport validation for R05 OCR evidence and Unified R02."""
++import base64
++import csv
++import hashlib
++import io
++import json
++import math
++from pathlib import Path
++import re
++import struct
++import zlib
++
++MAX_PDF_BYTES = 12_000_000
++MAX_PAGES = 9
++MAX_LINE = 19_000_000
++MAX_RENDER = 12_000_000
++MAX_TSV = 2_000_000
++TSV_COLUMNS = ("level", "page_num", "block_num", "par_num", "line_num", "word_num",
++               "left", "top", "width", "height", "conf", "text")
++RUNTIME_DIR = Path(__file__).resolve().parents[1] / "bridge_runtime"
++RUNTIME_FILES = ("collect_ocr.py", "page_ocr.py", "requirements-linux-x86_64-cp313.lock",
++                 "r05_policy.json")
++
++
++def sha(data):
++    return hashlib.sha256(data).hexdigest()
++
++
++def check(ok, reason):
++    if not ok:
++        raise ValueError(reason)
++
++
++def policy():
++    return json.loads((RUNTIME_DIR / "r05_policy.json").read_text("utf-8"))
++
++
++def png_dimensions(data):
++    check(data[:8] == b"\x89PNG\r\n\x1a\n", "INVALID_RENDER_PNG")
++    offset = 8
++    dimensions = None
++    has_image_data = False
++    while offset + 12 <= len(data):
++        size, kind = struct.unpack_from(">I4s", data, offset)
++        end = offset + 8 + size
++        check(end + 4 <= len(data), "INVALID_RENDER_PNG")
++        chunk = data[offset + 4:end]
++        check(zlib.crc32(chunk) == struct.unpack_from(">I", data, end)[0],
++              "INVALID_RENDER_PNG_CRC")
++        if dimensions is None:
++            check(kind == b"IHDR" and size == 13, "INVALID_RENDER_PNG_HEADER")
++            dimensions = list(struct.unpack_from(">II", data, offset + 8))
++        elif kind == b"IDAT":
++            has_image_data = True
++        elif kind == b"IEND":
++            check(size == 0 and has_image_data and end + 4 == len(data), "INVALID_RENDER_PNG_END")
++            return dimensions
++        offset = end + 4
++    raise ValueError("INCOMPLETE_RENDER_PNG")
++
++
++def validate_tsv(data, width, height):
++    rows = csv.DictReader(io.StringIO(data.decode("utf-8"), newline=""), delimiter="\t")
++    check(tuple(rows.fieldnames or ()) == TSV_COLUMNS, "INVALID_TSV_COLUMNS")
++    bounds = []
++    for row in rows:
++        check(row["page_num"] == "1", "INVALID_TSV_SINGLE_PAGE")
++        if row["level"] == "1":
++            bounds.append([int(row[key]) for key in ("left", "top", "width", "height")])
++        elif row["level"] == "5":
++            x, y, w, h = (int(row[key]) for key in ("left", "top", "width", "height"))
++            conf = float(row["conf"])
++            check(0 <= x <= x + w <= width and 0 <= y <= y + h <= height
++                  and math.isfinite(conf) and 0 <= conf <= 100, "INVALID_TSV_WORD_GEOMETRY")
++    check(bounds == [[0, 0, width, height]], "TSV_RENDER_DIMENSIONS_MISMATCH")
++
++
++def rect_dimensions(rect):
++    check(isinstance(rect, list) and len(rect) == 4 and
++          all(type(v) in (int, float) and math.isfinite(v) for v in rect),
++          "MISSING_OR_INVALID_PAGE_RECT")
++    dims = [rect[2] - rect[0], rect[3] - rect[1]]
++    check(min(dims) > 0, "INVALID_PAGE_RECT")
++    return dims
++
++
++def validate_page(meta, tsv, render, source_page, pdf_hash, page_count, runtime_policy, *,
++                  historical=False):
++    check(meta.get("page") == source_page["page_number"] and type(meta["page"]) is int,
++          "OCR_PAGE_IDENTITY_MISMATCH")
++    if not historical:
++        check(meta.get("pdf_sha256") == pdf_hash and meta.get("page_count") == page_count,
++              "OCR_PDF_IDENTITY_MISMATCH")
++        check(meta.get("status") == "RAW_OCR_COMPLETE" and
++              meta.get("verification") == "NOT_PERFORMED" and
++              not ({"candidates", "binder_sha256"} & meta.keys()), "OCR_RAW_ONLY_CONTRACT_VIOLATION")
++    for field, expected in runtime_policy["ocr"].items():
++        if historical and field in {"dpi", "renderer", "ocr_args"}:
++            continue
++        check(meta.get(field) == expected, f"R05_PAGE_RUNTIME_MISMATCH:{field}")
++    rotation = meta.get("pdf_rotate_deg")
++    pixel_rotation = meta.get("pixel_orientation_correction_ccw_deg")
++    binder_rotation = meta.get("binder_coordinate_rotation_deg")
++    check(type(rotation) is int and rotation in (0, 90, 180, 270)
++          and type(source_page.get("rotation")) is int
++          and source_page["rotation"] % 360 == rotation
++          and type(pixel_rotation) is int and pixel_rotation in (0, 90, 180, 270)
++          and (historical or pixel_rotation == 0)
++          and meta.get("pdfium_applied_pdf_rotate") is True
++          and type(binder_rotation) is int and binder_rotation == 0,
++          "OCR_ROTATION_MISMATCH")
++    expected_rect = rect_dimensions(source_page["page_rect_pt"])
++    if rotation in (90, 270):
++        expected_rect.reverse()
++    actual_rect = rect_dimensions(meta.get("page_rect_pt"))
++    check(all(abs(a - b) <= 0.05 for a, b in zip(actual_rect, expected_rect)),
++          "PDFIUM_PREFLIGHT_PAGE_RECT_MISMATCH")
++    render_rect = actual_rect[::-1] if pixel_rotation in (90, 270) else actual_rect
++    size = meta.get("render_dimensions")
++    check(isinstance(size, list) and len(size) == 2 and
++          all(type(i) is int and i > 0 for i in size) and size[0] * size[1] <= 12_000_000
++          and all(abs(i - v * 300 / 72) <= 2 for i, v in zip(size, render_rect)),
++          "INVALID_RENDER_DIMENSIONS")
++    check(0 < len(tsv) <= MAX_TSV and sha(tsv) == meta.get("tsv_sha256"), "TSV_HASH_MISMATCH")
++    validate_tsv(tsv, *size)
++    check(re.fullmatch(r"[0-9a-f]{64}", meta.get("render_sha256") or ""),
++          "MISSING_RENDER_HASH")
++    if historical:
++        check(render is None, "HISTORICAL_RENDER_ASSERTION_INVALID")
++    else:
++        check(render is not None and 0 < len(render) <= MAX_RENDER
++              and sha(render) == meta["render_sha256"], "RENDER_HASH_MISMATCH")
++        check(png_dimensions(render) == size, "PNG_RENDER_DIMENSIONS_MISMATCH")
++
++
++def frame(stream):
++    line = stream.readline(MAX_LINE + 1)
++    check(0 < len(line) <= MAX_LINE and line.endswith(b"\n"), "MISSING_OR_OVERSIZE_OCR_FRAME")
++    record = json.loads(line)
++    check(isinstance(record, dict), "INVALID_OCR_FRAME")
++    return record
++
++
++def unpack(stream, request, preflight, runtime_policy, target, *, mode):
++    # Mode comes from the caller's control path. A stdout bundle cannot assign it.
++    check(mode in {"STORED_TSV_REPLAY", "NEW_OCR_EXECUTION"}, "INVALID_OCR_MODE")
++    header = frame(stream)
++    check(header.get("kind") == "header" and header.get("schema") == "b-r05-raw-ocr-v1"
++          and header.get("request") == request, "OCR_HEADER_IDENTITY_MISMATCH")
++    runtime = header.get("runtime") or {}
++    check(runtime.get("packages") == runtime_policy["packages"] and runtime.get("python") == [3, 13]
++          and runtime.get("platform") == "linux" and runtime.get("uid") == runtime_policy["uid"]
++          and runtime.get("source_sha256") == request["source_sha256"],
++          "R05_RUNTIME_PROVENANCE_MISMATCH")
++    expected_pages = request["pages"]
++    check(all(type(n) is int for n in expected_pages) and
++          len(expected_pages) == len(set(expected_pages)), "DUPLICATE_REQUEST_PAGE")
++    source_pages = {int(p["page_number"]): p for p in preflight["pages"]}
++    entries, seen = [], set()
++    for number in expected_pages:
++        record = frame(stream)
++        check(record.get("kind") == "page", "MISSING_OCR_PAGE_FRAME")
++        meta = record.get("metadata") or {}
++        check(type(meta.get("page")) is int, "MISSING_OCR_PAGE_IDENTITY")
++        check(meta["page"] not in seen, "DUPLICATE_OCR_PAGE")
++        check(meta["page"] == number, "UNEXPECTED_OCR_PAGE")
++        seen.add(number)
++        tsv = base64.b64decode(record["tsv_base64"], validate=True)
++        render = base64.b64decode(record["render_base64"], validate=True)
++        validate_page(meta, tsv, render, source_pages[number], request["pdf_sha256"],
++                      request["page_count"], runtime_policy)
++        stem = f"page_{number:03d}"
++        tsv_name, render_name = stem + ".tsv", stem + ".png"
++        (target / tsv_name).write_bytes(tsv)
++        (target / render_name).write_bytes(render)
++        entries.append({**meta, "tsv_file": tsv_name, "render_file": render_name,
++                        "render_validation": "SHA256_AND_PNG_DIMENSIONS_MATCH"})
++    footer = frame(stream)
++    elapsed = footer.get("elapsed_seconds")
++    check(footer.get("kind") == "complete" and footer.get("pages") == expected_pages
++          and type(footer.get("ocr_calls")) is int and footer["ocr_calls"] == len(entries)
++          and type(elapsed) in (int, float) and math.isfinite(elapsed) and elapsed >= 0
++          and not stream.read(1), "OCR_INCOMPLETE_OR_EXTRA_OUTPUT")
++    manifest = {"schema": "b-r05-raw-ocr-manifest-r03-v1",
++                "pdf_sha256": request["pdf_sha256"], "pdf_bytes": request["pdf_bytes"],
++                "page_count": request["page_count"], "pages": entries,
++                "ocr_mode": mode,
++                "new_ocr_calls": len(entries) if mode == "NEW_OCR_EXECUTION" else 0,
++                "recorded_ocr_calls": footer["ocr_calls"], "recorded_elapsed_seconds": elapsed,
++                "runtime": {**runtime, "image_id": request["image_id"],
++                            "image_identity_source": ("LOCAL_DOCKER_INSPECT"
++                                if mode == "NEW_OCR_EXECUTION" else "STORED_BUNDLE_HEADER")}}
++    payload = (json.dumps(manifest, ensure_ascii=True, indent=2) + "\n").encode("utf-8")
++    (target / "manifest.json").write_bytes(payload)
++    return manifest, sha(payload)
+--- /dev/null
++++ b/src/run_ocr_bridge.py
+@@ -0,0 +1,167 @@
++"""Run pinned R05 in isolation or import stored stdout, then invoke Unified R02."""
++import argparse
++import hashlib
++import json
++from pathlib import Path
++import subprocess
++import tempfile
++import uuid
++
++from ocr_evidence import (MAX_LINE, MAX_PAGES, MAX_PDF_BYTES, RUNTIME_DIR, RUNTIME_FILES,
++                          check, policy, sha, unpack)
++from pdf_text_layer_preflight import run_preflight_isolated
++from unified_extract import run
++
++DOCKER_SECONDS = 720
++
++
++def inspect_image(image_id):
++    inspected = subprocess.run(["docker", "image", "inspect", image_id], check=True,
++                               capture_output=True, text=True, timeout=15)
++    images = json.loads(inspected.stdout)
++    check(len(images) == 1, "R05_IMAGE_IDENTITY_MISMATCH")
++    image = images[0]
++    check(image["Id"] == image_id and image["Os"] == "linux" and image["Architecture"] == "amd64"
++          and image["Config"]["User"].split(":")[0] == "10001", "R05_IMAGE_IDENTITY_MISMATCH")
++
++
++def docker_command(name, image_id, inputs, runtime):
++    return ["docker", "run", "--rm", "--name", name, "--pull", "never",
++            "--network", "none", "--read-only", "--cap-drop", "ALL",
++            "--security-opt", "no-new-privileges:true", "--user", "10001:10001",
++            "--tmpfs", "/tmp:rw,noexec,nosuid,nodev,size=128m",
++            "--memory", "512m", "--memory-swap", "512m", "--cpus", "1", "--pids-limit", "64",
++            "--mount", f"type=bind,source={inputs},target=/input,readonly",
++            "--mount", f"type=bind,source={runtime},target=/bridge,readonly",
++            "--entrypoint", "/opt/venv/bin/python", image_id,
++            "-I", "-B", "/bridge/collect_ocr.py", "/input/document.pdf", "/input/request.json"]
++
++
++def execute_container(request, inputs, runtime, stdout, stderr):
++    image_id = request["image_id"]
++    inspect_image(image_id)
++    name = "r05-bridge-" + uuid.uuid4().hex
++    try:
++        with stdout.open("xb") as out, stderr.open("xb") as err:
++            subprocess.run(docker_command(name, image_id, inputs, runtime), check=True,
++                           stdout=out, stderr=err, timeout=DOCKER_SECONDS)
++    except subprocess.TimeoutExpired:
++        subprocess.run(["docker", "rm", "-f", name], timeout=15, check=True,
++                       stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
++        raise
++
++
++def write_json(path, value):
++    path.write_text(json.dumps(value, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
++
++
++def copy_pinned_stdout(source, destination, expected):
++    cap = (MAX_PAGES + 2) * MAX_LINE
++    digest = hashlib.sha256()
++    size = 0
++    with source.open("rb") as stream, destination.open("xb") as out:
++        while data := stream.read(65_536):
++            size += len(data)
++            check(size <= cap, "OCR_STDOUT_EXCEEDS_LIMIT")
++            digest.update(data)
++            out.write(data)
++    check(size > 0 and digest.hexdigest() == expected, "OCR_STDOUT_HASH_MISMATCH")
++
++
++def launch(args):
++    output = args.output.resolve()
++    check(not output.exists(), "OUTPUT_DIRECTORY_ALREADY_EXISTS")
++    check(1 <= args.expected_bytes <= MAX_PDF_BYTES, "PDF_SIZE_OVER_BUDGET")
++    check(1 <= len(args.pages) <= args.max_pages <= MAX_PAGES
++          and args.pages == sorted(set(args.pages)) and args.pages[0] >= 1,
++          "DUPLICATE_OR_INVALID_PAGE_SELECTION")
++    with args.pdf.open("rb") as source:
++        raw_pdf = source.read(MAX_PDF_BYTES + 1)
++    check(len(raw_pdf) == args.expected_bytes and sha(raw_pdf) == args.sha256,
++          "PDF_HASH_OR_SIZE_MISMATCH")
++    runtime_policy = policy()
++    with tempfile.TemporaryDirectory(prefix=".r05-bridge-", dir=output.parent) as temporary:
++        root = Path(temporary)
++        inputs, runtime, evidence = (root / name for name in ("input", "runtime", "evidence"))
++        for folder in (inputs, runtime, evidence):
++            folder.mkdir()
++        pdf = inputs / "document.pdf"
++        pdf.write_bytes(raw_pdf)
++        del raw_pdf
++        preflight = run_preflight_isolated(pdf)
++        identity = preflight.get("file_info", {})
++        check(preflight.get("status") == "OK" and identity.get("sha256") == args.sha256
++              and identity.get("size_bytes") == args.expected_bytes, "PREFLIGHT_PDF_IDENTITY_MISMATCH")
++        page_count = identity["page_count"]
++        check(args.pages[-1] <= page_count <= 300, "PREFLIGHT_PAGE_COUNT_MISMATCH")
++        by_number = {i["page_number"]: i for i in preflight["pages"]}
++        check(all(by_number[n]["classification"] == "IMAGE_SCAN" and
++                  type(by_number[n]["rotation"]) is int for n in args.pages),
++              "SELECTED_PAGE_NOT_SCAN_ONLY_OR_ROTATION_UNRESOLVED")
++
++        source_hashes = {}
++        for name in RUNTIME_FILES:
++            code = (RUNTIME_DIR / name).read_bytes()
++            target = runtime / name
++            target.write_bytes(code)
++            source_hashes[name] = sha(code)
++        check(json.loads((runtime / "r05_policy.json").read_text("utf-8")) == runtime_policy,
++              "R05_POLICY_CHANGED")
++        request = {"pdf_sha256": args.sha256, "pdf_bytes": args.expected_bytes,
++                   "page_count": page_count, "pages": args.pages, "max_pages": args.max_pages,
++                   "source_sha256": source_hashes, "image_id": runtime_policy["image_id"]}
++        request_path = inputs / "request.json"
++        write_json(request_path, request)
++
++        stdout = evidence / "runtime_stdout.ndjson"
++        if args.bundle is None:
++            execute_container(request, inputs, runtime, stdout, evidence / "runtime_stderr.log")
++            mode = "NEW_OCR_EXECUTION"
++        else:
++            copy_pinned_stdout(args.bundle, stdout, args.bundle_sha256)
++            mode = "STORED_TSV_REPLAY"
++        with stdout.open("rb") as stream:
++            manifest, manifest_digest = unpack(stream, request, preflight, runtime_policy,
++                                               evidence, mode=mode)
++        result = run(pdf, args.issuer, args.period_end, args.scope, args.sha256, args.source_url,
++                     replay=evidence / "manifest.json", replay_sha256=manifest_digest)
++        check(result["ocr_mode"] == "STORED_TSV_REPLAY" and
++              len(result["ocr_evidence"]) == len(args.pages), "UNIFIED_EVIDENCE_HANDOFF_FAILED")
++        result["ocr_mode"] = mode
++        result["new_ocr_calls"] = manifest["new_ocr_calls"]
++        result["ocr_runtime_provenance"] = manifest["runtime"]
++        with stdout.open("rb") as stream:
++            result["runtime_stdout_sha256"] = hashlib.file_digest(stream, "sha256").hexdigest()
++        write_json(evidence / "unified_result.json", result)
++        (evidence / "manifest.sha256").write_text(manifest_digest + "  manifest.json\n",
++                                                   encoding="ascii", newline="\n")
++        # Publish only complete, validated outputs. The staged PDF is outside this directory.
++        check(not output.exists(), "OUTPUT_DIRECTORY_ALREADY_EXISTS")
++        evidence.rename(output)
++
++
++def main():
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("pdf", type=Path)
++    parser.add_argument("--sha256", required=True)
++    parser.add_argument("--expected-bytes", required=True, type=int)
++    parser.add_argument("--pages", required=True, type=int, nargs="+")
++    parser.add_argument("--max-pages", default=9, type=int)
++    parser.add_argument("--issuer", required=True)
++    parser.add_argument("--period-end", required=True)
++    parser.add_argument("--scope", required=True, choices=("SEPARATE", "CONSOLIDATED"))
++    parser.add_argument("--source-url")
++    parser.add_argument("--output", required=True, type=Path)
++    parser.add_argument("--bundle", type=Path, help="Import previously captured bridge stdout")
++    parser.add_argument("--bundle-sha256", help="Trusted hash of the previously captured stdout")
++    args = parser.parse_args()
++    if bool(args.bundle) != bool(args.bundle_sha256):
++        parser.error("--bundle and --bundle-sha256 must be used together")
++    args.sha256 = args.sha256.lower()
++    if args.bundle_sha256:
++        args.bundle_sha256 = args.bundle_sha256.lower()
++    launch(args)
++
++
++if __name__ == "__main__":
++    main()
+--- /dev/null
++++ b/tests/test_ocr_bridge.py
+@@ -0,0 +1,213 @@
++"""Offline checks. Generated transport frames represent saved fixture bytes only."""
++import base64
++from copy import deepcopy
++from pathlib import Path
++import io
++import json
++import os
++import struct
++import tempfile
++import unittest
++from argparse import Namespace
++from unittest.mock import patch
++from zipfile import ZipFile
++import zlib
++
++from ocr_evidence import RUNTIME_DIR, RUNTIME_FILES, TSV_COLUMNS, policy, sha, unpack, validate_page
++from pdf_text_layer_preflight import run_preflight_isolated
++from run_ocr_bridge import docker_command, launch
++from unified_extract import replay_records
++
++
++def png_chunk(kind, data):
++    return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
++
++
++def blank_png(width, height):
++    return (b"\x89PNG\r\n\x1a\n"
++            + png_chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 0, 0, 0, 0))
++            + png_chunk(b"IDAT", zlib.compress(bytes(height * (width + 1))))
++            + png_chunk(b"IEND", b""))
++
++
++def fixture():
++    runtime_policy = policy()
++    # 72 PDF points at 300 DPI give a 300 × 300 one-channel fixture image.
++    render = blank_png(300, 300)
++    tsv = ("\t".join(TSV_COLUMNS) + "\n1\t1\t0\t0\t0\t0\t0\t0\t300\t300\t-1\t\n"
++           "5\t1\t1\t1\t1\t1\t10\t10\t50\t15\t93\tTEST\n").encode()
++    request = {"pdf_sha256": "a" * 64, "pdf_bytes": 900, "page_count": 2,
++               "pages": [1, 2], "max_pages": 2, "image_id": runtime_policy["image_id"],
++               "source_sha256": {"page_ocr.py": "b" * 64}}
++    pages = [{"page_number": n, "rotation": 0, "page_rect_pt": [0, 0, 72, 72]} for n in (1, 2)]
++    meta = dict(runtime_policy["ocr"], page=1, pdf_sha256=request["pdf_sha256"], page_count=2,
++                status="RAW_OCR_COMPLETE", verification="NOT_PERFORMED",
++                binder_coordinate_rotation_deg=0, pixel_orientation_correction_ccw_deg=0,
++                pdfium_applied_pdf_rotate=True, pdf_rotate_deg=0, page_rect_pt=[0, 0, 72, 72],
++                render_dimensions=[300, 300], tsv_sha256=sha(tsv), render_sha256=sha(render))
++    header = {"kind": "header", "schema": "b-r05-raw-ocr-v1", "request": request,
++              "runtime": dict(platform="linux", python=[3, 13], uid=10001,
++                              packages=runtime_policy["packages"],
++                              source_sha256=request["source_sha256"])}
++    page = {"kind": "page", "metadata": meta, "tsv_base64": base64.b64encode(tsv).decode(),
++            "render_base64": base64.b64encode(render).decode()}
++    second = deepcopy(page)
++    second["metadata"]["page"] = 2
++    footer = {"kind": "complete", "pages": [1, 2], "ocr_calls": 2, "elapsed_seconds": 0.3}
++    return request, {"pages": pages}, runtime_policy, [header, page, second, footer]
++
++
++class BridgeTests(unittest.TestCase):
++    def setUp(self):
++        self.request, self.preflight, self.policy, self.frames = fixture()
++        self.temp = tempfile.TemporaryDirectory()
++        self.addCleanup(self.temp.cleanup)
++        self.directory = Path(self.temp.name)
++
++    def receive(self):
++        stream = io.BytesIO("".join(json.dumps(item) + "\n" for item in self.frames).encode())
++        return unpack(stream, self.request, self.preflight, self.policy, self.directory,
++                      mode="STORED_TSV_REPLAY")
++
++    def test_stored_stdout_is_compatible_and_never_new(self):
++        self.frames[0]["ocr_mode"] = "NEW_OCR_EXECUTION"
++        manifest, digest = self.receive()
++        records, _ = replay_records(self.directory / "manifest.json", "a" * 64, 2, digest)
++        self.assertEqual([p["page"] for p in records], [1, 2])
++        self.assertEqual(records[0]["words"][0]["text"], "TEST")
++        self.assertEqual(manifest["ocr_mode"], "STORED_TSV_REPLAY")
++        self.assertEqual(manifest["new_ocr_calls"], 0)
++        self.assertEqual(manifest["recorded_ocr_calls"], 2)
++
++    def test_rejects_wrong_tsv_hash(self):
++        self.frames[1]["metadata"]["tsv_sha256"] = "0" * 64
++        with self.assertRaisesRegex(ValueError, "^TSV_HASH_MISMATCH$"):
++            self.receive()
++
++    def test_rejects_wrong_render_hash(self):
++        self.frames[1]["metadata"]["render_sha256"] = "0" * 64
++        with self.assertRaisesRegex(ValueError, "^RENDER_HASH_MISMATCH$"):
++            self.receive()
++
++    def test_rejects_duplicate_page(self):
++        self.frames[2]["metadata"]["page"] = 1
++        with self.assertRaisesRegex(ValueError, "^DUPLICATE_OCR_PAGE$"):
++            self.receive()
++
++    def test_rejects_wrong_pdf_identity(self):
++        self.frames[1]["metadata"]["pdf_sha256"] = "b" * 64
++        with self.assertRaisesRegex(ValueError, "^OCR_PDF_IDENTITY_MISMATCH$"):
++            self.receive()
++
++    def test_rejects_wrong_pdf_rotation(self):
++        self.frames[1]["metadata"]["pdf_rotate_deg"] = 90
++        with self.assertRaisesRegex(ValueError, "^OCR_ROTATION_MISMATCH$"):
++            self.receive()
++
++    def test_rejects_double_rotation(self):
++        self.frames[1]["metadata"]["binder_coordinate_rotation_deg"] = 90
++        with self.assertRaisesRegex(ValueError, "^OCR_ROTATION_MISMATCH$"):
++            self.receive()
++
++    def test_rejects_missing_metadata(self):
++        del self.frames[1]["metadata"]["page_rect_pt"]
++        with self.assertRaisesRegex(ValueError, "^MISSING_OR_INVALID_PAGE_RECT$"):
++            self.receive()
++
++    def test_rejects_wrong_r05_runtime(self):
++        self.frames[0]["runtime"]["packages"] = {"pypdf": "7.4.2"}
++        with self.assertRaisesRegex(ValueError, "^R05_RUNTIME_PROVENANCE_MISMATCH$"):
++            self.receive()
++
++    def test_rejects_png_dimension_mismatch_even_with_matching_hash(self):
++        data = base64.b64decode(self.frames[1]["render_base64"])
++        data = data[:8] + png_chunk(b"IHDR", struct.pack(">IIBBBBB", 299, 300, 8, 0, 0, 0, 0)) + data[33:]
++        self.frames[1]["render_base64"] = base64.b64encode(data).decode()
++        self.frames[1]["metadata"]["render_sha256"] = sha(data)
++        with self.assertRaisesRegex(ValueError, "^PNG_RENDER_DIMENSIONS_MISMATCH$"):
++            self.receive()
++
++    def test_rejects_incomplete_stdout(self):
++        self.frames.pop()
++        with self.assertRaisesRegex(ValueError, "^MISSING_OR_OVERSIZE_OCR_FRAME$"):
++            self.receive()
++        self.assertFalse((self.directory / "manifest.json").exists())
++
++    def test_docker_command_preserves_hardening_and_no_pull(self):
++        command = docker_command("test", self.policy["image_id"], "/tmp/input", "/tmp/runtime")
++        for flag, expected in {"--pull": "never", "--network": "none",
++                               "--cap-drop": "ALL", "--user": "10001:10001"}.items():
++            self.assertEqual(command[command.index(flag) + 1], expected)
++        self.assertIn("--read-only", command)
++        self.assertEqual(sum(value.endswith(",readonly") for value in command), 2)
++
++
++class HistoricalEvidence(unittest.TestCase):
++    def test_import_saved_fixture_invokes_unified_without_docker(self):
++        pdf = Path(os.environ["DA_PDF"])
++        pdf_hash = "d1ad7df8fcee42331e9c0381ea568ad729e1d35dd503ebf53cb7f25f64c6a601"
++        runtime_policy = policy()
++        source_hashes = {n: sha((RUNTIME_DIR / n).read_bytes()) for n in RUNTIME_FILES}
++        request = {"pdf_sha256": pdf_hash, "pdf_bytes": 7_868_701, "page_count": 30,
++                   "pages": [1], "max_pages": 1, "source_sha256": source_hashes,
++                   "image_id": runtime_policy["image_id"]}
++        with ZipFile(os.environ["DA_EVIDENCE"]) as archive:
++            prefix = "ci_evidence/real_doc_sandbox_r01/page_01_"
++            tsv = archive.read(prefix + "raw.tsv")
++            meta = json.loads(archive.read(prefix + "meta.json"))
++        # The archived run has no render bytes. Use a clearly synthetic image only
++        # to exercise the transport reader. This fixture cannot be a live receipt.
++        png = blank_png(*meta["render_dimensions"])
++        meta.update(runtime_policy["ocr"], page_count=30, pdf_sha256=pdf_hash,
++                    status="RAW_OCR_COMPLETE", verification="NOT_PERFORMED",
++                    render_sha256=sha(png))
++        frames = [
++            {"kind": "header", "schema": "b-r05-raw-ocr-v1", "request": request,
++             "runtime": dict(platform="linux", python=[3, 13], uid=10001,
++                             packages=runtime_policy["packages"], source_sha256=source_hashes)},
++            {"kind": "page", "metadata": meta, "tsv_base64": base64.b64encode(tsv).decode(),
++             "render_base64": base64.b64encode(png).decode()},
++            {"kind": "complete", "pages": [1], "ocr_calls": 1, "elapsed_seconds": 0},
++        ]
++        payload = "".join(json.dumps(item) + "\n" for item in frames).encode()
++        with tempfile.TemporaryDirectory() as tmp:
++            directory = Path(tmp)
++            bundle = directory / "fixture.ndjson"
++            bundle.write_bytes(payload)
++            output = directory / "out"
++            options = Namespace(pdf=pdf, sha256=pdf_hash, expected_bytes=7_868_701,
++                                pages=[1], max_pages=1, issuer="FIXTURE", period_end="2026-09-30",
++                                scope="SEPARATE", source_url=None, output=output,
++                                bundle=bundle, bundle_sha256=sha(payload))
++            with patch("run_ocr_bridge.execute_container") as execution:
++                launch(options)
++                execution.assert_not_called()
++            result = json.loads((output / "unified_result.json").read_text("utf-8"))
++            self.assertEqual(result["ocr_mode"], "STORED_TSV_REPLAY")
++            self.assertEqual(result["new_ocr_calls"], 0)
++            self.assertEqual(result["runtime_stdout_sha256"], sha(payload))
++            self.assertEqual(len(result["ocr_evidence"]), 1)
++            self.assertFalse(any(p.suffix == ".pdf" for p in output.iterdir()))
++
++    def test_validate_nine_attested_pages_without_render_bytes(self):
++        pdf = Path(os.environ["DA_PDF"])
++        expected_pdf = "d1ad7df8fcee42331e9c0381ea568ad729e1d35dd503ebf53cb7f25f64c6a601"
++        preflight = run_preflight_isolated(pdf)
++        self.assertEqual(preflight["file_info"]["sha256"], expected_pdf)
++        archive = Path(os.environ["DA_EVIDENCE"])
++        self.assertEqual(sha(archive.read_bytes()),
++                         "893e34c11664415fdf50beef6d68cc947265a847e7de2858ecf45a3cb8678e93")
++        prefix = "ci_evidence/real_doc_sandbox_r01/"
++        with ZipFile(archive) as evidence:
++            metrics = json.loads(evidence.read(prefix + "sandbox_metrics_summary.json"))
++            self.assertEqual(metrics["1_DOCUMENT_ACCESS"]["sha256"], expected_pdf)
++            for page in range(1, 10):
++                with self.subTest(page=page):
++                    raw = evidence.read(prefix + f"page_{page:02d}_raw.tsv")
++                    meta = json.loads(evidence.read(prefix + f"page_{page:02d}_meta.json"))
++                    validate_page(meta, raw, None, preflight["pages"][page - 1], expected_pdf,
++                                  30, policy(), historical=True)
++
++
++if __name__ == "__main__":
++    unittest.main(verbosity=2)

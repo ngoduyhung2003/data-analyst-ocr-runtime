@@ -1,0 +1,151 @@
+{
+  "schema_version": "1.0.0",
+  "source": {
+    "path": "D:\\AI-SYSTEM\\AI MECHANICAL CAD COPILOT\\_m2_01\\AI_MECHANICAL_CAD_COPILOT\\examples\\MAU_KIEM_TRA.dxf",
+    "sha256_before": "b4d562eb390cc7fb5b7fdabefe4ee22dea5848c70f422ffb3126a3ffa9e9e7ab",
+    "dxf_version": "AC1027",
+    "insunits_code": 4,
+    "units_name": "millimeters",
+    "units_specified": true
+  },
+  "comparison_tolerances": {
+    "center_tol": 0.0001,
+    "normal_tol": 1e-06,
+    "note": "Geometric comparison tolerances only; NOT manufacturing or ISO/TCVN tolerances."
+  },
+  "summary": {
+    "total_entities": 9,
+    "layout_count": 1,
+    "layouts": {
+      "Model": {
+        "entity_count": 9,
+        "by_type": {
+          "ARC": 1,
+          "CIRCLE": 1,
+          "INSERT": 1,
+          "LINE": 4,
+          "LWPOLYLINE": 1,
+          "TEXT": 1
+        },
+        "bbox_counts": {
+          "valid": 9,
+          "missing": 0,
+          "invalid": 0
+        },
+        "overall_bbox": {
+          "min": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "max": [
+            112.0,
+            52.955585,
+            0.0
+          ]
+        },
+        "extent": {
+          "dx": 112.0,
+          "dy": 52.955585,
+          "dz": 0.0
+        },
+        "bbox_note": "Approximate entity extents only; NOT manufacturing dimensions."
+      }
+    }
+  },
+  "metrics": {
+    "lines": [
+      {
+        "handle": "8C",
+        "layout": "Model",
+        "layer": "NET_THAY",
+        "length_3d": 100.0
+      },
+      {
+        "handle": "8D",
+        "layout": "Model",
+        "layer": "NET_THAY",
+        "length_3d": 100.0
+      },
+      {
+        "handle": "8E",
+        "layout": "Model",
+        "layer": "NET_THAY",
+        "length_3d": 40.0
+      },
+      {
+        "handle": "8F",
+        "layout": "Model",
+        "layer": "NET_KHUAT",
+        "length_3d": 100.0
+      }
+    ],
+    "invalid_line_count": 0,
+    "circles": [
+      {
+        "handle": "90",
+        "layout": "Model",
+        "layer": "NET_THAY",
+        "radius": 10.0,
+        "diameter": 20.0,
+        "has_wcs_plane": true
+      }
+    ],
+    "invalid_circle_count": 0,
+    "concentric_circle_pairs": [],
+    "concentric_skipped_missing_plane_count": 0,
+    "lineweight_stats": {
+      "by_layout": {
+        "Model": {
+          "by_layer": {
+            "0": {
+              "special_counts": {
+                "BYLAYER": 2,
+                "BYBLOCK": 0,
+                "DEFAULT": 0
+              },
+              "explicit_counts_hundredths_mm": {},
+              "invalid_count": 0
+            },
+            "NET_KHUAT": {
+              "special_counts": {
+                "BYLAYER": 1,
+                "BYBLOCK": 0,
+                "DEFAULT": 0
+              },
+              "explicit_counts_hundredths_mm": {},
+              "invalid_count": 0
+            },
+            "NET_THAY": {
+              "special_counts": {
+                "BYLAYER": 6,
+                "BYBLOCK": 0,
+                "DEFAULT": 0
+              },
+              "explicit_counts_hundredths_mm": {},
+              "invalid_count": 0
+            }
+          },
+          "explicit_positive_values_hundredths_mm": [],
+          "max_to_min_explicit_ratio": null
+        }
+      },
+      "layer_table_lineweights": {
+        "0": "DEFAULT",
+        "Defpoints": "DEFAULT",
+        "NET_KHUAT": "DEFAULT",
+        "NET_THAY": "DEFAULT"
+      }
+    }
+  },
+  "findings": [],
+  "limitations": [
+    "overall_bbox and extent are approximate entity bounds, NOT manufacturing dimensions.",
+    "Model Space and Paper Space layouts are never merged.",
+    "Units are NOT assumed to be millimeters when $INSUNITS is 0 or unspecified.",
+    "Concentric circle detection requires explicit center_wcs and extrusion; circles lacking plane data are not concluded concentric.",
+    "Geometric comparison tolerances are NOT manufacturing tolerances.",
+    "Circles are never inferred to be holes, shafts, or chamfers; layers/colors/linetypes are never used to infer engineering function.",
+    "Lineweight statistics do not declare drawing standard violations."
+  ]
+}

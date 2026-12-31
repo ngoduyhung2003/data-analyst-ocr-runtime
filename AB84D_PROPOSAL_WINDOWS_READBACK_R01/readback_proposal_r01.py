@@ -1,0 +1,147 @@
+"""Standalone read-only GitHub Proposal Mailbox readback probe (R01).
+Standard library only. Performs at most ONE HTTPS GET to:
+  https://api.github.com/repositories/1507366094/issues/1
+"""
+import getpass
+import hashlib
+import http.client
+import json
+import ssl
+import sys
+
+PINNED_HOST = 'api.github.com'
+PINNED_PORT = 443
+PINNED_PATH = '/repositories/1507366094/issues/1'
+EXPECTED_REPO_URL = 'https://api.github.com/repos/ngoduyhung2003/ai-agent-bridge-proposals'
+EXPECTED_ISSUE_ID = 7189786023
+EXPECTED_ISSUE_NUMBER = 1
+EXPECTED_TITLE = '[SYNTHETIC PROPOSAL] RES-AB-DOT-ORCH07'
+EXPECTED_BODY_BYTES = b'{"task_id":"RES-AB-DOT-ORCH07","operation":"echo_ping","synthetic":true,"live_authorized":false,"dispatch_authorized":false}'
+EXPECTED_BODY_LEN = 124
+EXPECTED_BODY_SHA256 = '587b130d2815201660107651098cf605c37300a6cbff58c4e6c86f12e62b88aa'
+MAX_RESPONSE_BYTES = 1048576
+TIMEOUT_SECONDS = 20
+
+
+def _no_dup_pairs(pairs):
+    obj = {}
+    for k, v in pairs:
+        if k in obj:
+            raise ValueError(f'DUPLICATE_JSON_KEY:{k}')
+        obj[k] = v
+    return obj
+
+
+def strict_json_loads(raw_bytes: bytes):
+    return json.loads(raw_bytes.decode('utf-8'), object_pairs_hook=_no_dup_pairs)
+
+
+def main() -> int:
+    # Local self-check of pinned constants
+    assert len(EXPECTED_BODY_BYTES) == EXPECTED_BODY_LEN
+    assert hashlib.sha256(EXPECTED_BODY_BYTES).hexdigest() == EXPECTED_BODY_SHA256
+
+    if not sys.stdin.isatty():
+        print('BLOCKED: INTERACTIVE_TTY_REQUIRED_FOR_HIDDEN_PAT')
+        return 2
+
+    token = getpass.getpass('Enter dedicated read-only GitHub PAT (hidden): ').strip()
+    if not token:
+        print('BLOCKED: EMPTY_PAT')
+        return 2
+
+    ctx = ssl.create_default_context()
+    conn = http.client.HTTPSConnection(PINNED_HOST, PINNED_PORT, timeout=TIMEOUT_SECONDS, context=ctx)
+    headers = {
+        'Accept': 'application/vnd.github+json',
+        'Authorization': f'Bearer {token}',
+        'User-Agent': 'AB84D-PROPOSAL-WINDOWS-READBACK-R01',
+        'X-GitHub-Api-Version': '2022-11-28',
+        'Accept-Encoding': 'identity',
+    }
+    del token  # drop reference immediately
+
+    get_attempts = 1
+    try:
+        conn.request('GET', PINNED_PATH, headers=headers)
+        del headers
+        resp = conn.getresponse()
+        status = resp.status
+        loc_hdr = resp.getheader('Location') or ''
+        link_hdr = resp.getheader('Link') or ''
+        raw = resp.read(MAX_RESPONSE_BYTES + 1)
+    finally:
+        conn.close()
+
+    if len(raw) > MAX_RESPONSE_BYTES:
+        print('FAIL: RESPONSE_SIZE_EXCEEDED')
+        return 1
+    if status != 200:
+        print(f'FAIL: HTTP_STATUS={status} GET_ATTEMPTS={get_attempts} RETRY_COUNT=0')
+        return 1
+    if loc_hdr:
+        print('FAIL: REDIRECT_FORBIDDEN')
+        return 1
+    if link_hdr.strip():
+        print('FAIL: PAGINATION_FORBIDDEN')
+        return 1
+
+    issue = strict_json_loads(raw)
+    if not isinstance(issue, dict):
+        print('FAIL: ISSUE_NOT_DICT')
+        return 1
+
+    repo_url_ok = issue.get('repository_url') == EXPECTED_REPO_URL
+    issue_id_ok = issue.get('id') == EXPECTED_ISSUE_ID
+    number_ok = issue.get('number') == EXPECTED_ISSUE_NUMBER
+    title_ok = issue.get('title') == EXPECTED_TITLE
+    state_val = issue.get('state')
+
+    body_str = issue.get('body')
+    if not isinstance(body_str, str):
+        print('FAIL: BODY_NOT_STRING')
+        return 1
+    body_bytes = body_str.encode('utf-8')
+    body_len = len(body_bytes)
+    body_sha = hashlib.sha256(body_bytes).hexdigest()
+    byte_match = body_bytes == EXPECTED_BODY_BYTES
+    sha_match = body_sha == EXPECTED_BODY_SHA256
+
+    payload = strict_json_loads(body_bytes)
+    if not isinstance(payload, dict):
+        print('FAIL: PAYLOAD_NOT_DICT')
+        return 1
+
+    synthetic_ok = payload.get('synthetic') is True
+    live_auth_ok = payload.get('live_authorized') is False
+    disp_auth_ok = payload.get('dispatch_authorized') is False
+
+    all_ok = all([
+        repo_url_ok, issue_id_ok, number_ok, title_ok,
+        byte_match, sha_match, synthetic_ok, live_auth_ok, disp_auth_ok,
+    ])
+    rc = 0 if all_ok else 1
+
+    print(f'HTTP_STATUS={status}')
+    print(f'GET_ATTEMPTS={get_attempts}')
+    print('RETRY_COUNT=0')
+    print(f'REPO_URL_MATCH={str(repo_url_ok).lower()}')
+    print(f'ISSUE_ID_MATCH={str(issue_id_ok).lower()}')
+    print(f'ISSUE_NUMBER_MATCH={str(number_ok).lower()}')
+    print(f'TITLE_MATCH={str(title_ok).lower()}')
+    print(f'ISSUE_STATE={state_val}')
+    print(f'PAYLOAD_BYTES={body_len}')
+    print(f'PAYLOAD_BYTE_MATCH={str(byte_match).lower()}')
+    print(f'SHA256={body_sha}')
+    print(f'SHA256_MATCH={str(sha_match).lower()}')
+    print(f'SYNTHETIC={str(payload.get("synthetic")).lower()}')
+    print(f'LIVE_AUTHORIZED={str(payload.get("live_authorized")).lower()}')
+    print(f'DISPATCH_AUTHORIZED={str(payload.get("dispatch_authorized")).lower()}')
+    print('GITHUB_WRITES=0')
+    print('AGENT_DISPATCH=0')
+    print(f'EXIT_CODE={rc}')
+    return rc
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())

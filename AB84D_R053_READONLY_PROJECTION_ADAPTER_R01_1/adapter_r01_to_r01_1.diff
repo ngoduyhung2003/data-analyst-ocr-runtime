@@ -1,0 +1,242 @@
+--- R01/runtime_r053_projection_adapter.py
++++ R01.1/runtime_r053_projection_adapter.py
+@@ -1,11 +1,12 @@
+-"""Isolated Read-Only Runtime R05.3 Recovery Projection Adapter Prototype (R01).
+-
+-TASK_ID: AB84D-R053-READONLY-PROJECTION-ADAPTER-R01
+-MODE: ISOLATED IMPLEMENTATION + PYTHON TESTING (READ_ONLY EVIDENCE ACCESS)
++"""Isolated Read-Only Runtime R05.3 Recovery Projection Adapter Prototype (R01.1).
++
++TASK_ID: AB84D-R053-READONLY-PROJECTION-ADAPTER-R01.1
++PARENT: AB84D-R053-READONLY-PROJECTION-ADAPTER-R01
++MODE: ISOLATED PATCH + REGRESSION (READ_ONLY EVIDENCE ACCESS)
+ 
+ Strict boundaries:
+ - Consumes existing local evidence strictly read-only (SQLite URI ?mode=ro + PRAGMA query_only=ON).
+-- Reuses accepted Schema v2 validation & hashing functions from registry_schema_v2.py.
++- Reuses accepted Schema v2 validation & hashing functions from colocated registry_schema_v2.py.
+ - Produces validated, non-executable Schema v2 RECOVERY_METADATA_RECORD DTOs only.
+ - NEVER imports or invokes Registry CAS writers, GitHub API clients, Runtime R05.3 launchers,
+   Operational Queue publishers, AgentAPI, Owner Permits, or LIVE/dispatch paths.
+@@ -15,6 +16,7 @@
+ import hashlib
+ import importlib.util
+ import json
++import os
+ import re
+ import sqlite3
+ import sys
+@@ -23,15 +25,25 @@
+ from typing import Any
+ from urllib.parse import quote
+ 
+-DEFAULT_SCHEMA_V2_PATH = Path(
+-    r"D:\AI-SYSTEM\AB84D_REGISTRY_SCHEMA_COMPATIBILITY_DESIGN_R01\registry_schema_v2.py"
+-)
++ENV_SCHEMA_V2_PATH = "AB84D_SCHEMA_V2_PATH"
++ENV_R053_ROOT = "AB84D_R053_ROOT"
++ENV_R053_MANIFEST_SHA256 = "AB84D_R053_MANIFEST_SHA256"
++ENV_ORIGINAL_LEDGER_DB = "AB84D_REAL_ORIGINAL_LEDGER_DB"
++ENV_DIAGNOSTIC_JOURNAL_DB = "AB84D_REAL_DIAGNOSTIC_JOURNAL_DB"
++ENV_OVERLAY_DB = "AB84D_REAL_OVERLAY_DB"
++ENV_OVERLAY_ZIP = "AB84D_REAL_OVERLAY_ZIP"
++ENV_INSPECTOR_REPORT_JSON = "AB84D_REAL_INSPECTOR_REPORT_JSON"
++ENV_INSPECTOR_ZIP = "AB84D_REAL_INSPECTOR_ZIP"
++ENV_GITHUB_SNAPSHOT_JSON = "AB84D_REAL_GITHUB_SNAPSHOT_JSON"
++ENV_PROVENANCE_DB = "AB84D_REAL_PROVENANCE_DB"
++ENV_PROVENANCE_ANCHOR_JSON = "AB84D_REAL_PROVENANCE_ANCHOR_JSON"
++ENV_PROVENANCE_ANCHOR_SHA256 = "AB84D_REAL_PROVENANCE_ANCHOR_SHA256"
++
++DEFAULT_SCHEMA_V2_PATH = Path(__file__).resolve().with_name("registry_schema_v2.py")
+ EXPECTED_SCHEMA_V2_SHA256 = (
+     "18c3018e2dc1126454be81936244e02b999796629800a709e49baf4f2ca41c85"
+ )
+-DEFAULT_R053_ROOT = Path(
+-    r"D:\AI-SYSTEM\AB84D_D36C3B_PROVENANCE_LAUNCH_GATE_R05_3"
+-)
++DEFAULT_R053_ROOT: Path | None = None
+ EXPECTED_R053_MANIFEST_SHA256 = (
+     "962bad0970d849060c568c8fd4a375877345b308a643e758e901d9de3f4ae745"
+ )
+@@ -187,6 +199,97 @@
+     authority_granted: bool = False
+ 
+ 
++@dataclass(frozen=True)
++class HostEvidenceConfig:
++    """Explicitly configured evidence paths (zero hardcoded developer-specific paths)."""
++
++    r053_root: Path | None = None
++    expected_r053_manifest_sha256: str = EXPECTED_R053_MANIFEST_SHA256
++    original_ledger_db: Path | None = None
++    diagnostic_journal_db: Path | None = None
++    overlay_db: Path | None = None
++    overlay_zip: Path | None = None
++    inspector_report_json: Path | None = None
++    inspector_zip: Path | None = None
++    github_readback_snapshot_json: Path | None = None
++    provenance_db: Path | None = None
++    provenance_anchor_json: Path | None = None
++    expected_provenance_anchor_sha256: str | None = None
++
++    @staticmethod
++    def _env_path(env: dict[str, str], key: str) -> Path | None:
++        raw = env.get(key)
++        if raw is None:
++            return None
++        stripped = raw.strip()
++        if not stripped:
++            raise AdapterIntegrityError(f"MALFORMED_ENV_PATH:{key}")
++        return Path(stripped)
++
++    @classmethod
++    def from_env(cls, env: dict[str, str] | None = None) -> "HostEvidenceConfig":
++        source = dict(os.environ) if env is None else env
++        manifest_pin = source.get(ENV_R053_MANIFEST_SHA256, EXPECTED_R053_MANIFEST_SHA256).strip()
++        if not HEX64_RE.fullmatch(manifest_pin):
++            raise AdapterIntegrityError("R053_MANIFEST_PIN_MALFORMED")
++        anchor_pin = source.get(ENV_PROVENANCE_ANCHOR_SHA256)
++        if anchor_pin is not None:
++            anchor_pin = anchor_pin.strip()
++            if not HEX64_RE.fullmatch(anchor_pin):
++                raise AdapterIntegrityError("PROVENANCE_ANCHOR_PIN_MALFORMED")
++        return cls(
++            r053_root=cls._env_path(source, ENV_R053_ROOT),
++            expected_r053_manifest_sha256=manifest_pin,
++            original_ledger_db=cls._env_path(source, ENV_ORIGINAL_LEDGER_DB),
++            diagnostic_journal_db=cls._env_path(source, ENV_DIAGNOSTIC_JOURNAL_DB),
++            overlay_db=cls._env_path(source, ENV_OVERLAY_DB),
++            overlay_zip=cls._env_path(source, ENV_OVERLAY_ZIP),
++            inspector_report_json=cls._env_path(source, ENV_INSPECTOR_REPORT_JSON),
++            inspector_zip=cls._env_path(source, ENV_INSPECTOR_ZIP),
++            github_readback_snapshot_json=cls._env_path(source, ENV_GITHUB_SNAPSHOT_JSON),
++            provenance_db=cls._env_path(source, ENV_PROVENANCE_DB),
++            provenance_anchor_json=cls._env_path(source, ENV_PROVENANCE_ANCHOR_JSON),
++            expected_provenance_anchor_sha256=anchor_pin,
++        )
++
++    def audit_availability(self) -> dict[str, str]:
++        """Truthfully report whether each configured real-host evidence path is present."""
++        def _status(p: Path | None, *, expect_dir: bool = False) -> str:
++            if p is None:
++                return "UNCONFIGURED"
++            if p.is_symlink():
++                return "SYMLINK_REJECTED"
++            ok = p.is_dir() if expect_dir else p.is_file()
++            return "AVAILABLE" if ok else "MISSING_ON_HOST"
++
++        return {
++            "r053_root": _status(self.r053_root, expect_dir=True),
++            "original_ledger_db": _status(self.original_ledger_db),
++            "diagnostic_journal_db": _status(self.diagnostic_journal_db),
++            "overlay_db": _status(self.overlay_db),
++            "overlay_zip": _status(self.overlay_zip),
++            "inspector_report_json": _status(self.inspector_report_json),
++            "inspector_zip": _status(self.inspector_zip),
++            "github_readback_snapshot_json": _status(self.github_readback_snapshot_json),
++            "provenance_db": _status(self.provenance_db),
++            "provenance_anchor_json": _status(self.provenance_anchor_json),
++        }
++
++
++def _normalize_optional_path(value: Path | str | None, label: str) -> Path | None:
++    if value is None:
++        return None
++    if isinstance(value, str):
++        if not value.strip():
++            raise AdapterIntegrityError(f"MALFORMED_PATH_CONFIG:{label}")
++        return Path(value.strip())
++    if isinstance(value, Path):
++        if not str(value).strip():
++            raise AdapterIntegrityError(f"MALFORMED_PATH_CONFIG:{label}")
++        return value
++    raise AdapterIntegrityError(f"MALFORMED_PATH_CONFIG:{label}")
++
++
+ class RuntimeR053RecoveryProjectionAdapter:
+     """Out-of-band read-only projection adapter producing Schema v2 RECOVERY_METADATA_RECORD DTOs.
+ 
+@@ -196,24 +299,56 @@
+     def __init__(
+         self,
+         *,
+-        schema_v2_path: Path = DEFAULT_SCHEMA_V2_PATH,
++        schema_v2_path: Path | str | None = None,
+         expected_schema_v2_sha256: str = EXPECTED_SCHEMA_V2_SHA256,
+-        r053_root: Path = DEFAULT_R053_ROOT,
+-        expected_r053_manifest_sha256: str = EXPECTED_R053_MANIFEST_SHA256,
++        r053_root: Path | str | None = None,
++        expected_r053_manifest_sha256: str | None = None,
+     ) -> None:
+-        self._schema_path = Path(schema_v2_path).resolve()
++        env_schema = os.environ.get(ENV_SCHEMA_V2_PATH)
++        resolved_schema = _normalize_optional_path(
++            schema_v2_path if schema_v2_path is not None else (env_schema if env_schema is not None else DEFAULT_SCHEMA_V2_PATH),
++            "SCHEMA_V2_PATH",
++        )
++        assert resolved_schema is not None
++        if not isinstance(expected_schema_v2_sha256, str) or not HEX64_RE.fullmatch(expected_schema_v2_sha256):
++            raise AdapterIntegrityError("SCHEMA_V2_PIN_MALFORMED")
++
++        env_r053 = os.environ.get(ENV_R053_ROOT)
++        raw_r053 = r053_root if r053_root is not None else (env_r053 if env_r053 is not None else DEFAULT_R053_ROOT)
++        norm_r053 = _normalize_optional_path(raw_r053, "R053_ROOT")
++
++        env_pin = os.environ.get(ENV_R053_MANIFEST_SHA256)
++        raw_pin = expected_r053_manifest_sha256 if expected_r053_manifest_sha256 is not None else (
++            env_pin if env_pin is not None else EXPECTED_R053_MANIFEST_SHA256
++        )
++        if not isinstance(raw_pin, str) or not HEX64_RE.fullmatch(raw_pin.strip()):
++            raise AdapterIntegrityError("R053_MANIFEST_PIN_MALFORMED")
++
++        self._schema_path = resolved_schema.resolve()
+         self._expected_schema_sha = expected_schema_v2_sha256
+-        self._r053_root = Path(r053_root).resolve()
+-        self._expected_r053_manifest_sha = expected_r053_manifest_sha256
++        self._r053_root: Path | None = norm_r053.resolve() if norm_r053 is not None else None
++        self._expected_r053_manifest_sha = raw_pin.strip()
+         self._schema = _load_schema_v2_module(self._schema_path, self._expected_schema_sha)
++
++    def _require_r053_root(self, r053_root: Path | str | None = None) -> Path:
++        candidate = _normalize_optional_path(r053_root, "R053_ROOT") if r053_root is not None else self._r053_root
++        if candidate is None:
++            raise AdapterIntegrityError("R053_ROOT_NOT_CONFIGURED")
++        if candidate.is_symlink():
++            raise AdapterIntegrityError("R053_ROOT_SYMLINK_FORBIDDEN")
++        if not candidate.exists() or not candidate.is_dir():
++            raise AdapterIntegrityError("R053_ROOT_MISSING_OR_NOT_DIR")
++        return candidate.resolve(strict=True)
+ 
+     def verify_r053_manifest_pin(
+         self,
+-        r053_root: Path | None = None,
++        r053_root: Path | str | None = None,
+         expected_manifest_sha256: str | None = None,
+     ) -> dict[str, Any]:
+-        root = Path(r053_root or self._r053_root).resolve()
+-        exp = expected_manifest_sha256 or self._expected_r053_manifest_sha
++        root = self._require_r053_root(r053_root)
++        exp = expected_manifest_sha256 if expected_manifest_sha256 is not None else self._expected_r053_manifest_sha
++        if not isinstance(exp, str) or not HEX64_RE.fullmatch(exp):
++            raise AdapterIntegrityError("R053_MANIFEST_PIN_MALFORMED")
+         manifest_path = _assert_safe_existing_file(root / "SHA256SUMS.txt", "R053_MANIFEST")
+         actual = _sha256_file(manifest_path)
+         if actual != exp:
+@@ -657,13 +792,14 @@
+         expected_canonical_db_path: Path | None = None,
+     ) -> dict[str, Any]:
+         """Optional read-only correlation via frozen R05.3 provenance_store_v3.read_provenance_readonly()."""
+-        self.verify_r053_manifest_pin()
++        root = self._require_r053_root()
++        self.verify_r053_manifest_pin(root)
+         prov_module_path = _assert_safe_existing_file(
+-            self._r053_root / "provenance_store_v3.py", "R053_PROVENANCE_STORE_V3"
++            root / "provenance_store_v3.py", "R053_PROVENANCE_STORE_V3"
+         )
+         prev_flag = sys.dont_write_bytecode
+         sys.dont_write_bytecode = True
+-        r053_str = str(self._r053_root)
++        r053_str = str(root)
+         added_path = False
+         try:
+             if r053_str not in sys.path:

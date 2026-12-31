@@ -1,0 +1,21 @@
+{
+  "strategy": "SEQUENTIAL_FALLBACK",
+  "toc_page": null,
+  "page_offset": 0,
+  "already_ocred": [
+    1,
+    2
+  ],
+  "next_pages": [
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+  ],
+  "total_planned_pages": 9,
+  "toc_entries": {},
+  "toc_evidence": []
+}

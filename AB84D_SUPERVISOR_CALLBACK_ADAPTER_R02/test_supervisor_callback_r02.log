@@ -1,0 +1,16 @@
+﻿test_01_r04_live_bounded_valid_completed_fixture_and_live06_copy (test_supervisor_callback_r02.TestSupervisorCallbackR02.test_01_r04_live_bounded_valid_completed_fixture_and_live06_copy) ... ok
+test_02_complete_vs_complete_mocked_distinction (test_supervisor_callback_r02.TestSupervisorCallbackR02.test_02_complete_vs_complete_mocked_distinction) ... ok
+test_03_live_and_dispatch_authorized_tampering_rejected (test_supervisor_callback_r02.TestSupervisorCallbackR02.test_03_live_and_dispatch_authorized_tampering_rejected) ... ok
+test_04_missing_candidate_sha256_rejected (test_supervisor_callback_r02.TestSupervisorCallbackR02.test_04_missing_candidate_sha256_rejected) ... ok
+test_05_wrong_session_and_plan_binding_rejected (test_supervisor_callback_r02.TestSupervisorCallbackR02.test_05_wrong_session_and_plan_binding_rejected) ... ok
+test_06_four_archive_and_permit_metadata_mismatch_rejected (test_supervisor_callback_r02.TestSupervisorCallbackR02.test_06_four_archive_and_permit_metadata_mismatch_rejected) ... ok
+test_07_cross_mode_replay_and_duplicate_task_and_session_rejected (test_supervisor_callback_r02.TestSupervisorCallbackR02.test_07_cross_mode_replay_and_duplicate_task_and_session_rejected) ... ok
+test_08_r04_live_concurrent_multiprocess_ack_restart_and_crash_recovery (test_supervisor_callback_r02.TestSupervisorCallbackR02.test_08_r04_live_concurrent_multiprocess_ack_restart_and_crash_recovery) ... ok
+test_09_schema_tampering_and_v1_silent_migration_forbidden (test_supervisor_callback_r02.TestSupervisorCallbackR02.test_09_schema_tampering_and_v1_silent_migration_forbidden) ... ok
+test_10_immutability_and_offline_guard (test_supervisor_callback_r02.TestSupervisorCallbackR02.test_10_immutability_and_offline_guard) ... ok
+System.Management.Automation.RemoteException
+----------------------------------------------------------------------
+Ran 10 tests in 0.808s
+System.Management.Automation.RemoteException
+OK
+ACTUAL_EXIT_CODE=0

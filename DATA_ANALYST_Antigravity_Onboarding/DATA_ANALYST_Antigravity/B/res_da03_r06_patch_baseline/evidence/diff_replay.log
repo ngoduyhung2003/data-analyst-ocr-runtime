@@ -1,0 +1,3 @@
+patching file deploy/coordinate_binder.py
+PATCH_RC=0
+CMP_RC=0

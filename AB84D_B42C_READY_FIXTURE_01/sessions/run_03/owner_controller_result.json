@@ -1,0 +1,70 @@
+{
+  "ai_dispatch": 0,
+  "authority_db_uuid": "15a9d352-053f-4cd9-850f-fe4d1e58a6e7",
+  "authority_terminal_status": "ABANDONED",
+  "deadline_enforcement_scope": "COOPERATIVE_CHECKPOINTS_BOUNDED_NOT_HARD_REALTIME",
+  "disposable_entrypoint_path": "D:\\AI-SYSTEM\\AB84D_B42_DISPOSABLE_PLATFORM_V1_R02_TIMING_OFFLINE\\disposable_watcher_entrypoint.py",
+  "disposable_entrypoint_sha256": "e90c26ecf358ec9bcbd2f33a2f6240bb0ffd35d6e2c7793d6cb1c20e9f932b78",
+  "disposable_project_uuid": "7b27e1a8-2658-4eb5-906d-ea03721fb327",
+  "disposable_sidecar_id": "ab84d-ready-probe-once",
+  "execution_mode": "EXTERNAL_WATCHER_ADAPTER_OFFLINE_ONLY",
+  "fixture_mode": "DISPOSABLE_SYNTHETIC_FIXTURE",
+  "github_requests": 0,
+  "halt_preserved": true,
+  "halt_sha256": "fe320b7b548ac755d0626870ff8d8b261b522c7564b2a58c1086a0f514c23b95",
+  "live_authorization": "DISABLED",
+  "lock_file_integrity": "MATCH",
+  "observed_verified_identity": {
+    "disposable_mode": "DISPOSABLE_SIDECAR_READY_ONLY",
+    "entrypoint_path": "D:\\AI-SYSTEM\\AB84D_B42_DISPOSABLE_PLATFORM_V1_R02_TIMING_OFFLINE\\disposable_watcher_entrypoint.py",
+    "entrypoint_sha256": "e90c26ecf358ec9bcbd2f33a2f6240bb0ffd35d6e2c7793d6cb1c20e9f932b78",
+    "launcher_evidence": {
+      "launcher_status": "SCRIPT_BOUND_PLATFORM_HOST_UNVERIFIED",
+      "os_executable_verified": true,
+      "parent_name": "language_server.exe",
+      "parent_pid": 4208,
+      "platform_launcher_verified": false,
+      "script_identity_verified": true
+    },
+    "package_manifest_sha256": "7cb04dfdb6a7e47eb08098a576a2a1696782447dd35349006445561bc7a58b83",
+    "project_uuid": "7b27e1a8-2658-4eb5-906d-ea03721fb327",
+    "sidecar_id": "ab84d-ready-probe-once",
+    "workspace_path": "D:\\AI-SYSTEM\\AB84D_B42C_READY_FIXTURE_01\\AI_AGENT_BRIDGE_AB1_1A"
+  },
+  "permit_evidence": {
+    "approved_baseline_sha256": "12bfd754591329e1c71f6946bf80d9d0249269272e8744ee1807f4049045600f",
+    "baseline_hash_verified": true,
+    "expected_historical_expiry": "2026-11-30T11:49:08Z",
+    "expires_at": "2026-11-30T11:49:08Z",
+    "max_jobs": 2,
+    "preflight_observed_sha256": "12bfd754591329e1c71f6946bf80d9d0249269272e8744ee1807f4049045600f",
+    "sha256": "12bfd754591329e1c71f6946bf80d9d0249269272e8744ee1807f4049045600f",
+    "version": 1
+  },
+  "permit_expired": true,
+  "platform_handshake_status": "PENDING_PLATFORM_HANDSHAKE",
+  "real_adapter_enabled": false,
+  "session_id": "8513b69e-6bd1-4162-8603-10269887da7d",
+  "status": "EXTERNAL_READY_HANDSHAKE_COMPLETE_CLOSED",
+  "stop_exit_evidence": {
+    "db_lease_inactive_verified": true,
+    "exit_reason": "STOP_FILE_CONSUMED",
+    "os_lock_free_verified": true,
+    "os_process_exit_verified": true,
+    "stop_file_sha256": "a6f8dbd4cda3c5cfe6d50409d580ab1417e607584657f88dcf44a2594a321004",
+    "stop_receipt_consumption_verified": true
+  },
+  "terminal_readback_verified": true,
+  "watcher_creation_time_100ns": 134418891455555008,
+  "watcher_executable_path": "C:\\Users\\Asus-FPT\\AppData\\Local\\Python\\pythoncore-3.15-64\\python.exe",
+  "watcher_lease_id": "f506da7d-611f-4dd3-9f13-b8f9fc205161",
+  "watcher_pid": 41872,
+  "zero_effect_evidence": {
+    "agentapi_canary_checked": false,
+    "agentapi_canary_invocations": null,
+    "controller_uses_popen": false,
+    "evidence_scope_note": "COOPERATIVE_BOUNDARY_CHECKS_NOT_OS_NETWORK_SANDBOX",
+    "watcher_reported_ai_dispatch": 0,
+    "watcher_reported_github_requests": 0
+  }
+}

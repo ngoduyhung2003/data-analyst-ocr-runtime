@@ -1,0 +1,63 @@
+{
+  "reconciled_at_utc": "2026-12-21T13:42:27Z",
+  "github_get_used": 1,
+  "http_status": 200,
+  "link_header": "",
+  "location_header": "",
+  "total_issues": 19,
+  "historical_1_to_18_check": {
+    "baseline_id": "AB84D-D36C3B-OPERATIONAL-INVENTORY-V3",
+    "issue_count": 18,
+    "min_new_issue_exclusive": 18,
+    "issue_17_classification": "HISTORICAL_HALTED_ARTIFACT_LIVE_03_NON_DISPATCHABLE",
+    "issue_18_classification": "HISTORICAL_HALTED_ARTIFACT_LIVE_04C_NON_DISPATCHABLE"
+  },
+  "checks": {
+    "http_status_200": true,
+    "no_link_pagination": true,
+    "no_location_redirect": true,
+    "exact_count_19": true,
+    "exact_sequence_1_to_19": true,
+    "zero_pull_requests": true,
+    "historical_1_to_18_verified": true,
+    "issue_19_id_matches_authority": true,
+    "issue_19_created_at_matches_authority": true,
+    "issue_19_title_matches_plan": true,
+    "issue_19_author_matches": true,
+    "issue_19_state_open": true,
+    "issue_19_comments_zero": true,
+    "issue_19_url_exact": true,
+    "issue_19_repo_url_exact": true,
+    "issue_19_nonce_bound_to_live05_plan": true
+  },
+  "all_checks_passed": true,
+  "issue_19_pin": {
+    "number": 19,
+    "id": 7155373302,
+    "url": "https://api.github.com/repos/ngoduyhung2003/ai-agent-bridge-queue/issues/19",
+    "repository_url": "https://api.github.com/repos/ngoduyhung2003/ai-agent-bridge-queue",
+    "author_login": "ngoduyhung2003",
+    "state": "open",
+    "comments": 0,
+    "is_pull_request": false,
+    "created_at": "2026-12-21T11:55:16Z",
+    "updated_at": "2026-12-21T11:55:16Z",
+    "title": "[TASK] AB7-AB84D-LIVE-D4A8E9F0DDE7C76A-A",
+    "task_id": "AB7-AB84D-LIVE-D4A8E9F0DDE7C76A-A",
+    "body_sha256": "38611be85e487dfc0c5732f47668958828a30a06c50d7c53e760a00366b2e0aa",
+    "canonical_title_body_digest": "7baceae74b0d8c0a7138596e7319d037f9b9077087ea5ee34d07feceacaf3af2",
+    "classification": "HISTORICAL_HALTED_ARTIFACT_LIVE_05_NON_DISPATCHABLE",
+    "origin_session": "live_inv_r02_05",
+    "origin_session_id": "4c4d43dd-ebac-4647-8b43-38614d64fb6e",
+    "evidence_scope": "raw GitHub REST GET /issues?state=all&per_page=100; verified against LIVE05 authority.db & journal.db"
+  },
+  "live05_local_cross_check": {
+    "authority_issue": 19,
+    "authority_issue_id": 7155373302,
+    "authority_created_at": "2026-12-21T11:55:16Z",
+    "journal_seq_3_state": "CONFIRMED",
+    "journal_seq_3_request_hash": "6443baa07ef9aa5a73a2db12c40ae6a708eb359eb7ea193da98057851f15bd26",
+    "journal_seq_3_response_hash": "48065f050b27bea9747028a1bb4360f3ebf4dce973e067687300136806116a9a",
+    "note": "journal_seq_3_request_hash is transport request digest, distinct from canonical_title_body_digest."
+  }
+}

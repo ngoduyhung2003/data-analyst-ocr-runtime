@@ -1,0 +1,98 @@
+--- R01.1/runtime_r053_projection_adapter.py
++++ R01.1-REPAIR01/runtime_r053_projection_adapter.py
+@@ -1,8 +1,8 @@
+-"""Isolated Read-Only Runtime R05.3 Recovery Projection Adapter Prototype (R01.1).
+-
+-TASK_ID: AB84D-R053-READONLY-PROJECTION-ADAPTER-R01.1
+-PARENT: AB84D-R053-READONLY-PROJECTION-ADAPTER-R01
+-MODE: ISOLATED PATCH + REGRESSION (READ_ONLY EVIDENCE ACCESS)
++"""Isolated Read-Only Runtime R05.3 Recovery Projection Adapter Prototype (R01.1-REPAIR01).
++
++TASK_ID: AB84D-R053-READONLY-PROJECTION-ADAPTER-R01.1-REPAIR01
++PARENT: AB84D-R053-READONLY-PROJECTION-ADAPTER-R01.1
++MODE: MINIMAL PATCH + ISOLATED REGRESSION (READ_ONLY EVIDENCE ACCESS)
+ 
+ Strict boundaries:
+ - Consumes existing local evidence strictly read-only (SQLite URI ?mode=ro + PRAGMA query_only=ON).
+@@ -85,7 +85,11 @@
+     schema_path: Path = DEFAULT_SCHEMA_V2_PATH,
+     expected_sha256: str = EXPECTED_SCHEMA_V2_SHA256,
+ ) -> Any:
+-    """Load accepted registry_schema_v2.py strictly for validation/hashing (no CAS writer use)."""
++    """Load accepted registry_schema_v2.py strictly for validation/hashing (no CAS writer use).
++
++    Registers the module under spec.name in sys.modules BEFORE exec_module() per standard
++    importlib semantics (required by Python 3.13+ dataclass resolution) and cleans up on failure.
++    """
+     p = Path(schema_path).resolve()
+     if not p.is_file() or p.is_symlink():
+         raise AdapterIntegrityError(f"SCHEMA_V2_SOURCE_UNAVAILABLE:{p}")
+@@ -94,14 +98,31 @@
+         raise AdapterIntegrityError(
+             f"SCHEMA_V2_SHA256_MISMATCH:expected={expected_sha256},actual={actual_sha}"
+         )
++    cache_key = hashlib.sha256(f"{p}|{actual_sha}".encode("utf-8")).hexdigest()[:16]
++    mod_name = f"_ab84d_registry_schema_v2_ro_{cache_key}"
++    cached = sys.modules.get(mod_name)
++    if cached is not None and getattr(cached, "__file__", None) == str(p):
++        return cached
++
+     prev_flag = sys.dont_write_bytecode
+     sys.dont_write_bytecode = True
+     try:
+-        spec = importlib.util.spec_from_file_location("_ab84d_registry_schema_v2_ro", str(p))
++        spec = importlib.util.spec_from_file_location(mod_name, str(p))
+         if spec is None or spec.loader is None:
+             raise AdapterIntegrityError("SCHEMA_V2_SPEC_LOAD_FAILED")
+         mod = importlib.util.module_from_spec(spec)
+-        spec.loader.exec_module(mod)
++        prev_mod = sys.modules.get(spec.name)
++        sys.modules[spec.name] = mod
++        try:
++            spec.loader.exec_module(mod)
++        except Exception as exc:
++            if prev_mod is None:
++                sys.modules.pop(spec.name, None)
++            else:
++                sys.modules[spec.name] = prev_mod
++            raise AdapterIntegrityError(
++                f"SCHEMA_V2_EXEC_FAILED:{type(exc).__name__}"
++            ) from None
+         return mod
+     finally:
+         sys.dont_write_bytecode = prev_flag
+@@ -805,11 +826,29 @@
+             if r053_str not in sys.path:
+                 sys.path.insert(0, r053_str)
+                 added_path = True
+-            spec = importlib.util.spec_from_file_location("_ab84d_r053_prov_ro", str(prov_module_path))
+-            if spec is None or spec.loader is None:
+-                raise AdapterIntegrityError("R053_PROVENANCE_SPEC_LOAD_FAILED")
+-            mod = importlib.util.module_from_spec(spec)
+-            spec.loader.exec_module(mod)
++            prov_sha = _sha256_file(prov_module_path)
++            prov_key = hashlib.sha256(f"{prov_module_path}|{prov_sha}".encode("utf-8")).hexdigest()[:16]
++            prov_mod_name = f"_ab84d_r053_prov_ro_{prov_key}"
++            cached_prov = sys.modules.get(prov_mod_name)
++            if cached_prov is not None and getattr(cached_prov, "__file__", None) == str(prov_module_path):
++                mod = cached_prov
++            else:
++                spec = importlib.util.spec_from_file_location(prov_mod_name, str(prov_module_path))
++                if spec is None or spec.loader is None:
++                    raise AdapterIntegrityError("R053_PROVENANCE_SPEC_LOAD_FAILED")
++                mod = importlib.util.module_from_spec(spec)
++                prev_mod = sys.modules.get(spec.name)
++                sys.modules[spec.name] = mod
++                try:
++                    spec.loader.exec_module(mod)
++                except Exception as exc:
++                    if prev_mod is None:
++                        sys.modules.pop(spec.name, None)
++                    else:
++                        sys.modules[spec.name] = prev_mod
++                    raise AdapterIntegrityError(
++                        f"R053_PROVENANCE_EXEC_FAILED:{type(exc).__name__}"
++                    ) from None
+             try:
+                 res = mod.read_provenance_readonly(
+                     anchor_path,

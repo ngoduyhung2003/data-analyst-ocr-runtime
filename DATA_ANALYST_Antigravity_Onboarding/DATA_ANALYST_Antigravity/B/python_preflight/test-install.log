@@ -1,0 +1,11 @@
+Using Python 3.13.5 environment at: candidate
+Resolved 11 packages in 10.28s
+Prepared 3 packages in 107ms
+warning: Failed to hardlink files; falling back to full copy. This may lead to degraded performance.
+         If the cache and target directories are on different filesystems, hardlinking may not be supported.
+         If this is intentional, set `export UV_LINK_MODE=copy` or use `--link-mode=copy` to suppress this warning.
+Installed 3 packages in 8ms
+ + httpcore2==2.16.2
+ + httpx2==2.16.2
+ + truststore==0.10.5
+No broken requirements found.

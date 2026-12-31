@@ -1,0 +1,131 @@
+{
+  "task_id": "CAD-M1.3-GW-SEC-01-R05",
+  "run_id": "gw_sec_01_r05_20261202_1356",
+  "counts": {
+    "baseline_and_gateway_tests": 26,
+    "security_tests": 25,
+    "total_unittest_methods": 51
+  },
+  "six_state_contract": [
+    {
+      "state": "completed",
+      "quarantine": false,
+      "http": 200
+    },
+    {
+      "state": "completed_unusable",
+      "quarantine": false,
+      "http": 503
+    },
+    {
+      "state": "not_dispatched",
+      "quarantine": false,
+      "http": 503
+    },
+    {
+      "state": "timed_out",
+      "quarantine": true,
+      "http": 504
+    },
+    {
+      "state": "http_error",
+      "quarantine": true,
+      "http": 503
+    },
+    {
+      "state": "unknown",
+      "quarantine": true,
+      "http": 503
+    }
+  ],
+  "invariants": [
+    {
+      "id": "I1",
+      "scope": "Gateway E2E + strict chat unit",
+      "tests": [
+        "test_21_i1_completion_positive_controls_and_pre_dispatch",
+        "test_20_terminal_error_normal_completion_and_unknown_atomicity"
+      ],
+      "assertions": "CL & chunked done=true (A200/Qfalse/B200/hits2); done=true unusable answer (A503/Qfalse/B200/hits2); pre-dispatch connection refused & rag evidence() failure (A503/Qfalse/hitsA=0/B200); strict retries=0 enforced (hits=1).",
+      "status": "PASS"
+    },
+    {
+      "id": "I2",
+      "scope": "Transport-only byte/framing verification AND separate Gateway E2E verification",
+      "tests": [
+        "test_22_i2_http_error_framing_and_wire_budget",
+        "test_20_terminal_error_normal_completion_and_unknown_atomicity"
+      ],
+      "assertions": "14 error cases (400/404/500/503, CL <600/=600/>600, truncated before/after 600, complete/truncated chunked, missing terminator/trailer, close-delimited, 64 KiB wire cap): transport verifies retained<=600, total_bytes_read vs retained, framing_verified; E2E verifies A503/Qtrue/B503/hits1.",
+      "status": "PASS"
+    },
+    {
+      "id": "I3",
+      "scope": "Gateway E2E",
+      "tests": [
+        "test_23_i3_strict_upstream_json"
+      ],
+      "assertions": "14 strict JSON cases (duplicate done false->true & true->true, nested duplicate, NaN/Inf/-Inf, invalid UTF-8, UTF-8 BOM, non-object, missing/false/string/int done): all A503/Qtrue/B503/hits1.",
+      "status": "PASS"
+    },
+    {
+      "id": "I4",
+      "scope": "Gateway E2E",
+      "tests": [
+        "test_24_i4_gateway_result_contract_and_base_exception",
+        "tests/test_gateway.py::test_missing_completion_state_quarantines"
+      ],
+      "assertions": "16 malformed/contradictory/unhashable/missing-state result fixtures + RuntimeError/ValueError + synthetic BaseException: default quarantine before sem release, BaseException propagated (not swallowed), no KeyError/TypeError, sanitized errors, calls=1.",
+      "status": "PASS"
+    },
+    {
+      "id": "I5",
+      "scope": "Transport + Gateway E2E",
+      "tests": [
+        "test_25_i5_i6_i7_i8_transport_concurrency_bounds_and_readonly",
+        "test_15_enforced_upstream_hard_deadline",
+        "test_16_quarantine_after_actual_http_client_timeout",
+        "test_10_hard_deadline_slow_headers_slow_body_and_incomplete"
+      ],
+      "assertions": "Partial send -> unknown (not not_dispatched), connect timeout -> 504 Qtrue, slow headers/body/error/chunked hard deadline cutoff within [0.20s, 0.48s] for 0.25s, socket closed.",
+      "status": "PASS"
+    },
+    {
+      "id": "I6",
+      "scope": "Gateway E2E concurrency",
+      "tests": [
+        "test_14_concurrent_quarantine_atomicity",
+        "test_20_terminal_error_normal_completion_and_unknown_atomicity",
+        "test_25_i5_i6_i7_i8_transport_concurrency_bounds_and_readonly",
+        "test_09_pre_thread_admission_control_saturation"
+      ],
+      "assertions": "A in-flight/B 429, A unknown/timeout -> Q before release -> parallel C/D/E 503 with 0 dispatch; active_workers==0 cleanup.",
+      "status": "PASS"
+    },
+    {
+      "id": "I7",
+      "scope": "Transport + Gateway E2E",
+      "tests": [
+        "test_01..test_07",
+        "test_13",
+        "test_17",
+        "test_18",
+        "test_25_i5_i6_i7_i8_transport_concurrency_bounds_and_readonly"
+      ],
+      "assertions": "37 negative R04 protocol subcases + excessive CL digits (>10) + cumulative chunk metadata cap (>64 KiB) + loopback/auth/no-secret/no-proxy/no-redirect/allowlist preserved.",
+      "status": "PASS"
+    },
+    {
+      "id": "I8",
+      "scope": "Legacy Lab + Read-only Gateway + Resources",
+      "tests": [
+        "tests/test_lab.py",
+        "tests/test_ollama_resilience.py",
+        "test_11_strict_done_and_legacy_compatibility",
+        "test_25_i5_i6_i7_i8_transport_concurrency_bounds_and_readonly"
+      ],
+      "assertions": "Legacy Lab retry/output/benchmark preserved, legacy_completed isolated from strict Gateway, /models 503 does not quarantine, /health usable when quarantined, 0 ResourceWarnings under -X dev.",
+      "status": "PASS"
+    }
+  ]
+}

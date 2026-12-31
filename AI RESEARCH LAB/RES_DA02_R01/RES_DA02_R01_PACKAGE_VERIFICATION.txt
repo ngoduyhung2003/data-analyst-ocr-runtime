@@ -1,0 +1,22 @@
+RES-DA02 R01 post-package independent ZIP readback (same Supervisor, Python stdlib)
+[
+  {
+    "file": "RES_DA02_BLINDED_SEMANTIC_PILOT_R01_RUNTIME.zip",
+    "size_bytes": 16640,
+    "sha256": "2a60fc562fad49ed9a86d98520e05cc5cc43222ce9e5cf1c55ffc00d80a3bc00",
+    "manifest_entries": 26,
+    "manifest_sha256": "d08a1419083b6224d7f561242886a1d40ee2584bc3e0e5ace75849a510e56e83",
+    "crc": "PASS",
+    "archive_member_readback": "PASS"
+  },
+  {
+    "file": "RES_DA02_BLINDED_SEMANTIC_PILOT_R01_SUPERVISOR_ONLY.zip",
+    "size_bytes": 36457,
+    "sha256": "dacb0cd846a75cd9d41ee78cc8525e1469c9ce66f1d18b07ca5c34d90cc39954",
+    "manifest_entries": 54,
+    "manifest_sha256": "2011f8687450eebe45131ec54a58bcd08c8c13a07d5d6aa9b54d2d81d8a8519e",
+    "crc": "PASS",
+    "archive_member_readback": "PASS"
+  }
+]
+Final cross-archive comparisons PASS: full input and core match; B/C residual byte equality; answer key only in supervisor archive.

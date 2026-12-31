@@ -1,0 +1,13 @@
+test_01_pilot03_historical_120s_failure_repro (test_r05_3_consent_timing_and_e2e.TestR053ConsentTimingAndE2E.test_01_pilot03_historical_120s_failure_repro) ... ok
+test_02_focus_wait_does_not_consume_ttl_and_134s_succeeds (test_r05_3_consent_timing_and_e2e.TestR053ConsentTimingAndE2E.test_02_focus_wait_does_not_consume_ttl_and_134s_succeeds) ... ok
+test_03_challenge_expiry_boundary_240s_exact_vs_241s (test_r05_3_consent_timing_and_e2e.TestR053ConsentTimingAndE2E.test_03_challenge_expiry_boundary_240s_exact_vs_241s) ... ok
+test_04_plan_30s_safety_boundary_and_capped_effective_cutoff_display (test_r05_3_consent_timing_and_e2e.TestR053ConsentTimingAndE2E.test_04_plan_30s_safety_boundary_and_capped_effective_cutoff_display) ... ok
+test_05_insufficient_plan_lifetime_fails_before_display (test_r05_3_consent_timing_and_e2e.TestR053ConsentTimingAndE2E.test_05_insufficient_plan_lifetime_fails_before_display) ... ok
+test_06_replay_rejection (test_r05_3_consent_timing_and_e2e.TestR053ConsentTimingAndE2E.test_06_replay_rejection) ... ok
+test_07_complete_offline_integrated_e2e_consent_to_callback_and_rollback (test_r05_3_consent_timing_and_e2e.TestR053ConsentTimingAndE2E.test_07_complete_offline_integrated_e2e_consent_to_callback_and_rollback) ... ok
+test_08_r05_3_manifest_launcher_pins_and_historical_immutability (test_r05_3_consent_timing_and_e2e.TestR053ConsentTimingAndE2E.test_08_r05_3_manifest_launcher_pins_and_historical_immutability) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 5.102s
+
+OK

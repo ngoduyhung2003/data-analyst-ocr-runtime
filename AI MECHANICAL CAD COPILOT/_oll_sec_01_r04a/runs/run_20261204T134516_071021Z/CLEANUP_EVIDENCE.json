@@ -1,0 +1,14 @@
+{
+  "utc": "2026-12-04T13:45:20.255936+00:00",
+  "stopped_pid": null,
+  "proc_query_ok": true,
+  "proc_query_error": null,
+  "remaining_named_processes": [],
+  "lingering_observed_descendants": [],
+  "port_query_ok": false,
+  "port_query_error": "Socket record[0] invalid TCP State: 100",
+  "port_11434_state": "BLOCKED",
+  "port_8791_state": "BLOCKED",
+  "cleanup_error": null,
+  "cleanup_clean": false
+}

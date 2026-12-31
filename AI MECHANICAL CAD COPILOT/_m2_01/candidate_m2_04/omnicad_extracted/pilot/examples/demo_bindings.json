@@ -1,0 +1,16 @@
+{
+  "reviewed_sha256": "43e519b963ec03eeef0a0a8b99007c6096de27849d1c7b040bca13cf73ea0956",
+  "bindings": [
+    {
+      "dimension_handle": "30",
+      "feature_handle": "2F",
+      "expected_mm": 160
+    },
+    {
+      "dimension_handle": "45",
+      "feature_handle": "44",
+      "expected_mm": 160
+    }
+  ],
+  "numeric_tol_mm": 1e-06
+}

@@ -1,0 +1,49 @@
+{
+  "inflight": {
+    "seq": 162,
+    "symbol": "APG",
+    "attempt": 1,
+    "page": 1
+  },
+  "rows": [
+    {
+      "item": {
+        "seq": 162,
+        "symbol": "APG",
+        "board": "HOSE",
+        "lane": "NEW",
+        "from": "2026-10-13",
+        "to": "2026-11-27",
+        "mode": "BACKFILL",
+        "lastCandleDate": null,
+        "baselineDays": [],
+        "baselineHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "status": "COMMITTED",
+      "commit": {
+        "seq": 162,
+        "symbol": "APG",
+        "targetSession": "2026-11-27",
+        "rowHash": "09b706bfe1b03b8a93530e5d9d181833ff1cdfe38b58a5245de8b3f9fb44f5cb"
+      }
+    },
+    {
+      "item": {
+        "seq": 163,
+        "symbol": "SMN",
+        "board": "HNX",
+        "lane": "NEW",
+        "from": "2026-10-13",
+        "to": "2026-11-27",
+        "mode": "BACKFILL",
+        "lastCandleDate": null,
+        "baselineDays": [],
+        "baselineHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "status": "PENDING",
+      "commit": null
+    }
+  ],
+  "all_committed_row_hashes_matched": 163,
+  "original_candles_verified": 952
+}

@@ -1,0 +1,54 @@
+[
+  {
+    "key": "05_hnx_profile_ceo",
+    "role": "HNX_DIRECTORY",
+    "request_url": "https://hnx.vn/cophieu-etfs/chi-tiet-chung-khoan-ny-ceo.html",
+    "timestamp": "2026-12-24T22:39:03.158378+07:00",
+    "transport": "windows_curl_schannel_strict_tls",
+    "ok": true,
+    "http_status": 200,
+    "final_url": "https://hnx.vn/vi-vn/cophieu-etfs/chi-tiet-chung-khoan-ny-ceo.html",
+    "redirected": true,
+    "num_redirects": 1,
+    "content_type": "text/html; charset=utf-8",
+    "bytes": 205829,
+    "sha256": "1e420cd2d5583e192c37e8cc73d77961a9fc15a9d9562f56115524323c033648",
+    "raw_file": "05_hnx_profile_ceo.html",
+    "headers_file": "05_hnx_profile_ceo.headers.txt",
+    "elapsed_seconds": 2.267,
+    "signals": {
+      "has_0101183550": true,
+      "has_CEO": true,
+      "has_HNX": true,
+      "has_VN000000CEO3": false,
+      "has_ceogroup": false,
+      "has_legal_name": false
+    }
+  },
+  {
+    "key": "06_vsdc_ad1_196270",
+    "role": "VSDC_DEPOSITORY",
+    "request_url": "https://vsdc.vn/vi/ad1/196270",
+    "timestamp": "2026-12-24T22:39:05.429553+07:00",
+    "transport": "windows_curl_schannel_strict_tls",
+    "ok": true,
+    "http_status": 200,
+    "final_url": "https://vsdc.vn/vi/ad1/196270",
+    "redirected": false,
+    "num_redirects": 0,
+    "content_type": "text/html; charset=utf-8",
+    "bytes": 71819,
+    "sha256": "3d8d448e5b9c47cd3c7847907e65d2f8eac869a9495295fef5b05227a4c4b887",
+    "raw_file": "06_vsdc_ad1_196270.html",
+    "headers_file": "06_vsdc_ad1_196270.headers.txt",
+    "elapsed_seconds": 0.341,
+    "signals": {
+      "has_0101183550": false,
+      "has_CEO": true,
+      "has_HNX": true,
+      "has_VN000000CEO3": true,
+      "has_ceogroup": false,
+      "has_legal_name": true
+    }
+  }
+]

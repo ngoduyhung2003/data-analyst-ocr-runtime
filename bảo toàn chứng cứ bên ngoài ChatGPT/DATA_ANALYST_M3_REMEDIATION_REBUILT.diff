@@ -1,0 +1,301 @@
+--- a/.github/workflows/ocr-runtime-ci.yml
++++ b/.github/workflows/ocr-runtime-ci.yml
+@@ -57,7 +57,7 @@
+         id: runtime_verify
+         if: ${{ !cancelled() && steps.build_image.outcome == 'success' }}
+         continue-on-error: true
+-        run: bash ci/verify_container_runtime.sh ocr-sandbox:ci-candidate ci_evidence 18080
++        run: bash ci/verify_container_runtime.sh ocr-sandbox:ci-candidate ci_evidence
+ 
+       - name: Package evidence, generate hashes and enforce 10 MB artifact ceiling
+         id: package_evidence
+--- a/SHA256SUMS.txt
++++ b/SHA256SUMS.txt
+@@ -1,4 +1,4 @@
+-02dce3e8327d65f069d94069f5052a1e04b7fe605befc230a9015688d54bba7b  .github/workflows/ocr-runtime-ci.yml
++c0c32900d6ba39ab02d4f0dae06c2fea58b7752f298fa9f201c7b20757eebe82  .github/workflows/ocr-runtime-ci.yml
+ 88843a0367db0e6acb6edd7e837b91106d4de18b7eb0c35b29d9747e844353ba  .gitignore
+ 034c73ff5b9e9b2d60667e7436e50881ba93d35abf14df271893574d0c6496c5  README.md
+ 9a702a80036f0d7fc7e5b1f8a9203edc1e353f52958b941720c77e37523a7ba4  SOURCE_PROVENANCE.md
+@@ -6,7 +6,7 @@
+ dadd10bd325ced25a403d817fafab7a9ef920d0cfae093d5fabb117a882aa57e  ci/audit_and_sbom.sh
+ ec3bb6c52364cb2c2ce3e6e64e5a440070752bb9fbce9f0fa230e329eaf14807  ci/install_pinned_audit_tools.sh
+ 5cdbbb0a15a4defaa5540801052c75a9dca2a17f222cae1587111b10d04e78ac  ci/package_evidence.sh
+-9f27ad74f73883d644e3aa77d027a4e8a69ae9dc3fa940400501768fb1374e6d  ci/verify_container_runtime.sh
++10122f9dd4f4e980d5615f7d6e429fe8aadf417bdc0830b346185e93ec677692  ci/verify_container_runtime.sh
+ 456c1a4954b246be65a452ac6514bd070c1cc2ce1ab7a2e84270b78684349dc0  ci/verify_source_integrity.sh
+ 801f45f5a45b1489c03be6b1c2e435a0bb2744c567c9e99739521d7c4adf2a2c  deploy/.dockerignore
+ a168f50c5705424cca3e64dc3619223cfc2a56d791b30198e2a5be016b3bf01e  deploy/Dockerfile
+@@ -15,5 +15,5 @@
+ 139b1aac8464cc6adb19eab2877c4c964079c09105309416c96593f1686cf56d  deploy/page_ocr.py
+ 0ccd3c8953cb2d216b8515fa0213b7e0687ec91ff272d586a99b28d4ed743419  deploy/requirements-linux-x86_64-cp313.lock
+ 2ccbde481554cc119ecad42caa6a8476c7d7a94679e98253d558cb92c291596b  tests/requirements-test.lock
+-73ea146ebf42e40ede3198628535f7962e7c161cc5f98abd8d86a547509b60b8  tests/test_container_http_synthetic.py
++6bf3d44e7b661bd63f411b4b21b9566919c674510afe7a8edda37263553eb9a3  tests/test_container_http_synthetic.py
+ cc4dbc1c0d0f411a5f75641d5d4f4223e636d66a7c94b24d1484e9d7a714bba5  tests/test_security.py
+--- a/ci/verify_container_runtime.sh
++++ b/ci/verify_container_runtime.sh
+@@ -3,7 +3,7 @@
+ 
+ IMAGE_TAG="${1:?Usage: verify_container_runtime.sh <image-tag>}"
+ EVIDENCE_DIR="${2:-ci_evidence}"
+-HOST_PORT="${3:-18080}"
++CONTAINER_PORT=10000
+ BASE_PYTHON_IMAGE="python:3.13-slim-trixie@sha256:e123d49d13f666b842ae2b925bf30703910481c67c89edc0a6b42e09d2b2168d"
+ CONTAINER_NAME="ocr-ci-verify-$$"
+ WORK_TMP="$(mktemp -d)"
+@@ -24,12 +24,12 @@
+ trap cleanup EXIT
+ 
+ # 1. Verify non-root user and fail-closed startup without secret
+-RUNTIME_UID="$(docker run --rm --entrypoint id "${IMAGE_TAG}" -u)"
++RUNTIME_UID="$(docker run --rm --network none --read-only --cap-drop=ALL --security-opt=no-new-privileges:true --entrypoint id "${IMAGE_TAG}" -u)"
+ echo "RUNTIME_UID=${RUNTIME_UID}" | tee "${EVIDENCE_DIR}/container_identity.txt"
+ test "${RUNTIME_UID}" = "10001"
+ 
+ set +e
+-docker run --rm --memory=256m --cpus=1 "${IMAGE_TAG}" \
++docker run --rm --network none --read-only --cap-drop=ALL --security-opt=no-new-privileges:true --memory=256m --cpus=1 "${IMAGE_TAG}" \
+   /opt/venv/bin/python -c "import app; app.load_config()" \
+   >"${EVIDENCE_DIR}/fail_closed_startup.log" 2>&1
+ FAIL_CLOSED_RC=$?
+@@ -41,7 +41,7 @@
+ echo "FAIL_CLOSED_MISSING_SECRET_RC=${FAIL_CLOSED_RC}" >> "${EVIDENCE_DIR}/container_identity.txt"
+ 
+ # 2. Capture container package, binary, traineddata, library and security-posture inventory (no pip in final image)
+-docker run --rm \
++docker run --rm --network none \
+   --read-only \
+   --cap-drop=ALL \
+   --security-opt=no-new-privileges:true \
+@@ -61,7 +61,7 @@
+     /usr/share/tesseract-ocr/5/tessdata/vie.traineddata \
+     /usr/share/tesseract-ocr/5/tessdata/configs/tsv
+   echo "=== LIBZSTD1 POLICY & VERSION (DSA-6657-1) ==="
+-  dpkg-query -W -f="${Package}=${Version}\n" libzstd1
++  dpkg-query -W -f="\${Package}=\${Version}\n" libzstd1
+   cat /usr/share/licenses/libzstd1-policy.txt
+   echo "=== PYTHON RUNTIME DISTRIBUTIONS (NO PIP) ==="
+   /opt/venv/bin/python -c "import importlib.util; from importlib.metadata import distributions; forbidden = (\"pip\",\"msgpack\",\"setuptools\",\"urllib3\",\"fitz\",\"pymupdf\"); assert all(importlib.util.find_spec(m) is None for m in forbidden); print(\"\n\".join(sorted(f\"{d.metadata[chr(78)+chr(97)+chr(109)+chr(101)]}=={d.version}\" for d in distributions())))"
+@@ -93,11 +93,11 @@
+   --security-opt=no-new-privileges:true \
+   --memory=512m --memory-swap=512m \
+   --cpus=1 \
+-  -v "${PWD}:/work:ro" \
++  -v "${PWD}/tests:/work/tests:ro" \
+   -v "${TESTDEPS_DIR}:/testdeps:ro" \
+   --entrypoint /opt/venv/bin/python \
+-  -e PYTHONPATH=/testdeps \
+-  "${IMAGE_TAG}" /work/tests/test_security.py | tee "${EVIDENCE_DIR}/security_tests.log"
++  -e PYTHONPATH=/app:/testdeps \
++  "${IMAGE_TAG}" -c 'import app, runpy; from pathlib import Path; assert Path(app.__file__).resolve() == Path("/app/app.py"); assert not Path("/work/deploy").exists(); runpy.run_path("/work/tests/test_security.py", run_name="__main__")' | tee "${EVIDENCE_DIR}/security_tests.log"
+ grep -Fx "SUMMARY 46 PASS" "${EVIDENCE_DIR}/security_tests.log"
+ 
+ # 4. Generate synthetic image-only PDF in temporary folder (deleted on exit, never uploaded)
+@@ -116,7 +116,7 @@
+ EPHEMERAL_SECRET="$(python3 -c 'import secrets; print(secrets.token_hex(32))')"
+ 
+ # 5. Start hardened candidate container and run synthetic HTTP + restart verification
+-docker run -d \
++docker run -d --network none \
+   --name "${CONTAINER_NAME}" \
+   --read-only \
+   --tmpfs /tmp:rw,noexec,nosuid,size=128m \
+@@ -124,19 +124,20 @@
+   --security-opt=no-new-privileges:true \
+   --memory=512m --memory-swap=512m \
+   --cpus=1 \
+-  -p "127.0.0.1:${HOST_PORT}:10000" \
+   -e "OCR_SANDBOX_SECRET=${EPHEMERAL_SECRET}" \
+   -e "OCR_SANDBOX_PDF_SHA256=${SYNTH_SHA}" \
+   -e "OCR_SANDBOX_PAGES=1" \
+   "${IMAGE_TAG}" >/dev/null
+ 
+ python3 tests/test_container_http_synthetic.py \
+-  --base-url "http://127.0.0.1:${HOST_PORT}" \
++  --container-port "${CONTAINER_PORT}" \
+   --secret "${EPHEMERAL_SECRET}" \
+   --pdf "${WORK_TMP}/synthetic.pdf" \
+   --container-name "${CONTAINER_NAME}" \
+   --out-dir "${EVIDENCE_DIR}" | tee "${EVIDENCE_DIR}/http_synthetic_tests.log"
+ 
++docker inspect --format '{{.HostConfig.NetworkMode}}' "${CONTAINER_NAME}" | grep -Fx none
++test -z "$(docker port "${CONTAINER_NAME}")"
+ docker stats --no-stream "${CONTAINER_NAME}" > "${EVIDENCE_DIR}/container_stats.txt"
+ docker inspect --format 'Image={{.Image}} User={{.Config.User}} ReadOnlyRootfs={{.HostConfig.ReadonlyRootfs}} MemoryLimit={{.HostConfig.Memory}} NanoCpus={{.HostConfig.NanoCpus}} RestartCount={{.RestartCount}}' "${CONTAINER_NAME}" \
+   > "${EVIDENCE_DIR}/container_inspect_safe.txt"
+--- a/tests/test_container_http_synthetic.py
++++ b/tests/test_container_http_synthetic.py
+@@ -6,14 +6,13 @@
+ import argparse
+ import hashlib
+ import hmac
+-import http.client
++import base64
+ import json
+ import secrets
+ import subprocess
+ import sys
+ import time
+ from pathlib import Path
+-from urllib.parse import urlparse
+ 
+ VERSION = "ocr-sandbox-v0.1.2"
+ ENG_SHA256 = "7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2"
+@@ -64,26 +63,44 @@
+     return headers
+ 
+ 
+-def http_req(host: str, port: int, method: str, path: str, headers=None, body=None):
+-    conn = http.client.HTTPConnection(host, port, timeout=60)
+-    try:
+-        conn.request(method, path, body=body, headers=headers or {})
+-        resp = conn.getresponse()
+-        raw = resp.read()
+-        return resp.status, raw
+-    finally:
+-        conn.close()
+-
+-
+-def wait_ready(host: str, port: int) -> dict:
++# The runner sends a framed request on stdin to a short-lived process inside
++# the container. No published port, no bridge network, no secret in exec argv.
++# HTTP is still real HTTP over the isolated container's loopback interface.
++_EXEC_HTTP = r"""
++import base64, http.client, json, sys
++q = json.load(sys.stdin)
++body = None if q['body'] is None else base64.b64decode(q['body'], validate=True)
++conn = http.client.HTTPConnection('127.0.0.1', q['port'], timeout=60)
++try:
++    conn.request(q['method'], q['path'], body=body, headers=q['headers'])
++    resp = conn.getresponse()
++    print(json.dumps({'status': resp.status, 'body': base64.b64encode(resp.read()).decode('ascii')}))
++finally:
++    conn.close()
++"""
++
++
++def http_req(container_name: str, port: int, method: str, path: str, headers=None, body=None):
++    request = json.dumps({"port": port, "method": method, "path": path,
++                          "headers": headers or {},
++                          "body": None if body is None else base64.b64encode(body).decode("ascii")}).encode("utf-8")
++    proc = subprocess.run(["docker", "exec", "-i", container_name,
++                           "/opt/venv/bin/python", "-c", _EXEC_HTTP],
++                          input=request, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
++                          timeout=70, check=True)
++    reply = json.loads(proc.stdout)
++    return int(reply["status"]), base64.b64decode(reply["body"], validate=True)
++
++
++def wait_ready(container_name: str, port: int) -> dict:
+     for _ in range(120):
+         try:
+-            status, raw = http_req(host, port, "GET", "/healthz")
++            status, raw = http_req(container_name, port, "GET", "/healthz")
+             if status == 200:
+                 data = json.loads(raw.decode("utf-8"))
+                 if data.get("status") == "ready":
+                     return data
+-        except (OSError, http.client.HTTPException, json.JSONDecodeError):
++        except (OSError, subprocess.CalledProcessError, subprocess.TimeoutExpired, ValueError, KeyError):
+             pass
+         time.sleep(0.25)
+     raise RuntimeError("Container /healthz readiness timeout")
+@@ -100,10 +117,7 @@
+             assert_no_verified(item)
+ 
+ 
+-def run_http_tests(base_url: str, secret_hex: str, pdf_path: Path, container_name: str, out_dir: Path) -> None:
+-    parsed = urlparse(base_url)
+-    host = parsed.hostname or "127.0.0.1"
+-    port = parsed.port or 80
++def run_http_tests(port: int, secret_hex: str, pdf_path: Path, container_name: str, out_dir: Path) -> None:
+     out_dir.mkdir(parents=True, exist_ok=True)
+ 
+     pdf_bytes = pdf_path.read_bytes()
+@@ -121,18 +135,18 @@
+         checks += 1
+         print(f"PASS {label}", flush=True)
+ 
+-    health = wait_ready(host, port)
++    health = wait_ready(container_name, port)
+     boot_id = health["boot_id"]
+     ck(health.get("version") == VERSION, "healthz ready and version matches")
+ 
+     post_hdrs = sign_headers(secret_hex, boot_id, "POST", job_path, job_id, pages, pdf_sha, pdf_size)
+-    st, raw = http_req(host, port, "POST", job_path, headers=post_hdrs, body=pdf_bytes)
++    st, raw = http_req(container_name, port, "POST", job_path, headers=post_hdrs, body=pdf_bytes)
+     ck(st == 202, "synthetic image-only PDF upload admitted (202)")
+ 
+     final_state = None
+     for _ in range(240):
+         get_hdrs = sign_headers(secret_hex, boot_id, "GET", job_path, job_id)
+-        st, raw = http_req(host, port, "GET", job_path, headers=get_hdrs)
++        st, raw = http_req(container_name, port, "GET", job_path, headers=get_hdrs)
+         ck(st == 200, "poll job status 200")
+         state = json.loads(raw.decode("utf-8"))
+         if state.get("status") != "RUNNING":
+@@ -146,7 +160,7 @@
+ 
+     page_path = f"{job_path}/pages/1"
+     pg_hdrs = sign_headers(secret_hex, boot_id, "GET", page_path, job_id)
+-    st, raw = http_req(host, port, "GET", page_path, headers=pg_hdrs)
++    st, raw = http_req(container_name, port, "GET", page_path, headers=pg_hdrs)
+     ck(st == 200, "fetch synthetic page 1 evidence (200)")
+     page_data = json.loads(raw.decode("utf-8"))
+ 
+@@ -187,22 +201,22 @@
+     old_get = sign_headers(secret_hex, boot_id, "GET", job_path, job_id)
+     old_del = sign_headers(secret_hex, boot_id, "DELETE", job_path, job_id)
+     ack_hdrs = sign_headers(secret_hex, boot_id, "DELETE", job_path, job_id)
+-    st, raw = http_req(host, port, "DELETE", job_path, headers=ack_hdrs)
++    st, raw = http_req(container_name, port, "DELETE", job_path, headers=ack_hdrs)
+     ck(st == 200 and json.loads(raw.decode("utf-8")).get("status") == "ACKNOWLEDGED", "ACK after readback")
+ 
+     subprocess.run(["docker", "restart", container_name], check=True)
+-    health2 = wait_ready(host, port)
++    health2 = wait_ready(container_name, port)
+     boot_id2 = health2["boot_id"]
+     ck(boot_id2 != boot_id, "container restart changed boot_id")
+ 
+-    st, _ = http_req(host, port, "GET", job_path, headers=old_get)
++    st, _ = http_req(container_name, port, "GET", job_path, headers=old_get)
+     ck(st == 401, "old GET rejected after container restart")
+-    st, _ = http_req(host, port, "DELETE", job_path, headers=old_del)
++    st, _ = http_req(container_name, port, "DELETE", job_path, headers=old_del)
+     ck(st == 401, "old DELETE rejected after container restart")
+-    st, _ = http_req(host, port, "POST", job_path, headers=post_hdrs, body=pdf_bytes)
++    st, _ = http_req(container_name, port, "POST", job_path, headers=post_hdrs, body=pdf_bytes)
+     ck(st == 401, "old POST rejected after container restart")
+     fresh_get = sign_headers(secret_hex, boot_id2, "GET", job_path, job_id)
+-    st, _ = http_req(host, port, "GET", job_path, headers=fresh_get)
++    st, _ = http_req(container_name, port, "GET", job_path, headers=fresh_get)
+     ck(st == 404, "fresh GET returns 404 UNKNOWN_JOB after restart")
+ 
+     print("SYNTHETIC_FIXTURE_ONLY: DOES_NOT_PROVE_AAN_OCR_PASS", flush=True)
+@@ -213,7 +227,7 @@
+ def main() -> int:
+     ap = argparse.ArgumentParser()
+     ap.add_argument("--generate-synthetic-pdf", type=Path)
+-    ap.add_argument("--base-url")
++    ap.add_argument("--container-port", type=int, default=10000)
+     ap.add_argument("--secret")
+     ap.add_argument("--pdf", type=Path)
+     ap.add_argument("--container-name")
+@@ -224,10 +238,12 @@
+         generate_synthetic_pdf(args.generate_synthetic_pdf)
+         return 0
+ 
+-    if not all([args.base_url, args.secret, args.pdf, args.container_name, args.out_dir]):
+-        ap.error("HTTP test mode requires --base-url, --secret, --pdf, --container-name, --out-dir")
+-
+-    run_http_tests(args.base_url, args.secret, args.pdf, args.container_name, args.out_dir)
++    if not all([args.secret, args.pdf, args.container_name, args.out_dir]):
++        ap.error("HTTP test mode requires --secret, --pdf, --container-name, --out-dir")
++    if not 1 <= args.container_port <= 65535:
++        ap.error("invalid container port")
++
++    run_http_tests(args.container_port, args.secret, args.pdf, args.container_name, args.out_dir)
+     return 0
+ 
+ 

@@ -1,0 +1,36 @@
+{
+  "policyVersion": "1.0.0-offline-candidate",
+  "baselineDoc": "agy-customizations/docs/hooks.md",
+  "baselineSha256": "2C3603854BCFD8E662CD44D2C1DDECB8621F2A65D5E823BAACE037588198DF5A",
+  "supportedEvents": ["PreToolUse", "PostToolUse"],
+  "decisions": ["allow", "deny", "force_ask"],
+  "defaultDecision": "deny",
+  "forbiddenOutputFields": ["permissionOverrides", "overwrite"],
+  "toolAllowlist": {
+    "read_file": {
+      "requiredArgs": ["Path"],
+      "scope": "fixtures_only"
+    },
+    "write_file": {
+      "requiredArgs": ["Path", "Content"],
+      "scope": "sandbox_out_only"
+    },
+    "edit_file": {
+      "requiredArgs": ["Path", "Target", "Replacement"],
+      "scope": "sandbox_out_only"
+    },
+    "run_command": {
+      "requiredArgs": ["CommandLine"],
+      "scope": "synthetic_command_allowlist"
+    }
+  },
+  "evidenceLogFields": [
+    "timestamp",
+    "toolCallId",
+    "toolName",
+    "decision",
+    "policyRuleId",
+    "reasonCode",
+    "policyVersion"
+  ]
+}

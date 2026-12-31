@@ -1,0 +1,21 @@
+v24.24.0
+DA_A2_R02_GasFixture.gs SYNTAX PASS
+test_gas_fixture_r01.cjs SYNTAX PASS
+=== GAS FIXTURE R01 OFFLINE VERIFICATION ===
+PASS GAS global scope co-existence with Ma.gs and R02 SangLocThiTruong.gs (zero symbol collision)
+MEASURE directory_records=2269 chunks=5 dir_bytes=29679 inv1_requests=2 inv2_requests=6 total_requests=8 finished=7 fresh=7 checkpoint_bytes=3603 ohlc_run_rows=2
+PASS Preflight -> Persist (Inv1) -> Resume (Inv2) across independent VMs: 2,269 records, 8 requests, 7 fresh, 2 OHLC_RUN, 0 network
+PASS Real Google Sheets Date coercion roundtrip (Persist -> Resume -> Rollback)
+PASS Receipt dedup on replay preserves SUMMARY & OHLC_RUN; tampered OHLC_RUN fails closed
+PASS FAIL-CLOSED [1/6] missing chunk blocks resume with 0 OHLC/auth/dir calls
+PASS FAIL-CLOSED [2/6] wrong hash (tampered chunk) blocks resume with 0 OHLC/auth/dir calls
+PASS FAIL-CLOSED [3/6] wrong day blocks resume AND R02 loader never reuses prior-day snapshot
+PASS FAIL-CLOSED [4/6] namespace collision, unsafe namespace, and scratch range collision block with 0 writes
+PASS FAIL-CLOSED [5/6] insufficient capacity (Properties preflight, dynamic overflow, 9KB limit, Sheets bounds & no insertSheet/insertRows)
+PASS FAIL-CLOSED [6/6] unexpected network, SSI auth/secret access, Gemini, MailApp, ScriptApp all hard-blocked
+PASS Rollback ownership guard blocks missing/mismatched ownership without deleting or clearing anything
+PASS Rollback readback detects failed property delete and failed sheet cell clear
+PASS Rollback recovers cleanly after interrupted persist (PERSIST_STARTED) with readback
+PASS R02 serialization/classification preserved: stale, empty NO_DATA, invalid reset header, dailyQuotaStatus
+PASS B03 scratch adapter hard-blocks out-of-bounds getRange, appendRow overflow, deleteRows, and clear
+TOTAL 15/15

@@ -1,0 +1,390 @@
+{
+  "policy_status": "TEST_ONLY_NOT_APPROVED_VEX",
+  "required_trivy_version": "0.76.2",
+  "expected_artifact_binding": {
+    "binding_mode": "FULL_ARTIFACT_CONTENT_BINDING_V1",
+    "image_config_id": "sha256:e270ec3b152b505b4758abea4ba239f36dc4b41f7863840875c0a0e30cc3d9b4",
+    "diff_ids": [
+      "sha256:cd0e2cbf87bf07fb287ef2ea2907f8647ed5391c06ec2f0e9f2116bc21a7dec2"
+    ],
+    "full_rootfs_file_count": 3,
+    "full_rootfs_manifest_sha256": "54cb8fe40c3e1773cd5728267c7dfa47b9c5fddad64ffe61982e38a018771e7b",
+    "package_file_hashes_sha256": "5f1891d138c030292e17eb96d564fb7ee242dd4ad25f548e870153224ed355a2"
+  },
+  "expected_entries": [
+    {
+      "cve": "CVE-2025-69720",
+      "package": "libncursesw6",
+      "installed_version": "6.5+20250216-2",
+      "epoch": null,
+      "arch": "amd64",
+      "distro": "debian-13.8",
+      "severity": "HIGH",
+      "image_purl": "pkg:deb/debian/libncursesw6@6.5%2B20250216-2?arch=amd64&distro=debian-13.8",
+      "sbom_purl": "pkg:deb/debian/libncursesw6@6.5%2B20250216-2?arch=amd64&distro=debian-13.8&upstream=ncurses"
+    },
+    {
+      "cve": "CVE-2025-69720",
+      "package": "libtinfo6",
+      "installed_version": "6.5+20250216-2",
+      "epoch": null,
+      "arch": "amd64",
+      "distro": "debian-13.8",
+      "severity": "HIGH",
+      "image_purl": "pkg:deb/debian/libtinfo6@6.5%2B20250216-2?arch=amd64&distro=debian-13.8",
+      "sbom_purl": "pkg:deb/debian/libtinfo6@6.5%2B20250216-2?arch=amd64&distro=debian-13.8&upstream=ncurses"
+    },
+    {
+      "cve": "CVE-2025-69720",
+      "package": "ncurses-base",
+      "installed_version": "6.5+20250216-2",
+      "epoch": null,
+      "arch": "all",
+      "distro": "debian-13.8",
+      "severity": "HIGH",
+      "image_purl": "pkg:deb/debian/ncurses-base@6.5%2B20250216-2?arch=all&distro=debian-13.8",
+      "sbom_purl": "pkg:deb/debian/ncurses-base@6.5%2B20250216-2?arch=all&distro=debian-13.8&upstream=ncurses"
+    },
+    {
+      "cve": "CVE-2026-107494",
+      "package": "openssl-provider-legacy",
+      "installed_version": "3.5.9-1~deb13u1",
+      "epoch": null,
+      "arch": "amd64",
+      "distro": "debian-13.8",
+      "severity": "HIGH",
+      "image_purl": "pkg:deb/debian/openssl-provider-legacy@3.5.9-1~deb13u1?arch=amd64&distro=debian-13.8",
+      "sbom_purl": "pkg:deb/debian/openssl-provider-legacy@3.5.9-1~deb13u1?arch=amd64&distro=debian-13.8&upstream=openssl"
+    },
+    {
+      "cve": "CVE-2026-124709",
+      "package": "openssl-provider-legacy",
+      "installed_version": "3.5.9-1~deb13u1",
+      "epoch": null,
+      "arch": "amd64",
+      "distro": "debian-13.8",
+      "severity": "HIGH",
+      "image_purl": "pkg:deb/debian/openssl-provider-legacy@3.5.9-1~deb13u1?arch=amd64&distro=debian-13.8",
+      "sbom_purl": "pkg:deb/debian/openssl-provider-legacy@3.5.9-1~deb13u1?arch=amd64&distro=debian-13.8&upstream=openssl"
+    },
+    {
+      "cve": "CVE-2026-16742",
+      "package": "libsystemd0",
+      "installed_version": "257.13-1~deb13u1",
+      "epoch": null,
+      "arch": "amd64",
+      "distro": "debian-13.8",
+      "severity": "HIGH",
+      "image_purl": "pkg:deb/debian/libsystemd0@257.13-1~deb13u1?arch=amd64&distro=debian-13.8",
+      "sbom_purl": "pkg:deb/debian/libsystemd0@257.13-1~deb13u1?arch=amd64&distro=debian-13.8&upstream=systemd"
+    },
+    {
+      "cve": "CVE-2026-16742",
+      "package": "libudev1",
+      "installed_version": "257.13-1~deb13u1",
+      "epoch": null,
+      "arch": "amd64",
+      "distro": "debian-13.8",
+      "severity": "HIGH",
+      "image_purl": "pkg:deb/debian/libudev1@257.13-1~deb13u1?arch=amd64&distro=debian-13.8",
+      "sbom_purl": "pkg:deb/debian/libudev1@257.13-1~deb13u1?arch=amd64&distro=debian-13.8&upstream=systemd"
+    },
+    {
+      "cve": "CVE-2026-76642",
+      "package": "bsdutils",
+      "installed_version": "1:2.41.5-0+deb13u1",
+      "epoch": "1",
+      "arch": "amd64",
+      "distro": "debian-13.8",
+      "severity": "HIGH",
+      "image_purl": "pkg:deb/debian/bsdutils@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&epoch=1",
+      "sbom_purl": "pkg:deb/debian/bsdutils@1%3A2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&upstream=util-linux%402.41.5-0%2Bdeb13u1"
+    },
+    {
+      "cve": "CVE-2026-76642",
+      "package": "libblkid1",
+      "installed_version": "2.41.5-0+deb13u1",
+      "epoch": null,
+      "arch": "amd64",
+      "distro": "debian-13.8",
+      "severity": "HIGH",
+      "image_purl": "pkg:deb/debian/libblkid1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8",
+      "sbom_purl": "pkg:deb/debian/libblkid1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&upstream=util-linux"
+    },
+    {
+      "cve": "CVE-2026-76642",
+      "package": "liblastlog2-2",
+      "installed_version": "2.41.5-0+deb13u1",
+      "epoch": null,
+      "arch": "amd64",
+      "distro": "debian-13.8",
+      "severity": "HIGH",
+      "image_purl": "pkg:deb/debian/liblastlog2-2@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8",
+      "sbom_purl": "pkg:deb/debian/liblastlog2-2@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&upstream=util-linux"
+    },
+    {
+      "cve": "CVE-2026-76642",
+      "package": "libsmartcols1",
+      "installed_version": "2.41.5-0+deb13u1",
+      "epoch": null,
+      "arch": "amd64",
+      "distro": "debian-13.8",
+      "severity": "HIGH",
+      "image_purl": "pkg:deb/debian/libsmartcols1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8",
+      "sbom_purl": "pkg:deb/debian/libsmartcols1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&upstream=util-linux"
+    },
+    {
+      "cve": "CVE-2026-76642",
+      "package": "libuuid1",
+      "installed_version": "2.41.5-0+deb13u1",
+      "epoch": null,
+      "arch": "amd64",
+      "distro": "debian-13.8",
+      "severity": "HIGH",
+      "image_purl": "pkg:deb/debian/libuuid1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8",
+      "sbom_purl": "pkg:deb/debian/libuuid1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&upstream=util-linux"
+    },
+    {
+      "cve": "CVE-2026-76642",
+      "package": "login",
+      "installed_version": "1:4.16.0-2+really2.41.5-0+deb13u1",
+      "epoch": "1",
+      "arch": "amd64",
+      "distro": "debian-13.8",
+      "severity": "HIGH",
+      "image_purl": "pkg:deb/debian/login@4.16.0-2%2Breally2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&epoch=1",
+      "sbom_purl": "pkg:deb/debian/login@1%3A4.16.0-2%2Breally2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&upstream=util-linux%402.41.5-0%2Bdeb13u1"
+    },
+    {
+      "cve": "CVE-2026-78408",
+      "package": "bsdutils",
+      "installed_version": "1:2.41.5-0+deb13u1",
+      "epoch": "1",
+      "arch": "amd64",
+      "distro": "debian-13.8",
+      "severity": "HIGH",
+      "image_purl": "pkg:deb/debian/bsdutils@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&epoch=1",
+      "sbom_purl": "pkg:deb/debian/bsdutils@1%3A2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&upstream=util-linux%402.41.5-0%2Bdeb13u1"
+    },
+    {
+      "cve": "CVE-2026-78408",
+      "package": "libblkid1",
+      "installed_version": "2.41.5-0+deb13u1",
+      "epoch": null,
+      "arch": "amd64",
+      "distro": "debian-13.8",
+      "severity": "HIGH",
+      "image_purl": "pkg:deb/debian/libblkid1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8",
+      "sbom_purl": "pkg:deb/debian/libblkid1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&upstream=util-linux"
+    },
+    {
+      "cve": "CVE-2026-78408",
+      "package": "liblastlog2-2",
+      "installed_version": "2.41.5-0+deb13u1",
+      "epoch": null,
+      "arch": "amd64",
+      "distro": "debian-13.8",
+      "severity": "HIGH",
+      "image_purl": "pkg:deb/debian/liblastlog2-2@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8",
+      "sbom_purl": "pkg:deb/debian/liblastlog2-2@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&upstream=util-linux"
+    },
+    {
+      "cve": "CVE-2026-78408",
+      "package": "libmount1",
+      "installed_version": "2.41.5-0+deb13u1",
+      "epoch": null,
+      "arch": "amd64",
+      "distro": "debian-13.8",
+      "severity": "HIGH",
+      "image_purl": "pkg:deb/debian/libmount1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8",
+      "sbom_purl": "pkg:deb/debian/libmount1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&upstream=util-linux"
+    },
+    {
+      "cve": "CVE-2026-78408",
+      "package": "libsmartcols1",
+      "installed_version": "2.41.5-0+deb13u1",
+      "epoch": null,
+      "arch": "amd64",
+      "distro": "debian-13.8",
+      "severity": "HIGH",
+      "image_purl": "pkg:deb/debian/libsmartcols1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8",
+      "sbom_purl": "pkg:deb/debian/libsmartcols1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&upstream=util-linux"
+    },
+    {
+      "cve": "CVE-2026-78408",
+      "package": "libuuid1",
+      "installed_version": "2.41.5-0+deb13u1",
+      "epoch": null,
+      "arch": "amd64",
+      "distro": "debian-13.8",
+      "severity": "HIGH",
+      "image_purl": "pkg:deb/debian/libuuid1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8",
+      "sbom_purl": "pkg:deb/debian/libuuid1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&upstream=util-linux"
+    },
+    {
+      "cve": "CVE-2026-78408",
+      "package": "login",
+      "installed_version": "1:4.16.0-2+really2.41.5-0+deb13u1",
+      "epoch": "1",
+      "arch": "amd64",
+      "distro": "debian-13.8",
+      "severity": "HIGH",
+      "image_purl": "pkg:deb/debian/login@4.16.0-2%2Breally2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&epoch=1",
+      "sbom_purl": "pkg:deb/debian/login@1%3A4.16.0-2%2Breally2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&upstream=util-linux%402.41.5-0%2Bdeb13u1"
+    },
+    {
+      "cve": "CVE-2026-78408",
+      "package": "mount",
+      "installed_version": "2.41.5-0+deb13u1",
+      "epoch": null,
+      "arch": "amd64",
+      "distro": "debian-13.8",
+      "severity": "HIGH",
+      "image_purl": "pkg:deb/debian/mount@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8",
+      "sbom_purl": "pkg:deb/debian/mount@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&upstream=util-linux"
+    },
+    {
+      "cve": "CVE-2026-78409",
+      "package": "bsdutils",
+      "installed_version": "1:2.41.5-0+deb13u1",
+      "epoch": "1",
+      "arch": "amd64",
+      "distro": "debian-13.8",
+      "severity": "HIGH",
+      "image_purl": "pkg:deb/debian/bsdutils@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&epoch=1",
+      "sbom_purl": "pkg:deb/debian/bsdutils@1%3A2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&upstream=util-linux%402.41.5-0%2Bdeb13u1"
+    },
+    {
+      "cve": "CVE-2026-78409",
+      "package": "libblkid1",
+      "installed_version": "2.41.5-0+deb13u1",
+      "epoch": null,
+      "arch": "amd64",
+      "distro": "debian-13.8",
+      "severity": "HIGH",
+      "image_purl": "pkg:deb/debian/libblkid1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8",
+      "sbom_purl": "pkg:deb/debian/libblkid1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&upstream=util-linux"
+    },
+    {
+      "cve": "CVE-2026-78409",
+      "package": "liblastlog2-2",
+      "installed_version": "2.41.5-0+deb13u1",
+      "epoch": null,
+      "arch": "amd64",
+      "distro": "debian-13.8",
+      "severity": "HIGH",
+      "image_purl": "pkg:deb/debian/liblastlog2-2@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8",
+      "sbom_purl": "pkg:deb/debian/liblastlog2-2@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&upstream=util-linux"
+    },
+    {
+      "cve": "CVE-2026-78409",
+      "package": "libsmartcols1",
+      "installed_version": "2.41.5-0+deb13u1",
+      "epoch": null,
+      "arch": "amd64",
+      "distro": "debian-13.8",
+      "severity": "HIGH",
+      "image_purl": "pkg:deb/debian/libsmartcols1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8",
+      "sbom_purl": "pkg:deb/debian/libsmartcols1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&upstream=util-linux"
+    },
+    {
+      "cve": "CVE-2026-78409",
+      "package": "libuuid1",
+      "installed_version": "2.41.5-0+deb13u1",
+      "epoch": null,
+      "arch": "amd64",
+      "distro": "debian-13.8",
+      "severity": "HIGH",
+      "image_purl": "pkg:deb/debian/libuuid1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8",
+      "sbom_purl": "pkg:deb/debian/libuuid1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&upstream=util-linux"
+    },
+    {
+      "cve": "CVE-2026-78409",
+      "package": "login",
+      "installed_version": "1:4.16.0-2+really2.41.5-0+deb13u1",
+      "epoch": "1",
+      "arch": "amd64",
+      "distro": "debian-13.8",
+      "severity": "HIGH",
+      "image_purl": "pkg:deb/debian/login@4.16.0-2%2Breally2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&epoch=1",
+      "sbom_purl": "pkg:deb/debian/login@1%3A4.16.0-2%2Breally2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&upstream=util-linux%402.41.5-0%2Bdeb13u1"
+    },
+    {
+      "cve": "CVE-2026-78410",
+      "package": "bsdutils",
+      "installed_version": "1:2.41.5-0+deb13u1",
+      "epoch": "1",
+      "arch": "amd64",
+      "distro": "debian-13.8",
+      "severity": "HIGH",
+      "image_purl": "pkg:deb/debian/bsdutils@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&epoch=1",
+      "sbom_purl": "pkg:deb/debian/bsdutils@1%3A2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&upstream=util-linux%402.41.5-0%2Bdeb13u1"
+    },
+    {
+      "cve": "CVE-2026-78410",
+      "package": "libblkid1",
+      "installed_version": "2.41.5-0+deb13u1",
+      "epoch": null,
+      "arch": "amd64",
+      "distro": "debian-13.8",
+      "severity": "HIGH",
+      "image_purl": "pkg:deb/debian/libblkid1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8",
+      "sbom_purl": "pkg:deb/debian/libblkid1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&upstream=util-linux"
+    },
+    {
+      "cve": "CVE-2026-78410",
+      "package": "liblastlog2-2",
+      "installed_version": "2.41.5-0+deb13u1",
+      "epoch": null,
+      "arch": "amd64",
+      "distro": "debian-13.8",
+      "severity": "HIGH",
+      "image_purl": "pkg:deb/debian/liblastlog2-2@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8",
+      "sbom_purl": "pkg:deb/debian/liblastlog2-2@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&upstream=util-linux"
+    },
+    {
+      "cve": "CVE-2026-78410",
+      "package": "libsmartcols1",
+      "installed_version": "2.41.5-0+deb13u1",
+      "epoch": null,
+      "arch": "amd64",
+      "distro": "debian-13.8",
+      "severity": "HIGH",
+      "image_purl": "pkg:deb/debian/libsmartcols1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8",
+      "sbom_purl": "pkg:deb/debian/libsmartcols1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&upstream=util-linux"
+    },
+    {
+      "cve": "CVE-2026-78410",
+      "package": "libuuid1",
+      "installed_version": "2.41.5-0+deb13u1",
+      "epoch": null,
+      "arch": "amd64",
+      "distro": "debian-13.8",
+      "severity": "HIGH",
+      "image_purl": "pkg:deb/debian/libuuid1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8",
+      "sbom_purl": "pkg:deb/debian/libuuid1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&upstream=util-linux"
+    },
+    {
+      "cve": "CVE-2026-78410",
+      "package": "login",
+      "installed_version": "1:4.16.0-2+really2.41.5-0+deb13u1",
+      "epoch": "1",
+      "arch": "amd64",
+      "distro": "debian-13.8",
+      "severity": "HIGH",
+      "image_purl": "pkg:deb/debian/login@4.16.0-2%2Breally2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&epoch=1",
+      "sbom_purl": "pkg:deb/debian/login@1%3A4.16.0-2%2Breally2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&upstream=util-linux%402.41.5-0%2Bdeb13u1"
+    },
+    {
+      "cve": "CVE-2026-9538",
+      "package": "perl-base",
+      "installed_version": "5.40.1-6+deb13u1",
+      "epoch": null,
+      "arch": "amd64",
+      "distro": "debian-13.8",
+      "severity": "HIGH",
+      "image_purl": "pkg:deb/debian/perl-base@5.40.1-6%2Bdeb13u1?arch=amd64&distro=debian-13.8",
+      "sbom_purl": "pkg:deb/debian/perl-base@5.40.1-6%2Bdeb13u1?arch=amd64&distro=debian-13.8&upstream=perl"
+    }
+  ]
+}

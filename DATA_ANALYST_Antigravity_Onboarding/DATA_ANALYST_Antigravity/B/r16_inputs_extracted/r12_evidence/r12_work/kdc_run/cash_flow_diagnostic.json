@@ -1,0 +1,9 @@
+{
+  "rule": "TT99_B03A_LABEL_CODE_CONFLICT_DIAGNOSTIC_V1",
+  "status": "NOT_APPLICABLE",
+  "financial_status": "NEEDS_REVIEW",
+  "verification_status": "NOT_PERFORMED",
+  "normalized_value_vnd": null,
+  "document_sha256": "40013ea1bf1e990e144a5e9e6a404197d792c810af5c13f1e5c14c4c05697352",
+  "reason": "NO_CFO_LABEL_BLOCKER"
+}

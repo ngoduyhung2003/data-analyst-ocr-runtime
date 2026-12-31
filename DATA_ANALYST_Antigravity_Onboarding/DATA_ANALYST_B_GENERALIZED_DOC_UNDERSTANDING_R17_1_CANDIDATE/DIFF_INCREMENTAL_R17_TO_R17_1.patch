@@ -1,0 +1,459 @@
+--- r17/r03_r16/src/deploy/coordinate_binder.py
++++ r17_1/r03_r16/src/deploy/coordinate_binder.py
+@@ -742,11 +742,13 @@
+     _CONT_END_RE = re.compile(r"\bden ngay\s+" + _DATE_TEXT + r"\s*$")
+ 
+     for ln_idx, segs in enumerate(line_segments):
+-        # Skip comparative multi-column table header rows (e.g., 'Từ ngày 01/01/2026 | Từ ngày 01/01/2025')
+-        # so prior-year column headers are never misread as conflicting document-level period ranges.
+-        tu_ngay_seg_count = sum(
+-            1 for s in segs
+-            if re.match(r"^tu ngay\s+" + _DATE_TEXT + r"\s*$", re.sub(r"\s+", " ", fold(" ".join(t["text"] for t in s))).strip())
++        # Skip comparative multi-column table header rows (e.g., 'Từ ngày 01/01/2026 | Từ ngày 01/01/2025'
++        # or 'đến ngày 30/09/2026 | đến ngày 30/09/2025') so comparative column headers are never
++        # misread as conflicting document-level period ranges.
++        full_ln_f = re.sub(r"\s+", " ", fold(" ".join(t["text"] for s in segs for t in s))).strip()
++        is_comparative_col_date_row = (
++            len(re.findall(r"\b\d{1,2}[./-]\d{1,2}[./-]\d{4}\b", full_ln_f)) >= 2
++            and not re.search(r"\btu\s+ngay\s+\d{1,2}[./-]\d{1,2}[./-]\d{4}\s+den\s+ngay\s+\d{1,2}[./-]\d{1,2}[./-]\d{4}\b", full_ln_f)
+         )
+         # Evaluate each horizontally separated header block (e.g., left issuer vs right Mẫu số/Thông tư)
+         for seg in segs:
+@@ -754,7 +756,7 @@
+             f = re.sub(r"\s+", " ", fold(raw)).strip()
+             if not f or f in ("|", "-", "_", "="):
+                 continue
+-            if tu_ngay_seg_count >= 2 and re.match(r"^tu ngay\s+" + _DATE_TEXT + r"\s*$", f):
++            if is_comparative_col_date_row and re.match(r"^(?:tu|tir|den)\s+ngay\b", f):
+                 continue
+             hits = []
+             span_toks_override: list[dict[str, Any]] | None = None
+@@ -1022,8 +1024,8 @@
+     }, None
+ 
+ 
+-def _exact_target_label(row, key):
+-    lbl = re.sub(r"\s+", " ", fold(row.get("label", ""))).strip()
++def _exact_target_label(row, key, *, label_override: str | None = None):
++    lbl = re.sub(r"\s+", " ", fold(label_override if label_override is not None else row.get("label", ""))).strip()
+     # Permit only the exact observed total label and its matching simple identity suffix (DA03-F01 / DA03-F03).
+     if key == "TOTAL_ASSETS":
+         return bool(
+@@ -1034,7 +1036,12 @@
+         )
+     if key == "OPERATING_CASH_FLOW":
+         lbl = re.sub(r"^(?:[ivx]+\.|[0-9]+[.)])\s*", "", lbl)
+-        return lbl == "luu chuyen tien thuan tu hoat dong kinh doanh"
++        return bool(
++            re.fullmatch(
++                r"luu chuyen tien thuan tu(?:\s*/\s*[\(\{]\s*su dung vao\s*[\)\}])?\s+hoat dong kinh doanh",
++                lbl,
++            )
++        )
+     return True
+ 
+ 
+@@ -1609,7 +1616,14 @@
+ 
+             exact_phrase_cnt = sum(1 for c in cols if c["family"] != "DATE" and not c.get("used_normalization"))
+             phrase_cnt = sum(1 for c in cols if c["family"] != "DATE")
+-            end_date_bonus = 5 if (all(c["family"] == "DATE" for c in cols) and re.search(r"\bden\s+ngay\b", line_fold)) else 0
++            # For 2-line comparative flow date-range headers ('Từ ngày 01/01/YYYY' above 'đến ngày 30/09/YYYY'),
++            # prefer the closing/end-date row ('đến ngày') over the opening/start-date row ('từ ngày').
++            end_date_bonus = 0
++            if all(c["family"] == "DATE" for c in cols):
++                if re.search(r"\bden\b(?:\s+\S+){0,2}\s+\bngay\b", line_fold):
++                    end_date_bonus = 5
++                elif re.search(r"\bt[ui]r?\s+ngay\b", line_fold):
++                    end_date_bonus = -1
+             score = exact_phrase_cnt * 15 + phrase_cnt * 10 + len(cols) + end_date_bonus
+             if score > best_score:
+                 best_score = score
+@@ -1635,13 +1649,16 @@
+         dt_y0 = min(c["y0"] for c in best_cols)
+         dt_y1 = max(c["y1"] for c in best_cols)
+         dt_x0 = best_cols[0]["x0"] - 8.0 * h_ref_dt
+-        near_range_words = [
+-            _clean_tok(w["text"]) for w in words
+-            if dt_y0 - 2.6 * h_ref_dt <= cy(w) <= dt_y1 + 0.6 * h_ref_dt
+-            and w["x"] >= dt_x0
+-        ]
+-        near_joined = " ".join(near_range_words)
+-        is_flow_date_range_cols = bool(re.search(r"\bden\s+ngay\b", near_joined))
++        near_range_toks = sorted(
++            (
++                w for w in words
++                if dt_y0 - 2.6 * h_ref_dt <= cy(w) <= dt_y1 + 2.6 * h_ref_dt
++                and w["x"] >= dt_x0
++            ),
++            key=lambda w: (w["y"], w["x"]),
++        )
++        near_joined = " ".join(_clean_tok(w["text"]) for w in near_range_toks)
++        is_flow_date_range_cols = bool(re.search(r"\bden\b(?:\s+\S+){0,2}\s+\bngay\b", near_joined))
+         if is_flow_date_range_cols:
+             if d0 > d1:
+                 best_cols[0]["base_role"] = best_cols[0]["role"] = "CURRENT"
+@@ -2108,6 +2125,21 @@
+             and abs((cy(t) - cy(code)) - skew_slope * (cx(t) - cx(code))) <= 0.6 * max(code["h"], t["h"])
+         ]
+         raw_labels = sorted((t for t in row if t["x"] + t["w"] <= label_right_limit), key=lambda t: t["x"])
++        # If a multi-line wrapped row has its VAS code vertically centered between line 1 (slightly above)
++        # and line 2 (slightly below), strict >= 0.55 overlap can miss line 1. Capture line 1 strictly
++        # within |dy| <= 0.95 * max(code.h, t.h) and non-overlapping any other coded row.
++        if not raw_labels:
++            centered_above = sorted(
++                (
++                    t for t in words
++                    if t["x"] + t["w"] <= label_right_limit
++                    and 0.0 <= (cy(code) - cy(t)) + skew_slope * (cx(t) - cx(code)) <= 0.95 * max(code["h"], t["h"])
++                    and not any(a["id"] != code["id"] and _overlap_deskewed(a, t, skew_slope) >= 0.50 for a in codes)
++                ),
++                key=lambda t: t["x"],
++            )
++            if centered_above:
++                raw_labels = centered_above
+         # Exclude ONLY outer-edge pure non-alphanumeric border/scan glyphs (e.g., '|', '—', '_')
+         # while retaining raw tokens in excluded_border_tokens. Never strips any word/digit/qualifier.
+         excluded_border: list[dict[str, Any]] = []
+@@ -2128,15 +2160,35 @@
+             r["excluded_border_tokens"] = excluded_border
+         if code["text"] in {"270", "280", "20", "020"}:
+             # Nearby uncoded label-line fragments cannot be discarded as harmless (DA03-F03).
+-            fragments = [
+-                t for t in words
+-                if t["x"] + t["w"] <= label_right_limit
+-                and 0.6 * code["h"] < abs((cy(t) - cy(code)) - skew_slope * (cx(t) - cx(code))) <= 1.8 * code["h"]
+-                and not any(_overlap_deskewed(a, t, skew_slope) >= 0.55 for a in codes)
+-                and re.search(r"[a-z]", fold(t["text"]))
+-            ]
++            # Exclude tokens already assigned to this row's own `labels` so centered-code line 1
++            # tokens are never double-counted as conflicting adjacent fragments.
++            label_ids = {t["id"] for t in labels}
++            fragments = sorted(
++                (
++                    t for t in words
++                    if t["id"] not in label_ids
++                    and t["x"] + t["w"] <= label_right_limit
++                    and 0.6 * code["h"] < abs((cy(t) - cy(code)) - skew_slope * (cx(t) - cx(code))) <= 1.8 * code["h"]
++                    and not any(_overlap_deskewed(a, t, skew_slope) >= 0.55 for a in codes)
++                    and re.search(r"[a-z]", fold(t["text"]))
++                ),
++                key=lambda t: (t["y"], t["x"]),
++            )
+             if fragments:
+                 r["adjacent_label_tokens"] = fragments
++            # Also capture all same-band label-column words left of code_box (including fractured
++            # OCR tokens whose vertical boxes slightly drifted) for diagnostic region-OCR geometry.
++            row_band_all = sorted(
++                (
++                    t for t in words
++                    if t["x"] + t["w"] <= label_right_limit
++                    and abs((cy(t) - cy(code)) - skew_slope * (cx(t) - cx(code))) <= 1.15 * max(code["h"], 24)
++                    and not any(a["id"] != code["id"] and _overlap_deskewed(a, t, skew_slope) >= 0.55 for a in codes)
++                ),
++                key=lambda t: (t["y"], t["x"]),
++            )
++            if len(row_band_all) > len(labels):
++                r["row_band_label_tokens"] = row_band_all
+         peers = [t for t in codes if t["id"] != code["id"] and _overlap_deskewed(t, code, skew_slope) >= 0.5]
+         if peers or not labels or code["conf"] < min_conf:
+             r["reason"] = "ROW_ANCHOR_AMBIGUOUS_OR_LOW_CONF"
+@@ -3148,6 +3200,18 @@
+                 lbl_fold = re.sub(r"\s+", " ", fold(row.get("label", ""))).strip()
+                 if all(req in lbl_fold for req in spec["label_required_all"]):
+                     matches.append((pr, row))
++                elif key == "OPERATING_CASH_FLOW" and row.get("adjacent_label_tokens"):
++                    # Support genuine 2-line wrapped VAS B03a-DN/HN Operating Cash Flow label
++                    # ('Lưu chuyển tiền thuần từ/(sử dụng vào) hoạt động' + below-line 'kinh doanh')
++                    # ONLY when the exact combined text matches _exact_target_label (strictly rejects
++                    # any qualifier such as 'trước thay đổi vốn lưu động' — preserving DA03-F03!).
++                    anc = row.get("anchor") or {}
++                    below_adj = [t for t in row["adjacent_label_tokens"] if t["y"] > anc.get("y", 0)]
++                    above_adj = [t for t in row["adjacent_label_tokens"] if t["y"] <= anc.get("y", 0)]
++                    if below_adj and not above_adj:
++                        comb_raw = (row.get("label", "") + " " + " ".join(t["text"] for t in below_adj)).strip()
++                        if _exact_target_label(row, key, label_override=comb_raw):
++                            matches.append((pr, row))
+ 
+         if len(matches) == 0:
+             # Non-authoritative diagnostics (NEVER promotes to PENDING):
+@@ -3163,22 +3227,32 @@
+                     continue
+                 for row in pr.get("rows", []):
+                     ltoks = row.get("label_tokens") or []
++                    # For diagnostic regional OCR geometry on fractured/wrapped rows, include
++                    # same-band label tokens + below-line wrapped fragments strictly inside label column.
++                    anc_y = (row.get("anchor") or {}).get("y", 0)
++                    diag_toks_map = {t["id"]: t for t in ltoks}
++                    for t in row.get("row_band_label_tokens") or []:
++                        diag_toks_map[t["id"]] = t
++                    for t in row.get("adjacent_label_tokens") or []:
++                        if t["y"] > anc_y:
++                            diag_toks_map[t["id"]] = t
++                    diag_toks = sorted(diag_toks_map.values(), key=lambda t: (t["y"], t["x"]))
+                     lbl_bbox = (
+                         [
+-                            min(t["x"] for t in ltoks),
+-                            min(t["y"] for t in ltoks),
+-                            max(t["x"] + t["w"] for t in ltoks) - min(t["x"] for t in ltoks),
+-                            max(t["y"] + t["h"] for t in ltoks) - min(t["y"] for t in ltoks),
++                            min(t["x"] for t in diag_toks),
++                            min(t["y"] for t in diag_toks),
++                            max(t["x"] + t["w"] for t in diag_toks) - min(t["x"] for t in diag_toks),
++                            max(t["y"] + t["h"] for t in diag_toks) - min(t["y"] for t in diag_toks),
+                         ]
+-                        if ltoks else None
++                        if diag_toks else None
+                     )
+                     lbl_fold = re.sub(r"\s+", " ", fold(row.get("label", ""))).strip()
+                     lbl_nospace = re.sub(r"[^a-z0-9]", "", lbl_fold)
+                     if row.get("code") in spec["codes"]:
+                         lbl_dedup = _collapse_ocr_double_vowels(lbl_fold)
+                         nospace_match = all(re.sub(r"[^a-z0-9]", "", req) in lbl_nospace for req in spec["label_required_all"])
+-                        lmin_c = min((t.get("conf", -1) for t in ltoks), default=-1)
+-                        if all(req in lbl_dedup for req in spec["label_required_all"]) or nospace_match or (ltoks and lmin_c < 70.0):
++                        lmin_c = min((t.get("conf", -1) for t in diag_toks), default=-1)
++                        if all(req in lbl_dedup for req in spec["label_required_all"]) or nospace_match or (diag_toks and lmin_c < 70.0):
+                             cand_label_diags.append({
+                                 "page": pr.get("page"),
+                                 "row_code": row.get("code"),
+@@ -3186,7 +3260,7 @@
+                                 "raw_label": row.get("label"),
+                                 "label_min_conf": lmin_c,
+                                 "label_bbox_xywh": lbl_bbox,
+-                                "label_tokens": ltoks,
++                                "label_tokens": diag_toks,
+                                 "diagnostic_note": "OCR_CORRUPTED_OR_GLUED_LABEL_REQUIRES_REGION_OCR",
+                             })
+                     elif all(req in lbl_fold for req in spec["label_required_all"]):
+@@ -3269,9 +3343,20 @@
+             if profile.get("status") != "DECLARED" or profile.get("asset_code") != row.get("code"):
+                 reasons.append("ASSET_FORM_CODE_UNRESOLVED")
+         if key in {"TOTAL_ASSETS", "OPERATING_CASH_FLOW"}:
+-            if not _exact_target_label(row, key) or row.get("adjacent_label_tokens"):
++            wrapped_cfo_ok = False
++            eval_label_tokens = list(row.get("label_tokens", []))
++            if key == "OPERATING_CASH_FLOW" and row.get("adjacent_label_tokens"):
++                anc_y = (row.get("anchor") or {}).get("y", 0)
++                below_adj = [t for t in row["adjacent_label_tokens"] if t["y"] > anc_y]
++                above_adj = [t for t in row["adjacent_label_tokens"] if t["y"] <= anc_y]
++                if below_adj and not above_adj:
++                    comb_raw = (row.get("label", "") + " " + " ".join(t["text"] for t in below_adj)).strip()
++                    if _exact_target_label(row, key, label_override=comb_raw):
++                        wrapped_cfo_ok = True
++                        eval_label_tokens = eval_label_tokens + below_adj
++            if not wrapped_cfo_ok and (not _exact_target_label(row, key) or row.get("adjacent_label_tokens")):
+                 reasons.append("SEMANTIC_LABEL_REVIEW_REQUIRED")
+-            if any(t.get("conf", 0) < cell.get("min_conf", 70) for t in row.get("label_tokens", [])):
++            if any(t.get("conf", 0) < cell.get("min_conf", 70) for t in eval_label_tokens):
+                 reasons.append("LABEL_LOW_CONFIDENCE")
+ 
+         resolved_period, period_reason = _resolve_indicator_period(chosen_role, cell, ec)
+--- r17/r03_r16/src/deploy/bounded_regional_ocr.py
++++ r17_1/r03_r16/src/deploy/bounded_regional_ocr.py
+@@ -414,6 +414,19 @@
+ 
+                 try:
+                     excl_ids = {t["id"] for t in tgt["original_tokens"]}
++                    # For multi-token/wrapped ROW_LABEL targets, also exclude any fractured low-conf
++                    # token whose bounding box lies strictly inside target_bbox (same row's label cell).
++                    if tgt["kind"] == "ROW_LABEL":
++                        tb = tgt["target_bbox"]
++                        for w in pg["words"]:
++                            if (
++                                w["x"] >= tb[0] - 4
++                                and w["x"] + w["w"] <= tb[0] + tb[2] + 4
++                                and w["y"] >= tb[1] - 4
++                                and w["y"] + w["h"] <= tb[1] + tb[3] + 4
++                            ):
++                                excl_ids.add(w["id"])
++                        rec["original_tokens"] = [copy.deepcopy(t) for t in pg["words"] if t["id"] in excl_ids]
+                     crop_box = _safe_crop_box(tgt["target_bbox"], pg["words"], excl_ids, pg["page_size"])
+                     rec["crop_bbox"] = crop_box
+ 
+@@ -427,12 +440,14 @@
+                     rec["crop_sha256"] = _sha_file(crop_path)
+ 
+                     parsed_attempts: list[dict[str, Any]] = []
++                    # Use PSM 6 (block) for multi-line wrapped row labels (height > 50 px), PSM 7 (single line) otherwise.
++                    use_psm = 6 if (tgt["kind"] == "ROW_LABEL" and crop_box[3] > 55) else 7
+                     for recipe in RECIPES:
+                         variant, scale = _preprocess(crop_im, recipe)
+                         var_path = reg_dir / f"{recipe}.png"
+                         variant.save(var_path)
+                         tsv_bytes, rc, sec = _run_tesseract(
+-                            tesseract_exe, tessdata_dir, var_path, lang=tgt["lang"], psm=7
++                            tesseract_exe, tessdata_dir, var_path, lang=tgt["lang"], psm=use_psm
+                         )
+                         calls_used += 1
+                         tsv_path = reg_dir / f"{recipe}.tsv"
+@@ -440,6 +455,7 @@
+                         att: dict[str, Any] = {
+                             "recipe": recipe,
+                             "lang": tgt["lang"],
++                            "psm": use_psm,
+                             "scale": scale,
+                             "image_sha256": _sha_file(var_path),
+                             "tsv_sha256": _sha_bytes(tsv_bytes),
+@@ -508,15 +524,22 @@
+                             _need(len(att["tokens"]) >= 1, "LABEL_EMPTY")
+                             fld_j = re.sub(r"\s+", " ", binder.fold(att["joined_text"])).strip()
+                             _need(all(req in fld_j for req in req_phrases), "LABEL_SEMANTIC_PHRASE_MISSING")
+-                            # Require every token covering each required semantic phrase to have conf >= 70
+-                            for req in req_phrases:
+-                                pos = fld_j.find(req)
+-                                matched_span = binder._tokens_for_folded_span(att["tokens"], pos, pos + len(req))
+-                                _need(len(matched_span) >= 1 and all(t["conf"] >= MIN_CONF for t in matched_span), "LABEL_PHRASE_LOW_CONFIDENCE")
+-                        # Confirm folded semantic phrase consistency between recipes
+-                        f0 = re.sub(r"\s+", " ", binder.fold(parsed_attempts[0]["joined_text"])).strip()
+-                        f1 = re.sub(r"\s+", " ", binder.fold(parsed_attempts[1]["joined_text"])).strip()
+-                        _need(all((req in f0 and req in f1) for req in req_phrases), "LABEL_RECIPE_DISAGREEMENT")
++                            if tgt["indicator"] in ("TOTAL_ASSETS", "OPERATING_CASH_FLOW"):
++                                _need(
++                                    binder._exact_target_label({"code": tgt.get("row_code") or ""}, tgt["indicator"], label_override=att["joined_text"]),
++                                    "LABEL_NOT_EXACT_CANONICAL",
++                                )
++                                _need(att["min_conf"] >= MIN_CONF, "LABEL_TOKEN_LOW_CONFIDENCE")
++                            else:
++                                # Require every token covering each required semantic phrase to have conf >= 70
++                                for req in req_phrases:
++                                    pos = fld_j.find(req)
++                                    matched_span = binder._tokens_for_folded_span(att["tokens"], pos, pos + len(req))
++                                    _need(len(matched_span) >= 1 and all(t["conf"] >= MIN_CONF for t in matched_span), "LABEL_PHRASE_LOW_CONFIDENCE")
++                        # Confirm folded word-sequence consistency between recipes (ignoring single bracket glyph OCR noise)
++                        w0 = re.sub(r"[^a-z0-9\s]", " ", binder.fold(parsed_attempts[0]["joined_text"])).split()
++                        w1 = re.sub(r"[^a-z0-9\s]", " ", binder.fold(parsed_attempts[1]["joined_text"])).split()
++                        _need(w0 == w1, "LABEL_RECIPE_DISAGREEMENT")
+                         for offset, pt in enumerate(parsed_attempts[0]["tokens"]):
+                             bx = pt["bbox_original_page"]
+                             new_tokens.append({
+--- r17/r03_r16/src/page_discovery.py
++++ r17_1/r03_r16/src/page_discovery.py
+@@ -42,8 +42,12 @@
+     for ln in lines:
+         raw = " ".join(t["text"] for t in ln)
+         fld = re.sub(r"\s+", " ", binder.fold(raw)).strip()
+-        if "luu chuyen tien thuan tu hoat dong kinh doanh" in fld:
++        if "luu chuyen tien thuan tu" in fld and "kinh doanh" in fld:
+             return True
++    # Also recognize bound CF page containing code '20' / '020' in its code column
++    res = binder.bind(words)
++    if res.get("status") == "PENDING" and any(r.get("code") in {"20", "020"} for r in res.get("rows") or []):
++        return True
+     return False
+ 
+ 
+@@ -296,7 +300,10 @@
+         "notes_discovery_status": {
+             "notes_pages": final_notes["notes_pages"],
+             "regime_declared": final_notes["regime_declared"],
++            "regime_status": final_notes.get("regime_status"),
++            "regime": ((final_notes.get("evidence") or {}).get("regime") or {}).get("regime"),
+             "fy_declared": final_notes["fy_declared"],
++            "fy_status": final_notes.get("fy_status"),
+         },
+         "discovery_elapsed_seconds": round(time.monotonic() - t_start, 3),
+         "trace": trace,
+--- r17/r03_r16/src/run_r17_local_acceptance.py
++++ r17_1/r03_r16/src/run_r17_local_acceptance.py
+@@ -509,6 +509,28 @@
+             for p in final_doc["pages"]
+         ],
+     }
++    # Reconcile discovery_report so it never carries stale intermediate notes_discovery_status
++    # or conflates Pass-2 seeded pages with pre-R17 frozen baseline pages.
++    final_notes_ev = final_doc["notes_accounting_evidence"]
++    disc_report["reconciliation"] = {
++        "pre_r17_frozen_pages": [p["page"] for p in reused_pages],
++        "pre_r17_frozen_page_count": len(reused_pages),
++        "r17_pass1_new_full_pages": [p["page"] for p in pass1_pages],
++        "r17_pass2_new_full_pages": disc_report["new_full_pages_ocred"],
++        "r17_all_valid_new_full_pages": all_new_pages,
++        "r17_aborted_validation_attempts": 1,
++        "cumulative_mission_full_page_ocr_calls": cum_full,
++        "notes_status_reconciled_with_final_binder": True,
++    }
++    disc_report["notes_discovery_status"] = {
++        "notes_pages": final_notes_ev.get("notes_pages_scanned", []),
++        "regime_declared": (final_notes_ev.get("regime") or {}).get("status") == "DECLARED",
++        "regime_status": (final_notes_ev.get("regime") or {}).get("status"),
++        "regime": (final_notes_ev.get("regime") or {}).get("regime"),
++        "fy_declared": (final_notes_ev.get("fiscal_year") or {}).get("status") == "DECLARED",
++        "fy_status": (final_notes_ev.get("fiscal_year") or {}).get("status"),
++    }
++    write_json(OUT_DIR / "discovery_report.json", disc_report)
+     write_json(OUT_DIR / "fpt_r17_integrated_result.json", integrated_result)
+     write_json(OUT_DIR / "six_indicators_report.json", final_doc["six_indicators"])
+ 
+--- r17/tests/test_r17_generalized_doc_understanding.py
++++ r17_1/tests/test_r17_generalized_doc_understanding.py
+@@ -399,6 +399,69 @@
+         self.assertEqual(cfo_ind["period_start"], "2026-01-01")
+         self.assertEqual(cfo_ind["period_date"], "2026-09-30")
+ 
++    def test_13_wrapped_2line_cfo_with_tu_su_dung_vao_and_qualifier_negative_control(self):
++        # Positive: 2-line wrapped canonical VAS B03a-DN/HN CFO with vertically centered code 20
++        cf_wrap = _make_page(10, [
++            ("CÔNG TY CỔ PHẦN MẪU", 120, 120, 95.0),
++            ("BÁO CÁO LƯU CHUYỂN TIỀN TỆ HỢP NHẤT", 550, 240, 95.0),
++            ("Cho kỳ hoạt động từ ngày 01 tháng 01 năm 2026 đến ngày 30 tháng 09 năm 2026", 850, 180, 95.0),
++            ("MẪU SỐ B 03a-DN/HN", 1650, 300, 95.0),
++            ("Đơn vị: VND", 1650, 350, 95.0),
++            ("CHỈ TIÊU", 120, 430, 95.0), ("Mã số", 1080, 430, 95.0),
++            ("Từ ngày 01/01/2026", 1420, 420, 95.0), ("Từ ngày 01/01/2025", 1880, 420, 95.0),
++            ("đến ngày 30/09/2026", 1420, 465, 95.0), ("đến ngày 30/09/2025", 1880, 465, 95.0),
++            ("1. Lợi nhuận trước thuế", 120, 530, 95.0), ("01", 1100, 530, 96.0),
++            ("8.770.160.739.433", 1520, 530, 95.0), ("9.540.464.693.399", 1980, 530, 93.0),
++            ("Lưu chuyển tiền thuần từ/(sử dụng vào) hoạt động", 120, 610, 92.0),
++            ("20", 1100, 628, 97.0),
++            ("951.977.889.614", 1540, 628, 95.0), ("6.027.593.339.108", 1980, 628, 93.0),
++            ("kinh doanh", 120, 656, 94.0),
++        ])
++        doc = binder.bind_document([cf_wrap], document_sha256=FAKE_SHA)
++        cfo_ind = doc["six_indicators"]["OPERATING_CASH_FLOW"]
++        self.assertEqual(cfo_ind["status"], "PENDING", cfo_ind)
++        self.assertEqual(cfo_ind["normalized_value_vnd"], 951977889614)
++
++        # Negative control: wrapped qualifier 'trước thay đổi vốn lưu động' MUST STILL FAIL CLOSED!
++        cf_qual = _make_page(10, [
++            ("CÔNG TY CỔ PHẦN MẪU", 120, 120, 95.0),
++            ("BÁO CÁO LƯU CHUYỂN TIỀN TỆ HỢP NHẤT", 550, 240, 95.0),
++            ("Cho kỳ hoạt động từ ngày 01 tháng 01 năm 2026 đến ngày 30 tháng 09 năm 2026", 850, 180, 95.0),
++            ("MẪU SỐ B 03a-DN/HN", 1650, 300, 95.0),
++            ("Đơn vị: VND", 1650, 350, 95.0),
++            ("CHỈ TIÊU", 120, 430, 95.0), ("Mã số", 1080, 430, 95.0),
++            ("Từ ngày 01/01/2026", 1420, 420, 95.0), ("Từ ngày 01/01/2025", 1880, 420, 95.0),
++            ("đến ngày 30/09/2026", 1420, 465, 95.0), ("đến ngày 30/09/2025", 1880, 465, 95.0),
++            ("1. Lợi nhuận trước thuế", 120, 530, 95.0), ("01", 1100, 530, 96.0),
++            ("8.770.160.739.433", 1520, 530, 95.0), ("9.540.464.693.399", 1980, 530, 93.0),
++            ("Lưu chuyển tiền thuần từ hoạt động kinh doanh", 120, 620, 95.0),
++            ("20", 1100, 620, 97.0),
++            ("951.977.889.614", 1540, 620, 95.0), ("6.027.593.339.108", 1980, 620, 93.0),
++            ("trước thay đổi vốn lưu động", 120, 658, 95.0),
++        ])
++        doc_q = binder.bind_document([cf_qual], document_sha256=FAKE_SHA)
++        cfo_q = doc_q["six_indicators"]["OPERATING_CASH_FLOW"]
++        self.assertEqual(cfo_q["status"], "NEEDS_REVIEW")
++        self.assertIn("SEMANTIC_LABEL_REVIEW_REQUIRED", cfo_q["reasons"])
++
++    def test_14_discovery_notes_status_reconciles_with_companion_circulars_and_zero_budget(self):
++        notes_ok = _make_page(15, [
++            ("THUYẾT MINH BÁO CÁO TÀI CHÍNH HỢP NHẤT", 600, 200, 96.0),
++            ("MẪU SỐ B 09a-DN/HN", 1700, 260, 95.0),
++            ("Thông tư 99/2025/TT-BTC thay thế cho thông tư 200/2014/TT-BTC.", 120, 420, 95.0),
++            ("Thông tư 43/2026/TT-BTC sửa đổi Thông tư 202/2014/TT-BTC.", 120, 490, 95.0),
++            ("Năm tài chính bắt đầu từ ngày 01 tháng 01 và kết thúc vào ngày 31 tháng 12.", 120, 560, 95.0),
++        ])
++        seed = [_bs_page(3), _is_4col_landscape(7), _cf_page(10), notes_ok]
++        _, rep = pdsc.discover_document_pages(
++            seed, 20, lambda p: (_ for _ in ()).throw(AssertionError("No OCR expected")),
++            pdf_sha256=FAKE_SHA, max_new_full_pages=0,
++        )
++        self.assertEqual(rep["stop_reason"], "ALL_SECTIONS_AND_NOTES_EVIDENCE_FOUND")
++        self.assertTrue(rep["notes_discovery_status"]["regime_declared"])
++        self.assertEqual(rep["notes_discovery_status"]["regime"], "99/2025/tt-btc")
++        self.assertTrue(rep["notes_discovery_status"]["fy_declared"])
++
+ 
+ if __name__ == "__main__":
+     unittest.main(verbosity=2)

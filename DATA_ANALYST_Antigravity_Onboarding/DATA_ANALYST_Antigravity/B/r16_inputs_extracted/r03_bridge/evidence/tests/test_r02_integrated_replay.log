@@ -1,0 +1,9 @@
+test_five_facts_preserve_expected_evidence_and_cfo_is_blocked (__main__.IntegratedReplay.test_five_facts_preserve_expected_evidence_and_cfo_is_blocked) ... ok
+test_legacy_replay_never_attests_the_source (__main__.IntegratedReplay.test_legacy_replay_never_attests_the_source) ... ok
+test_wrong_archive_falls_back_to_attested_r08 (__main__.IntegratedReplay.test_wrong_archive_falls_back_to_attested_r08) ... ok
+test_wrong_source_manifest_prevents_binding (__main__.IntegratedReplay.test_wrong_source_manifest_prevents_binding) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 4.917s
+
+OK

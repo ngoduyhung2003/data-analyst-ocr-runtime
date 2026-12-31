@@ -1,0 +1,42 @@
+--- R02/src/registry.js
++++ R03/registry_r03_reader.js
+@@ -41,7 +41,7 @@
+ }
+ // There is deliberately no live configuration switch. Trusted fixture pins are separate from registry rows.
+ // A trusted directory assertion and source assertion must be separately pinned by test authority.
+-function build({mode,dir,pins,refs,now,ttlMs}={}){
++function build({mode,dir,pins,refs,now,ttlMs,proofReader}={}){
+   const no=reason=>({ok:false,reason,version:null,records:[],provider:{readiness:()=>({ready:false}),resolve:()=>un(reason)}});
+   try{
+     if(mode!=='SYNTHETIC_OFFLINE'||typeof now!=='function'||!Array.isArray(pins)||!Array.isArray(refs)||
+@@ -52,10 +52,11 @@
+       if(!exact(p,['digest','role'])||!hex(p.digest)||!['DIRECTORY','SOURCE'].includes(p.role)||trust.has(p.digest))throw Error('PIN_INVALID_OR_DUPLICATE');
+       trust.set(p.digest,p.role);
+     }
++    const read=(digest)=>proofReader?proofReader(digest):readObject(dir,digest);
+     const rows=[],seen=new Set(),ids=new Set(),urls=new Set(),quarantine=[];
+     for(const ref of refs){
+       if(!exact(ref,['directoryRef','sourceRef'])||trust.get(ref.directoryRef)!=='DIRECTORY'||trust.get(ref.sourceRef)!=='SOURCE'||ref.directoryRef===ref.sourceRef)throw Error('EVIDENCE_NOT_PINNED');
+-      const d=readObject(dir,ref.directoryRef),s=readObject(dir,ref.sourceRef);
++      const d=read(ref.directoryRef),s=read(ref.sourceRef);
+       if(!exact(d,['schema','identity','observedAt','origin'])||d.schema!=='IRX_SYNTH_DIRECTORY_R02'||d.origin!=='FIXTURE_DIRECTORY'||!identity(d.identity)||
+         !exact(s,['schema','identity','observedAt','origin','url','finalUrl','status','contentType','redirect','irState','irUrl','irRef','html'])||
+         s.schema!=='IRX_SYNTH_SOURCE_R02'||s.origin!=='FIXTURE_SOURCE'||!identity(s.identity)||!equal(d.identity,s.identity))throw Error('IDENTITY_PROOF_MISMATCH');
+@@ -89,7 +90,7 @@
+     const fresh=()=>{
+       try{const t=now();return ts(t)&&t>=start&&records.length>0&&records.every(r=>t<r.expiresAt&&
+         // read and hash exact bytes again; a changed/missing file invalidates the snapshot
+-        !!readObject(dir,r.directoryRef)&&!!readObject(dir,r.sourceRef));}catch{return false;}
++        !!read(r.directoryRef)&&!!read(r.sourceRef));}catch{return false;}
+     };
+     const lookup=s=>records.find(r=>r.identity.symbol===s);
+     const provider=Object.freeze({
+@@ -116,7 +117,7 @@
+     function readPage(u){
+       if(!fresh())throw Error('REGISTRY_UNREADY');
+       const found=records.filter(r=>r.sourceUrl===u);if(found.length!==1)throw Error('CACHE_MISS_OR_AMBIGUITY');
+-      const r=found[0], s=readObject(dir,r.sourceRef);
++      const r=found[0], s=read(r.sourceRef);
+       if(sha(Buffer.from(s.html))!==r.htmlSha256)throw Error('HTML_READBACK_MISMATCH');
+       return {status:200,url:u,html:s.html};
+     }

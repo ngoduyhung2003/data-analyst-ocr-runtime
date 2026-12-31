@@ -1,0 +1,7 @@
+{
+  "schema": "b-integrated-acceptance-r01-v1",
+  "status": "BLOCKED",
+  "verification": "NOT_PERFORMED",
+  "verified_count": 0,
+  "reason": "R05_RUNTIME_VERSION_CHECK_FAILED"
+}

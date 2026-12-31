@@ -1,0 +1,142 @@
+PASS real historical DB reopened, 9 objects / 3 exact profiles 9/9 readback
+PASS real historical DB file unchanged after read 
+PASS real historical provider always unavailable even in synthetic mode INDEPENDENT_AUTHORITY_AND_LIVE_TRANSPORT_MISSING
+PASS missing external pin refuses 
+PASS wrong external pin refuses 
+PASS history promotion refused at DB creation 
+PASS existing snapshot never overwritten 
+PASS database missing after readiness yields unavailable 
+PASS tamper raw bytes after readiness invalidates readback 
+PASS delete object refuses snapshot SYNTH_BINDING_INVALID
+PASS add unlisted object refuses snapshot OBJECT_SET_OR_MANIFEST_MISMATCH
+PASS manifest tamper refuses SNAPSHOT_PIN_MISMATCH
+PASS role tamper refuses snapshot ROLE_SCOPE
+PASS journal sidecar means unsafe and no repair DB_NOT_QUIESCENT
+PASS external pin cannot be replaced by current row SNAPSHOT_PIN_MISMATCH
+PASS persisted identity mismatches proof despite valid snapshot hash PERSISTED_IDENTITY_MISMATCH
+PASS synthetic provider R01A shape and actual R02 cloned adapter with DB readback {"code":"FINISHED","status":"NEEDS_REVIEW","mode":"JOURNALED_APPLIED","reason":null,"durable":false,"jobId":"SCAN:2026-01-02:FINANCE_RESEARCH:XQZ","httpAttempts":1,"newCount":1,"reuseCount":0,"refusals":[],"returnedByCore":"NEEDS_REVIEW","cacheReads":1,"networkRequests":0,"scope":"SYNTHETIC_OFFLINE_DURABLE_READBACK"}
+PASS wrong board cannot claim DB-backed registry IDLE
+PASS stale registry pin/version cannot claim IDLE
+PASS missing binding after DB ready cannot claim IDLE
+PASS TTL expiry revokes ready 
+PASS production mode refuses CONFIG_REFUSED
+PASS DB tamper after claim, no evidence STALE
+PASS historical DB run does not resolve or claim 
+{
+  "total": 24,
+  "pass": 24,
+  "fail": 0,
+  "tests": [
+    {
+      "name": "real historical DB reopened, 9 objects / 3 exact profiles",
+      "status": "PASS",
+      "detail": "9/9 readback"
+    },
+    {
+      "name": "real historical DB file unchanged after read",
+      "status": "PASS"
+    },
+    {
+      "name": "real historical provider always unavailable even in synthetic mode",
+      "status": "PASS",
+      "detail": "INDEPENDENT_AUTHORITY_AND_LIVE_TRANSPORT_MISSING"
+    },
+    {
+      "name": "missing external pin refuses",
+      "status": "PASS"
+    },
+    {
+      "name": "wrong external pin refuses",
+      "status": "PASS"
+    },
+    {
+      "name": "history promotion refused at DB creation",
+      "status": "PASS"
+    },
+    {
+      "name": "existing snapshot never overwritten",
+      "status": "PASS"
+    },
+    {
+      "name": "database missing after readiness yields unavailable",
+      "status": "PASS"
+    },
+    {
+      "name": "tamper raw bytes after readiness invalidates readback",
+      "status": "PASS"
+    },
+    {
+      "name": "delete object refuses snapshot",
+      "status": "PASS",
+      "detail": "SYNTH_BINDING_INVALID"
+    },
+    {
+      "name": "add unlisted object refuses snapshot",
+      "status": "PASS",
+      "detail": "OBJECT_SET_OR_MANIFEST_MISMATCH"
+    },
+    {
+      "name": "manifest tamper refuses",
+      "status": "PASS",
+      "detail": "SNAPSHOT_PIN_MISMATCH"
+    },
+    {
+      "name": "role tamper refuses snapshot",
+      "status": "PASS",
+      "detail": "ROLE_SCOPE"
+    },
+    {
+      "name": "journal sidecar means unsafe and no repair",
+      "status": "PASS",
+      "detail": "DB_NOT_QUIESCENT"
+    },
+    {
+      "name": "external pin cannot be replaced by current row",
+      "status": "PASS",
+      "detail": "SNAPSHOT_PIN_MISMATCH"
+    },
+    {
+      "name": "persisted identity mismatches proof despite valid snapshot hash",
+      "status": "PASS",
+      "detail": "PERSISTED_IDENTITY_MISMATCH"
+    },
+    {
+      "name": "synthetic provider R01A shape and actual R02 cloned adapter with DB readback",
+      "status": "PASS",
+      "detail": "{\"code\":\"FINISHED\",\"status\":\"NEEDS_REVIEW\",\"mode\":\"JOURNALED_APPLIED\",\"reason\":null,\"durable\":false,\"jobId\":\"SCAN:2026-01-02:FINANCE_RESEARCH:XQZ\",\"httpAttempts\":1,\"newCount\":1,\"reuseCount\":0,\"refusals\":[],\"returnedByCore\":\"NEEDS_REVIEW\",\"cacheReads\":1,\"networkRequests\":0,\"scope\":\"SYNTHETIC_OFFLINE_DURABLE_READBACK\"}"
+    },
+    {
+      "name": "wrong board cannot claim DB-backed registry",
+      "status": "PASS",
+      "detail": "IDLE"
+    },
+    {
+      "name": "stale registry pin/version cannot claim",
+      "status": "PASS",
+      "detail": "IDLE"
+    },
+    {
+      "name": "missing binding after DB ready cannot claim",
+      "status": "PASS",
+      "detail": "IDLE"
+    },
+    {
+      "name": "TTL expiry revokes ready",
+      "status": "PASS"
+    },
+    {
+      "name": "production mode refuses",
+      "status": "PASS",
+      "detail": "CONFIG_REFUSED"
+    },
+    {
+      "name": "DB tamper after claim, no evidence",
+      "status": "PASS",
+      "detail": "STALE"
+    },
+    {
+      "name": "historical DB run does not resolve or claim",
+      "status": "PASS"
+    }
+  ]
+}

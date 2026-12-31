@@ -1,0 +1,410 @@
+diff --git a/r03_r16/src/deploy/coordinate_binder.py b/r03_r16/src/deploy/coordinate_binder.py
+index 64e19d9..f35d90d 100644
+--- a/r03_r16/src/deploy/coordinate_binder.py
++++ b/r03_r16/src/deploy/coordinate_binder.py
+@@ -856,15 +856,16 @@ def _context_evidence(words, page, limit, min_conf, *, skew_slope: float = 0.0):
+         "status": "MISSING" if not (points or ranges or quarters) else "DECLARED",
+         "evidence": [e for e in evidence if set(e["kinds"]) & {"POINT", "RANGE", "QUARTER"}],
+     }
+-    if (
++    has_period_conflict = bool(
+         len(points) > 1 or len(ranges) > 1 or len(quarters) > 1 or None in points
+         or (ranges and (not all(span) or span[0] > span[1]))
+-        or (points and ranges and point != span[1]) or bad & {"POINT", "RANGE", "QUARTER"}
+-    ):
+-        period["status"] = "UNRESOLVED"
+-    # A quarter declaration can corroborate its year, not silently supply fiscal-year start.
+-    if quarter and any(d and int(d[:4]) != quarter[1] for d in (point, span[1])):
++        or (points and ranges and point != span[1])
++        or (quarter and any(d and int(d[:4]) != quarter[1] for d in (point, span[1])))
++    )
++    has_low_conf_period = bool(bad & {"POINT", "RANGE", "QUARTER"})
++    if has_period_conflict or has_low_conf_period:
+         period["status"] = "UNRESOLVED"
++        period["unresolved_low_conf_only"] = bool(has_low_conf_period and not has_period_conflict)
+     return profile, period
+ 
+ 
+@@ -879,49 +880,119 @@ def _merge_continuation_context(cur, prior, fields):
+     if not prior or prior.get("status") == "MISSING":
+         return cur
+     if prior.get("status") == "UNRESOLVED":
+-        return {**cur, "status": "UNRESOLVED", "evidence": prior["evidence"] + cur["evidence"]}
++        return {**cur, "status": "UNRESOLVED", "unresolved_low_conf_only": False, "evidence": prior["evidence"] + cur["evidence"]}
+     if cur.get("status") == "MISSING":
+         return prior
+     if cur.get("status") != "DECLARED":
+-        return {**cur, "status": "UNRESOLVED", "evidence": prior["evidence"] + cur["evidence"]}
++        return {**cur, "status": "UNRESOLVED", "unresolved_low_conf_only": False, "evidence": prior["evidence"] + cur["evidence"]}
+ 
+     merged = dict(cur)
+     merged["evidence"] = list(prior.get("evidence") or []) + list(cur.get("evidence") or [])
+     for k in fields:
+         cv, pv = cur.get(k), prior.get(k)
+         if cv is not None and pv is not None and cv != pv:
+-            return {**merged, "status": "UNRESOLVED"}
++            return {**merged, "status": "UNRESOLVED", "unresolved_low_conf_only": False}
+         merged[k] = cv if cv is not None else pv
+ 
+     # Cross-field consistency checks for period contexts
+     if "point" in fields:
+         pt, st, en, qt = merged.get("point"), merged.get("start"), merged.get("end"), merged.get("quarter")
+         if (st is None) != (en is None):
+-            return {**merged, "status": "UNRESOLVED"}
++            return {**merged, "status": "UNRESOLVED", "unresolved_low_conf_only": False}
+         if st and en and st > en:
+-            return {**merged, "status": "UNRESOLVED"}
++            return {**merged, "status": "UNRESOLVED", "unresolved_low_conf_only": False}
+         if pt and en and pt != en:
+-            return {**merged, "status": "UNRESOLVED"}
++            return {**merged, "status": "UNRESOLVED", "unresolved_low_conf_only": False}
+         if qt and any(d and int(d[:4]) != qt[1] for d in (pt, en)):
+-            return {**merged, "status": "UNRESOLVED"}
++            return {**merged, "status": "UNRESOLVED", "unresolved_low_conf_only": False}
+     return merged
+ 
+ 
+ def _resolve_indicator_period(role, cell, ec):
+     p = ec.get("source_period") or {}
++    min_c = max(70, cell.get("min_conf", 70))
+     result = {
+         "period_date": None,
+         "period_start": None,
+         "period_basis": None,
+         "period_evidence": p.get("evidence", []),
+     }
+-    if p.get("status") == "UNRESOLVED":
+-        return result, "PERIOD_SOURCE_UNRESOLVED"
+-    point, start, end = p.get("point"), p.get("start"), p.get("end")
++    col_start = cell.get("column_period_start")
++    col_end = cell.get("column_period_end")
++    col_range_toks = cell.get("column_period_range_tokens") or []
++    notes_fy_info = ec.get("notes_fiscal_year_info") or {}
++    used_col_direct_range = False
++
++    # Priority 1 (R17.3b): Direct two-line explicit date range inside the CURRENT column itself
++    # ('Từ ngày DD/MM/YYYY' above 'đến ngày DD/MM/YYYY', every token >= min_conf >= 70),
++    # corroborated by same-document Notes fiscal-year declaration (valid 64-hex document_sha256).
++    # Never uses low-confidence page subtitle tokens (< 70) and fails closed on any date conflict.
++    if (
++        role == "CURRENT"
++        and ec.get("statement_type") in {"CASH_FLOW", "INCOME_STATEMENT"}
++        and col_start and col_end
++        and len(col_range_toks) == 6
++        and all(t.get("conf", 0) >= min_c for t in col_range_toks)
++        and notes_fy_info.get("status") == "DECLARED"
++        and re.fullmatch(r"[0-9a-f]{64}", str(notes_fy_info.get("document_sha256") or ""))
++    ):
++        try:
++            col_d0 = _dt.date.fromisoformat(col_start)
++            col_d1 = _dt.date.fromisoformat(col_end)
++            col_dates_valid = col_d0.isoformat() == col_start and col_d1.isoformat() == col_end and col_d0 < col_d1
++        except (ValueError, TypeError):
++            col_dates_valid = False
++        if (
++            col_dates_valid
++            and (notes_fy_info.get("start_month"), notes_fy_info.get("start_day")) == (col_d0.month, col_d0.day)
++        ):
++            p_status = p.get("status")
++            no_source_conflict = (
++                p_status in (None, "MISSING")
++                or (p_status == "UNRESOLVED" and p.get("unresolved_low_conf_only") is True)
++                or (
++                    p_status == "DECLARED"
++                    and p.get("start") in (None, col_start)
++                    and p.get("end") in (None, col_end)
++                    and p.get("point") in (None, col_end)
++                )
++            )
++            if p.get("quarter") and col_d1.year != p["quarter"][1]:
++                no_source_conflict = False
++            if no_source_conflict and (p_status != "DECLARED" or not p.get("start") or not p.get("end")):
++                used_col_direct_range = True
++                point, start, end = None, col_start, col_end
++                # Exclude any low-confidence (< min_c) page subtitle evidence from period_evidence
++                result["period_evidence"] = [
++                    ev for ev in (p.get("evidence") or []) if ev.get("min_conf", 0) >= min_c
++                ] + [
++                    {
++                        "kind": "COLUMN_EXPLICIT_DATE_RANGE_ATTESTED_BY_NOTES_FY",
++                        "page": cell.get("period_header_page"),
++                        "start": col_start,
++                        "end": col_end,
++                        "min_conf": min(t["conf"] for t in col_range_toks),
++                        "tokens": col_range_toks,
++                        "notes_fiscal_year": notes_fy_info,
++                    }
++                ]
++
++    if not used_col_direct_range:
++        if p.get("status") == "UNRESOLVED":
++            return result, "PERIOD_SOURCE_UNRESOLVED"
++        point, start, end = p.get("point"), p.get("start"), p.get("end")
++        # If column also carries a high-confidence explicit date range, it must not conflict with DECLARED source_period
++        if (
++            role == "CURRENT"
++            and col_start and col_end
++            and len(col_range_toks) == 6
++            and all(t.get("conf", 0) >= min_c for t in col_range_toks)
++            and ((start and col_start != start) or (end and col_end != end))
++        ):
++            return result, "PERIOD_DATE_CONFLICT"
+     headers = cell.get("period_header_tokens") or []
+     core_headers = cell.get("period_core_header_tokens") or headers
+     parents = cell.get("period_parent_tokens") or []
+-    min_c = cell.get("min_conf", 70)
+     # Require every discriminating core leaf-header token and every parent token to be >= min_conf
+     if role and (not core_headers or any(t.get("conf", 0) < min_c for t in core_headers + parents)):
+         return result, "PERIOD_HEADER_EVIDENCE_INSUFFICIENT"
+@@ -2031,9 +2102,94 @@ def _detect_header_with_reason(
+     amount_left = refined_bounds[0][0]
+     amount_right = refined_bounds[-1][1]
+ 
++    def _extract_column_explicit_date_range(col_obj, c_left_b, c_right_b):
++        """Extract an explicit 2-line date range ('Từ ngày DD/MM/YYYY' above 'đến ngày DD/MM/YYYY')
++        strictly confined within [c_left_b, c_right_b] of a FLOW CURRENT column. Fail-closed on any ambiguity."""
++        if (
++            col_obj.get("family") != "FLOW"
++            or col_obj.get("role") != "CURRENT"
++            or col_obj.get("period_date") is None
++            or len(col_obj.get("core_tokens") or []) != 1
++        ):
++            return None
++        end_tok = col_obj["core_tokens"][0]
++        end_dt = col_obj["period_date"]
++        if end_tok["x"] < c_left_b or (end_tok["x"] + end_tok["w"]) > c_right_b:
++            return None
++
++        def _in_col_strict(tok):
++            return tok["x"] >= c_left_b and (tok["x"] + tok["w"]) <= c_right_b
++
++        # 1) Find explicit 'đến' + 'ngày' on the SAME line immediately left of end_tok within this column
++        end_line_left = sorted(
++            (
++                w for w in words
++                if w["id"] != end_tok["id"]
++                and _in_col_strict(w)
++                and abs(cy(w) - cy(end_tok)) <= 0.75 * h_med
++                and (w["x"] + w["w"]) <= end_tok["x"] + 0.5 * h_med
++            ),
++            key=lambda w: w["x"],
++        )
++        den_tok = end_ngay_tok = None
++        for idx_w in range(len(end_line_left) - 1, -1, -1):
++            cl = _clean_tok(end_line_left[idx_w]["text"])
++            if end_ngay_tok is None and cl == "ngay":
++                end_ngay_tok = end_line_left[idx_w]
++            elif end_ngay_tok is not None and cl == "den":
++                den_tok = end_line_left[idx_w]
++                break
++        if den_tok is None or end_ngay_tok is None:
++            return None
++
++        # 2) Find UNIQUE full 4-digit start date directly above end_tok strictly within [c_left_b, c_right_b]
++        upper_band = [
++            w for w in words
++            if _in_col_strict(w)
++            and (col_obj["y0"] - 2.6 * h_med) <= cy(w) < (col_obj["y0"] - 0.3 * h_med)
++        ]
++        start_date_hits = []
++        for w in upper_band:
++            dt_cand = _parse_date_token(w["text"])
++            if dt_cand is not None:
++                start_date_hits.append((dt_cand, w))
++        if len(start_date_hits) != 1:
++            return None
++        start_dt, start_tok = start_date_hits[0]
++        if start_dt >= end_dt:
++            return None
++
++        # 3) Find explicit 'từ' + 'ngày' on the SAME line immediately left of start_tok within this column
++        start_line_left = sorted(
++            (
++                w for w in upper_band
++                if w["id"] != start_tok["id"]
++                and abs(cy(w) - cy(start_tok)) <= 0.75 * h_med
++                and (w["x"] + w["w"]) <= start_tok["x"] + 0.5 * h_med
++            ),
++            key=lambda w: w["x"],
++        )
++        tu_tok = start_ngay_tok = None
++        for idx_w in range(len(start_line_left) - 1, -1, -1):
++            cl = _clean_tok(start_line_left[idx_w]["text"])
++            if start_ngay_tok is None and cl == "ngay":
++                start_ngay_tok = start_line_left[idx_w]
++            elif start_ngay_tok is not None and cl == "tu":
++                tu_tok = start_line_left[idx_w]
++                break
++        if tu_tok is None or start_ngay_tok is None:
++            return None
++
++        return {
++            "start": start_dt.isoformat(),
++            "end": end_dt.isoformat(),
++            "tokens": [tu_tok, start_ngay_tok, start_tok, den_tok, end_ngay_tok, end_tok],
++        }
++
+     columns_meta: list[dict[str, Any]] = []
+     for idx, c in enumerate(cols):
+         c_left, c_right = refined_bounds[idx]
++        col_rng = _extract_column_explicit_date_range(c, c_left, c_right)
+         columns_meta.append(
+             {
+                 "role": c["role"],
+@@ -2046,6 +2202,9 @@ def _detect_header_with_reason(
+                 "parent_tokens": c.get("parent_tokens", []),
+                 "has_sibling_quarter_tier": bool(c.get("has_sibling_quarter_tier", False)),
+                 "period_date": c["period_date"].isoformat() if c.get("period_date") else None,
++                "column_period_start": col_rng["start"] if col_rng else None,
++                "column_period_end": col_rng["end"] if col_rng else None,
++                "column_period_range_tokens": col_rng["tokens"] if col_rng else [],
+                 "column_year": c.get("column_year"),
+                 "left": c_left,
+                 "right": c_right,
+@@ -2205,6 +2364,9 @@ def _bind_rows_with_header(
+                     "tokens": ts,
+                     "column_header": col["label"],
+                     "period_date": col.get("period_date"),
++                    "column_period_start": col.get("column_period_start"),
++                    "column_period_end": col.get("column_period_end"),
++                    "column_period_range_tokens": col.get("column_period_range_tokens", []),
+                     "column_year": col.get("column_year"),
+                     "has_sibling_quarter_tier": bool(col.get("has_sibling_quarter_tier", False)),
+                     "period_header_tokens": col.get("tokens", []),
+@@ -2227,6 +2389,9 @@ def _bind_rows_with_header(
+                     "tokens": ts,
+                     "column_header": col["label"],
+                     "period_date": col.get("period_date"),
++                    "column_period_start": col.get("column_period_start"),
++                    "column_period_end": col.get("column_period_end"),
++                    "column_period_range_tokens": col.get("column_period_range_tokens", []),
+                     "column_year": col.get("column_year"),
+                     "has_sibling_quarter_tier": bool(col.get("has_sibling_quarter_tier", False)),
+                     "period_header_tokens": col.get("tokens", []),
+@@ -2247,6 +2412,9 @@ def _bind_rows_with_header(
+                 "y_overlap": _overlap_deskewed(code, t, skew_slope),
+                 "column_header": col["label"],
+                 "period_date": col.get("period_date"),
++                "column_period_start": col.get("column_period_start"),
++                "column_period_end": col.get("column_period_end"),
++                "column_period_range_tokens": col.get("column_period_range_tokens", []),
+                 "column_year": col.get("column_year"),
+                 "has_sibling_quarter_tier": bool(col.get("has_sibling_quarter_tier", False)),
+                 "period_header_tokens": col.get("tokens", []),
+diff --git a/tests/test_r17_generalized_doc_understanding.py b/tests/test_r17_generalized_doc_understanding.py
+index cf1900b..ffaf0cd 100644
+--- a/tests/test_r17_generalized_doc_understanding.py
++++ b/tests/test_r17_generalized_doc_understanding.py
+@@ -462,6 +462,112 @@ class R17GeneralizedDocUnderstandingTests(unittest.TestCase):
+         self.assertEqual(rep["notes_discovery_status"]["regime"], "99/2025/tt-btc")
+         self.assertTrue(rep["notes_discovery_status"]["fy_declared"])
+ 
++    @staticmethod
++    def _cf_page_two_line_col(
++        *,
++        subtitle_conf: float = 48.0,
++        subtitle_text: str = "Cho kỳ hoạt động từ ngày 01 tháng 01 năm 2026 đến ngày 30 tháng 09 năm 2026",
++        extra_subtitle: tuple[str, int, int, float] | None = None,
++        start_line_text: str = "Từ ngày 01/01/2026",
++        start_line_conf: float = 96.0,
++        extra_upper_col_tok: tuple[str, int, int, float] | None = None,
++    ) -> dict:
++        lines = [
++            ("CÔNG TY CỔ PHẦN MẪU", 120, 120, 95.0),
++            ("BÁO CÁO LƯU CHUYỂN TIỀN TỆ HỢP NHẤT", 550, 240, 95.0),
++            (subtitle_text, 850, 180, subtitle_conf),
++            ("MẪU SỐ B 03a-DN/HN", 1650, 300, 95.0),
++            ("Đơn vị: VND", 1650, 350, 95.0),
++            ("CHỈ TIÊU", 120, 430, 95.0), ("Mã số", 1080, 430, 95.0),
++            (start_line_text, 1420, 420, start_line_conf), ("Từ ngày 01/01/2025", 1900, 420, 95.0),
++            ("đến ngày 30/09/2026", 1420, 465, 96.0), ("đến ngày 30/09/2025", 1900, 465, 95.0),
++            ("1. Lợi nhuận trước thuế", 120, 540, 95.0), ("01", 1100, 540, 96.0),
++            ("8.770.160.739.433", 1520, 540, 95.0), ("9.540.464.693.399", 2000, 540, 93.0),
++            ("Lưu chuyển tiền thuần từ/(sử dụng vào) hoạt động", 120, 620, 95.0),
++            ("20", 1100, 635, 97.0),
++            ("951.977.889.614", 1540, 635, 95.0), ("6.027.593.339.108", 2000, 635, 93.0),
++            ("kinh doanh", 120, 656, 95.0),
++        ]
++        if extra_subtitle is not None:
++            lines.append(extra_subtitle)
++        if extra_upper_col_tok is not None:
++            lines.append(extra_upper_col_tok)
++        return _make_page(10, lines)
++
++    @staticmethod
++    def _notes_fy_page(fy_text: str = "Năm tài chính bắt đầu từ ngày 01 tháng 01 và kết thúc vào ngày 31 tháng 12.") -> dict:
++        return _make_page(15, [
++            ("THUYẾT MINH BÁO CÁO TÀI CHÍNH HỢP NHẤT", 600, 200, 96.0),
++            ("MẪU SỐ B 09a-DN/HN", 1700, 260, 95.0),
++            (fy_text, 120, 460, 95.0),
++        ])
++
++    def test_15_column_two_line_date_range_attested_by_notes_fy_positive(self):
++        cf = self._cf_page_two_line_col(subtitle_conf=48.0)
++        notes = self._notes_fy_page()
++        doc = binder.bind_document([cf, notes], document_sha256=FAKE_SHA)
++        cfo = doc["six_indicators"]["OPERATING_CASH_FLOW"]
++        self.assertEqual(cfo["status"], "PENDING", cfo)
++        self.assertEqual(cfo["verification_status"], "NOT_PERFORMED")
++        self.assertEqual(cfo["normalized_value_vnd"], 951977889614)
++        self.assertEqual(cfo["period_start"], "2026-01-01")
++        self.assertEqual(cfo["period_date"], "2026-09-30")
++        ev_kinds = [e.get("kind") for e in cfo["period_evidence"]]
++        self.assertIn("COLUMN_EXPLICIT_DATE_RANGE_ATTESTED_BY_NOTES_FY", ev_kinds)
++        # Low-confidence subtitle (< 70) MUST NOT appear in period_evidence
++        self.assertTrue(all(e.get("min_conf", 100.0) >= 70.0 for e in cfo["period_evidence"]))
++
++    def test_16_column_two_line_date_range_low_conf_token_fails_closed(self):
++        cf_low = self._cf_page_two_line_col(subtitle_conf=48.0, start_line_conf=65.0)
++        notes = self._notes_fy_page()
++        doc = binder.bind_document([cf_low, notes], document_sha256=FAKE_SHA)
++        cfo = doc["six_indicators"]["OPERATING_CASH_FLOW"]
++        self.assertEqual(cfo["status"], "NEEDS_REVIEW")
++        self.assertIn("PERIOD_SOURCE_UNRESOLVED", cfo["reasons"])
++
++    def test_17_column_two_line_date_range_missing_or_mismatched_notes_fy_fails_closed(self):
++        cf = self._cf_page_two_line_col(subtitle_conf=48.0)
++        # A: Missing Notes page -> MUST FAIL CLOSED
++        doc_no_notes = binder.bind_document([cf], document_sha256=FAKE_SHA)
++        self.assertEqual(doc_no_notes["six_indicators"]["OPERATING_CASH_FLOW"]["status"], "NEEDS_REVIEW")
++        self.assertIn("PERIOD_SOURCE_UNRESOLVED", doc_no_notes["six_indicators"]["OPERATING_CASH_FLOW"]["reasons"])
++        # B: Unattested (document_sha256=None) -> MUST FAIL CLOSED
++        notes = self._notes_fy_page()
++        doc_no_sha = binder.bind_document([cf, notes], document_sha256=None)
++        self.assertEqual(doc_no_sha["six_indicators"]["OPERATING_CASH_FLOW"]["status"], "NEEDS_REVIEW")
++        # C: Non-calendar Notes FY (01/04 - 31/03) mismatching column start 01/01/2026 -> MUST FAIL CLOSED
++        notes_apr = self._notes_fy_page("Năm tài chính bắt đầu từ ngày 01 tháng 04 và kết thúc vào ngày 31 tháng 03.")
++        doc_apr = binder.bind_document([cf, notes_apr], document_sha256=FAKE_SHA)
++        self.assertEqual(doc_apr["six_indicators"]["OPERATING_CASH_FLOW"]["status"], "NEEDS_REVIEW")
++        self.assertIn("PERIOD_SOURCE_UNRESOLVED", doc_apr["six_indicators"]["OPERATING_CASH_FLOW"]["reasons"])
++
++    def test_18_column_two_line_date_range_conflicts_fail_closed(self):
++        notes = self._notes_fy_page()
++        # A: Two conflicting start dates in CURRENT column upper band -> MUST FAIL CLOSED
++        cf_dup_start = self._cf_page_two_line_col(
++            subtitle_conf=48.0,
++            extra_upper_col_tok=("01/04/2026", 1620, 405, 95.0),
++        )
++        doc_dup = binder.bind_document([cf_dup_start, notes], document_sha256=FAKE_SHA)
++        self.assertEqual(doc_dup["six_indicators"]["OPERATING_CASH_FLOW"]["status"], "NEEDS_REVIEW")
++        # B: High-conf DECLARED subtitle conflicts with CURRENT column start date -> MUST FAIL CLOSED
++        cf_decl_conflict = self._cf_page_two_line_col(
++            subtitle_conf=95.0,
++            subtitle_text="Cho kỳ hoạt động từ ngày 01 tháng 07 năm 2026 đến ngày 30 tháng 09 năm 2026",
++        )
++        doc_dc = binder.bind_document([cf_decl_conflict, notes], document_sha256=FAKE_SHA)
++        self.assertEqual(doc_dc["six_indicators"]["OPERATING_CASH_FLOW"]["status"], "NEEDS_REVIEW")
++        self.assertIn("PERIOD_DATE_CONFLICT", doc_dc["six_indicators"]["OPERATING_CASH_FLOW"]["reasons"])
++        # C: Two conflicting high-conf ranges in subtitle (UNRESOLVED due to conflict, NOT low-conf) -> MUST FAIL CLOSED
++        cf_sub_conflict = self._cf_page_two_line_col(
++            subtitle_conf=95.0,
++            subtitle_text="Cho kỳ hoạt động từ ngày 01 tháng 01 năm 2026 đến ngày 30 tháng 09 năm 2026",
++            extra_subtitle=("Cho kỳ hoạt động từ ngày 01 tháng 07 năm 2026 đến ngày 30 tháng 09 năm 2026", 850, 210, 95.0),
++        )
++        doc_sc = binder.bind_document([cf_sub_conflict, notes], document_sha256=FAKE_SHA)
++        self.assertEqual(doc_sc["six_indicators"]["OPERATING_CASH_FLOW"]["status"], "NEEDS_REVIEW")
++        self.assertIn("PERIOD_SOURCE_UNRESOLVED", doc_sc["six_indicators"]["OPERATING_CASH_FLOW"]["reasons"])
++
+ 
+ if __name__ == "__main__":
+     unittest.main(verbosity=2)

@@ -1,0 +1,6 @@
+PASS R1: OhlcRecoveryCore.v32.gs byte-identical to V3.2b baseline (47/47 Core contract untouched)
+PASS R2: All mandatory safety gates (LOCK_REQUIRED, CONTROL_CHANGED, LEDGER_ROLLBACK, CONTROL_READBACK, SpreadsheetApp.flush, readback) preserved
+PASS R3: nextStagingRow proved 100% index-identical to sh.getLastRow()+1 across header-only, 48-inherited+P4 replay, interior blank, trailing blank, and readback-abort topologies (0 getLastRow calls)
+PASS R4: save(next, fresh) reduces request PropertiesService RPCs from 4 to 3 (2 get + 1 set) while catching LOCK_REQUIRED, CONTROL_CHANGED, LEDGER_ROLLBACK, and CONTROL_READBACK
+PASS R5: Memoized digest(x) is 100% bit-identical to raw SHA-256, detects 1-bit cell tamper immediately, and enforces <=4096 entry memory bound
+ALL_PYTHON_OFFLINE_REGRESSION_CHECKS: 5/5 PASS

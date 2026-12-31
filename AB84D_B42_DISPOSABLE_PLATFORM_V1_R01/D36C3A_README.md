@@ -1,0 +1,19 @@
+# D3.6c3a — Publisher / Worker / Watcher file handoff candidate
+
+Status: PASS_ISOLATED for file/process handoff. D3.6c3 overall PARTIAL, not LIVE-capable. Parent: D3.6c2, all 43 entries from its manifest unchanged. New files only. Prior Windows evidence: D3.6b 312 tests passed; D3.6c1 23 tests passed and 3 real GETs; D3.6c2 and this package have not yet been tested on Windows.
+
+## Implementation
+- `handoff_candidate.py` plugs the historical dynamic intake preview into the same authority tick as the existing synthetic Publisher and Runtime Adapter. Fresh observation is required before dispatch reservation. The reservation is persisted before arm/ready. A separate Python child checks the exact arm and issue marker in a scratch directory and writes an exclusive READY marker. No actual sidecar or Antigravity call. The simulated dispatch is then settled; result and release records are bound to the plan, claim and normalized proof. B cannot begin before A's validated release. Unexpected or missing markers stop the workflow.
+- The files are historical fixture data and not actual inbox/outbox paths. They are not authentication or protection against a hostile OS user. Exclusive creation plus fsync is not a multi-file atomic commit. A crash or partial file is a stop, not an automatic repair. The existing cooperative SQLite authority lock covers the tick. It is not an actual Windows service lock or a way to interrupt an in-flight external request.
+- The 22 added tests cover the full A/B cycle, child watcher readiness, no overwrite, missing/corrupt records, revoke/expiry, busy slot, malformed inventory, uncertain mock POST/dispatch, invalid result/STOP, reopen, lost mock world, a real child-process exit after READY, and historical-only constraints. Total 391 tests. See D36C3A_TEST_REPORT.txt.
+
+## Reproduce offline
+Extract in a fresh directory. `python -B -m unittest discover -q`. Do not run inherited `live_read_preflight.py` without separate authorization (it performs real read requests). No install into the existing runtime workspace. No PAT included or accessed for the tests. No actual GitHub request or Antigravity dispatch from the new code or test suite. Keep the old runtime and Windows Fix unchanged.
+
+## Next: D3.6c3b (actual boundary candidate, still disabled until D3.6d)
+1. Design an independently authorized LIVE plan schema, bound to exact source hashes, fixed private repo, fresh Echo-only IDs, expiry and strict budgets. Do not promote a fixture receipt. Require an explicit owner action locally for each plan; no use of local credentials to bypass ChatGPT approval.
+2. Replace synthetic HTTP/identity evidence with bounded same-repo requests, count each actual request (including comments and readback) before sending; fail closed on incomplete pagination or uncertain write. Existing 12 logical reads are not a measured real HTTP budget. Do not use generic old slot.transport as-is without reviewing its uncounted requests and time/approval checks.
+3. Use a new candidate service with reviewed legacy slot and lifecycle semantics. Both original worker and watcher must be quiescent before any shared slot use, with explicit cutover and rollback, never auto-stop existing services in this package. Recheck archive and STOP proof against actual local files and remote comments. Protect permit and checkpoint with Windows owner identity and shared locks; test revocation, expiry, process crash and replay, including rollback limitations. No actual migration in c3a.
+4. D3.6d: offline + Windows safety and read-only preflight; separate approval before D4. No retry of old B or old diagnostic. A preapproved A/B plan proves deterministic orchestration only, not ChatGPT autonomously inventing and transmitting new tasks.
+
+Master Timeline V1.0 remains 7/10. No Work, API fees, or DATA ANALYST changes. Persistent Project Memory remains after milestone 8, before 9.

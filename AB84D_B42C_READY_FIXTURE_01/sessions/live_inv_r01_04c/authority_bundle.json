@@ -1,0 +1,55 @@
+{
+  "authority_db_uuid": "622b87b8-7448-47fc-9cb4-0ed5f59d8ed4",
+  "candidate_sha256": "167dd285a2c72f12099cdc4155f3b81c58f238aab469b7eae88f8a74671fa65b",
+  "consent_issuance_seal": "b432bf86c0339f9e637ac48bb587968057e8937055e1bfc6cd9cfaf90f1bb0cc",
+  "cutover_evidence": {
+    "candidate_sha256": "167dd285a2c72f12099cdc4155f3b81c58f238aab469b7eae88f8a74671fa65b",
+    "cutover_lock_gate_sha256": "2d3737fa3179feebaab2050dfd8ce5532592c57e0a414b0be004bde93148c1c2",
+    "legacy_halt_disposition": "EXPLICIT_OWNER_CUTOVER_APPROVED",
+    "session_id": "5bc14812-657d-48a3-be82-da1c1ed3f7fd",
+    "verified_at": "2026-12-21T03:57:48Z"
+  },
+  "plan_sha256": "310854f7ea772b8ea5b0bb0854223eb9dd5000855c38a9cc953c5d66b1f99c74",
+  "platform_evidence": {
+    "attestation_policy": "OWNER_APPROVED_COOPERATIVE_OS_PILOT",
+    "candidate_sha256": "167dd285a2c72f12099cdc4155f3b81c58f238aab469b7eae88f8a74671fa65b",
+    "cryptographic_host_attestation_verified": false,
+    "exact_grants": [
+      "read_file(D:/AI-SYSTEM/AB84D_B42C_READY_FIXTURE_01/AI_AGENT_BRIDGE_AB1_1A/AB7_SLOT_RULES.md)",
+      "read_file(D:/AI-SYSTEM/AB84D_B42C_READY_FIXTURE_01/AI_AGENT_BRIDGE_AB1_1A/inbox/AB7-SLOT.task.json)",
+      "write_file(D:/AI-SYSTEM/AB84D_B42C_READY_FIXTURE_01/AI_AGENT_BRIDGE_AB1_1A/outbox/AB7-SLOT.result.json)"
+    ],
+    "launcher_executable_path": "C:\\Users\\Asus-FPT\\AppData\\Local\\Programs\\antigravity\\resources\\bin\\language_server.exe",
+    "launcher_executable_sha256": "a8895eeba5c358b02ef369ce239e334aa4627b2a4e95763497b5242e098ebdee",
+    "observed_at": "2026-12-21T03:59:32Z",
+    "parent_name": "language_server.exe",
+    "parent_pid": 35052,
+    "parsed_entrypoint_path": "D:\\AI-SYSTEM\\AB84D_D36C3B_INVENTORY_RECONCILIATION_R01\\final_runtime_entrypoints.py",
+    "parsed_entrypoint_sha256": "2e52bbd9d4c5878c6377a95fc5c834375642d98ec1078789d49061c2ff890173",
+    "parsed_session_dir": "D:\\AI-SYSTEM\\AB84D_B42C_READY_FIXTURE_01\\sessions\\live_inv_r01_04c",
+    "physical_watch_lock_state": "BUSY",
+    "project_uuid": "7b27e1a8-2658-4eb5-906d-ea03721fb327",
+    "session_id": "5bc14812-657d-48a3-be82-da1c1ed3f7fd",
+    "sidecar_id": "ab84d-ready-probe-once",
+    "watcher_creation_time_100ns": 134422991376194283,
+    "watcher_executable_path": "C:\\Users\\Asus-FPT\\AppData\\Local\\Python\\pythoncore-3.15-64\\python.exe",
+    "watcher_lease_id": "ff463a2c-a140-4a36-8200-7ea536acd2fd",
+    "watcher_pid": 12068,
+    "workspace_path": "D:/AI-SYSTEM/AB84D_B42C_READY_FIXTURE_01/AI_AGENT_BRIDGE_AB1_1A"
+  },
+  "platform_pins": {
+    "expected_candidate_sha256": "167dd285a2c72f12099cdc4155f3b81c58f238aab469b7eae88f8a74671fa65b",
+    "expected_entrypoint_path": "D:\\AI-SYSTEM\\AB84D_D36C3B_INVENTORY_RECONCILIATION_R01\\final_runtime_entrypoints.py",
+    "expected_entrypoint_sha256": "2e52bbd9d4c5878c6377a95fc5c834375642d98ec1078789d49061c2ff890173",
+    "expected_grants": [
+      "read_file(D:\\AI-SYSTEM\\AB84D_B42C_READY_FIXTURE_01\\AI_AGENT_BRIDGE_AB1_1A/AB7_SLOT_RULES.md)",
+      "read_file(D:\\AI-SYSTEM\\AB84D_B42C_READY_FIXTURE_01\\AI_AGENT_BRIDGE_AB1_1A/inbox/AB7-SLOT.task.json)",
+      "write_file(D:\\AI-SYSTEM\\AB84D_B42C_READY_FIXTURE_01\\AI_AGENT_BRIDGE_AB1_1A/outbox/AB7-SLOT.result.json)"
+    ],
+    "expected_host_name": "language_server.exe",
+    "expected_host_sha256": "a8895eeba5c358b02ef369ce239e334aa4627b2a4e95763497b5242e098ebdee",
+    "expected_project_uuid": "7b27e1a8-2658-4eb5-906d-ea03721fb327",
+    "expected_sidecar_id": "ab84d-ready-probe-once"
+  },
+  "session_id": "5bc14812-657d-48a3-be82-da1c1ed3f7fd"
+}

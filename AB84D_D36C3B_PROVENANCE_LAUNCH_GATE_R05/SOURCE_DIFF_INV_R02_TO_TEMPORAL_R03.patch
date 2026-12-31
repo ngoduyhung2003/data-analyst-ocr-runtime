@@ -1,0 +1,316 @@
+--- R02/test_runtime_assembly_r01.py
++++ R03/test_runtime_assembly_r01.py
+@@ -22,6 +22,8 @@
+ import subprocess
+ import sys
+ import tempfile
++import time
++import datetime as dt
+ import unittest
+ import uuid
+ from pathlib import Path
+@@ -99,8 +101,33 @@
+     )
+ 
+ 
++def _advancing_fixture_handler(cfg):
++    from test_unified_live_candidate import _synthetic_dispatch_adapter
++    def handler(ws, step, claim, task, now):
++        completed = cfg['completed'][step]
++        if cfg['advancing']:
++            assert ulc.timestamp(completed) > ulc.timestamp(now)
++            started = time.monotonic()
++            time.sleep(1.1)
++            assert time.monotonic() - started >= 1.0
++            p = Path(cfg['clock_path'])
++            tmp = p.with_suffix('.tmp')
++            tmp.write_text(completed, encoding='ascii')
++            os.replace(tmp, p)
++            print('TEST_CLOCK_ADVANCED ' + step, flush=True)
++        _synthetic_dispatch_adapter(cfg['plan'], completed)(ws, step, claim, task, now)
++    return handler
++
++
+ class TestRuntimeAssemblyR01(unittest.TestCase):
+     def test_1_two_process_integrated_A_to_B_through_real_entrypoints(self):
++        self._run_two_process_case(advancing=False)
++
++    def test_4_two_process_advancing_clock_A_to_B(self):
++        """Real blocking delay in Watcher; shared deterministic UTC test clock advances per task."""
++        self._run_two_process_case(advancing=True)
++
++    def _run_two_process_case(self, advancing):
+         with tempfile.TemporaryDirectory() as tmp:
+             tdir = Path(tmp)
+             ws = _make_scratch_workspace(tmp)
+@@ -140,9 +167,16 @@
+ 
+             # Current operational baseline: 18 prior issues; fresh A/B are 19/20.
+             prior_a, baseline_path, baseline_pins, oib = inventory_fixture.TestHttpAckRecoveryR02()._make_prior_18_patch(tmp)
+-            replies_a, iss_a_done = _step_wire_replies(plan, 'A', 19, 7001, 8001, prior_a, T1, T1, T1)
++            def offset(seconds):
++                return (ulc.timestamp(T1)+dt.timedelta(seconds=seconds)).strftime('%Y-%m-%dT%H:%M:%SZ')
++            a_done_at, b_done_at = (offset(2), offset(4)) if advancing else (T1, T1)
++            shared_clock = sdir / 'test_clock.txt'
++            shared_clock.write_text(T1, encoding='ascii')
++            def test_clock():
++                return shared_clock.read_text(encoding='ascii')
++            replies_a, iss_a_done = _step_wire_replies(plan, 'A', 19, 7001, 8001, prior_a, T1, a_done_at, a_done_at)
+             prior_b = prior_a + [iss_a_done]
+-            replies_b, _ = _step_wire_replies(plan, 'B', 20, 7002, 8002, prior_b, T1, T1, T1)
++            replies_b, _ = _step_wire_replies(plan, 'B', 20, 7002, 8002, prior_b, a_done_at, b_done_at, b_done_at)
+             wire = ScriptedWire(replies_a + replies_b)
+ 
+             # Write config for separate OS Watcher subprocess
+@@ -155,6 +189,9 @@
+                 'anchor_path': str(anchor_path),
+                 'env': watcher_env,
+                 'now': T1,
++                'advancing': advancing,
++                'clock_path': str(shared_clock),
++                'completed': {'A': a_done_at, 'B': b_done_at},
+             }), encoding='utf-8')
+ 
+             watcher_script = (
+@@ -165,12 +202,13 @@
+                 "from final_runtime_entrypoints import run_operational_watcher; "
+                 "from test_unified_live_candidate import _synthetic_dispatch_adapter; "
+                 "cfg = json.loads(Path(sys.argv[1]).read_text(encoding='utf-8')); "
+-                "handler = _synthetic_dispatch_adapter(cfg['plan'], cfg['now']); "
++                "from test_runtime_assembly_r01 import _advancing_fixture_handler; "
++                "handler = _advancing_fixture_handler(cfg); "
+                 "res = run_operational_watcher("
+                 "session_dir=Path(cfg['session_dir']), manifest=cfg['manifest'], plan=cfg['plan'], "
+                 "project_dir=Path(cfg['project_dir']), anchor_path=Path(cfg['anchor_path']), "
+                 "timeout_seconds=30.0, poll_interval=0.05, env=cfg['env'], which=lambda x: 'agentapi', "
+-                "now_fn=lambda: cfg['now'], fixture_dispatch_handler=handler); "
++                "now_fn=lambda: Path(cfg['clock_path']).read_text(encoding='ascii'), fixture_dispatch_handler=handler); "
+                 "print(json.dumps(res), flush=True)"
+             )
+ 
+@@ -254,7 +292,7 @@
+                         ready_timeout_seconds=15.0,
+                         session_timeout_seconds=30.0,
+                         poll_interval=0.05,
+-                        now_fn=lambda: T1,
++                        now_fn=test_clock,
+                         wire_override=wire,
+                         process_inspector=_linux_inspect if os.name != 'nt' else None,
+                         fixture_issuance_fn=_fixture_issue,
+@@ -273,10 +311,27 @@
+                 self.assertEqual(w_res['status'], 'WATCHER_CLOSED')
+                 self.assertEqual(w_res['authority_terminal_status'], 'COMPLETE')
+                 self.assertEqual(w_res['dispatched_steps'], ['A', 'B'])
++                self.assertEqual(test_clock(), b_done_at)
++                j = AttemptJournal(journal_path, manifest['plan_sha256'], plan['expires_at'], create=False)
++                self.assertEqual(j.status()['counts'], {'GET': 24, 'ISSUE_POST': 2, 'COMMENT_POST': 2})
++                self.assertEqual(j.status()['unsettled'], 0)
++                self.assertEqual(len(ulc.rec.inventory(ws, ulc.timestamp(b_done_at))), 2)
++                self.assertFalse(any(ulc.slot.path(ws, k).exists() for k in ulc.ACTIVE_SLOT_FILES))
++                if advancing:
++                    self.assertEqual(w_out.count('TEST_CLOCK_ADVANCED'), 2)
++                    print('TWO_PROCESS_ADVANCING: A/B complete, real blocking delays, virtual UTC +4s, 28 mocked requests, 2 archives, 0 unsettled', flush=True)
+ 
+                 # Verify both physical locks are FREE after clean terminal close
+                 self.assertEqual(_probe_physical_lock_busy(ulc.canonical_role_lock_path(ws, 'controller')), 'FREE')
+                 self.assertEqual(_probe_physical_lock_busy(ulc.canonical_role_lock_path(ws, 'watcher')), 'FREE')
++            except BaseException:
++                try:
++                    _, watcher_err = watcher_proc.communicate(timeout=5)
++                    if watcher_err:
++                        print('WATCHER_FIXTURE_TRACEBACK:', watcher_err, flush=True)
++                except subprocess.TimeoutExpired:
++                    pass
++                raise
+             finally:
+                 if watcher_proc.poll() is None:
+                     watcher_proc.kill()
+--- R02/test_temporal_recovery_r03.py
++++ R03/test_temporal_recovery_r03.py
+@@ -0,0 +1,129 @@
++"""Synthetic regression of LIVE05's timing failure. No real network/AgentAPI."""
++import datetime as dt
++import json
++import os
++import subprocess
++import tempfile
++import unittest
++import uuid
++from unittest import mock
++
++import unified_live_candidate as ulc
++import operational_lifecycle_hooks as hooks
++from operational_dispatch import AgentAPIDispatchAdapter
++from final_runtime_entrypoints import _persist_halt_with_readback
++import test_http_ack_recovery_r02 as harness_module
++from test_http_ack_recovery_r02 import _FakeHTTPResponse, _ScriptedHTTPSConnectionFactory
++from test_unified_live_candidate import _step_wire_replies
++from test_ready_lifecycle_hardening_r01 import T1
++from runtime_adapter import expected_wire
++from metered_legacy_slot import slot, dumps
++import AB74_LIFECYCLE_PROBE_V3_2 as life
++from plan_protocol import Invalid
++
++
++def shifted(value, seconds):
++    return (ulc.timestamp(value) + dt.timedelta(seconds=seconds)).strftime('%Y-%m-%dT%H:%M:%SZ')
++
++
++class Clock:
++    def __init__(self):
++        self.value = T1
++        self.ticking = False
++    def __call__(self):
++        value = self.value
++        if self.ticking:
++            self.value = shifted(value, 1)
++        return value
++
++
++class TestTemporalRecoveryR03(unittest.TestCase):
++    def _run_case(self, mode):
++        with tempfile.TemporaryDirectory() as tmp:
++            h = harness_module.TestHttpAckRecoveryR02()
++            _, ws, plan, manifest, store, journal, wire, transport, ctrl, cl, wl, _, pdir, pins, env = h._make_active_controller_env(tmp)
++            try:
++                clock = Clock()
++                ctrl.clock = transport.clock = clock
++                completed_at = shifted(T1, 2)
++                prior, bpath, pin, oib = h._make_prior_18_patch(tmp)
++                replies, _ = _step_wire_replies(plan, 'A', 19, 900019, 990019, prior, T1, completed_at, shifted(T1, 5))
++                if mode != 'success':
++                    replies = replies[:5]
++                responses = []
++                for status, _, raw, _ in replies:
++                    headers = {}
++                    if status == 201:
++                        obj = json.loads(raw)
++                        headers['Location'] = ulc.BASE + ('/issues/'+str(obj['number']) if 'number' in obj else '/issues/comments/'+str(obj['id']))
++                        headers['Link'] = '<https://example.invalid/never-follow>; rel="related"'
++                    responses.append(_FakeHTTPResponse(status, raw, headers))
++                factory = _ScriptedHTTPSConnectionFactory(responses)
++                watcher = ulc.UnifiedWatcher(manifest, plan, pdir, store=store, lease=wl, clock=clock, env=env, which=lambda _: 'agentapi.exe', expected_sidecar_id=pins.expected_sidecar_id)
++                adapter = AgentAPIDispatchAdapter(store=store, manifest=manifest, plan=plan, authority_bundle=wire._authority_bundle, allow_live_dispatch=True, which=lambda _: 'agentapi.exe')
++                def fake_process(cmd, **kwargs):
++                    result = expected_wire(plan['steps'][0], completed_at)
++                    content = dumps(result)
++                    slot.new_file(slot.path(ws, slot.OUT), content)
++                    event = {'workspacePaths':[str(ws)], 'lastUserInput':cmd[-1],
++                             'conversationId':str(uuid.uuid4()),
++                             'toolCall':{'name':'write_file','args':{'Path':str(ws / slot.OUT), 'Overwrite':False,'Content':content}}}
++                    with mock.patch.object(slot, 'now', return_value=ulc.timestamp(completed_at)):
++                        self.assertEqual(hooks.post(event, ws), 'POST_ACCEPTED')
++                        self.assertEqual(hooks.stop({**event,'fullyIdle':True,'terminationReason':life.DONE,'continuationActive':False}, ws), 'STOP_ACCEPTED')
++                    if mode == 'success':
++                        clock.value = shifted(T1, 3)
++                        # Successive samples straddle seconds. The transition and its
++                        # update MUST use the same sample, not two clock() calls.
++                        clock.ticking = True
++                    elif mode == 'expired':
++                        clock.value = shifted(store.snapshot()['permit']['expires_at'], -20)
++                    return subprocess.CompletedProcess(cmd, 0)
++                with mock.patch.object(oib, 'OPERATIONAL_BASELINE_PATH', bpath), mock.patch.dict(oib.ISSUE_17_PIN, pin[0]), mock.patch.dict(oib.ISSUE_18_PIN, pin[1]), \
++                     mock.patch('http.client.HTTPSConnection', side_effect=factory), \
++                     mock.patch('socket.create_connection', side_effect=AssertionError('REAL_NETWORK_FORBIDDEN')), \
++                     mock.patch.dict(os.environ, env, clear=True), \
++                     mock.patch('operational_dispatch.subprocess.run', side_effect=fake_process), \
++                     mock.patch.object(slot, 'now', side_effect=lambda: ulc.timestamp(max(clock.value, completed_at))):
++                    ctrl.begin_step('A')
++                    if mode == 'success':
++                        watcher.dispatch_step('A', dispatch_adapter=adapter, operational_mode=True)
++                        clock.ticking = False
++                        self.assertEqual(store.snapshot()['steps'][0]['dispatch_confirmed_at'], shifted(T1, 4))
++                        self.assertEqual(store.snapshot()['steps'][0]['phase'], 'STOP_VERIFIED')
++                        def tick_at_release(label):
++                            if label == 'AFTER_CLEANUP_BEFORE_RELEASE_COMMIT':
++                                clock.ticking = True
++                        release_sample = clock.value
++                        ctrl.finish_step('A', fault_hook=tick_at_release)
++                        self.assertEqual(store.snapshot()['steps'][0]['released_at'], release_sample)
++                        self.assertEqual(store.snapshot()['steps'][0]['phase'], 'RELEASED')
++                        self.assertEqual(journal.status()['counts'], {'GET':12, 'ISSUE_POST':1, 'COMMENT_POST':1})
++                        self.assertEqual(len(factory.calls), 14)
++                        self.assertTrue(ctrl._slot_empty())
++                    else:
++                        expected = 'invalid_result' if mode == 'future' else 'PERMIT_EXPIRED'
++                        with self.assertRaisesRegex(RuntimeError if mode == 'future' else Invalid, expected):
++                            watcher.dispatch_step('A', dispatch_adapter=adapter, operational_mode=True)
++                        snap = store.snapshot()
++                        self.assertEqual(snap['status'], 'HALT_RECONCILE_REQUIRED')
++                        self.assertEqual(snap['steps'][0]['phase'], 'DISPATCH_RESERVED')
++                        self.assertEqual(snap['halt_reason'], 'DISPATCH_UNCERTAIN_NO_RETRY')
++                        _persist_halt_with_readback(store, 'WATCHER_OPERATIONAL_FAIL_CLOSED', clock())
++                        self.assertEqual(store.snapshot()['halt_reason'], 'DISPATCH_UNCERTAIN_NO_RETRY')
++                        with self.assertRaises(Invalid):
++                            watcher.dispatch_step('A', dispatch_adapter=adapter, operational_mode=True)
++                        with self.assertRaises(Invalid):
++                            ctrl.finish_step('A')
++                        self.assertEqual(len(factory.calls), 5)
++                        self.assertEqual(journal.status()['counts'], {'GET':4, 'ISSUE_POST':1, 'COMMENT_POST':0})
++                    self.assertEqual(adapter.dispatch_attempts, 1)
++            finally:
++                wl.release()
++                cl.release()
++    def test_real_adapter_advancing_ticks_and_release(self):
++        self._run_case('success')
++    def test_future_evidence_still_halts_and_first_reason_retained(self):
++        self._run_case('future')
++    def test_permit_expiring_during_dispatch_halts_no_retry(self):
++        self._run_case('expired')
+--- R02/unified_live_candidate.py
++++ R03/unified_live_candidate.py
+@@ -1190,8 +1190,9 @@
+         with self.tx() as c:
+             s = self._read(c)
+             if s['status'] not in ('REVOKED', 'COMPLETE'):
++                if s['status'] != 'HALT_RECONCILE_REQUIRED' or not s.get('halt_reason'):
++                    s['halt_reason'] = redact_text(reason)
+                 s['status'] = 'HALT_RECONCILE_REQUIRED'
+-                s['halt_reason'] = redact_text(reason)
+                 if timestamp(now) >= timestamp(s['clock']):
+                     s['clock'] = now
+                 self._save(c, s)
+@@ -1751,18 +1752,20 @@
+             files = {k: rec.text_file(slot.path(self.workspace, k)) for k in rec.FILES if k != slot.POST}
+             files[slot.POST] = dumps(claim)
+             ev = {k: slot.read_json(slot.path(self.workspace, k)) for k in release.LIFE_FILES}
+-            c_out, t_out, r_out = release.validate_evidence(self.workspace, {'files': files}, ev, timestamp(now))
++            # Dispatch can block across clock ticks; validate completed evidence against fresh UTC.
++            c_out, t_out, r_out = release.validate_evidence(self.workspace, {'files': files}, ev, timestamp(self.clock()))
+             need(c_out == claim and t_out == task, 'STOP_EVIDENCE_MISMATCH')
+             ev_hash = digest({'claim': c_out, 'task': t_out, 'result': r_out, 'evidence': ev})
+             res_hash = digest(r_out)
++            confirmed_at = self.clock()
+             self.store.transition_step(
+                 step,
+                 'DISPATCH_RESERVED',
+                 'DISPATCH_CONFIRMED',
+-                self.clock(),
++                confirmed_at,
+                 lease=self.lease,
+                 clear_reservation=True,
+-                updates={'dispatch_confirmed_at': self.clock()},
++                updates={'dispatch_confirmed_at': confirmed_at},
+             )
+             self.store.transition_step(
+                 step,
+@@ -2020,16 +2023,17 @@
+             lp = slot.path(self.workspace, f'{rec.ARCHIVE}/lifecycle-{n}.json')
+             need(ap.is_file() and hashlib.sha256(ap.read_bytes()).hexdigest() == archive_sha, 'ARCHIVE_TAMPERED')
+             lifecycle_sha = hashlib.sha256(lp.read_bytes()).hexdigest()
++            released_at = self.clock()
+             self.store.transition_step(
+                 step,
+                 'SLOT_CLEARING',
+                 'RELEASED',
+-                self.clock(),
++                released_at,
+                 lease=self.lease,
+                 clear_reservation=True,
+                 updates={
+                     'lifecycle_archive_sha256': lifecycle_sha,
+-                    'released_at': self.clock(),
++                    'released_at': released_at,
+                 },
+             )
+             return {

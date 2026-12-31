@@ -1,0 +1,8 @@
+FAIL abrupt process death before commit rolls back uncommitted row AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+null !== 'SIGKILL'
+
+    at D:\AI-SYSTEM\DATA_ANALYST_Antigravity_Onboarding\DATA_ANALYST_Antigravity\B3_SCOPED_RUNTIME_R03_WORK\tc_e06_e07_orig\test\persistent_replay_ledger.test.js:74:74
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async test (D:\AI-SYSTEM\DATA_ANALYST_Antigravity_Onboarding\DATA_ANALYST_Antigravity\B3_SCOPED_RUNTIME_R03_WORK\tc_e06_e07_orig\test\persistent_replay_ledger.test.js:25:7)
+    at async D:\AI-SYSTEM\DATA_ANALYST_Antigravity_Onboarding\DATA_ANALYST_Antigravity\B3_SCOPED_RUNTIME_R03_WORK\tc_e06_e07_orig\test\persistent_replay_ledger.test.js:71:5

@@ -1,0 +1,16 @@
+{
+  "status": "BLOCKED_LOW_RAM",
+  "ram_preflight_gib": 0.88,
+  "ram_safety_gate_gib": 1.0,
+  "benchmark_runs_executed": 0,
+  "hard_time_limit_s": 120,
+  "source_file": "bản test AI copilot.dxf",
+  "source_sha256": "21aa8b75d98da49ebc6e94ae4cf9b9fc417410d22e9e1b88652ff93ae062baac",
+  "evd01_rss_mechanism_self_check": {
+    "api": "kernel32.K32GetProcessMemoryInfo (restype=c_void_p for GetCurrentProcess)",
+    "self_check_ok": true,
+    "self_check_peak_working_set_mb": 18.62,
+    "fallback_when_unavailable": "null + UNAVAILABLE (never 0.0)"
+  },
+  "note": "Stopped safely before launching heavy benchmark per RAM Safety Gate (>= 1 GiB). V1 historical benchmark preserved untouched."
+}

@@ -1,0 +1,14 @@
+{
+  "task_id": "AB84D-R053-MANIFEST-INTEGRITY-R01",
+  "status": "PASS",
+  "manifest_sha256": "962bad0970d849060c568c8fd4a375877345b308a643e758e901d9de3f4ae745",
+  "total_entries": 262,
+  "verified_entries": 262,
+  "missing_files": [],
+  "hash_mismatches": [],
+  "duplicate_entries": [],
+  "unsafe_paths": [],
+  "unexpected_files": [],
+  "manifest_unchanged": true,
+  "exit_code": 0
+}

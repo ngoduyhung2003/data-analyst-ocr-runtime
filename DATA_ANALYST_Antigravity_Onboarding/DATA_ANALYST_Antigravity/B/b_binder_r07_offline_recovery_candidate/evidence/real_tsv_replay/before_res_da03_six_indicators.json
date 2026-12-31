@@ -1,0 +1,395 @@
+{
+  "TOTAL_ASSETS": {
+    "indicator_key": "TOTAL_ASSETS",
+    "indicator_name_vi": "Tổng tài sản",
+    "status": "NEEDS_REVIEW",
+    "verification_status": "NOT_PERFORMED",
+    "provenance_tier": "UNVERIFIED",
+    "reasons": [
+      "INDICATOR_NOT_FOUND"
+    ],
+    "normalized_value_vnd": null
+  },
+  "TOTAL_LIABILITIES": {
+    "indicator_key": "TOTAL_LIABILITIES",
+    "indicator_name_vi": "Nợ phải trả",
+    "status": "NEEDS_REVIEW",
+    "verification_status": "NOT_PERFORMED",
+    "provenance_tier": "UNVERIFIED",
+    "reasons": [
+      "ROW_STATUS_NEEDS_REVIEW",
+      "PERIOD_HEADER_EVIDENCE_INSUFFICIENT",
+      "SCOPE_MISSING_SCOPE"
+    ],
+    "statement_type": "BALANCE_SHEET",
+    "scope": null,
+    "period_type": "QUARTERLY",
+    "column_role": "CLOSE",
+    "column_header_text": "SO CUÓI QUÝ",
+    "period_date": null,
+    "period_start": null,
+    "period_basis": null,
+    "period_evidence": [
+      {
+        "kinds": [
+          "QUARTER"
+        ],
+        "page": 4,
+        "text": "Quý 3 Năm 2026",
+        "token_ids": [
+          71,
+          72,
+          73,
+          74
+        ],
+        "min_conf": 95.660873
+      }
+    ],
+    "asset_profile": null,
+    "row_label_tokens": [
+      {
+        "id": 95,
+        "text": "A.",
+        "x": 401,
+        "y": 970,
+        "w": 33,
+        "h": 30,
+        "conf": 92.607132,
+        "raw_bbox": [
+          401,
+          970,
+          33,
+          30
+        ],
+        "norm_bbox": [
+          401,
+          970,
+          33,
+          30
+        ]
+      },
+      {
+        "id": 96,
+        "text": "NO",
+        "x": 449,
+        "y": 967,
+        "w": 62,
+        "h": 40,
+        "conf": 93.247032,
+        "raw_bbox": [
+          449,
+          967,
+          62,
+          40
+        ],
+        "norm_bbox": [
+          449,
+          967,
+          62,
+          40
+        ]
+      },
+      {
+        "id": 97,
+        "text": "PHẢI",
+        "x": 523,
+        "y": 959,
+        "w": 101,
+        "h": 40,
+        "conf": 91.187271,
+        "raw_bbox": [
+          523,
+          959,
+          101,
+          40
+        ],
+        "norm_bbox": [
+          523,
+          959,
+          101,
+          40
+        ]
+      },
+      {
+        "id": 98,
+        "text": "TRA",
+        "x": 637,
+        "y": 958,
+        "w": 85,
+        "h": 40,
+        "conf": 93.302505,
+        "raw_bbox": [
+          637,
+          958,
+          85,
+          40
+        ],
+        "norm_bbox": [
+          637,
+          958,
+          85,
+          40
+        ]
+      },
+      {
+        "id": 99,
+        "text": "(300=310+330)",
+        "x": 736,
+        "y": 964,
+        "w": 261,
+        "h": 40,
+        "conf": 92.173515,
+        "raw_bbox": [
+          736,
+          964,
+          261,
+          40
+        ],
+        "norm_bbox": [
+          736,
+          964,
+          261,
+          40
+        ]
+      }
+    ],
+    "adjacent_label_tokens": [],
+    "page": 4,
+    "continuation_from_page": null,
+    "row_code": "300",
+    "row_label": "A. NO PHẢI TRA (300=310+330)",
+    "raw_value": "588.578.129.084",
+    "parsed_value": 588578129084,
+    "unit_raw": "Đơn vị tính: VND",
+    "unit_code": "VND",
+    "unit_multiplier": 1,
+    "normalized_value_vnd": null,
+    "bbox_raw": [
+      1554,
+      955,
+      281,
+      33
+    ],
+    "bbox_normalized": [
+      1554,
+      955,
+      281,
+      33
+    ],
+    "confidence": 90.026779
+  },
+  "TOTAL_EQUITY": {
+    "indicator_key": "TOTAL_EQUITY",
+    "indicator_name_vi": "Vốn chủ sở hữu",
+    "status": "NEEDS_REVIEW",
+    "verification_status": "NOT_PERFORMED",
+    "provenance_tier": "UNVERIFIED",
+    "reasons": [
+      "ROW_STATUS_NEEDS_REVIEW",
+      "CELL_STATUS_TOKEN_AMBIGUOUS_OR_LOW_CONF",
+      "PERIOD_HEADER_EVIDENCE_INSUFFICIENT",
+      "SCOPE_MISSING_SCOPE",
+      "VALUE_OR_UNIT_INVALID"
+    ],
+    "statement_type": "BALANCE_SHEET",
+    "scope": null,
+    "period_type": "QUARTERLY",
+    "column_role": "CLOSE",
+    "column_header_text": "SO CUÓI QUÝ",
+    "period_date": null,
+    "period_start": null,
+    "period_basis": null,
+    "period_evidence": [
+      {
+        "kinds": [
+          "QUARTER"
+        ],
+        "page": 5,
+        "text": "Quý 3 Năm 2026",
+        "token_ids": [
+          73,
+          74,
+          75,
+          76
+        ],
+        "min_conf": 96.551247
+      }
+    ],
+    "asset_profile": null,
+    "row_label_tokens": [
+      {
+        "id": 133,
+        "text": "B.",
+        "x": 392,
+        "y": 1094,
+        "w": 31,
+        "h": 29,
+        "conf": 93.133141,
+        "raw_bbox": [
+          392,
+          1094,
+          31,
+          29
+        ],
+        "norm_bbox": [
+          392,
+          1094,
+          31,
+          29
+        ]
+      },
+      {
+        "id": 134,
+        "text": "VON",
+        "x": 437,
+        "y": 1085,
+        "w": 92,
+        "h": 38,
+        "conf": 96.813698,
+        "raw_bbox": [
+          437,
+          1085,
+          92,
+          38
+        ],
+        "norm_bbox": [
+          437,
+          1085,
+          92,
+          38
+        ]
+      },
+      {
+        "id": 135,
+        "text": "CHỦ",
+        "x": 543,
+        "y": 1085,
+        "w": 87,
+        "h": 39,
+        "conf": 96.84034,
+        "raw_bbox": [
+          543,
+          1085,
+          87,
+          39
+        ],
+        "norm_bbox": [
+          543,
+          1085,
+          87,
+          39
+        ]
+      },
+      {
+        "id": 136,
+        "text": "SỞ",
+        "x": 643,
+        "y": 1085,
+        "w": 54,
+        "h": 39,
+        "conf": 96.763557,
+        "raw_bbox": [
+          643,
+          1085,
+          54,
+          39
+        ],
+        "norm_bbox": [
+          643,
+          1085,
+          54,
+          39
+        ]
+      },
+      {
+        "id": 137,
+        "text": "HỮU",
+        "x": 708,
+        "y": 1087,
+        "w": 95,
+        "h": 37,
+        "conf": 93.302017,
+        "raw_bbox": [
+          708,
+          1087,
+          95,
+          37
+        ],
+        "norm_bbox": [
+          708,
+          1087,
+          95,
+          37
+        ]
+      },
+      {
+        "id": 138,
+        "text": "(400=410+430)",
+        "x": 816,
+        "y": 1094,
+        "w": 262,
+        "h": 38,
+        "conf": 92.5327,
+        "raw_bbox": [
+          816,
+          1094,
+          262,
+          38
+        ],
+        "norm_bbox": [
+          816,
+          1094,
+          262,
+          38
+        ]
+      }
+    ],
+    "adjacent_label_tokens": [],
+    "page": 5,
+    "continuation_from_page": 4,
+    "row_code": "400",
+    "row_label": "B. VON CHỦ SỞ HỮU (400=410+430)",
+    "raw_value": null,
+    "parsed_value": null,
+    "unit_raw": "Đơn vị tính: VND",
+    "unit_code": "VND",
+    "unit_multiplier": 1,
+    "normalized_value_vnd": null,
+    "bbox_raw": null,
+    "bbox_normalized": null,
+    "confidence": null
+  },
+  "NET_REVENUE": {
+    "indicator_key": "NET_REVENUE",
+    "indicator_name_vi": "Doanh thu thuần",
+    "status": "NEEDS_REVIEW",
+    "verification_status": "NOT_PERFORMED",
+    "provenance_tier": "UNVERIFIED",
+    "reasons": [
+      "INDICATOR_NOT_FOUND"
+    ],
+    "normalized_value_vnd": null
+  },
+  "NET_PROFIT_AFTER_TAX": {
+    "indicator_key": "NET_PROFIT_AFTER_TAX",
+    "indicator_name_vi": "Lợi nhuận sau thuế",
+    "status": "NEEDS_REVIEW",
+    "verification_status": "NOT_PERFORMED",
+    "provenance_tier": "UNVERIFIED",
+    "reasons": [
+      "INDICATOR_NOT_FOUND"
+    ],
+    "normalized_value_vnd": null
+  },
+  "OPERATING_CASH_FLOW": {
+    "indicator_key": "OPERATING_CASH_FLOW",
+    "indicator_name_vi": "Lưu chuyển tiền thuần từ hoạt động kinh doanh",
+    "status": "NEEDS_REVIEW",
+    "verification_status": "NOT_PERFORMED",
+    "provenance_tier": "UNVERIFIED",
+    "reasons": [
+      "INDICATOR_NOT_FOUND"
+    ],
+    "normalized_value_vnd": null
+  }
+}

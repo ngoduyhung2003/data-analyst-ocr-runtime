@@ -1,0 +1,30 @@
+{
+  "suite": "AB1.1 offline",
+  "tests_run": 91,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "failed_tests": [],
+  "tests_per_group": {
+    "T01_Accept": 2,
+    "T02_Schema": 8,
+    "T03_Expiry": 4,
+    "T04_Project_Sender_Author": 6,
+    "T05_Scope": 5,
+    "T06_Injection": 9,
+    "T07_Duplicates": 8,
+    "T08_Recovery": 8,
+    "T09_EmptyQueue": 3,
+    "T10_NoLeak": 8,
+    "T11_MaxAttempts": 4,
+    "T12_Approval": 5,
+    "T13_Routing": 7,
+    "T14_GitHubClient": 8,
+    "T15_Gates": 4,
+    "T16_Scenario": 2
+  },
+  "duration_seconds": 1.88,
+  "network_used": false,
+  "agentapi_invoked": false,
+  "verdict": "PASS_ISOLATED"
+}

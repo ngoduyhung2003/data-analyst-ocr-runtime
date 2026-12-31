@@ -1,0 +1,15 @@
+test_budget (test_security.Security.test_budget) ... ok
+test_closed (test_security.Security.test_closed) ... ok
+test_denied_authority (test_security.Security.test_denied_authority) ... ok
+test_endpoint (test_security.Security.test_endpoint) ... ok
+test_header (test_security.Security.test_header) ... ok
+test_lost_ack (test_security.Security.test_lost_ack) ... ok
+test_no_env (test_security.Security.test_no_env) ... ok
+test_success (test_security.Security.test_success) ... ok
+test_wrong_credential (test_security.Security.test_wrong_credential) ... ok
+test_wrong_wire (test_security.Security.test_wrong_wire) ... ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 0.005s
+
+OK

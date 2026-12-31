@@ -1,0 +1,8 @@
+# RES-DA02 — Blinded Semantic Pilot R01 — agent-side package
+Owner authorized offline preparation only. DO NOT activate/install the candidate Skill or start AI runs until separate approval. No production or project-system access. Synthetic Vietnamese excerpts, fictional data only.
+
+- `input_all.json` and `corpus/`: eight cases and exact UTF-8 passage bytes; `pilot_core.py` and `run_baseline.py` are deterministic Arm A. No answer key in this package.
+- `arm_b/`: baseline prompt and residual input. `arm_c/`: invocation, uninstalled Skill candidate and the identical residual input. Three deterministic cases are fixed in all arms, five residual cases are reviewed by B/C. This is a hybrid-pipeline comparison, not a full eight-case LLM-only comparison.
+- Extract this outer package to an Owner-controlled offline staging directory, NOT an Agent workspace. After separate runtime approval, stage ONLY the contents of the chosen arm directory in a fresh isolated workspace/conversation. Never stage the outer package, evaluator archive, prior conversation, report, answer key, logs or rubric into either AI arm. Do not point Agent at parent directory. The folder separation is not OS enforcement; preflight actual permissions and skill discovery separately. If isolation or correct model cannot be established, STOP.
+- To reproduce A in this offline package (Python standard library): `python -B run_baseline.py --out arm_a_output.json --residual residual_check.json`. Compare residual bytes with each arm's input; do not stage A's output for AI.
+- The output is advisory JSON only, never a permission or verified financial fact. No production integration. No installation or network.

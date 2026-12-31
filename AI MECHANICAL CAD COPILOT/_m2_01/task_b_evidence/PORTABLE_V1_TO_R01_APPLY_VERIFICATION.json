@@ -1,0 +1,46 @@
+{
+  "git_apply_exit_code": 0,
+  "all_files_match_r01": true,
+  "files": {
+    "mechcad/cad_parser.py": {
+      "lf_normalized_match": true,
+      "sha256_lf": "31c0df26ecdb1a14e46575cbb0085e848abd59220151549225068cc1fc775593"
+    },
+    "mechcad/geometric_relationships.py": {
+      "lf_normalized_match": true,
+      "sha256_lf": "1ba2d6fa119f64a564281e3aeeb17e2ad2c621a141a0f8132b00705eeebf2329"
+    },
+    "mechcad/geometry_analyzer.py": {
+      "lf_normalized_match": true,
+      "sha256_lf": "2e35bf2075b1f62ffafe2188154bf8ddd6790180e0b11bf5123f1e37908cf3a6"
+    },
+    "mechcad/drawing_structure.py": {
+      "lf_normalized_match": true,
+      "sha256_lf": "ff5aef22526aa86fa55d01839c2e2b7851e08cb1734493c633428227e9ec7b95"
+    },
+    "mechcad/dimension_consistency.py": {
+      "lf_normalized_match": true,
+      "sha256_lf": "52dab09b92be655ca6fa2a7e70a5fe4fe13e3b4dc1076f9d639f5a5adf295391"
+    },
+    "tests/test_dimension_consistency.py": {
+      "lf_normalized_match": true,
+      "sha256_lf": "f0a9ebd6cecfa5d86037dbc82352193cd78dfdbaa1f55cc43d9a8fef7834a656"
+    },
+    "tests/test_m2_04_upgrades.py": {
+      "lf_normalized_match": true,
+      "sha256_lf": "842f461c37fbbc373cee90920906edc71caf37c3948cdd4608b578105dcdd4ba"
+    },
+    "tests/test_m2_04_r01_corrections.py": {
+      "lf_normalized_match": true,
+      "sha256_lf": "405c83d796f29138b9117b4a612508d9b2983454b85751a92aa43636ea0c1c22"
+    },
+    "third_party/omnicad/LICENSE": {
+      "lf_normalized_match": true,
+      "sha256_lf": "8841847f8132e634e340946fb808a6a48c68a4b728961197c33bdb5cd6c49d8f"
+    },
+    "third_party/omnicad/PROVENANCE.md": {
+      "lf_normalized_match": true,
+      "sha256_lf": "e422c40f157bbdecada44e3cde81162e003911db179cd78c69ae7a1f71e15ce7"
+    }
+  }
+}

@@ -1,0 +1,12 @@
+test_concurrent (test_process.ProcessGate.test_concurrent) ... ok
+test_crash_restart (test_process.ProcessGate.test_crash_restart) ... ok
+test_invalid_mode (test_process.ProcessGate.test_invalid_mode) ... ok
+test_lost_ack_restart (test_process.ProcessGate.test_lost_ack_restart) ... ok
+test_missing_db (test_process.ProcessGate.test_missing_db) ... ok
+test_success_restart (test_process.ProcessGate.test_success_restart) ... ok
+test_wrong_credential (test_process.ProcessGate.test_wrong_credential) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 10.916s
+
+OK

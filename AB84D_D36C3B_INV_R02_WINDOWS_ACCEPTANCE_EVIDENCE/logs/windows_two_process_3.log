@@ -1,0 +1,18 @@
+﻿CONTROLLER_WAITING_FOR_READY_15S
+python.exe : test_1_two_process_integrated_A_to_B_through_real_entrypoints 
+(test_runtime_assembly_r01.TestRuntimeAssemblyR01.test_1_two_process_integrated_A_to_B_through_real_entrypoints) ... ok
+At line:19 char:7
++ $p2 = & python -B -m unittest -v test_runtime_assembly_r01 2>&1
++       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (test_1_two_proc...ypoints) ... ok:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+test_2_public_issuance_blocked_and_fixture_origin_rejected_by_operational (test_runtime_assembly_r01.TestRuntimeAssembl
+yR01.test_2_public_issuance_blocked_and_fixture_origin_rejected_by_operational) ... ok
+test_3_stale_evidence_rejected (test_runtime_assembly_r01.TestRuntimeAssemblyR01.test_3_stale_evidence_rejected) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 3.041s
+
+OK
+ACTUAL_EXIT_CODE=0

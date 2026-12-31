@@ -1,0 +1,85 @@
+{
+  "task": "B_TIER1_FINANCIAL_EXTRACTION_R01",
+  "date": "2026-12-19",
+  "verdict": "BLOCKED",
+  "budget_used": "3/3 new PDF candidates downloaded (stopped per directive)",
+  "r02_candidate_zip_sha256": "d5f44e6a99e5ec73dd098ef4acf8a868f7264d396b8f7fe29900821c462898be",
+  "r02_source_manifest_post_check": "21/21 intact",
+  "candidates": [
+    {
+      "candidate_index": 1,
+      "issuer": "Công ty Cổ phần Tập đoàn Hòa Phát (HPG)",
+      "sector": "Non-financial (Steel / Industrial)",
+      "period": "Q3 2026 (ended 2026-09-30)",
+      "scope": "CONSOLIDATED",
+      "ir_page_url": "https://www.hoaphat.com.vn/quan-he-co-dong/bao-cao-tai-chinh",
+      "source_pdf_url": "https://file.hoaphat.com.vn/hoaphat-com-vn/2026/11/bao-cao-tai-chinh-hop-nhat-quy-iii-2026.pdf",
+      "local_sample_path": "samples/candidate_01_hpg_q3_2026_consolidated.pdf",
+      "preflight_evidence": "evidence/preflight_r02_candidate_01.json",
+      "tier1_decision": "REJECTED_DIRTY_EMBEDDED_OCR",
+      "size_bytes": 7200670,
+      "sha256": "22a4061c9816d11121816377ea78ae99cf68928a75aa8bdcb15e7ded1bbf5ec9",
+      "preflight_status": "OK",
+      "preflight_classification": "MIXED",
+      "page_count": 36,
+      "page_summary": {
+        "TEXT_CLEAN": 0,
+        "TEXT_GARBLED": 0,
+        "IMAGE_SCAN": 0,
+        "MIXED": 36,
+        "NEEDS_REVIEW": 0
+      },
+      "preflight_evidence_sha256": "ad8b1f0337466fe1610130f7db472834cf6b3d9faf228dde3dc0c858781ff91d"
+    },
+    {
+      "candidate_index": 2,
+      "issuer": "Công ty Cổ phần FPT (FPT)",
+      "sector": "Non-financial (Technology / Telecom)",
+      "period": "Q3 2026 (ended 2026-09-30)",
+      "scope": "CONSOLIDATED",
+      "ir_page_url": "https://fpt.com/vi/nha-dau-tu/thong-tin-cong-bo",
+      "source_pdf_url": "https://fpt.com/api/media/20261028_FPT_BCTC_hop_nhat_Quy_3_nam_2026_5cc2369cdd.pdf",
+      "local_sample_path": "samples/candidate_02_fpt_q3_2026_consolidated.pdf",
+      "preflight_evidence": "evidence/preflight_r02_candidate_02.json",
+      "tier1_decision": "REJECTED_IMAGE_SCAN",
+      "size_bytes": 3210883,
+      "sha256": "e32a7edba4e40fd08af58587abaf8b95c9c7b70cd120c14e5f33b6153b1c9e14",
+      "preflight_status": "OK",
+      "preflight_classification": "IMAGE_SCAN",
+      "page_count": 54,
+      "page_summary": {
+        "TEXT_CLEAN": 0,
+        "TEXT_GARBLED": 0,
+        "IMAGE_SCAN": 54,
+        "MIXED": 0,
+        "NEEDS_REVIEW": 0
+      },
+      "preflight_evidence_sha256": "2d2d9638ee8df2c4c9c00897578b1201b0b45e5a3dcc1db9cef7623f4b74a594"
+    },
+    {
+      "candidate_index": 3,
+      "issuer": "Công ty Cổ phần Tập đoàn KIDO (KDC)",
+      "sector": "Non-financial (Food / Consumer Goods)",
+      "period": "Q3 2026 (ended 2026-09-30)",
+      "scope": "CONSOLIDATED",
+      "ir_page_url": "https://www.kdc.vn/nha-dau-tu/bao-cao-tai-chinh",
+      "source_pdf_url": "https://www.kdc.vn/files/documents/BCTC%20Hop%20Nhat%2030.09.2026_VN.pdf",
+      "local_sample_path": "samples/candidate_03_kdc_q3_2026_consolidated.pdf",
+      "preflight_evidence": "evidence/preflight_r02_candidate_03.json",
+      "tier1_decision": "REJECTED_IMAGE_SCAN",
+      "size_bytes": 11972797,
+      "sha256": "40013ea1bf1e990e144a5e9e6a404197d792c810af5c13f1e5c14c4c05697352",
+      "preflight_status": "OK",
+      "preflight_classification": "IMAGE_SCAN",
+      "page_count": 57,
+      "page_summary": {
+        "TEXT_CLEAN": 0,
+        "TEXT_GARBLED": 0,
+        "IMAGE_SCAN": 57,
+        "MIXED": 0,
+        "NEEDS_REVIEW": 0
+      },
+      "preflight_evidence_sha256": "ca9362b0ab2f71a1e6d067919fa1ecec34633a57cde80724989072f3a08c727a"
+    }
+  ]
+}

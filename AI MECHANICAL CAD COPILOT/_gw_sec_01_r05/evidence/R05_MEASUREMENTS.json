@@ -1,0 +1,94 @@
+{
+  "upstream_deadlines": {
+    "slow_headers": {
+      "configured_deadline_s": 0.25,
+      "actual_elapsed_s": 0.265,
+      "tolerance_s": [
+        0.2,
+        0.48
+      ],
+      "exception": "UpstreamTimeoutError"
+    },
+    "slow_body": {
+      "configured_deadline_s": 0.25,
+      "actual_elapsed_s": 0.264,
+      "tolerance_s": [
+        0.2,
+        0.48
+      ],
+      "exception": "UpstreamTimeoutError"
+    },
+    "slow_error": {
+      "configured_deadline_s": 0.25,
+      "actual_elapsed_s": 0.254,
+      "tolerance_s": [
+        0.2,
+        0.48
+      ],
+      "exception": "UpstreamTimeoutError"
+    },
+    "slow_chunked": {
+      "configured_deadline_s": 0.25,
+      "actual_elapsed_s": 0.253,
+      "tolerance_s": [
+        0.2,
+        0.48
+      ],
+      "exception": "UpstreamTimeoutError"
+    }
+  },
+  "measured_byte_caps": {
+    "configured_limits": {
+      "MAX_RESPONSE_BYTES": 2097152,
+      "MAX_HEADER_BYTES": 65536,
+      "MAX_ERROR_BODY_BYTES": 600,
+      "MAX_ERROR_WIRE_BYTES": 65536,
+      "MAX_CHUNK_LINE_BYTES": 1024,
+      "MAX_TRAILER_BYTES": 8192,
+      "MAX_CHUNK_METADATA_BYTES": 65536,
+      "MAX_CONTENT_LENGTH_DIGITS": 10
+    },
+    "transport_error_samples": {
+      "cl_500_1000B_complete": {
+        "status_code": 500,
+        "framing_verified": true,
+        "total_bytes_read": 1060,
+        "retained_bytes": 600
+      },
+      "cl_500_1000B_truncated_at_700": {
+        "status_code": 500,
+        "framing_verified": false,
+        "total_bytes_read": 760,
+        "retained_bytes": 600
+      },
+      "chunked_500_700B_complete": {
+        "status_code": 500,
+        "framing_verified": true,
+        "total_bytes_read": 778,
+        "retained_bytes": 600
+      },
+      "close_delimited_500": {
+        "status_code": 500,
+        "framing_verified": false,
+        "total_bytes_read": 53,
+        "retained_bytes": 15
+      },
+      "wire_cap_cl_70000B": {
+        "status_code": 500,
+        "framing_verified": false,
+        "total_bytes_read": 1085,
+        "retained_bytes": 600
+      }
+    }
+  },
+  "resource_cleanup": {
+    "measurement_resource_warnings": 0,
+    "upstream_active_workers_after": 0,
+    "probes_resource_warnings": 0,
+    "baseline_regression_resource_warnings": 0,
+    "security_regression_resource_warnings": 0,
+    "full_regression_resource_warnings": 0,
+    "security_regression_broken_pipe_tracebacks": 0,
+    "full_regression_broken_pipe_tracebacks": 0
+  }
+}

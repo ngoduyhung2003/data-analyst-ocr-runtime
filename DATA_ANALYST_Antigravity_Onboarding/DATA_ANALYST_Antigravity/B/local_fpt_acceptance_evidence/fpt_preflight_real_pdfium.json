@@ -1,0 +1,606 @@
+{
+  "kind": "preflight",
+  "schema": "b-r05-pdfium-preflight-v1",
+  "status": "OK",
+  "file_info": {
+    "sha256": "e32a7edba4e40fd08af58587abaf8b95c9c7b70cd120c14e5f33b6153b1c9e14",
+    "size_bytes": 3210883,
+    "page_count": 54
+  },
+  "pages": [
+    {
+      "page_number": 1,
+      "page_rect_pt": [
+        0.0,
+        0.0,
+        842.0399780273438,
+        595.4400024414062
+      ],
+      "rotation": 270,
+      "classification": "IMAGE_SCAN"
+    },
+    {
+      "page_number": 2,
+      "page_rect_pt": [
+        0.0,
+        0.0,
+        842.0399780273438,
+        595.4400024414062
+      ],
+      "rotation": 270,
+      "classification": "IMAGE_SCAN"
+    },
+    {
+      "page_number": 3,
+      "page_rect_pt": [
+        0.0,
+        0.0,
+        842.0399780273438,
+        595.4400024414062
+      ],
+      "rotation": 270,
+      "classification": "IMAGE_SCAN"
+    },
+    {
+      "page_number": 4,
+      "page_rect_pt": [
+        0.0,
+        0.0,
+        842.0399780273438,
+        595.4400024414062
+      ],
+      "rotation": 270,
+      "classification": "IMAGE_SCAN"
+    },
+    {
+      "page_number": 5,
+      "page_rect_pt": [
+        0.0,
+        0.0,
+        842.0399780273438,
+        595.4400024414062
+      ],
+      "rotation": 270,
+      "classification": "IMAGE_SCAN"
+    },
+    {
+      "page_number": 6,
+      "page_rect_pt": [
+        0.0,
+        0.0,
+        842.0399780273438,
+        595.4400024414062
+      ],
+      "rotation": 270,
+      "classification": "IMAGE_SCAN"
+    },
+    {
+      "page_number": 7,
+      "page_rect_pt": [
+        0.0,
+        0.0,
+        842.0399780273438,
+        595.4400024414062
+      ],
+      "rotation": 0,
+      "classification": "IMAGE_SCAN"
+    },
+    {
+      "page_number": 8,
+      "page_rect_pt": [
+        0.0,
+        0.0,
+        842.0399780273438,
+        595.4400024414062
+      ],
+      "rotation": 0,
+      "classification": "IMAGE_SCAN"
+    },
+    {
+      "page_number": 9,
+      "page_rect_pt": [
+        0.0,
+        0.0,
+        842.0399780273438,
+        595.4400024414062
+      ],
+      "rotation": 0,
+      "classification": "IMAGE_SCAN"
+    },
+    {
+      "page_number": 10,
+      "page_rect_pt": [
+        0.0,
+        0.0,
+        842.0399780273438,
+        595.4400024414062
+      ],
+      "rotation": 270,
+      "classification": "IMAGE_SCAN"
+    },
+    {
+      "page_number": 11,
+      "page_rect_pt": [
+        0.0,
+        0.0,
+        842.0399780273438,
+        595.4400024414062
+      ],
+      "rotation": 270,
+      "classification": "IMAGE_SCAN"
+    },
+    {
+      "page_number": 12,
+      "page_rect_pt": [
+        0.0,
+        0.0,
+        842.0399780273438,
+        595.4400024414062
+      ],
+      "rotation": 270,
+      "classification": "IMAGE_SCAN"
+    },
+    {
+      "page_number": 13,
+      "page_rect_pt": [
+        0.0,
+        0.0,
+        842.0399780273438,
+        595.4400024414062
+      ],
+      "rotation": 270,
+      "classification": "IMAGE_SCAN"
+    },
+    {
+      "page_number": 14,
+      "page_rect_pt": [
+        0.0,
+        0.0,
+        842.0399780273438,
+        595.4400024414062
+      ],
+      "rotation": 270,
+      "classification": "IMAGE_SCAN"
+    },
+    {
+      "page_number": 15,
+      "page_rect_pt": [
+        0.0,
+        0.0,
+        842.0399780273438,
+        595.4400024414062
+      ],
+      "rotation": 270,
+      "classification": "IMAGE_SCAN"
+    },
+    {
+      "page_number": 16,
+      "page_rect_pt": [
+        0.0,
+        0.0,
+        842.0399780273438,
+        595.4400024414062
+      ],
+      "rotation": 270,
+      "classification": "IMAGE_SCAN"
+    },
+    {
+      "page_number": 17,
+      "page_rect_pt": [
+        0.0,
+        0.0,
+        842.0399780273438,
+        595.4400024414062
+      ],
+      "rotation": 270,
+      "classification": "IMAGE_SCAN"
+    },
+    {
+      "page_number": 18,
+      "page_rect_pt": [
+        0.0,
+        0.0,
+        842.0399780273438,
+        595.4400024414062
+      ],
+      "rotation": 270,
+      "classification": "IMAGE_SCAN"
+    },
+    {
+      "page_number": 19,
+      "page_rect_pt": [
+        0.0,
+        0.0,
+        842.0399780273438,
+        595.4400024414062
+      ],
+      "rotation": 270,
+      "classification": "IMAGE_SCAN"
+    },
+    {
+      "page_number": 20,
+      "page_rect_pt": [
+        0.0,
+        0.0,
+        842.0399780273438,
+        595.4400024414062
+      ],
+      "rotation": 270,
+      "classification": "IMAGE_SCAN"
+    },
+    {
+      "page_number": 21,
+      "page_rect_pt": [
+        0.0,
+        0.0,
+        842.0399780273438,
+        595.4400024414062
+      ],
+      "rotation": 270,
+      "classification": "IMAGE_SCAN"
+    },
+    {
+      "page_number": 22,
+      "page_rect_pt": [
+        0.0,
+        0.0,
+        842.0399780273438,
+        595.4400024414062
+      ],
+      "rotation": 270,
+      "classification": "IMAGE_SCAN"
+    },
+    {
+      "page_number": 23,
+      "page_rect_pt": [
+        0.0,
+        0.0,
+        842.0399780273438,
+        595.4400024414062
+      ],
+      "rotation": 270,
+      "classification": "IMAGE_SCAN"
+    },
+    {
+      "page_number": 24,
+      "page_rect_pt": [
+        0.0,
+        0.0,
+        842.0399780273438,
+        595.4400024414062
+      ],
+      "rotation": 270,
+      "classification": "IMAGE_SCAN"
+    },
+    {
+      "page_number": 25,
+      "page_rect_pt": [
+        0.0,
+        0.0,
+        842.0399780273438,
+        595.4400024414062
+      ],
+      "rotation": 270,
+      "classification": "IMAGE_SCAN"
+    },
+    {
+      "page_number": 26,
+      "page_rect_pt": [
+        0.0,
+        0.0,
+        842.0399780273438,
+        595.4400024414062
+      ],
+      "rotation": 270,
+      "classification": "IMAGE_SCAN"
+    },
+    {
+      "page_number": 27,
+      "page_rect_pt": [
+        0.0,
+        0.0,
+        842.0399780273438,
+        595.4400024414062
+      ],
+      "rotation": 270,
+      "classification": "IMAGE_SCAN"
+    },
+    {
+      "page_number": 28,
+      "page_rect_pt": [
+        0.0,
+        0.0,
+        842.0399780273438,
+        595.4400024414062
+      ],
+      "rotation": 270,
+      "classification": "IMAGE_SCAN"
+    },
+    {
+      "page_number": 29,
+      "page_rect_pt": [
+        0.0,
+        0.0,
+        842.0399780273438,
+        595.4400024414062
+      ],
+      "rotation": 0,
+      "classification": "IMAGE_SCAN"
+    },
+    {
+      "page_number": 30,
+      "page_rect_pt": [
+        0.0,
+        0.0,
+        842.0399780273438,
+        595.4400024414062
+      ],
+      "rotation": 0,
+      "classification": "IMAGE_SCAN"
+    },
+    {
+      "page_number": 31,
+      "page_rect_pt": [
+        0.0,
+        0.0,
+        842.0399780273438,
+        595.4400024414062
+      ],
+      "rotation": 270,
+      "classification": "IMAGE_SCAN"
+    },
+    {
+      "page_number": 32,
+      "page_rect_pt": [
+        0.0,
+        0.0,
+        842.0399780273438,
+        595.4400024414062
+      ],
+      "rotation": 0,
+      "classification": "IMAGE_SCAN"
+    },
+    {
+      "page_number": 33,
+      "page_rect_pt": [
+        0.0,
+        0.0,
+        842.0399780273438,
+        595.4400024414062
+      ],
+      "rotation": 0,
+      "classification": "IMAGE_SCAN"
+    },
+    {
+      "page_number": 34,
+      "page_rect_pt": [
+        0.0,
+        0.0,
+        842.0399780273438,
+        595.4400024414062
+      ],
+      "rotation": 270,
+      "classification": "IMAGE_SCAN"
+    },
+    {
+      "page_number": 35,
+      "page_rect_pt": [
+        0.0,
+        0.0,
+        842.0399780273438,
+        595.4400024414062
+      ],
+      "rotation": 0,
+      "classification": "IMAGE_SCAN"
+    },
+    {
+      "page_number": 36,
+      "page_rect_pt": [
+        0.0,
+        0.0,
+        842.0399780273438,
+        595.4400024414062
+      ],
+      "rotation": 0,
+      "classification": "IMAGE_SCAN"
+    },
+    {
+      "page_number": 37,
+      "page_rect_pt": [
+        0.0,
+        0.0,
+        842.0399780273438,
+        595.4400024414062
+      ],
+      "rotation": 270,
+      "classification": "IMAGE_SCAN"
+    },
+    {
+      "page_number": 38,
+      "page_rect_pt": [
+        0.0,
+        0.0,
+        842.0399780273438,
+        595.4400024414062
+      ],
+      "rotation": 0,
+      "classification": "IMAGE_SCAN"
+    },
+    {
+      "page_number": 39,
+      "page_rect_pt": [
+        0.0,
+        0.0,
+        842.0399780273438,
+        595.4400024414062
+      ],
+      "rotation": 270,
+      "classification": "IMAGE_SCAN"
+    },
+    {
+      "page_number": 40,
+      "page_rect_pt": [
+        0.0,
+        0.0,
+        842.0399780273438,
+        595.4400024414062
+      ],
+      "rotation": 0,
+      "classification": "IMAGE_SCAN"
+    },
+    {
+      "page_number": 41,
+      "page_rect_pt": [
+        0.0,
+        0.0,
+        842.0399780273438,
+        595.4400024414062
+      ],
+      "rotation": 270,
+      "classification": "IMAGE_SCAN"
+    },
+    {
+      "page_number": 42,
+      "page_rect_pt": [
+        0.0,
+        0.0,
+        842.0399780273438,
+        595.4400024414062
+      ],
+      "rotation": 270,
+      "classification": "IMAGE_SCAN"
+    },
+    {
+      "page_number": 43,
+      "page_rect_pt": [
+        0.0,
+        0.0,
+        842.0399780273438,
+        595.4400024414062
+      ],
+      "rotation": 0,
+      "classification": "IMAGE_SCAN"
+    },
+    {
+      "page_number": 44,
+      "page_rect_pt": [
+        0.0,
+        0.0,
+        842.0399780273438,
+        595.4400024414062
+      ],
+      "rotation": 270,
+      "classification": "IMAGE_SCAN"
+    },
+    {
+      "page_number": 45,
+      "page_rect_pt": [
+        0.0,
+        0.0,
+        842.0399780273438,
+        595.4400024414062
+      ],
+      "rotation": 270,
+      "classification": "IMAGE_SCAN"
+    },
+    {
+      "page_number": 46,
+      "page_rect_pt": [
+        0.0,
+        0.0,
+        842.0399780273438,
+        595.4400024414062
+      ],
+      "rotation": 270,
+      "classification": "IMAGE_SCAN"
+    },
+    {
+      "page_number": 47,
+      "page_rect_pt": [
+        0.0,
+        0.0,
+        842.0399780273438,
+        595.4400024414062
+      ],
+      "rotation": 270,
+      "classification": "IMAGE_SCAN"
+    },
+    {
+      "page_number": 48,
+      "page_rect_pt": [
+        0.0,
+        0.0,
+        842.0399780273438,
+        595.4400024414062
+      ],
+      "rotation": 270,
+      "classification": "IMAGE_SCAN"
+    },
+    {
+      "page_number": 49,
+      "page_rect_pt": [
+        0.0,
+        0.0,
+        842.0399780273438,
+        595.4400024414062
+      ],
+      "rotation": 270,
+      "classification": "IMAGE_SCAN"
+    },
+    {
+      "page_number": 50,
+      "page_rect_pt": [
+        0.0,
+        0.0,
+        842.0399780273438,
+        595.4400024414062
+      ],
+      "rotation": 0,
+      "classification": "IMAGE_SCAN"
+    },
+    {
+      "page_number": 51,
+      "page_rect_pt": [
+        0.0,
+        0.0,
+        842.0399780273438,
+        595.4400024414062
+      ],
+      "rotation": 0,
+      "classification": "IMAGE_SCAN"
+    },
+    {
+      "page_number": 52,
+      "page_rect_pt": [
+        0.0,
+        0.0,
+        842.0399780273438,
+        595.4400024414062
+      ],
+      "rotation": 0,
+      "classification": "IMAGE_SCAN"
+    },
+    {
+      "page_number": 53,
+      "page_rect_pt": [
+        0.0,
+        0.0,
+        842.0399780273438,
+        595.4400024414062
+      ],
+      "rotation": 0,
+      "classification": "IMAGE_SCAN"
+    },
+    {
+      "page_number": 54,
+      "page_rect_pt": [
+        0.0,
+        0.0,
+        842.0399780273438,
+        595.4400024414062
+      ],
+      "rotation": 0,
+      "classification": "IMAGE_SCAN"
+    }
+  ]
+}

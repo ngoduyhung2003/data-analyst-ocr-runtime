@@ -1,0 +1,26 @@
+test_A_to_B_over_tls_stateful_queue (test_native_admitted_loopback.LoopbackIntegrationTests.test_A_to_B_over_tls_stateful_queue) ... EVIDENCE A/B=RELEASED/RELEASED; AUTHORITY=COMPLETE; LOOPBACK_GET=24; LOOPBACK_ISSUE_POST=2; LOOPBACK_COMMENT_POST=2; UNSETTLED=0; SLOT_EMPTY=True
+ok
+test_expiry_after_durable_post_journal_before_socket (test_native_admitted_loopback.LoopbackIntegrationTests.test_expiry_after_durable_post_journal_before_socket) ... ok
+test_get_budget_blocks_before_socket (test_native_admitted_loopback.LoopbackIntegrationTests.test_get_budget_blocks_before_socket) ... EVIDENCE GET_CAP=32; REQUEST_33_BLOCKED_BEFORE_SOCKET
+ok
+test_issue_effect_ack_lost_no_retry (test_native_admitted_loopback.LoopbackIntegrationTests.test_issue_effect_ack_lost_no_retry) ... EVIDENCE CREATE_EFFECT=1; ACK_LOST; HALT_RECONCILE_REQUIRED; RETRY_AND_B_NETWORK_DELTA=0
+ok
+test_native_type_gate_still_rejects_loopback (test_native_admitted_loopback.LoopbackIntegrationTests.test_native_type_gate_still_rejects_loopback) ... ok
+test_no_permit_no_socket (test_native_admitted_loopback.LoopbackIntegrationTests.test_no_permit_no_socket) ... ok
+test_oversized_response_rejected (test_native_admitted_loopback.LoopbackIntegrationTests.test_oversized_response_rejected) ... ok
+test_redirect_no_follow (test_native_admitted_loopback.LoopbackIntegrationTests.test_redirect_no_follow) ... ok
+test_result_effect_ack_lost_no_retry (test_native_admitted_loopback.LoopbackIntegrationTests.test_result_effect_ack_lost_no_retry) ... EVIDENCE RESULT_EFFECT=1; ACK_LOST; HALT_RECONCILE_REQUIRED; RETRY_AND_B_NETWORK_DELTA=0
+ok
+test_revoke_after_durable_post_journal_before_socket (test_native_admitted_loopback.LoopbackIntegrationTests.test_revoke_after_durable_post_journal_before_socket) ... EVIDENCE REVOKE_AFTER_RESERVATION; POST_SOCKET_DELTA=0; NO_RETRY
+ok
+test_route_and_real_credential_rejected_before_socket (test_native_admitted_loopback.LoopbackIntegrationTests.test_route_and_real_credential_rejected_before_socket) ... ok
+test_socket_timeout_no_retry (test_native_admitted_loopback.LoopbackIntegrationTests.test_socket_timeout_no_retry) ... ok
+test_truncated_response_rejected (test_native_admitted_loopback.LoopbackIntegrationTests.test_truncated_response_rejected) ... ok
+test_unbound_and_wrong_credential_native (test_native_admitted_loopback.LoopbackIntegrationTests.test_unbound_and_wrong_credential_native) ... ok
+test_untrusted_certificate_fails_closed (test_native_admitted_loopback.LoopbackIntegrationTests.test_untrusted_certificate_fails_closed) ... ok
+test_wrong_journal_request_and_replay_claim_across_wire_instances (test_native_admitted_loopback.LoopbackIntegrationTests.test_wrong_journal_request_and_replay_claim_across_wire_instances) ... ok
+
+----------------------------------------------------------------------
+Ran 16 tests in 3.823s
+
+OK

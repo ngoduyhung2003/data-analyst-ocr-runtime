@@ -1,0 +1,44 @@
+{
+  "ack_id_preserved_across_restart": true,
+  "crash_after_adapter_ack_recovered": {
+    "ack_id": "ACK-8ed42a07330d3e9ab81599ef",
+    "acknowledged_at": "2026-12-24T22:25:00Z",
+    "callback_id": "CBK-860f1f414313e423cdc30b21",
+    "envelope_sha256": "69d15046298d02d7a396a7c77058abd47d0936446fb2d2ae7cfcb49b8c9cd3c7",
+    "high_water_mark": {
+      "anchor_sha256": "fb4f4382f2cc2d365f8a6882a97992b3ef9c6d2269ce61d19b5b0d31f7814360",
+      "last_handoff_digest": "9e5515ea9a274365e842974682832dfd1bf81cb296a98c3ab04b0ec39dbfcabf",
+      "max_handoff_seq": 2,
+      "provenance_db_uuid": "cf73d007-079c-42c8-8309-9186a918e59b",
+      "updated_at": "2026-12-24T22:25:00Z"
+    },
+    "idempotent_ack_replay_verified": true,
+    "recovered_from_reserved": true,
+    "session_id": "ade435cd-7345-4fc2-8f42-3c758854562b",
+    "sidecar_sha256": "e0aa236b701be2c08fc749c92ccd2b1b5267295e0ac8353f01951b92ae775c91",
+    "status": "INGESTED_ACKED",
+    "task_id": "SYNTH-ING-R01-012",
+    "worker_executions": 0
+  },
+  "crash_after_reserve_recovered": {
+    "ack_id": "ACK-b055f173a4a9a751ded72dd6",
+    "acknowledged_at": "2026-12-24T15:27:42Z",
+    "callback_id": "CBK-1994911a74edaa55ec5dcab2",
+    "envelope_sha256": "787c643f7978f792b9a598faf7565f4bb00193a64006338d2461aa91a40f0a07",
+    "high_water_mark": {
+      "anchor_sha256": "fb4f4382f2cc2d365f8a6882a97992b3ef9c6d2269ce61d19b5b0d31f7814360",
+      "last_handoff_digest": "9e5515ea9a274365e842974682832dfd1bf81cb296a98c3ab04b0ec39dbfcabf",
+      "max_handoff_seq": 2,
+      "provenance_db_uuid": "cf73d007-079c-42c8-8309-9186a918e59b",
+      "updated_at": "2026-12-24T22:25:00Z"
+    },
+    "idempotent_ack_replay_verified": true,
+    "recovered_from_reserved": true,
+    "session_id": "20a8da6c-84ce-4a49-9e55-d7515c8e22f1",
+    "sidecar_sha256": "39eb90c4d1a1dc176eedaae5e2450561dfe9437b495ccf2a0122e570f0a32cb5",
+    "status": "INGESTED_ACKED",
+    "task_id": "SYNTH-ING-R01-011",
+    "worker_executions": 0
+  },
+  "worker_executions": 0
+}

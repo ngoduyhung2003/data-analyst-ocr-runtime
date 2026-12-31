@@ -1,0 +1,38 @@
+[
+  {
+    "location": "tests/test_gateway.py::TestGateway::test_answer_is_unverified (R04 lines 62-67)",
+    "before_r04": "Mocked chat() returned {'answer': 'Trả lời thử nghiệm', 'error': None} without completion_state/timed_out.",
+    "after_r05": "Explicit valid completed fixture with timed_out=False and completion_state='completed'; added negative test_missing_completion_state_quarantines verifying missing state fails closed with Q=True.",
+    "reason": "R05 P0 strict allow-list rejects missing completion_state."
+  },
+  {
+    "location": "tests/test_gateway.py::TestGateway::test_ollama_error_not_success (R04 lines 70-72)",
+    "before_r04": "Mocked chat() returned {'answer': '', 'error': 'HTTP 500'} without completion_state.",
+    "after_r05": "Explicit not_dispatched fixture with timed_out=False and completion_state='not_dispatched' so shared setUpClass server tests 503 without poisoning subsequent tests.",
+    "reason": "R05 P0 requires explicit state; missing state quarantines."
+  },
+  {
+    "location": "tests/test_gateway_security.py::test_08_concurrency_limit_and_error_sanitization",
+    "before_r04": "Mocked slow_chat() returned {'answer': '', 'error': 'SENSITIVE_UPSTREAM_STACK_TRACE', 'timed_out': False} without completion_state.",
+    "after_r05": "Added explicit completion_state='not_dispatched' while keeping 429 concurrency, 503 error sanitization, and profile assertions intact.",
+    "reason": "R05 P0 requires explicit completion_state for non-quarantining error."
+  },
+  {
+    "location": "tests/test_gateway_security.py::test_11_strict_done_and_legacy_compatibility",
+    "before_r04": "Legacy lab.chat(strict_done=False) with missing done returned completion_state='completed'.",
+    "after_r05": "Legacy lab.chat(strict_done=False) with missing done returns completion_state='legacy_completed', and asserts _classify_gateway_result rejects it with Q=True.",
+    "reason": "R05 Implementation #2: legacy missing done must not be reusable as strict Gateway proof."
+  },
+  {
+    "location": "tests/test_gateway_security.py::test_12_inference_timeout_quarantine & test_14_concurrent_quarantine_atomicity",
+    "before_r04": "Mocked timeout fixture omitted completion_state.",
+    "after_r05": "Explicit completion_state='timed_out' added alongside timed_out=True; all 504/503/Q=True/calls=1 assertions preserved.",
+    "reason": "Aligns timeout fixtures with six-state contract."
+  },
+  {
+    "location": "tests/test_gateway_security.py::test_20_terminal_error_normal_completion_and_unknown_atomicity (R04 lines 955-968)",
+    "before_r04": "Complete HTTP 500 expected Q=False, B=200, hits=2.",
+    "after_r05": "Complete HTTP 500 expects A=503, Q=True, B=503, hits=1.",
+    "reason": "R05 P0: HTTP transaction completion is NOT proof of runner termination; all post-dispatch 4xx/5xx quarantine."
+  }
+]

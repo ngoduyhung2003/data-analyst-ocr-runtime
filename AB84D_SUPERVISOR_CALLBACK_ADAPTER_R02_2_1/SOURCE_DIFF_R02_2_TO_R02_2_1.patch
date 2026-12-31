@@ -1,0 +1,256 @@
+--- AB84D_SUPERVISOR_CALLBACK_ADAPTER_R02_2/supervisor_callback_adapter.py
++++ AB84D_SUPERVISOR_CALLBACK_ADAPTER_R02_2_1/supervisor_callback_adapter.py
+@@ -45,6 +45,7 @@
+ from provenance_store_v3 import (
+     ProvenanceDatabaseError,
+     ProvenanceError,
++    _verify_schema_and_meta,
+     read_provenance_readonly,
+ )
+ 
+@@ -184,7 +185,7 @@
+ 
+ 
+ def compute_handoff_digest(handoff: dict[str, Any]) -> str:
+-    """Deterministic digest of the authoritative handoff row for high-water-mark tracking."""
++    """Deterministic digest of a specific authoritative handoff row (immutable identity fields only)."""
+     obj = {
+         'handoff_seq': int(handoff['id']),
+         'task_id': str(handoff['task_id']),
+@@ -196,6 +197,53 @@
+     }
+     raw = json.dumps(obj, sort_keys=True, separators=(',', ':'), ensure_ascii=True).encode('utf-8')
+     return hashlib.sha256(raw).hexdigest()
++
++
++def _read_provenance_tip_readonly(db_path: str, expected_uuid: str) -> tuple[int, str]:
++    """Read the authoritative tip row (`ORDER BY id DESC LIMIT 1`) of `handoff_sessions`
++    in a single strict read-only `BEGIN DEFERRED` snapshot so `(tip_handoff_seq, tip_handoff_digest)`
++    ALWAYS identify the exact same authoritative handoff record (CB-R02.2-HWM-01).
++    """
++    p = Path(db_path)
++    uri = f'file:{p.as_posix()}?mode=ro'
++    try:
++        conn = sqlite3.connect(uri, uri=True, timeout=5.0, isolation_level=None)
++    except sqlite3.Error as exc:
++        raise CallbackError(f'PROVENANCE_TIP_READ_FAILED:{type(exc).__name__}') from None
++    try:
++        conn.row_factory = sqlite3.Row
++        conn.execute('PRAGMA query_only = ON;')
++        conn.execute('BEGIN DEFERRED;')
++        jm = conn.execute('PRAGMA journal_mode;').fetchone()[0]
++        if str(jm).lower() != 'wal':
++            raise CallbackError(f'PROVENANCE_TIP_WAL_REQUIRED:{jm}')
++        _verify_schema_and_meta(conn, expected_uuid, db_path)
++        tip_row = conn.execute(
++            'SELECT id, task_id, session_id, permit_id, plan_sha256, candidate_sha256, authority_db_uuid '
++            'FROM handoff_sessions ORDER BY id DESC LIMIT 1;'
++        ).fetchone()
++        conn.execute('COMMIT;')
++    except CallbackError:
++        if conn.in_transaction:
++            try:
++                conn.execute('ROLLBACK;')
++            except sqlite3.Error:
++                pass
++        raise
++    except (ProvenanceDatabaseError, sqlite3.Error) as exc:
++        if conn.in_transaction:
++            try:
++                conn.execute('ROLLBACK;')
++            except sqlite3.Error:
++                pass
++        raise CallbackError(f'PROVENANCE_TIP_VERIFY_FAILED:{exc}') from None
++    finally:
++        conn.close()
++
++    if tip_row is None:
++        raise CallbackError('PROVENANCE_TIP_MISSING')
++    tip_dict = dict(tip_row)
++    return int(tip_dict['id']), compute_handoff_digest(tip_dict)
+ 
+ 
+ def _verify_four_archive_files_on_disk(workspace_path: str, steps: list[dict[str, Any]]) -> dict[str, str]:
+@@ -327,8 +375,11 @@
+         raise CallbackError('PROVENANCE_AUTHORITY_DB_UUID_MISMATCH')
+ 
+     handoff_seq = int(h['id'])
+-    max_handoff_seq = int(prov['max_handoff_seq'])
+-    if handoff_seq <= 0 or max_handoff_seq < handoff_seq:
++    reported_max_seq = int(prov['max_handoff_seq'])
++    tip_seq, tip_digest = _read_provenance_tip_readonly(
++        str(prov['canonical_db_path']), str(prov['provenance_db_uuid'])
++    )
++    if handoff_seq <= 0 or tip_seq < handoff_seq or tip_seq < reported_max_seq:
+         raise CallbackError('PROVENANCE_HANDOFF_SEQ_INVALID')
+ 
+     return {
+@@ -337,8 +388,9 @@
+         'anchor_sha256': str(prov['anchor_sha256']),
+         'canonical_db_path': str(prov['canonical_db_path']),
+         'handoff_seq': handoff_seq,
+-        'max_handoff_seq': max_handoff_seq,
++        'max_handoff_seq': tip_seq,
+         'handoff_digest': compute_handoff_digest(h),
++        'tip_handoff_digest': tip_digest,
+         'permit_id': r04_pid,
+         'proposal_repository_id': prop['repository_id'],
+         'proposal_issue_id': prop['issue_id'],
+@@ -492,11 +544,18 @@
+ def _check_high_water_mark(
+     conn: sqlite3.Connection,
+     prov: dict[str, Any],
+-    *,
+-    is_already_acknowledged: bool = False,
+ ) -> dict[str, Any] | None:
+-    """Validate provenance against persisted `provenance_high_water_mark`.
+-    Rejects conflicting provenance_db_uuid, conflicting anchor_sha256, and sequence rollback.
++    """Validate provenance tip `(max_handoff_seq, tip_handoff_digest)` against persisted
++    `provenance_high_water_mark` (CB-R02.2-HWM-01).
++
++    Contract:
++    - Stored `(max_handoff_seq, last_handoff_digest)` ALWAYS identifies the exact same authoritative
++      handoff record at `id == max_handoff_seq`.
++    - Rejects conflicting `provenance_db_uuid`, conflicting `anchor_sha256`, sequence rollback
++      (`prov.max_handoff_seq < hwm.max_handoff_seq`), and same-sequence digest substitution
++      (`prov.max_handoff_seq == hwm.max_handoff_seq` with `prov.tip_handoff_digest != hwm.last_handoff_digest`).
++    - Out-of-order callback delivery (e.g., seq 5 then seq 8, or seq 8 then seq 5) succeeds because
++      both callbacks observe the same tip `(8, digest(row_8))`.
+     """
+     row = conn.execute(
+         'SELECT provenance_db_uuid, anchor_sha256, max_handoff_seq, last_handoff_digest, updated_at '
+@@ -518,9 +577,8 @@
+     if prov['max_handoff_seq'] < hwm['max_handoff_seq']:
+         raise CallbackError('PROVENANCE_ROLLBACK_DETECTED')
+     if (
+-        not is_already_acknowledged
+-        and prov['handoff_seq'] == hwm['max_handoff_seq']
+-        and not hmac.compare_digest(prov['handoff_digest'], hwm['last_handoff_digest'])
++        prov['max_handoff_seq'] == hwm['max_handoff_seq']
++        and not hmac.compare_digest(prov['tip_handoff_digest'], hwm['last_handoff_digest'])
+     ):
+         raise CallbackError('PROVENANCE_ROLLBACK_DIGEST_CONFLICT')
+     return hwm
+@@ -531,8 +589,11 @@
+     prov: dict[str, Any],
+     now: str,
+ ) -> dict[str, Any]:
+-    """Atomically insert or advance `provenance_high_water_mark` inside an active BEGIN IMMEDIATE tx."""
+-    existing = _check_high_water_mark(conn, prov, is_already_acknowledged=False)
++    """Atomically insert or advance `provenance_high_water_mark` inside an active BEGIN IMMEDIATE tx.
++    Always stores `(prov['max_handoff_seq'], prov['tip_handoff_digest'])` as a matched pair from
++    the same authoritative tip handoff record (CB-R02.2-HWM-01).
++    """
++    existing = _check_high_water_mark(conn, prov)
+     if existing is None:
+         conn.execute(
+             'INSERT INTO provenance_high_water_mark '
+@@ -542,7 +603,7 @@
+                 prov['provenance_db_uuid'],
+                 prov['anchor_sha256'],
+                 prov['max_handoff_seq'],
+-                prov['handoff_digest'],
++                prov['tip_handoff_digest'],
+                 now,
+             ),
+         )
+@@ -550,30 +611,33 @@
+             'provenance_db_uuid': prov['provenance_db_uuid'],
+             'anchor_sha256': prov['anchor_sha256'],
+             'max_handoff_seq': prov['max_handoff_seq'],
+-            'last_handoff_digest': prov['handoff_digest'],
++            'last_handoff_digest': prov['tip_handoff_digest'],
+             'updated_at': now,
+         }
+ 
+-    new_max_seq = max(existing['max_handoff_seq'], prov['max_handoff_seq'])
+-    new_digest = prov['handoff_digest'] if prov['handoff_seq'] >= existing['max_handoff_seq'] else existing['last_handoff_digest']
++    if prov['max_handoff_seq'] == existing['max_handoff_seq']:
++        # Same tip sequence & verified identical tip digest; preserve existing HWM row unchanged.
++        return existing
++
++    # Strictly advancing to a newer tip sequence: update both sequence and its matched tip digest.
+     conn.execute(
+         'UPDATE provenance_high_water_mark '
+         'SET max_handoff_seq = ?, last_handoff_digest = ?, updated_at = ? '
+-        'WHERE id = 1 AND provenance_db_uuid = ? AND anchor_sha256 = ? AND max_handoff_seq <= ?;',
++        'WHERE id = 1 AND provenance_db_uuid = ? AND anchor_sha256 = ? AND max_handoff_seq < ?;',
+         (
+-            new_max_seq,
+-            new_digest,
++            prov['max_handoff_seq'],
++            prov['tip_handoff_digest'],
+             now,
+             prov['provenance_db_uuid'],
+             prov['anchor_sha256'],
+-            new_max_seq,
++            prov['max_handoff_seq'],
+         ),
+     )
+     return {
+         'provenance_db_uuid': prov['provenance_db_uuid'],
+         'anchor_sha256': prov['anchor_sha256'],
+-        'max_handoff_seq': new_max_seq,
+-        'last_handoff_digest': new_digest,
++        'max_handoff_seq': prov['max_handoff_seq'],
++        'last_handoff_digest': prov['tip_handoff_digest'],
+         'updated_at': now,
+     }
+ 
+@@ -963,7 +1027,7 @@
+             conn.row_factory = sqlite3.Row
+             conn.execute('BEGIN IMMEDIATE;')
+             self._verify_callback_schema(conn)
+-            _check_high_water_mark(conn, prov, is_already_acknowledged=False)
++            _check_high_water_mark(conn, prov)
+ 
+             existing = conn.execute(
+                 'SELECT callback_id, execution_mode FROM supervisor_callbacks WHERE task_id = ? OR session_id = ? OR callback_id = ?;',
+@@ -1085,11 +1149,7 @@
+                     pinned_anchor_sha256=self._expected_anchor_sha256,
+                     pinned_canonical_db_path=self._expected_canonical_db_path,
+                 )
+-                _check_high_water_mark(
+-                    conn,
+-                    prov,
+-                    is_already_acknowledged=(cdict['state'] == 'ACKNOWLEDGED'),
+-                )
++                _check_high_water_mark(conn, prov)
+         finally:
+             conn.close()
+ 
+@@ -1154,11 +1214,7 @@
+                     pinned_anchor_sha256=self._expected_anchor_sha256,
+                     pinned_canonical_db_path=self._expected_canonical_db_path,
+                 )
+-                _check_high_water_mark(
+-                    conn,
+-                    prov,
+-                    is_already_acknowledged=(cdict['state'] == 'ACKNOWLEDGED'),
+-                )
++                _check_high_water_mark(conn, prov)
+ 
+             if cdict['state'] == 'ACKNOWLEDGED':
+                 if not cdict.get('ack_id') or not cdict.get('acknowledged_at'):
+@@ -1216,6 +1272,9 @@
+                     f"max_handoff_seq={hwm['max_handoff_seq']}",
+                 )
+ 
++            if _fault == 'CRASH_AFTER_HWM_UPDATE':
++                raise RuntimeError('INJECTED_CRASH_AFTER_HWM_UPDATE')
++
+             conn.execute('COMMIT;')
+         except (CallbackError, CallbackDatabaseError, HandoffDatabaseError):
+             try:
+@@ -1224,6 +1283,11 @@
+                 pass
+             raise
+         except RuntimeError:
++            try:
++                if conn.in_transaction:
++                    conn.execute('ROLLBACK;')
++            except sqlite3.Error:
++                pass
+             raise
+         except sqlite3.Error as exc:
+             try:

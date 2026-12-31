@@ -1,0 +1,17 @@
+{
+  "session_dir": "D:\\AI-SYSTEM\\AB84D_B42C_READY_FIXTURE_01\\sessions\\live_inv_r02_05",
+  "session_id": "4c4d43dd-ebac-4647-8b43-38614d64fb6e",
+  "plan_sha256": "055b9c9b67b344a79a932a6c1c0dc06a8bb66bac97f73028021dcf3bbc1efaa3",
+  "candidate_sha256": "6c8c90e66db8a37a1a707739f688c2f314c2e2636a5a29236c7d97a471542bc5",
+  "issued_at": "2026-12-21T11:53:53Z",
+  "expires_at": "2026-12-21T12:03:53Z",
+  "permit_id": "PRM-LIVE05INVR0201",
+  "owner_account": "Asus-FPT",
+  "wrapper_cmd": "D:\\AI-SYSTEM\\AB84D_B42C_READY_FIXTURE_01\\START_OPERATIONAL_LIVE_05.cmd",
+  "wrapper_content": "@echo off\r\nsetlocal EnableExtensions\r\ncall \"D:\\AI-SYSTEM\\AB84D_D36C3B_INVENTORY_RECONCILIATION_R02\\run_controller_operational.cmd\" \"D:\\AI-SYSTEM\\AB84D_B42C_READY_FIXTURE_01\\sessions\\live_inv_r02_05\" \"D:\\AI-SYSTEM\\AB84D_B42C_READY_FIXTURE_01\\sessions\\live_inv_r02_05\\cutover_evidence.json\" \"Asus-FPT\" \"PRM-LIVE05INVR0201\"\r\nexit /b %ERRORLEVEL%",
+  "cutover_evidence_path": "D:\\AI-SYSTEM\\AB84D_B42C_READY_FIXTURE_01\\sessions\\live_inv_r02_05\\cutover_evidence.json",
+  "fixture_hooks_sha256": "e4a3f912edd8ee2ea39d813302011862f33f0dd447c1b27c67dc27f056f26be6",
+  "deployed_sidecar_sha256": "99832daf50c9a41fb484806137248408d76a7f062144b55a18cb9cd89c66462c",
+  "step_a_task_id": "AB7-AB84D-LIVE-D4A8E9F0DDE7C76A-A",
+  "step_b_task_id": "AB7-AB84D-LIVE-D4A8E9F0DDE7C76A-B"
+}

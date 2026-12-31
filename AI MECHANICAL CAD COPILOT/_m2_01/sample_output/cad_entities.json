@@ -1,0 +1,362 @@
+{
+  "app": "AI CAD Copilot M0",
+  "version": "0.1.0",
+  "created_at_utc": "2026-12-04T14:20:08.160650+00:00",
+  "source": {
+    "path": "D:\\AI-SYSTEM\\AI MECHANICAL CAD COPILOT\\_m2_01\\AI_MECHANICAL_CAD_COPILOT\\examples\\MAU_KIEM_TRA.dxf",
+    "sha256_before": "b4d562eb390cc7fb5b7fdabefe4ee22dea5848c70f422ffb3126a3ffa9e9e7ab",
+    "dxf_version": "AC1027",
+    "units_header": 4,
+    "mode": "read_only"
+  },
+  "statistics": {
+    "total_entities": 9,
+    "total_layers": 4,
+    "by_type": {
+      "ARC": 1,
+      "CIRCLE": 1,
+      "INSERT": 1,
+      "LINE": 4,
+      "LWPOLYLINE": 1,
+      "TEXT": 1
+    },
+    "by_layer": {
+      "0": 2,
+      "NET_KHUAT": 1,
+      "NET_THAY": 6
+    }
+  },
+  "layers": [
+    {
+      "name": "0",
+      "color": 7,
+      "linetype": "Continuous",
+      "lineweight": -3
+    },
+    {
+      "name": "Defpoints",
+      "color": 7,
+      "linetype": "Continuous",
+      "lineweight": -3
+    },
+    {
+      "name": "NET_THAY",
+      "color": 7,
+      "linetype": "CONTINUOUS",
+      "lineweight": -3
+    },
+    {
+      "name": "NET_KHUAT",
+      "color": 3,
+      "linetype": "HIDDEN",
+      "lineweight": -3
+    }
+  ],
+  "entities": [
+    {
+      "handle": "8C",
+      "layout": "Model",
+      "type": "LINE",
+      "layer": "NET_THAY",
+      "linetype": "BYLAYER",
+      "lineweight": -1,
+      "color_index": 256,
+      "bbox": {
+        "min": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "max": [
+          100.0,
+          0.0,
+          0.0
+        ]
+      },
+      "geometry": {
+        "start": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "end": [
+          100.0,
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "handle": "8D",
+      "layout": "Model",
+      "type": "LINE",
+      "layer": "NET_THAY",
+      "linetype": "BYLAYER",
+      "lineweight": -1,
+      "color_index": 256,
+      "bbox": {
+        "min": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "max": [
+          100.0,
+          0.0,
+          0.0
+        ]
+      },
+      "geometry": {
+        "start": [
+          100.0,
+          0.0,
+          0.0
+        ],
+        "end": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "handle": "8E",
+      "layout": "Model",
+      "type": "LINE",
+      "layer": "NET_THAY",
+      "linetype": "BYLAYER",
+      "lineweight": -1,
+      "color_index": 256,
+      "bbox": {
+        "min": [
+          100.0,
+          0.0,
+          0.0
+        ],
+        "max": [
+          100.0,
+          40.0,
+          0.0
+        ]
+      },
+      "geometry": {
+        "start": [
+          100.0,
+          0.0,
+          0.0
+        ],
+        "end": [
+          100.0,
+          40.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "handle": "8F",
+      "layout": "Model",
+      "type": "LINE",
+      "layer": "NET_KHUAT",
+      "linetype": "BYLAYER",
+      "lineweight": -1,
+      "color_index": 256,
+      "bbox": {
+        "min": [
+          0.0,
+          40.0,
+          0.0
+        ],
+        "max": [
+          100.0,
+          40.0,
+          0.0
+        ]
+      },
+      "geometry": {
+        "start": [
+          100.0,
+          40.0,
+          0.0
+        ],
+        "end": [
+          0.0,
+          40.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "handle": "90",
+      "layout": "Model",
+      "type": "CIRCLE",
+      "layer": "NET_THAY",
+      "linetype": "BYLAYER",
+      "lineweight": -1,
+      "color_index": 256,
+      "bbox": {
+        "min": [
+          40.0,
+          10.0,
+          0.0
+        ],
+        "max": [
+          60.0,
+          30.0,
+          0.0
+        ]
+      },
+      "geometry": {
+        "center": [
+          50.0,
+          20.0,
+          0.0
+        ],
+        "radius": 10.0,
+        "center_wcs": [
+          50.0,
+          20.0,
+          0.0
+        ],
+        "extrusion": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "handle": "91",
+      "layout": "Model",
+      "type": "ARC",
+      "layer": "NET_THAY",
+      "linetype": "BYLAYER",
+      "lineweight": -1,
+      "color_index": 256,
+      "bbox": {
+        "min": [
+          50.0,
+          20.0,
+          0.0
+        ],
+        "max": [
+          65.0,
+          35.0,
+          0.0
+        ]
+      },
+      "geometry": {
+        "center": [
+          50.0,
+          20.0,
+          0.0
+        ],
+        "radius": 15.0,
+        "center_wcs": [
+          50.0,
+          20.0,
+          0.0
+        ],
+        "extrusion": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "start_angle_deg": 0.0,
+        "end_angle_deg": 90.0
+      }
+    },
+    {
+      "handle": "92",
+      "layout": "Model",
+      "type": "TEXT",
+      "layer": "0",
+      "linetype": "BYLAYER",
+      "lineweight": -1,
+      "color_index": 256,
+      "bbox": {
+        "min": [
+          0.0,
+          48.9885598923284,
+          0.0
+        ],
+        "max": [
+          109.26985195154778,
+          52.95558546433378,
+          0.0
+        ]
+      },
+      "text_preview": "MAU DXF — KHONG PHAI BAN VE CONG NGHE",
+      "insert": [
+        0.0,
+        50.0,
+        0.0
+      ]
+    },
+    {
+      "handle": "93",
+      "layout": "Model",
+      "type": "LWPOLYLINE",
+      "layer": "NET_THAY",
+      "linetype": "BYLAYER",
+      "lineweight": -1,
+      "color_index": 256,
+      "bbox": {
+        "min": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "max": [
+          10.0,
+          10.0,
+          0.0
+        ]
+      },
+      "vertices_count": 3
+    },
+    {
+      "handle": "98",
+      "layout": "Model",
+      "type": "INSERT",
+      "layer": "0",
+      "linetype": "BYLAYER",
+      "lineweight": -1,
+      "color_index": 256,
+      "bbox": {
+        "min": [
+          108.0,
+          38.0,
+          0.0
+        ],
+        "max": [
+          112.0,
+          42.0,
+          0.0
+        ]
+      },
+      "block_name": "BLOC_MAU",
+      "insert": [
+        110.0,
+        40.0,
+        0.0
+      ]
+    }
+  ],
+  "issues": [
+    {
+      "rule": "COINCIDENT_LINES_CANDIDATE",
+      "status": "CẦN XÁC MINH",
+      "severity": "info",
+      "handles": [
+        "8C",
+        "8D"
+      ],
+      "layout": "Model",
+      "evidence": "Các LINE có tọa độ đầu/cuối trùng trong dung sai so sánh 1e-6 đơn vị DXF.",
+      "layers": [
+        "NET_THAY"
+      ],
+      "recommendation": "Kiểm tra bản vẽ và chức năng đường; không tự xóa hoặc gộp đối tượng."
+    }
+  ]
+}

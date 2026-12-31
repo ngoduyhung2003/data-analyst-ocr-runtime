@@ -1,0 +1,20 @@
+{
+  "actual_hashes": {
+    "canonical_anchor_sha256": "4cbbcf36656f8d102611214a41a2cff93b45fbc4cbadb7acc74afc9c81018cd0",
+    "canonical_provenance_db_sha256": "31cc4d7a74c2328759a82a8b4c9c59c333b5a4b782e980262d546c822b4e97c5",
+    "canonical_trusted_pin_sha256": "f0693c7a10b3e424d27231a26200a3a9ec4590ec6a11f2c76fbda9f491b3ef9e",
+    "fixture_halt_sha256": "fe320b7b548ac755d0626870ff8d8b261b522c7564b2a58c1086a0f514c23b95",
+    "prep_adapter_sha256": "8d7a5da445c15c9b2f0fe7b82e5a57cf0ee9a53a0409d42e4675f7507495d196",
+    "prod_legacy_halt_sha256": "afe095b923a9fae93a734cde9bf4d602a0f34c30eabc69a7ef45ec6fb7ecddc0",
+    "r02_manifest_sha256": "130d021867af18bd34367dbb25aaff57fc55e0cfb0b54c8420cc00efdaadbe17",
+    "r04_zip_sha256": "a146d401c1c580e1efb8cadaa2512375b6b18cb73bfc7cd412c84eac29f06151",
+    "r05_1_manifest_sha256": "bf46c4342760d984e79b43eac2f560cce5d7074be1f2bbf095a64598724db3da",
+    "r05_1_zip_sha256": "e12efb2b7eb84596434d7bee893d879f9e2bdae207447f99e8d87bd6c0c7ca5b"
+  },
+  "all_protected_artifacts_unchanged": true,
+  "mismatches": [],
+  "onedrive_target_absent": true,
+  "r05_1_pycache": [],
+  "task_id": "AB84D-R05-1-CUTOVER-CLOSURE-R02-1",
+  "trusted_root_empty": true
+}

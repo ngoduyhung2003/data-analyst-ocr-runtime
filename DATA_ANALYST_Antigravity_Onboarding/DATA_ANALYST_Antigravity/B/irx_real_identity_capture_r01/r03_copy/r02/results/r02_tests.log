@@ -1,0 +1,286 @@
+PASS G01 fake unpinned refs EVIDENCE_NOT_PINNED
+PASS G01 tampered raw RAW_HASH_MISMATCH
+PASS G01 missing file ENOENT: no such file or directory, lstat '/tmp/irx-fixture-IgEMTI/46a162ee0958d07096637bea339abfd76fe642828211ff445a101552a7bdcddf.json'
+PASS G02 content address changes on real bytes distinct versions
+PASS G03 future source EVIDENCE_TIME_INVALID
+PASS G03 expired oldest capture EVIDENCE_EXPIRED
+PASS G03 arbitrary TTL CONFIG_REFUSED
+PASS G03 expiry boundary after readiness 
+PASS G04 record proof and timestamps retained 
+PASS G05 contradictory unknown link IR_SCHEMA_CONFLICT
+PASS G05 no link in capture not authoritative absence synthetic fallback capture only
+PASS G06 unrelated duplicate symbol DIRECTORY_GLOBAL_DUPLICATE
+PASS G06 reused legal ID DIRECTORY_GLOBAL_DUPLICATE
+PASS G07 overlong URL CAPTURE_UNSUPPORTED
+PASS G08 UPCOM route disabled 
+PASS HOSE route disabled 
+PASS G09 G12 cross exchange actual adapter no claim {"code":"IDLE","refusals":[{"id":"SCAN:2026-01-02:FINANCE_RESEARCH:XQZ","reason":"IDENTITY_BINDING_MISMATCH"}]}
+PASS G10 wrong issuerId before claim {"code":"IDLE","refusals":[{"id":"SCAN:2026-01-02:FINANCE_RESEARCH:XQZ","reason":"IDENTITY_BINDING_MISMATCH"}]}
+PASS G10 wrong legal name before claim {"code":"IDLE","refusals":[{"id":"SCAN:2026-01-02:FINANCE_RESEARCH:XQZ","reason":"IDENTITY_BINDING_MISMATCH"}]}
+PASS G10 contradictory proof identities IDENTITY_PROOF_MISMATCH
+PASS G11 stale registry version before claim {"code":"IDLE","refusals":[{"id":"SCAN:2026-01-02:FINANCE_RESEARCH:XQZ","reason":"IDENTITY_BINDING_MISMATCH"}]}
+PASS G11 forged proofRef before claim {"code":"IDLE","refusals":[{"id":"SCAN:2026-01-02:FINANCE_RESEARCH:XQZ","reason":"IDENTITY_BINDING_MISMATCH"}]}
+PASS G12 missing binding before claim {"code":"IDLE","refusals":[{"id":"SCAN:2026-01-02:FINANCE_RESEARCH:XQZ","reason":"IDENTITY_BINDING_MISMATCH"}]}
+PASS G12 duplicate scan IDs no claim {"code":"IDLE","refusals":[]}
+PASS actual adapter provider contract and pending discovery {"code":"FINISHED","status":"NEEDS_REVIEW","mode":"JOURNALED_APPLIED","reason":null,"durable":false,"jobId":"SCAN:2026-01-02:FINANCE_RESEARCH:XQZ","httpAttempts":1,"newCount":1,"reuseCount":0,"refusals":[],"returnedByCore":"NEEDS_REVIEW","cacheReads":1,"networkRequests":0,"scope":"SYNTHETIC_OFFLINE"}
+PASS redirect refused CAPTURE_UNSUPPORTED
+PASS final URL mismatch refused CAPTURE_UNSUPPORTED
+PASS 503 refused not NOT_FOUND CAPTURE_UNSUPPORTED
+PASS real external URL refused CAPTURE_UNSUPPORTED
+PASS unbounded html refused EVIDENCE_FILE_INVALID
+PASS HTML without qualifying link refused B4_COMPATIBILITY_UNPROVEN
+PASS cache denies unknown URL 
+PASS tamper after construction disables readiness 
+PASS immutable public copy cannot change resolve 
+PASS production forbidden no writes {"code":"CONFIG_REFUSED"}
+PASS historical mode cannot build active provider CONFIG_REFUSED
+PASS preexisting journal remains untouched {"code":"RECOVERY_BLOCKED","refusals":[]}
+PASS market coverage unknown symbol 
+PASS cache evidence expires immediately after claim WRITE_REFUSED
+PASS wrong board introduced after claim prevents evidence WRITE_UNCERTAIN
+PASS source URL cannot be shared across issuers SOURCE_URL_AMBIGUOUS
+PASS wrong proof role EVIDENCE_NOT_PINNED
+PASS physical symlink refused EVIDENCE_FILE_INVALID
+PASS duplicate JSON key canonical refusal NON_CANONICAL_EVIDENCE
+PASS external document link refused even on synthetic page SYNTHETIC_DOCUMENT_URL_REQUIRED
+PASS readiness never fabricates authority from historical registry 
+PASS journal-time registry expiry stops financial evidence writes COMMIT_INTERRUPTED
+PASS runtime budget refuses before claim {"code":"BUDGET_EXCEEDED","refusals":[]}
+{
+  "total": 48,
+  "pass": 48,
+  "fail": 0,
+  "tests": [
+    {
+      "name": "G01 fake unpinned refs",
+      "status": "PASS",
+      "detail": "EVIDENCE_NOT_PINNED"
+    },
+    {
+      "name": "G01 tampered raw",
+      "status": "PASS",
+      "detail": "RAW_HASH_MISMATCH"
+    },
+    {
+      "name": "G01 missing file",
+      "status": "PASS",
+      "detail": "ENOENT: no such file or directory, lstat '/tmp/irx-fixture-IgEMTI/46a162ee0958d07096637bea339abfd76fe642828211ff445a101552a7bdcddf.json'"
+    },
+    {
+      "name": "G02 content address changes on real bytes",
+      "status": "PASS",
+      "detail": "distinct versions"
+    },
+    {
+      "name": "G03 future source",
+      "status": "PASS",
+      "detail": "EVIDENCE_TIME_INVALID"
+    },
+    {
+      "name": "G03 expired oldest capture",
+      "status": "PASS",
+      "detail": "EVIDENCE_EXPIRED"
+    },
+    {
+      "name": "G03 arbitrary TTL",
+      "status": "PASS",
+      "detail": "CONFIG_REFUSED"
+    },
+    {
+      "name": "G03 expiry boundary after readiness",
+      "status": "PASS"
+    },
+    {
+      "name": "G04 record proof and timestamps retained",
+      "status": "PASS"
+    },
+    {
+      "name": "G05 contradictory unknown link",
+      "status": "PASS",
+      "detail": "IR_SCHEMA_CONFLICT"
+    },
+    {
+      "name": "G05 no link in capture not authoritative absence",
+      "status": "PASS",
+      "detail": "synthetic fallback capture only"
+    },
+    {
+      "name": "G06 unrelated duplicate symbol",
+      "status": "PASS",
+      "detail": "DIRECTORY_GLOBAL_DUPLICATE"
+    },
+    {
+      "name": "G06 reused legal ID",
+      "status": "PASS",
+      "detail": "DIRECTORY_GLOBAL_DUPLICATE"
+    },
+    {
+      "name": "G07 overlong URL",
+      "status": "PASS",
+      "detail": "CAPTURE_UNSUPPORTED"
+    },
+    {
+      "name": "G08 UPCOM route disabled",
+      "status": "PASS"
+    },
+    {
+      "name": "HOSE route disabled",
+      "status": "PASS"
+    },
+    {
+      "name": "G09 G12 cross exchange actual adapter no claim",
+      "status": "PASS",
+      "detail": "{\"code\":\"IDLE\",\"refusals\":[{\"id\":\"SCAN:2026-01-02:FINANCE_RESEARCH:XQZ\",\"reason\":\"IDENTITY_BINDING_MISMATCH\"}]}"
+    },
+    {
+      "name": "G10 wrong issuerId before claim",
+      "status": "PASS",
+      "detail": "{\"code\":\"IDLE\",\"refusals\":[{\"id\":\"SCAN:2026-01-02:FINANCE_RESEARCH:XQZ\",\"reason\":\"IDENTITY_BINDING_MISMATCH\"}]}"
+    },
+    {
+      "name": "G10 wrong legal name before claim",
+      "status": "PASS",
+      "detail": "{\"code\":\"IDLE\",\"refusals\":[{\"id\":\"SCAN:2026-01-02:FINANCE_RESEARCH:XQZ\",\"reason\":\"IDENTITY_BINDING_MISMATCH\"}]}"
+    },
+    {
+      "name": "G10 contradictory proof identities",
+      "status": "PASS",
+      "detail": "IDENTITY_PROOF_MISMATCH"
+    },
+    {
+      "name": "G11 stale registry version before claim",
+      "status": "PASS",
+      "detail": "{\"code\":\"IDLE\",\"refusals\":[{\"id\":\"SCAN:2026-01-02:FINANCE_RESEARCH:XQZ\",\"reason\":\"IDENTITY_BINDING_MISMATCH\"}]}"
+    },
+    {
+      "name": "G11 forged proofRef before claim",
+      "status": "PASS",
+      "detail": "{\"code\":\"IDLE\",\"refusals\":[{\"id\":\"SCAN:2026-01-02:FINANCE_RESEARCH:XQZ\",\"reason\":\"IDENTITY_BINDING_MISMATCH\"}]}"
+    },
+    {
+      "name": "G12 missing binding before claim",
+      "status": "PASS",
+      "detail": "{\"code\":\"IDLE\",\"refusals\":[{\"id\":\"SCAN:2026-01-02:FINANCE_RESEARCH:XQZ\",\"reason\":\"IDENTITY_BINDING_MISMATCH\"}]}"
+    },
+    {
+      "name": "G12 duplicate scan IDs no claim",
+      "status": "PASS",
+      "detail": "{\"code\":\"IDLE\",\"refusals\":[]}"
+    },
+    {
+      "name": "actual adapter provider contract and pending discovery",
+      "status": "PASS",
+      "detail": "{\"code\":\"FINISHED\",\"status\":\"NEEDS_REVIEW\",\"mode\":\"JOURNALED_APPLIED\",\"reason\":null,\"durable\":false,\"jobId\":\"SCAN:2026-01-02:FINANCE_RESEARCH:XQZ\",\"httpAttempts\":1,\"newCount\":1,\"reuseCount\":0,\"refusals\":[],\"returnedByCore\":\"NEEDS_REVIEW\",\"cacheReads\":1,\"networkRequests\":0,\"scope\":\"SYNTHETIC_OFFLINE\"}"
+    },
+    {
+      "name": "redirect refused",
+      "status": "PASS",
+      "detail": "CAPTURE_UNSUPPORTED"
+    },
+    {
+      "name": "final URL mismatch refused",
+      "status": "PASS",
+      "detail": "CAPTURE_UNSUPPORTED"
+    },
+    {
+      "name": "503 refused not NOT_FOUND",
+      "status": "PASS",
+      "detail": "CAPTURE_UNSUPPORTED"
+    },
+    {
+      "name": "real external URL refused",
+      "status": "PASS",
+      "detail": "CAPTURE_UNSUPPORTED"
+    },
+    {
+      "name": "unbounded html refused",
+      "status": "PASS",
+      "detail": "EVIDENCE_FILE_INVALID"
+    },
+    {
+      "name": "HTML without qualifying link refused",
+      "status": "PASS",
+      "detail": "B4_COMPATIBILITY_UNPROVEN"
+    },
+    {
+      "name": "cache denies unknown URL",
+      "status": "PASS"
+    },
+    {
+      "name": "tamper after construction disables readiness",
+      "status": "PASS"
+    },
+    {
+      "name": "immutable public copy cannot change resolve",
+      "status": "PASS"
+    },
+    {
+      "name": "production forbidden no writes",
+      "status": "PASS",
+      "detail": "{\"code\":\"CONFIG_REFUSED\"}"
+    },
+    {
+      "name": "historical mode cannot build active provider",
+      "status": "PASS",
+      "detail": "CONFIG_REFUSED"
+    },
+    {
+      "name": "preexisting journal remains untouched",
+      "status": "PASS",
+      "detail": "{\"code\":\"RECOVERY_BLOCKED\",\"refusals\":[]}"
+    },
+    {
+      "name": "market coverage unknown symbol",
+      "status": "PASS"
+    },
+    {
+      "name": "cache evidence expires immediately after claim",
+      "status": "PASS",
+      "detail": "WRITE_REFUSED"
+    },
+    {
+      "name": "wrong board introduced after claim prevents evidence",
+      "status": "PASS",
+      "detail": "WRITE_UNCERTAIN"
+    },
+    {
+      "name": "source URL cannot be shared across issuers",
+      "status": "PASS",
+      "detail": "SOURCE_URL_AMBIGUOUS"
+    },
+    {
+      "name": "wrong proof role",
+      "status": "PASS",
+      "detail": "EVIDENCE_NOT_PINNED"
+    },
+    {
+      "name": "physical symlink refused",
+      "status": "PASS",
+      "detail": "EVIDENCE_FILE_INVALID"
+    },
+    {
+      "name": "duplicate JSON key canonical refusal",
+      "status": "PASS",
+      "detail": "NON_CANONICAL_EVIDENCE"
+    },
+    {
+      "name": "external document link refused even on synthetic page",
+      "status": "PASS",
+      "detail": "SYNTHETIC_DOCUMENT_URL_REQUIRED"
+    },
+    {
+      "name": "readiness never fabricates authority from historical registry",
+      "status": "PASS"
+    },
+    {
+      "name": "journal-time registry expiry stops financial evidence writes",
+      "status": "PASS",
+      "detail": "COMMIT_INTERRUPTED"
+    },
+    {
+      "name": "runtime budget refuses before claim",
+      "status": "PASS",
+      "detail": "{\"code\":\"BUDGET_EXCEEDED\",\"refusals\":[]}"
+    }
+  ]
+}

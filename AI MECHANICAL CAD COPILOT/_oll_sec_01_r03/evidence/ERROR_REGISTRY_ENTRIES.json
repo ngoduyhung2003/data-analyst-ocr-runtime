@@ -1,0 +1,18 @@
+[
+  {
+    "id": "OLL-SEC-ERR-02",
+    "summary": "Readiness probe loop with 60s monotonic deadline and max 6 GET /api/version probes"
+  },
+  {
+    "id": "OLL-SEC-ERR-03",
+    "summary": "Fail-closed port classifier validating top-level list and full socket schema"
+  },
+  {
+    "id": "OLL-SEC-ERR-04",
+    "summary": "Query failure separation for PowerShell timeout, nonzero exit, empty stdout, invalid JSON"
+  },
+  {
+    "id": "OLL-SEC-ERR-05",
+    "summary": "Guaranteed try/finally evidence finalization and strict all-gates PASS_LIVE_APP_SCOPE"
+  }
+]

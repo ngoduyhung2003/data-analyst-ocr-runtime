@@ -1,0 +1,135 @@
+--- G2B1Adapter.gs
++++ G2B1Adapter.IRX_R02_ISOLATED.gs
+@@ -253,7 +253,7 @@
+       s.disp.forEach((v, i) => { if (v[0] === row.id) hits.push(i); });
+       if (hits.length !== 1) throw daG2B1Err_('WRITE_REFUSED', 'ID_NOT_UNIQUE');
+       const i = hits[0], cur = s.disp[i];
+-      if (cur[3] !== row.kind || cur[4] !== row.symbol || cur[6] !== row.status || cur[8] !== row.details) {
++      if (cur[3] !== row.kind || cur[4] !== row.symbol || cur[5] !== row.exchange || cur[6] !== row.status || cur[8] !== row.details) {
+         throw daG2B1Err_('WRITE_REFUSED', 'PRECONDITION_CHANGED');
+       }
+       const formula = s.hf[i][0], value = s.hv[i][0];
+@@ -331,6 +331,8 @@
+       let budget = ctx.policy.maxExhaustedWrites;
+       const out = all.map(r => {
+         let reason = daG2B1Admit_(r, ctx);
++        if (!reason && ctx.ready && r.kind === 'FINANCE_RESEARCH' && ['QUEUED','PROCESSING'].includes(r.status))
++          reason = ctx.irxFence.checkRow(r,ctx.ready);
+         if (!reason && r.kind === 'FINANCE_RESEARCH' && (r.status === 'QUEUED' || r.status === 'PROCESSING')) {
+           const d = JSON.parse(r.details);
+           const due = r.status === 'QUEUED' ? !((d.retryAt || 0) > time) : (Number.isFinite(d.leaseUntil) && d.leaseUntil <= time);
+@@ -349,6 +351,13 @@
+     },
+     write(row, status, details) {
+       if (row.trueStatus) throw daG2B1Err_('WRITE_REFUSED', 'MASKED_ROW');
++      if (ctx.ready && row.kind === 'FINANCE_RESEARCH') {
++        const hits=raw.rows().filter(x=>x.id===row.id);
++        const cur=hits[0];
++        if (hits.length!==1 || cur.status!==row.status || cur.details!==row.details ||
++            cur.exchange!==row.exchange || ctx.irxFence.checkRow(cur,ctx.ready))
++          throw daG2B1Err_('WRITE_REFUSED','IRX_IDENTITY_OR_FRESHNESS');
++      }
+       return raw.write(row, status, details);
+     },
+     verified(symbol, id) { return raw.verified(symbol, id); }
+@@ -591,6 +600,9 @@
+ // ---------- the step ----------
+ // deps: {scan, evidence, status, lock, flush, now, uuid, http:{readPage}, provider:{readiness, resolve}}
+ function daG2B1Step_(deps, rawPolicy) {
++  if (!deps || !deps.irxFence || !rawPolicy || rawPolicy.mode !== 'SANDBOX')
++    return daG2B1Result_('CONFIG_REFUSED', {reason:'IRX_OFFLINE_ONLY'});
++
+   let policy;
+   try { policy = daG2B1ValidatePolicy_(rawPolicy); } catch (e) { return daG2B1Result_('CONFIG_REFUSED', {reason: daG2B1Reason_(e)}); }
+   if (!deps || typeof deps.now !== 'function' || typeof deps.uuid !== 'function' || typeof deps.flush !== 'function' ||
+@@ -611,17 +623,29 @@
+     stMap = daG2B1StatusMap_(deps.status);
+   } catch (e) { return daG2B1Result_('BINDING_REFUSED', {reason: daG2B1Reason_(e)}); }
+ 
+-  const ctx = {policy, now: deps.now, ready: null, firstRefusals: null};
++  const ctx = {policy, now: deps.now, ready: null, firstRefusals: null, irxFence:deps.irxFence};
+   const guarded = daG2B1GuardedStore_(raw, ctx);
+   const pctx = {policy, now: deps.now, flush: deps.flush, evidence: deps.evidence, evMap, status: deps.status, stMap};
+-  const io = daG2B1Io_(pctx, guarded);
++  const baseIo = daG2B1Io_(pctx, guarded);
++  let authorizedCommit = null;
++  function checkCommit() {
++    if (!authorizedCommit || !ctx.ready) throw Error('COMMIT_IRX_RECONCILIATION_REQUIRED');
++    const hits=raw.rows().filter(r=>r.id===authorizedCommit.id), r=hits[0];
++    if (hits.length!==1 || r.status!=='COMMIT_PENDING' || r.details!==authorizedCommit.details ||
++        ctx.irxFence.checkRow(r,ctx.ready)) throw Error('COMMIT_IRX_BINDING_CHANGED');
++  }
++  const io=Object.assign({},baseIo,{
++    insertEvidenceIfAbsent(item){checkCommit();return baseIo.insertEvidenceIfAbsent(item);},
++    putResearchStatus(job,reason,count){checkCommit();return baseIo.putResearchStatus(job,reason,count);}
++  });
+ 
+   // 1. Recovery of a durable intent first, under the shared lock, before any provider check or claim.
+   let recovery;
+   try {
+     recovery = guarded.locked(() => {
+       const pending = guarded.rows().find(r => r.kind === 'FINANCE_RESEARCH' && r.status === 'COMMIT_PENDING');
+-      return pending ? daB21Apply_(guarded, io, pending.id) : 'CLEAR';
++      if (pending) throw Error('COMMIT_IRX_RECONCILIATION_REQUIRED');
++      return 'CLEAR';
+     });
+   } catch (e) {
+     if (e.g2b1Code === 'WRITE_UNCERTAIN') return daG2B1Result_('WRITE_UNCERTAIN', {reason: daG2B1Reason_(e), mode: 'RECOVERY'});
+@@ -659,7 +683,7 @@
+       if (pending) {
+         inFence = true;
+         try {
+-          const res = daB21Apply_(guarded, io, pending.id);
++          const res = (()=>{throw Error('COMMIT_IRX_RECONCILIATION_REQUIRED');})();
+           const e = daG2B1Err_('RECOVERY_FENCE_APPLIED');
+           e.g2b1Recovery = res;
+           throw e;
+@@ -702,6 +726,7 @@
+       }
+       actual = {status: 'UNKNOWN_UNCERTAIN', mode: 'JOURNAL_WRITE', newCount: plan.newCount, reuseCount: plan.reuseCount};
+       guarded.write(row, 'COMMIT_PENDING', plan.journal);
++      authorizedCommit={id:row.id,details:JSON.stringify(plan.journal)};
+       actual.status = 'COMMIT_PENDING';
+       actual.mode = 'JOURNALED';
+       deps.flush();
+@@ -723,7 +748,16 @@
+     }
+     staged = {job, links: [], reason: 'NO_VERIFIED_IR_SOURCE', sourceUrl: '', registry: null, provenanceRef: null};
+     let typed;
+-    try { typed = daG2B1ValidateOutcome_(deps.provider.resolve(job.symbol), job, ready); }
++    try {
++      const outcome = raw.locked(()=>{
++        const rows=raw.rows().filter(r=>r.id===job.id), r=rows[0];
++        if (rows.length!==1 || r.status!=='PROCESSING' ||
++            JSON.parse(r.details).leaseId!==job.leaseId || JSON.parse(r.details).leaseUntil<=deps.now())
++          return {type:'UNAVAILABLE',reason:'IRX_LEASE_INVALID'};
++        return deps.irxFence.resolveRow(r,ready);
++      });
++      typed=daG2B1ValidateOutcome_(outcome,job,ready);
++    }
+     catch (_) { typed = {type: 'UNAVAILABLE', reason: 'PROVIDER_THROW'}; }
+     if (typed.type === 'UNAVAILABLE') {
+       staged = null; // a throw alone would NOT stop the baseline journal; clear the plan explicitly
+@@ -739,15 +773,15 @@
+     let found;
+     try { found = daB4Documents_(source, httpIo); }
+     catch (e) {
+-      if (e && e.g2b1Code === 'RUNTIME_BUDGET_EXCEEDED') {
+-        staged = null;
+-        unavailable = 'RUNTIME_BUDGET_EXCEEDED';
+-      }
++      staged = null;
++      unavailable = e && e.g2b1Code === 'RUNTIME_BUDGET_EXCEEDED' ? 'RUNTIME_BUDGET_EXCEEDED' : 'IRX_CACHE_UNAVAILABLE';
+       return {kind: 'transient'};
+-    } // baseline semantics retained: journaled transient (except adapter budget cutoff)
++    } // offline cache failure never stages a journal
++    // Cache failure cannot authorize a success or a negative result.
+     if (found.error) {
+-      staged.reason = found.error;
+-      return {kind: found.transient ? 'transient' : 'unverified'};
++      staged = null;
++      unavailable = 'IRX_CACHE_UNAVAILABLE';
++      return {kind:'transient'};
+     }
+     const seen = new Set();
+     for (const doc of found.docs) {

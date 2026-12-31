@@ -1,0 +1,186 @@
+{
+  "@context": "https://openvex.dev/ns/v0.2.0",
+  "@id": "https://data-analyst.local/vex/m3-remediation-draft-2026-11-30",
+  "author": "DATA ANALYST Antigravity (DRAFT ONLY - UNAPPROVED - DO NOT AUTO-APPLY)",
+  "role": "DRAFT_PROPOSAL_REQUIRES_CHATGPT_SUPERVISOR_AND_OWNER_APPROVAL",
+  "timestamp": "2026-11-30T07:00:00Z",
+  "version": 1,
+  "tooling": "Manual evidence-backed triage from Run 46253943044 SBOM (sbom.cdx.json) and source inspection",
+  "statements": [
+    {
+      "vulnerability": { "name": "CVE-2026-16742" },
+      "products": [
+        { "@id": "pkg:deb/debian/libsystemd0@257.13-1~deb13u1?arch=amd64" },
+        { "@id": "pkg:deb/debian/libudev1@257.13-1~deb13u1?arch=amd64" }
+      ],
+      "status": "not_affected",
+      "justification": "component_not_present",
+      "impact_statement": "DRAFT_UNAPPROVED (expires 2026-12-30): systemd and systemd-homed are absent in SBOM; only shared libraries libsystemd0/libudev1 exist in base image."
+    },
+    {
+      "vulnerability": { "name": "CVE-2026-52490" },
+      "products": [
+        { "@id": "pkg:deb/debian/libtiff6@4.7.0-3+deb13u3?arch=amd64" }
+      ],
+      "status": "not_affected",
+      "justification": "component_not_present",
+      "impact_statement": "DRAFT_UNAPPROVED (expires 2026-12-30): Vulnerability is in tiffcrop CLI process_command_opts(); libtiff-tools and tiffcrop binary are absent in SBOM (0 matches)."
+    },
+    {
+      "vulnerability": { "name": "CVE-2026-9538" },
+      "products": [
+        { "@id": "pkg:deb/debian/perl-base@5.40.1-6+deb13u1?arch=amd64" }
+      ],
+      "status": "not_affected",
+      "justification": "component_not_present",
+      "impact_statement": "DRAFT_UNAPPROVED (expires 2026-12-30): perl-Archive-Tar (perl-modules-5.40 / Archive/Tar.pm) is absent in minimal perl-base SBOM (0 matches); runtime does not invoke perl."
+    },
+    {
+      "vulnerability": { "name": "CVE-2026-36849" },
+      "products": [
+        { "@id": "pkg:deb/debian/libtiff6@4.7.0-3+deb13u3?arch=amd64" }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_cannot_be_controlled_by_adversary",
+      "impact_statement": "DRAFT_UNAPPROVED (expires 2026-12-30, SANDBOX PINNED PDF ONLY): libtiff6 is linked via libleptonica6, but page_ocr.py renders PDFium bitmap strictly to local PNG (render.png) before invoking Tesseract, and app.py enforces SHA-256 PDF pin and %PDF- magic. Re-evaluate before allowing untrusted inputs."
+    },
+    {
+      "vulnerability": { "name": "CVE-2026-76642" },
+      "products": [
+        { "@id": "pkg:deb/debian/util-linux@2.41.5-0+deb13u1?arch=amd64" },
+        { "@id": "pkg:deb/debian/mount@2.41.5-0+deb13u1?arch=amd64" },
+        { "@id": "pkg:deb/debian/bsdutils@1:2.41.5-0+deb13u1?arch=amd64" },
+        { "@id": "pkg:deb/debian/login@1:4.16.0-2+really2.41.5-0+deb13u1?arch=amd64" },
+        { "@id": "pkg:deb/debian/libblkid1@2.41.5-0+deb13u1?arch=amd64" },
+        { "@id": "pkg:deb/debian/liblastlog2-2@2.41.5-0+deb13u1?arch=amd64" },
+        { "@id": "pkg:deb/debian/libmount1@2.41.5-0+deb13u1?arch=amd64" },
+        { "@id": "pkg:deb/debian/libsmartcols1@2.41.5-0+deb13u1?arch=amd64" },
+        { "@id": "pkg:deb/debian/libuuid1@2.41.5-0+deb13u1?arch=amd64" }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_in_execute_path",
+      "impact_statement": "DRAFT_UNAPPROVED (expires 2026-12-30): Privileged mount helper hook path; container runs USER 10001, --cap-drop=ALL, PR_SET_NO_NEW_PRIVS=1, --read-only, and never invokes mount."
+    },
+    {
+      "vulnerability": { "name": "CVE-2026-78408" },
+      "products": [
+        { "@id": "pkg:deb/debian/util-linux@2.41.5-0+deb13u1?arch=amd64" },
+        { "@id": "pkg:deb/debian/mount@2.41.5-0+deb13u1?arch=amd64" },
+        { "@id": "pkg:deb/debian/bsdutils@1:2.41.5-0+deb13u1?arch=amd64" },
+        { "@id": "pkg:deb/debian/login@1:4.16.0-2+really2.41.5-0+deb13u1?arch=amd64" },
+        { "@id": "pkg:deb/debian/libblkid1@2.41.5-0+deb13u1?arch=amd64" },
+        { "@id": "pkg:deb/debian/liblastlog2-2@2.41.5-0+deb13u1?arch=amd64" },
+        { "@id": "pkg:deb/debian/libmount1@2.41.5-0+deb13u1?arch=amd64" },
+        { "@id": "pkg:deb/debian/libsmartcols1@2.41.5-0+deb13u1?arch=amd64" },
+        { "@id": "pkg:deb/debian/libuuid1@2.41.5-0+deb13u1?arch=amd64" }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_in_execute_path",
+      "impact_statement": "DRAFT_UNAPPROVED (expires 2026-12-30): nsenter --join-cgroup privilege path; container runs unprivileged UID 10001 with zero Linux capabilities and never invokes nsenter."
+    },
+    {
+      "vulnerability": { "name": "CVE-2026-78409" },
+      "products": [
+        { "@id": "pkg:deb/debian/util-linux@2.41.5-0+deb13u1?arch=amd64" },
+        { "@id": "pkg:deb/debian/mount@2.41.5-0+deb13u1?arch=amd64" },
+        { "@id": "pkg:deb/debian/bsdutils@1:2.41.5-0+deb13u1?arch=amd64" },
+        { "@id": "pkg:deb/debian/login@1:4.16.0-2+really2.41.5-0+deb13u1?arch=amd64" },
+        { "@id": "pkg:deb/debian/libblkid1@2.41.5-0+deb13u1?arch=amd64" },
+        { "@id": "pkg:deb/debian/liblastlog2-2@2.41.5-0+deb13u1?arch=amd64" },
+        { "@id": "pkg:deb/debian/libmount1@2.41.5-0+deb13u1?arch=amd64" },
+        { "@id": "pkg:deb/debian/libsmartcols1@2.41.5-0+deb13u1?arch=amd64" },
+        { "@id": "pkg:deb/debian/libuuid1@2.41.5-0+deb13u1?arch=amd64" }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_in_execute_path",
+      "impact_statement": "DRAFT_UNAPPROVED (expires 2026-12-30): X-mount.subdir detached-tree mount path not used; container has no CAP_SYS_ADMIN and never performs mounts."
+    },
+    {
+      "vulnerability": { "name": "CVE-2026-78410" },
+      "products": [
+        { "@id": "pkg:deb/debian/util-linux@2.41.5-0+deb13u1?arch=amd64" },
+        { "@id": "pkg:deb/debian/mount@2.41.5-0+deb13u1?arch=amd64" },
+        { "@id": "pkg:deb/debian/bsdutils@1:2.41.5-0+deb13u1?arch=amd64" },
+        { "@id": "pkg:deb/debian/login@1:4.16.0-2+really2.41.5-0+deb13u1?arch=amd64" },
+        { "@id": "pkg:deb/debian/libblkid1@2.41.5-0+deb13u1?arch=amd64" },
+        { "@id": "pkg:deb/debian/liblastlog2-2@2.41.5-0+deb13u1?arch=amd64" },
+        { "@id": "pkg:deb/debian/libmount1@2.41.5-0+deb13u1?arch=amd64" },
+        { "@id": "pkg:deb/debian/libsmartcols1@2.41.5-0+deb13u1?arch=amd64" },
+        { "@id": "pkg:deb/debian/libuuid1@2.41.5-0+deb13u1?arch=amd64" }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_in_execute_path",
+      "impact_statement": "DRAFT_UNAPPROVED (expires 2026-12-30): Restricted bind-mount path not used; container runs unprivileged without mount capabilities."
+    },
+    {
+      "vulnerability": { "name": "CVE-2026-107494" },
+      "products": [
+        { "@id": "pkg:deb/debian/libssl3t64@3.5.9-1~deb13u1?arch=amd64" },
+        { "@id": "pkg:deb/debian/openssl@3.5.9-1~deb13u1?arch=amd64" },
+        { "@id": "pkg:deb/debian/openssl-provider-legacy@3.5.9-1~deb13u1?arch=amd64" }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_in_execute_path",
+      "impact_statement": "DRAFT_UNAPPROVED (expires 2026-12-30): OpenSSL QUIC frame queueing DoS; Uvicorn serves HTTP/1.1 TCP (h11) only, no QUIC/HTTP3 listener or client, Tesseract built with -DDISABLE_CURL=ON."
+    },
+    {
+      "vulnerability": { "name": "CVE-2026-124709" },
+      "products": [
+        { "@id": "pkg:deb/debian/libssl3t64@3.5.9-1~deb13u1?arch=amd64" },
+        { "@id": "pkg:deb/debian/openssl@3.5.9-1~deb13u1?arch=amd64" },
+        { "@id": "pkg:deb/debian/openssl-provider-legacy@3.5.9-1~deb13u1?arch=amd64" }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_in_execute_path",
+      "impact_statement": "DRAFT_UNAPPROVED (expires 2026-12-30): OpenSSL QUIC stream memory leak DoS; QUIC protocol is not used in OCR runtime."
+    },
+    {
+      "vulnerability": { "name": "CVE-2025-69720" },
+      "products": [
+        { "@id": "pkg:deb/debian/libncursesw6@6.5+20250216-2?arch=amd64" },
+        { "@id": "pkg:deb/debian/libtinfo6@6.5+20250216-2?arch=amd64" },
+        { "@id": "pkg:deb/debian/ncurses-base@6.5+20250216-2?arch=all" },
+        { "@id": "pkg:deb/debian/ncurses-bin@6.5+20250216-2?arch=amd64" }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_in_execute_path",
+      "impact_statement": "DRAFT_UNAPPROVED (expires 2026-12-30): ncurses/infocmp terminfo parsing buffer overflow; OCR service is a headless FastAPI/Uvicorn daemon that never runs infocmp or parses untrusted terminfo data."
+    },
+    {
+      "vulnerability": { "name": "CVE-2026-119373" },
+      "products": [
+        { "@id": "pkg:deb/debian/libsqlite3-0@3.46.1-7+deb13u2?arch=amd64" }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_in_execute_path",
+      "impact_statement": "DRAFT_UNAPPROVED (expires 2026-12-30): SQLite FTS5 DoS; sqlite3 CLI absent, none of app.py/page_ocr.py/coordinate_binder.py or the 16 locked Python packages import sqlite3."
+    },
+    {
+      "vulnerability": { "name": "CVE-2026-119374" },
+      "products": [
+        { "@id": "pkg:deb/debian/libsqlite3-0@3.46.1-7+deb13u2?arch=amd64" }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_in_execute_path",
+      "impact_statement": "DRAFT_UNAPPROVED (expires 2026-12-30): SQLite FTS5 corrupted index ACE; SQLite is not imported or executed by OCR runtime."
+    },
+    {
+      "vulnerability": { "name": "CVE-2026-119379" },
+      "products": [
+        { "@id": "pkg:deb/debian/libsqlite3-0@3.46.1-7+deb13u2?arch=amd64" }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_in_execute_path",
+      "impact_statement": "DRAFT_UNAPPROVED (expires 2026-12-30): SQLite session changesets ACE; SQLite is not imported or executed by OCR runtime."
+    },
+    {
+      "vulnerability": { "name": "CVE-2026-54369" },
+      "products": [
+        { "@id": "pkg:deb/debian/libacl1@2.3.2-2+b1?arch=amd64" }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_in_execute_path",
+      "impact_statement": "DRAFT_UNAPPROVED (expires 2026-12-30): acl CLI (setfacl) absent; container runs non-root UID 10001 with --cap-drop=ALL and --read-only, never calling libacl pathname/symlink functions."
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+# Never commit model files, private data, or raw textbooks.
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+.env
+*.gguf
+*.safetensors
+*.bin
+*.pt
+*.pth
+models/
+secrets/
+gateway_secret.txt
+*.pdf
+*.dwg
+runs/
+reports/
+*_BAO_CAO/
+*.log
+.DS_Store
+
+BAO_CAO_M1_AUTO.md

@@ -1,0 +1,26 @@
+{
+  "@context": "https://openvex.dev/ns/v0.2.0",
+  "@id": "https://example.invalid/openvex/P1_cfg_id_product_on_local_img",
+  "author": "DataAnalyst-M4-Offline-Matcher-Test",
+  "timestamp": "2026-12-01T14:00:00Z",
+  "version": 1,
+  "statements": [
+    {
+      "vulnerability": {
+        "name": "CVE-2026-52490"
+      },
+      "products": [
+        {
+          "@id": "sha256:e270ec3b152b505b4758abea4ba239f36dc4b41f7863840875c0a0e30cc3d9b4",
+          "subcomponents": [
+            {
+              "@id": "pkg:deb/debian/libtiff6@4.7.0-3%2Bdeb13u3?arch=amd64&distro=debian-13.8"
+            }
+          ]
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_present"
+    }
+  ]
+}

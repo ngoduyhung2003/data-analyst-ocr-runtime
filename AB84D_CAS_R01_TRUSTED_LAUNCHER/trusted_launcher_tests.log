@@ -1,0 +1,17 @@
+test_tl01_valid_permit_accepted (test_trusted_launcher.TrustedLauncherAcceptanceTests.test_tl01_valid_permit_accepted) ... ok
+test_tl02_tampered_payload_or_permit_rejected_before_put (test_trusted_launcher.TrustedLauncherAcceptanceTests.test_tl02_tampered_payload_or_permit_rejected_before_put) ... ok
+test_tl03_wrong_repository_branch_or_path_rejected (test_trusted_launcher.TrustedLauncherAcceptanceTests.test_tl03_wrong_repository_branch_or_path_rejected) ... ok
+test_tl04_wrong_expected_blob_sha_rejected (test_trusted_launcher.TrustedLauncherAcceptanceTests.test_tl04_wrong_expected_blob_sha_rejected) ... ok
+test_tl05_expired_permit_rejected (test_trusted_launcher.TrustedLauncherAcceptanceTests.test_tl05_expired_permit_rejected) ... ok
+test_tl06_consumed_permit_reused_lost_ack_crash_and_concurrent (test_trusted_launcher.TrustedLauncherAcceptanceTests.test_tl06_consumed_permit_reused_lost_ack_crash_and_concurrent) ... ok
+test_tl07_missing_or_tampered_journal_fails_closed (test_trusted_launcher.TrustedLauncherAcceptanceTests.test_tl07_missing_or_tampered_journal_fails_closed) ... ok
+test_tl08_journal_rollback_detection_and_honest_limitation (test_trusted_launcher.TrustedLauncherAcceptanceTests.test_tl08_journal_rollback_detection_and_honest_limitation) ... ok
+test_tl09_queue_credentials_not_inherited (test_trusted_launcher.TrustedLauncherAcceptanceTests.test_tl09_queue_credentials_not_inherited) ... ok
+test_tl10_windows_process_identity_verified_and_invalid_rejected (test_trusted_launcher.TrustedLauncherAcceptanceTests.test_tl10_windows_process_identity_verified_and_invalid_rejected) ... ok
+test_tl11_real_windows_ntfs_acl_enforcement_and_os_isolation_status (test_trusted_launcher.TrustedLauncherAcceptanceTests.test_tl11_real_windows_ntfs_acl_enforcement_and_os_isolation_status) ... ok
+test_tl12_zero_real_network_and_immutable_pins (test_trusted_launcher.TrustedLauncherAcceptanceTests.test_tl12_zero_real_network_and_immutable_pins) ... ok
+
+----------------------------------------------------------------------
+Ran 12 tests in 6.670s
+
+OK

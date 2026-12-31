@@ -1,0 +1,24 @@
+--- a/external_watcher_adapter.py
++++ b/external_watcher_adapter.py
+@@ -874,6 +874,9 @@
+                             expected_executable=v_exe,
+                         )
+                         fresh_db_w = store.get_lease('watcher')
++                        # Task A cleanup guard: require active DB lease AND OS watch.lock BUSY
++                        # (reduces stale STOP window; does not claim absolute race elimination)
++                        watch_lock_busy = (_probe_lock_state(watch_lock_path) == 'BUSY')
+                         can_issue_stop = (
+                             fresh_proc.get('inspection_verified') is True
+                             and fresh_proc.get('alive') is True
+@@ -881,9 +884,11 @@
+                             and not fresh_proc.get('executable_mismatch')
+                             and fresh_proc.get('creation_time_100ns') == v_ct
+                             and isinstance(fresh_db_w, dict)
++                            and fresh_db_w.get('active') is True
+                             and fresh_db_w.get('pid') == v_pid
+                             and fresh_db_w.get('role_id') == manifest['watcher_role_id']
+                             and fresh_db_w.get('lease_id') == v_lid
++                            and watch_lock_busy is True
+                         )
+                     except Exception:
+                         can_issue_stop = False

@@ -1,0 +1,13 @@
+{
+  "source_zip_sha256": "e4ac85de73c5dc19499f53bcf864187b8f6005735e5b891619310caacb546483",
+  "source_zip_unchanged": true,
+  "candidate_worktree_head": "9cabdfa44c9f49f6f0fc5a1e57a3c5d4af7ea557",
+  "git_status_porcelain": [
+    "M docs/SECURITY.md",
+    " M mechcad/local_gateway.py",
+    " M mechcad/ollama_lab.py",
+    " M tests/test_gateway.py",
+    " M tests/test_ollama_resilience.py",
+    "?? tests/test_gateway_security.py"
+  ]
+}

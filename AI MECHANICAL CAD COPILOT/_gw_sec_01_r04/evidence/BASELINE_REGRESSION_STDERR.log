@@ -1,0 +1,30 @@
+test_bbox_and_coords (tests.test_cad_copilot.TestReader.test_bbox_and_coords) ... ok
+test_count_and_handle (tests.test_cad_copilot.TestReader.test_count_and_handle) ... ok
+test_duplicate_candidate_not_error (tests.test_cad_copilot.TestReader.test_duplicate_candidate_not_error) ... ok
+test_no_source_modification (tests.test_cad_copilot.TestReader.test_no_source_modification) ... ok
+test_output_files (tests.test_cad_copilot.TestReader.test_output_files) ... ok
+test_unsupported_dwg (tests.test_cad_copilot.TestReader.test_unsupported_dwg) ... ok
+test_answer_is_unverified (tests.test_gateway.TestGateway.test_answer_is_unverified) ... ok
+test_health (tests.test_gateway.TestGateway.test_health) ... ok
+test_no_file_or_command_endpoint (tests.test_gateway.TestGateway.test_no_file_or_command_endpoint) ... ok
+test_no_weak_static_token (tests.test_gateway.TestGateway.test_no_weak_static_token) ... ok
+test_ollama_error_not_success (tests.test_gateway.TestGateway.test_ollama_error_not_success) ... ok
+test_reject_bad_request (tests.test_gateway.TestGateway.test_reject_bad_request) ... ok
+test_unauthorized (tests.test_gateway.TestGateway.test_unauthorized) ... ok
+test_benchmark_retrieval (tests.test_knowledge.TestKnowledge.test_benchmark_retrieval) ... ok
+test_cards_unique_and_source_grounded (tests.test_knowledge.TestKnowledge.test_cards_unique_and_source_grounded) ... ok
+test_no_hallucinate_cad_data (tests.test_knowledge.TestKnowledge.test_no_hallucinate_cad_data) ... ok
+test_25_questions (tests.test_lab.TestLab.test_25_questions) ... ok
+test_evidence (tests.test_lab.TestLab.test_evidence) ... ok
+test_failure_handling (tests.test_lab.TestLab.test_failure_handling) ... ok
+test_no_answer_file_usage (tests.test_lab.TestLab.test_no_answer_file_usage) ... ok
+test_retry (tests.test_lab.TestLab.test_retry) ... ok
+test_deterministic_ratio (tests.test_ollama_resilience.TestOllamaResilience.test_deterministic_ratio) ... ok
+test_retrieve_preserved (tests.test_ollama_resilience.TestOllamaResilience.test_retrieve_preserved) ... ok
+test_retry_failure_keeps_message (tests.test_ollama_resilience.TestOllamaResilience.test_retry_failure_keeps_message) ... ok
+test_retry_then_success (tests.test_ollama_resilience.TestOllamaResilience.test_retry_then_success) ... ok
+
+----------------------------------------------------------------------
+Ran 25 tests in 0.903s
+
+OK

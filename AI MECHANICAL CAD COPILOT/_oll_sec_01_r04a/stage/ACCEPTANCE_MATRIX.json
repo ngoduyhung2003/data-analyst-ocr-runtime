@@ -1,0 +1,65 @@
+{
+  "task_id": "CAD-M1.3-OLL-SEC-01-R04A-OFFLINE",
+  "real_ollama_starts": 0,
+  "total_tests": 49,
+  "passed_tests": 49,
+  "r04_candidate_unchanged": true,
+  "r04_candidate_sha256": "d6782beecaf5e4689dddf4cfdcedcfa17abcc0c5770564fde6d6987dcdb4a59d",
+  "targeted_fixes": [
+    {
+      "id": "ERR-06",
+      "tests": [
+        "test_t36",
+        "test_t37",
+        "test_t47"
+      ],
+      "status": "PASS"
+    },
+    {
+      "id": "ERR-07",
+      "tests": [
+        "test_t38",
+        "test_t48"
+      ],
+      "status": "PASS"
+    },
+    {
+      "id": "ERR-08",
+      "tests": [
+        "test_t21",
+        "test_t40",
+        "test_t41"
+      ],
+      "status": "PASS"
+    },
+    {
+      "id": "ERR-09",
+      "tests": [
+        "test_t39",
+        "test_t42",
+        "test_t43"
+      ],
+      "status": "PASS"
+    },
+    {
+      "id": "ERR-10",
+      "tests": [
+        "test_t25",
+        "test_t26",
+        "test_t33",
+        "test_t44"
+      ],
+      "status": "PASS"
+    },
+    {
+      "id": "ERR-11",
+      "tests": [
+        "test_t45",
+        "test_t46",
+        "test_t47",
+        "test_t49"
+      ],
+      "status": "PASS"
+    }
+  ]
+}

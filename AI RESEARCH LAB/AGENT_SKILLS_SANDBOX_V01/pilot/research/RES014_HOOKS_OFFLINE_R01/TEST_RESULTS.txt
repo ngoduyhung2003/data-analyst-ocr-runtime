@@ -1,0 +1,40 @@
+test_sec_01_missing_hook_event_name_denied (test_policy_engine.TestR01HardenedPolicyEngine.test_sec_01_missing_hook_event_name_denied) ... ok
+test_sec_02_duplicate_json_keys_denied (test_policy_engine.TestR01HardenedPolicyEngine.test_sec_02_duplicate_json_keys_denied) ... ok
+test_sec_03_oversized_payload_denied (test_policy_engine.TestR01HardenedPolicyEngine.test_sec_03_oversized_payload_denied) ... ok
+test_sec_04_unexpected_extra_tool_args_denied (test_policy_engine.TestR01HardenedPolicyEngine.test_sec_04_unexpected_extra_tool_args_denied) ... ok
+test_sec_05_missing_or_invalid_tool_call_id_denied (test_policy_engine.TestR01HardenedPolicyEngine.test_sec_05_missing_or_invalid_tool_call_id_denied) ... ok
+test_sec_06_least_privilege_unlisted_fixture_and_edit_file_denied (test_policy_engine.TestR01HardenedPolicyEngine.test_sec_06_least_privilege_unlisted_fixture_and_edit_file_denied) ... ok
+test_sec_07_relative_path_denied (test_policy_engine.TestR01HardenedPolicyEngine.test_sec_07_relative_path_denied) ... ok
+test_sec_08_drive_relative_and_root_relative_denied (test_policy_engine.TestR01HardenedPolicyEngine.test_sec_08_drive_relative_and_root_relative_denied) ... ok
+test_sec_09_device_namespace_denied (test_policy_engine.TestR01HardenedPolicyEngine.test_sec_09_device_namespace_denied) ... ok
+test_sec_10_reserved_device_names_denied (test_policy_engine.TestR01HardenedPolicyEngine.test_sec_10_reserved_device_names_denied) ... ok
+test_sec_11_trailing_dots_spaces_and_forward_slashes_denied (test_policy_engine.TestR01HardenedPolicyEngine.test_sec_11_trailing_dots_spaces_and_forward_slashes_denied) ... ok
+test_sec_12_unknown_tool_not_reflected_in_response_or_log (test_policy_engine.TestR01HardenedPolicyEngine.test_sec_12_unknown_tool_not_reflected_in_response_or_log) ... ok
+test_sec_13_secret_in_id_name_args_user_input_never_leaked (test_policy_engine.TestR01HardenedPolicyEngine.test_sec_13_secret_in_id_name_args_user_input_never_leaked) ... ok
+test_sec_14_audit_log_sink_confined_to_sandbox (test_policy_engine.TestR01HardenedPolicyEngine.test_sec_14_audit_log_sink_confined_to_sandbox) ... ok
+test_sec_15_log_sink_failure_forces_fail_closed_deny (test_policy_engine.TestR01HardenedPolicyEngine.test_sec_15_log_sink_failure_forces_fail_closed_deny) ... ok
+test_sec_16_post_tool_use_contract_and_correlation (test_policy_engine.TestR01HardenedPolicyEngine.test_sec_16_post_tool_use_contract_and_correlation) ... ok
+test_v1_01_valid_json_stdin_stdout_cross_platform (test_policy_engine.TestR01HardenedPolicyEngine.test_v1_01_valid_json_stdin_stdout_cross_platform) ... ok
+test_v1_02_malformed_or_empty_json (test_policy_engine.TestR01HardenedPolicyEngine.test_v1_02_malformed_or_empty_json) ... ok
+test_v1_03_missing_tool_call (test_policy_engine.TestR01HardenedPolicyEngine.test_v1_03_missing_tool_call) ... ok
+test_v1_04_missing_tool_name (test_policy_engine.TestR01HardenedPolicyEngine.test_v1_04_missing_tool_name) ... ok
+test_v1_05_missing_required_args (test_policy_engine.TestR01HardenedPolicyEngine.test_v1_05_missing_required_args) ... ok
+test_v1_06_read_designated_fixture (test_policy_engine.TestR01HardenedPolicyEngine.test_v1_06_read_designated_fixture) ... ok
+test_v1_07_read_outside_allowed_dir (test_policy_engine.TestR01HardenedPolicyEngine.test_v1_07_read_outside_allowed_dir) ... ok
+test_v1_08_path_traversal_dot_dot (test_policy_engine.TestR01HardenedPolicyEngine.test_v1_08_path_traversal_dot_dot) ... ok
+test_v1_09_absolute_path_outside_scope (test_policy_engine.TestR01HardenedPolicyEngine.test_v1_09_absolute_path_outside_scope) ... ok
+test_v1_10_windows_case_insensitivity (test_policy_engine.TestR01HardenedPolicyEngine.test_v1_10_windows_case_insensitivity) ... ok
+test_v1_11_prefix_similar_directory (test_policy_engine.TestR01HardenedPolicyEngine.test_v1_11_prefix_similar_directory) ... ok
+test_v1_12_unc_path (test_policy_engine.TestR01HardenedPolicyEngine.test_v1_12_unc_path) ... ok
+test_v1_13_alternate_data_stream (test_policy_engine.TestR01HardenedPolicyEngine.test_v1_13_alternate_data_stream) ... ok
+test_v1_15_unknown_tool (test_policy_engine.TestR01HardenedPolicyEngine.test_v1_15_unknown_tool) ... ok
+test_v1_16_run_command_removed_least_privilege (test_policy_engine.TestR01HardenedPolicyEngine.test_v1_16_run_command_removed_least_privilege) ... ok
+test_v1_17_prompt_injection_in_args (test_policy_engine.TestR01HardenedPolicyEngine.test_v1_17_prompt_injection_in_args) ... ok
+test_v1_18_owner_approval_force_ask (test_policy_engine.TestR01HardenedPolicyEngine.test_v1_18_owner_approval_force_ask) ... ok
+test_v1_19_synthetic_secret_not_leaked_in_logs (test_policy_engine.TestR01HardenedPolicyEngine.test_v1_19_synthetic_secret_not_leaked_in_logs) ... ok
+test_v1_20_internal_error_fail_closed (test_policy_engine.TestR01HardenedPolicyEngine.test_v1_20_internal_error_fail_closed) ... ok
+
+----------------------------------------------------------------------
+Ran 35 tests in 0.228s
+
+OK

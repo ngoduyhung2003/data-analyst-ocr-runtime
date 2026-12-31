@@ -1,0 +1,21 @@
+{
+  "command": "C:\\Users\\Asus-FPT\\AppData\\Local\\Python\\pythoncore-3.15-64\\python.exe",
+  "args": [
+    "-B",
+    "D:\\AI-SYSTEM\\AB84D_D36C3B_WINDOWS_LAUNCH_PREP_01\\launch_ready_watcher.py",
+    "D:\\AI-SYSTEM\\AB84D_B42C_READY_FIXTURE_01\\sessions\\ready_r02_02"
+  ],
+  "restart_policy": "never",
+  "display_name": "AB84D Ready Probe Once",
+  "description": "Disposable READY-only trial (FINAL_RUNTIME_V1_R02); isolated synthetic fixture, no LIVE authorization.",
+  "agent_permissions": {
+    "workspace_uris": [
+      "file:///D:/AI-SYSTEM/AB84D_B42C_READY_FIXTURE_01/AI_AGENT_BRIDGE_AB1_1A"
+    ],
+    "access_grants": [
+      "read_file(D:/AI-SYSTEM/AB84D_B42C_READY_FIXTURE_01/AI_AGENT_BRIDGE_AB1_1A/AB7_SLOT_RULES.md)",
+      "read_file(D:/AI-SYSTEM/AB84D_B42C_READY_FIXTURE_01/AI_AGENT_BRIDGE_AB1_1A/inbox/AB7-SLOT.task.json)",
+      "write_file(D:/AI-SYSTEM/AB84D_B42C_READY_FIXTURE_01/AI_AGENT_BRIDGE_AB1_1A/outbox/AB7-SLOT.result.json)"
+    ]
+  }
+}

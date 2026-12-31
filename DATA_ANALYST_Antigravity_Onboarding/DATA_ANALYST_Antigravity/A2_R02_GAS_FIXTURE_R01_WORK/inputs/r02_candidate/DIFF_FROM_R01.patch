@@ -1,0 +1,317 @@
+--- SangLocThiTruong.gs
++++ SangLocThiTruong.gs
+@@ -340,9 +340,10 @@
+   return sheet;
+ }
+ 
+-function da5OpenPriceCache_(prices) {
+-  const sheet = da5DataSheet_('Market_Scan_OHLC',DA5_PRICE_COLUMNS,true);
++function da5OpenPriceCache_(prices,create=true,inventory=null) {
++  const sheet = da5DataSheet_('Market_Scan_OHLC',DA5_PRICE_COLUMNS,create);
+   const entries = new Map();
++  if(!sheet) return {sheet:null,entries};
+   const size = sheet.getLastRow()-1;
+   if (size>0) sheet.getRange(2,1,size,DA5_PRICE_COLUMNS.length).getValues().forEach((row,i)=>{
+     const symbol = String(row[0]);
+@@ -350,8 +351,8 @@
+     if (entries.has(symbol)) throw new Error('DA5_DUPLICATE_PRICE_CACHE '+symbol);
+     const quotes = JSON.parse(String(row[5]||'[]'));
+     if (!Array.isArray(quotes)) throw new Error('DA5_INVALID_PRICE_CACHE '+symbol);
+-    entries.set(symbol,{row:i+2,attempt:daAiDate_(row[2]),saved:String(row[3]||''),quotes});
+-    da5MergeMarketQuotes_(prices,symbol,quotes);
++    entries.set(symbol,{row:i+2,board:String(row[1]),attempt:daAiDate_(row[2]),saved:String(row[3]||''),status:String(row[4]),quotes});
++    if(!inventory || inventory.get(symbol)?.board===String(row[1])) da5MergeMarketQuotes_(prices,symbol,quotes);
+   });
+   return {sheet,entries};
+ }
+@@ -419,6 +420,7 @@
+     state.plan=da5SelectMarketSymbols_(inventory,watchlist,prices,finance,cache.entries,day).map(symbol=>({symbol,board:inventory.get(symbol).board}));
+     daScanPersist_(state);
+   }
++  if(state.plan.some(x=>!inventory.has(x.symbol)||inventory.get(x.symbol).board!==x.board)) throw new Error('DA5_PLAN_DIRECTORY_CONFLICT');
+   const selected=state.plan.map(x=>x.symbol).filter(symbol=>!watchlist.includes(symbol) && !state.finished.includes(symbol));
+   const trace = {day, run:(state.run || (state.run=Utilities.getUuid())), selected:selected.map(symbol=>({symbol,board:inventory.get(symbol).board,prior:cache.entries.has(symbol)})), requested:[], received:[], responses:[], saved:state.saved};
+   Logger.log('V621_SELECTED '+JSON.stringify(trace));
+@@ -427,12 +429,26 @@
+     attempted++;
+     const board = inventory.get(symbol).board;
+     const previous = cache.entries.get(symbol);
+-    if (previous?.attempt===day && previous.quotes?.length && previous.saved?.startsWith(day)) {
++    if(previous && previous.board!==board){
++      stopReason='CACHE_EXCHANGE_CONFLICT'; allowed=false; break;
++    }
++    const recovered=previous?.attempt===day && previous.board===board &&
++      ['PENDING','STALE','NO_DATA'].includes(previous.status);
++    if(recovered && previous.status==='PENDING' && (!previous.saved?.startsWith(day)||!previous.quotes?.some(q=>q.day===day))){
++      stopReason='CACHE_RECEIPT_INCONSISTENT';allowed=false;break;
++    }
++    if (recovered || (previous?.attempt===day && previous.quotes?.length && previous.saved?.startsWith(day))) {
+       const history=da5Price_(prices.get(symbol)||[],day,true);
+-      const stage=history.last?.day!==day?'NO_SESSION_PRICE':history.medianVolume==null?'INSUFFICIENT_HISTORY':history.medianVolume<DA5.minVolume?'LOW_VOLUME':'RESEARCH_QUEUE';
++      const stage=(recovered && previous.status!=='PENDING')||history.last?.day!==day?'NO_SESSION_PRICE':history.medianVolume==null?'INSUFFICIENT_HISTORY':history.medianVolume<DA5.minVolume?'LOW_VOLUME':'RESEARCH_QUEUE';
+       trace.saved.push({symbol,board,stage,asOf:history.last?.day||'',medianVolume:history.medianVolume??null,verification:history.last?.status||'',url:history.last?.url||''});
+       state.published=false;
+-    state.finished.push(symbol);
++      // Prior receipt is same-day and exists in the sheet. Legacy rows with no
++      // known status remain unclassified; never infer fresh from saved timestamp.
++      if(previous.board===board && ['PENDING','STALE','NO_DATA'].includes(previous.status)){
++        state.ohlcOutcomes=state.ohlcOutcomes||{};
++        state.ohlcOutcomes[symbol]=previous.status;
++      }
++      state.finished.push(symbol);
+       daScanPersist_(state);
+       continue;
+     }
+@@ -446,11 +462,21 @@
+         const headers = response.getAllHeaders();
+         const key = Object.keys(headers).find(name=>name.toLowerCase()==='x-ratelimit-remaining');
+         const code = response.getResponseCode();
++        const header=(name)=>{
++          const k=Object.keys(headers).find(x=>x.toLowerCase()===name);
++          return k?String(headers[k]).trim():'';
++        };
++        const integerHeader=(raw)=>/^\d+$/.test(raw)&&Number.isSafeInteger(Number(raw))?Number(raw):null;
+         const raw = key ? String(headers[key]).trim() : '';
+-        const quota = /^\d+$/.test(raw) && Number.isSafeInteger(Number(raw)) ? Number(raw) : null;
++        const quota = integerHeader(raw);
++        const quotaLimit=integerHeader(header('x-ratelimit-limit'));
++        const resetRaw=header('x-ratelimit-reset');
++        // Retain bounded printable time metadata only. Do not infer its time unit
++        // or treat a cycle reset as a verified account daily quota.
++        const quotaResetRaw=resetRaw && resetRaw.length<=80 && /^[A-Za-z0-9 ,.:+\/-]+$/.test(resetRaw)?resetRaw:null;
+         stopReason = code===429?'HTTP_429':code!==200?'HTTP_'+code:
+           !key?'QUOTA_HEADER_MISSING':quota===null?'QUOTA_HEADER_INVALID':quota===0?'QUOTA_REMAINING_ZERO':remaining<=0?'TASK_BUDGET_EXHAUSTED':'NONE';
+-        trace.responses.push({symbol,board,http:code,quotaRemaining:quota,stopReason});
++        trace.responses.push({symbol,board,http:code,quotaLimit,quotaRemaining:quota,quotaResetRaw,stopReason});
+         if (!key || quota===null || quota===0 || code===429 || (code>=400 && code<500)) {state.done=true; daScanPersist_(state);}
+         allowed = stopReason==='NONE';
+         return allowed;
+@@ -496,6 +522,8 @@
+         String(readback[4])!==status || String(readback[5])!==row[5]) {
+       throw new Error('DA5_OHLC_READBACK_MISMATCH');
+     }
++    state.ohlcOutcomes=state.ohlcOutcomes||{};
++    state.ohlcOutcomes[symbol]=status;
+     if (status==='PENDING') freshCount++;
+     else if (status==='STALE') staleCount++;
+     else missingCount++;
+@@ -509,11 +537,19 @@
+     daScanPersist_(state);
+   }
+   if (selected.every(symbol=>state.finished.includes(symbol))) state.done=true;
++  const collection={trace,calls,attempted,updated,planned:selected.length,stopped:!allowed,
++    freshCount,staleCount,missingCount,stopReason,runtimeMs:Date.now()-started,
++    dailyQuotaStatus:'DAILY_QUOTA_UNVERIFIED'};
++  const receipt=da5SessionReceiptR02_(state,collection);
++  state.ohlcReceipts=state.ohlcReceipts||{};
++  // At most two run ordinals under the unchanged retry policy.
++  state.ohlcReceipts[String(state.runs)]=receipt;
++  state.published=false;
++  collection.sessionReceipts=Object.values(state.ohlcReceipts);
+   daScanPersist_(state);
+   Logger.log('V621_TRACE '+JSON.stringify(trace));
+-  return {trace,calls,attempted,updated,planned:selected.length,stopped:!allowed,
+-    freshCount,staleCount,missingCount,stopReason,runtimeMs:Date.now()-started,
+-    dailyQuotaStatus:'DAILY_QUOTA_UNVERIFIED'};
++  Logger.log('DA5_OHLC_SESSION_R02 '+JSON.stringify(receipt));
++  return collection;
+ }
+ 
+ function da5DeriveTtm_(rows, day) {
+@@ -587,8 +623,14 @@
+   const generatedAt = daNow_()+' +07:00';
+   const key = 'SCAN:'+day;
+   const count = sheet.getLastRow()-1;
+-  const ids = new Set(count>0?sheet.getRange(2,1,count,1).getDisplayValues().map(row=>row[0]):[]);
++  const existingIds=count>0?sheet.getRange(2,1,count,1).getDisplayValues().map(row=>row[0]):[];
++  const ids = new Set(existingIds);
+   const toStore = [];
++  function checkReceiptRow(index,id,details){
++    const row=sheet.getRange(index,1,1,DA5.columns.length).getValues()[0];
++    if(row[0]!==id||daAiDate_(row[1])!==day||row[3]!=='OHLC_RUN'||row[4]!==''||row[5]!==''||row[6]!=='PARTIAL'||row[8]!==details)
++      throw new Error('DA5_OHLC_RUN_READBACK_MISMATCH');
++  }
+   function add(kind,symbol,exchange,status,url,details) {
+     const id = [key,kind,symbol].join(':');
+     if (!ids.has(id)) toStore.push([id,day,generatedAt,kind,symbol,exchange,status,url,JSON.stringify(details)]);
+@@ -615,6 +657,18 @@
+   for (const item of snapshot.collection?.trace?.saved || []) {
+     add('PREFILTER',item.symbol,item.board,item.stage,item.url,item);
+     if (item.stage==='RESEARCH_QUEUE') add('FINANCE_RESEARCH',item.symbol,item.board,'QUEUED',item.url,{...item, attempts:0, run:snapshot.collection.trace.run});
++  }
++  for(const receipt of snapshot.collection?.sessionReceipts||[]){
++    if(receipt.day!==day || ![1,2].includes(receipt.runOrdinal)) throw new Error('DA5_OHLC_RECEIPT_INVALID');
++    const id=[key,'OHLC_RUN',receipt.runOrdinal].join(':');
++    const details=JSON.stringify(receipt);
++    if(!ids.has(id)) toStore.push([id,day,generatedAt,'OHLC_RUN','','','PARTIAL',DA5.directorySource,details]);
++    else{
++      const i=existingIds.indexOf(id);
++      if(i<0||existingIds.lastIndexOf(id)!==i) throw new Error('DA5_OHLC_RUN_DUPLICATE');
++      checkReceiptRow(i+2,id,details);
++    }
++    ids.add(id);
+   }
+   if (!snapshot.scanOnly) add('SUMMARY','','',snapshot.status,DA5.directorySource,{
+     covered:snapshot.covered,scored:snapshot.scored,financeCount:snapshot.financeCount,
+@@ -632,12 +686,80 @@
+       SpreadsheetApp.flush();
+       const idsWritten = sheet.getRange(start,1,toStore.length,1).getDisplayValues().flat();
+       toStore.forEach((row,i)=>{
++        if(row[3]==='OHLC_RUN') checkReceiptRow(start+i,row[0],row[8]);
+         if (idsWritten[i]===row[0] && ['PREFILTER','FINANCE_RESEARCH'].includes(row[3])) {
+           Logger.log((row[3]==='PREFILTER'?'PREFILTER':'FINANCE_QUEUED')+' '+JSON.stringify({run:snapshot.collection.trace.run,id:row[0],status:row[6]}));
+         }
+       });
+     }
+   }
++}
++
++// R02: bounded day-scoped checkpoint, not an additional directory acquisition.
++// Separate from the small DA5_SCAN_CHECKPOINT; never use a prior-day snapshot.
++const DA5_DIR_R02 = Object.freeze({prefix:'DA5_SCAN_DIRECTORY_R02_', chunk:6000, maxChunks:12});
++
++function da5DirectoryDigest_(raw) {
++  return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, raw, Utilities.Charset.UTF_8)
++    .map(x=>(x & 255).toString(16).padStart(2,'0')).join('');
++}
++
++function da5PersistDirectoryR02_(props,day,directory) {
++  const raw=JSON.stringify({day,coverage:directory.coverage,
++    items:[...directory.inventory].map(([symbol,item])=>[symbol,DA5.boards.concat('AMBIGUOUS').indexOf(item.board),item.equityEligible===true?1:0])});
++  const n=Math.ceil(raw.length/DA5_DIR_R02.chunk);
++  if (!n || n>DA5_DIR_R02.maxChunks || /[^\x20-\x7e]/.test(raw)) throw new Error('DA5_DIRECTORY_SNAPSHOT_BOUND');
++  const chunks={};
++  for(let i=0;i<n;i++) chunks[DA5_DIR_R02.prefix+i]=raw.slice(i*DA5_DIR_R02.chunk,(i+1)*DA5_DIR_R02.chunk);
++  props.setProperties(chunks);
++  for(const key of Object.keys(chunks)) if(props.getProperty(key)!==chunks[key]) throw new Error('DA5_DIRECTORY_SNAPSHOT_WRITE');
++  // Publish the receipt last. Interrupted writes cannot be used as a valid snapshot.
++  const meta=JSON.stringify({v:1,day,n,size:raw.length,sha256:da5DirectoryDigest_(raw)});
++  props.setProperty(DA5_DIR_R02.prefix+'META',meta);
++  if(props.getProperty(DA5_DIR_R02.prefix+'META')!==meta) throw new Error('DA5_DIRECTORY_SNAPSHOT_WRITE');
++}
++
++function da5LoadDirectoryR02_(props,day) {
++  const metaRaw=props.getProperty(DA5_DIR_R02.prefix+'META');
++  if(!metaRaw) return null;
++  const meta=JSON.parse(metaRaw);
++  if(meta.day!==day) return null;
++  if(meta.v!==1 || !Number.isInteger(meta.n) || meta.n<1 || meta.n>DA5_DIR_R02.maxChunks ||
++     !Number.isInteger(meta.size) || meta.size<1 || meta.size>DA5_DIR_R02.chunk*meta.n ||
++     !/^[a-f0-9]{64}$/.test(meta.sha256)) throw new Error('DA5_DIRECTORY_SNAPSHOT_META');
++  let raw='';
++  for(let i=0;i<meta.n;i++){
++    const chunk=props.getProperty(DA5_DIR_R02.prefix+i);
++    if(typeof chunk!=='string'||!chunk.length||chunk.length>DA5_DIR_R02.chunk) throw new Error('DA5_DIRECTORY_SNAPSHOT_CHUNK');
++    raw+=chunk;
++  }
++  if(raw.length!==meta.size || da5DirectoryDigest_(raw)!==meta.sha256) throw new Error('DA5_DIRECTORY_SNAPSHOT_HASH');
++  const data=JSON.parse(raw);
++  if(data.day!==day || !Array.isArray(data.items) || !Array.isArray(data.coverage) ||
++      data.coverage.length!==DA5.boards.length ||
++      !DA5.boards.every(b=>data.coverage.filter(c=>c.board===b && Number.isSafeInteger(c.count) && c.count>=0 &&
++        typeof c.status==='string').length===1)) throw new Error('DA5_DIRECTORY_SNAPSHOT_SCHEMA');
++  const inventory=new Map();
++  for(const row of data.items){
++    if(!Array.isArray(row)||row.length!==3||!(/^[A-Z][A-Z0-9]{2,13}$/).test(row[0])||
++       ![0,1,2,3].includes(row[1])||![0,1].includes(row[2])||
++       (row[1]===3&&row[2]===1)||inventory.has(row[0])) throw new Error('DA5_DIRECTORY_SNAPSHOT_IDENTITY');
++    inventory.set(row[0],{symbol:row[0],board:DA5.boards.concat('AMBIGUOUS')[row[1]],equityEligible:row[2]===1});
++  }
++  return {inventory,coverage:data.coverage};
++}
++
++function da5SessionReceiptR02_(state,collection) {
++  const finished=new Set(state.finished);
++  const outcomes=Object.entries(state.ohlcOutcomes||{}).filter(([symbol])=>finished.has(symbol)).map(([,status])=>status);
++  const count=(status)=>outcomes.filter(x=>x===status).length;
++  return {version:1,day:state.day,run:state.run||'',runOrdinal:state.runs,
++    requestAttempts:state.used,planned:(state.plan||[]).length,finished:finished.size,
++    fresh:count('PENDING'),stale:count('STALE'),missing:count('NO_DATA'),
++    legacyOrUnclassifiedFinished:Math.max(0,finished.size-outcomes.length),
++    invocation:{requests:collection.calls,attempted:collection.attempted,updated:collection.updated,stopReason:collection.stopReason,
++      rateLimitObservations:collection.trace.responses},
++    dailyQuotaStatus:'DAILY_QUOTA_UNVERIFIED',scope:'READBACK_CONFIRMED_CANDIDATE_PLAN_ONLY'};
+ }
+ 
+ function da5Snapshot_(day, scanOnly=false) {
+@@ -661,8 +783,25 @@
+   let collection={calls:0,attempted:0,updated:0,planned:0,stopped:false};
+   const props = PropertiesService.getScriptProperties();
+   const state=daScanState_(props,day);
+-  const canFetch=daScanCanResume_(state);
+-  if (observedSession && !canFetch) {
++  let directoryRestored=false, directoryBlocked=false;
++  if(observedSession && state.directoryAttempted) {
++    try {
++      const restored=da5LoadDirectoryR02_(props,day);
++      if(restored){directory=restored;directoryRestored=true;}
++      else if(state.directorySnapshotVersion===1) throw new Error('DA5_DIRECTORY_SNAPSHOT_MISSING');
++      else if(state.plan) {
++        // Historical in-flight checkpoint has only the plan. Do not claim full coverage.
++        directory.inventory=new Map(state.plan.map(x=>[x.symbol,{...x,equityEligible:true}]));
++        directory.coverage=DA5.boards.map(board=>({board,status:'LEGACY_PLAN_ONLY',count:0}));
++      }
++    } catch(error) {
++      directoryBlocked=true;
++      directory.coverage=DA5.boards.map(board=>({board,status:'DIRECTORY_SNAPSHOT_NEEDS_REVIEW',count:0}));
++      Logger.log('DA5_DIRECTORY_SNAPSHOT_NEEDS_REVIEW');
++    }
++  }
++  const canFetch=!directoryBlocked && daScanCanResume_(state);
++  if (observedSession && !canFetch && !directoryRestored && !directoryBlocked && !state.plan) {
+     directory.coverage = DA5.boards.map(board=>({board,status:'SKIPPED_ALREADY_ATTEMPTED',count:0}));
+   }
+   if (observedSession && canFetch) {
+@@ -672,14 +811,21 @@
+     props.setProperty('DA5_SSI_SCAN_DAY',day);
+     try {
+       const token = ssiGetToken_();
+-      if (state.plan) directory.inventory=new Map(state.plan.map(x=>[x.symbol,x]));
+-      else if (!state.directoryAttempted) {
++      if (!state.directoryAttempted) {
+         state.directoryAttempted=true;
++        state.directorySnapshotVersion=1;
+         daScanPersist_(state);
+         directory=da5Directory_(token);
++        da5PersistDirectoryR02_(props,day,directory);
++        // Validate the actual readback before letting any candidate depend on it.
++        directory=da5LoadDirectoryR02_(props,day);
++      } else if(state.plan && !directoryRestored && !directory.inventory.size) {
++        // Legacy checkpoint that predates the directory receipt.
++        directory.inventory=new Map(state.plan.map(x=>[x.symbol,{...x,equityEligible:true}]));
++        directory.coverage=DA5.boards.map(board=>({board,status:'LEGACY_PLAN_ONLY',count:0}));
+       }
+       try {
+-        const cache = da5OpenPriceCache_(prices);
++        const cache = da5OpenPriceCache_(prices,true,directory.inventory);
+         collection = da5CollectCandidates_(directory.inventory,watchlist,prices,finance,day,token,cache,state);
+       } catch (error) {
+         Logger.log('DA5_OHLC_CACHE_UNAVAILABLE');
+@@ -687,8 +833,14 @@
+       }
+     } catch (error) {
+       Logger.log('DA5_DIRECTORY_UNAVAILABLE');
+-      directory.coverage = DA5.boards.map(board=>({board,status:'SOURCE_ERROR',count:0}));
+-    }
++      if(state.directorySnapshotVersion===1 && !directoryRestored) directory.inventory=new Map();
++      if(!directoryRestored) directory.coverage = DA5.boards.map(board=>({board,status:'SOURCE_ERROR',count:0}));
++    }
++  }
++  if(observedSession && !canFetch && directory.inventory.size) {
++    // Read existing cache only, no SSI access and no extra collection reservation.
++    try { da5OpenPriceCache_(prices,false,directory.inventory); }
++    catch(error){Logger.log('DA5_OHLC_CACHE_UNAVAILABLE');directory.inventory=new Map();}
+   }
+   if (scanOnly) return {scanOnly:true,watch:[],indices:[],coverage:[],candidates:[],collection,status:observedSession?'PARTIAL':'NO_SAME_DAY_SOURCE'};
+   const ranking = da5Rank_(directory.inventory,watchlist,prices,finance,day);
+@@ -804,8 +956,8 @@
+     let row = rows.find(record=>record[0]===id);
+     if (row || deliveryReserved) {
+       const state=daScanState_(props,day);
+-      if (!state.published && state.saved.length) {
+-        const collection={trace:{run:state.run, saved:state.saved}};
++      if (!state.published && (state.saved.length || Object.keys(state.ohlcReceipts||{}).length)) {
++        const collection={trace:{run:state.run, saved:state.saved},sessionReceipts:Object.values(state.ohlcReceipts||{})};
+         da5StoreScan_(da5GetScanSheet_(),day,{scanOnly:true,coverage:[],watch:[],indices:[],candidates:[],collection});
+         state.published=true;
+         daScanPersist_(state);

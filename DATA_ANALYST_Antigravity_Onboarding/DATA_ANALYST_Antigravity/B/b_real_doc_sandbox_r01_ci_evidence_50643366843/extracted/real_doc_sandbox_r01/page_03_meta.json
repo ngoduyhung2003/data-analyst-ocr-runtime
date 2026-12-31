@@ -1,0 +1,42 @@
+{
+  "page": 3,
+  "pdf_rotate_deg": 270,
+  "pdfium_applied_pdf_rotate": true,
+  "pixel_orientation_correction_ccw_deg": 0,
+  "binder_coordinate_rotation_deg": 0,
+  "page_rect_pt": [
+    0,
+    0,
+    595.4400024414062,
+    842.0399780273438
+  ],
+  "render_dimensions": [
+    2482,
+    3509
+  ],
+  "render_sha256": "b19b0eeebf69ebacd13a01e2eabf7935918aeba0ed395e288e6b70bbadc4dc54",
+  "tsv_sha256": "035fbbf29fdd5243bdd6e0b2af1baec30284cbf82ef88a8bc5a4fb52753b9257",
+  "ocr_seconds": 2.242,
+  "elapsed_seconds": 2.997,
+  "self_vmhwm_kib": 105368,
+  "tesseract_vmhwm_kib": 140080,
+  "traineddata_sha256": {
+    "vie": "79df64caf7bcfb2a27df5042ecb6121e196eada34da774956995747636d5bfa1",
+    "eng": "7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2"
+  },
+  "tesseract": "tesseract 5.5.5",
+  "pypdfium2": "5.15.2",
+  "pdfium": "159.0.8149.0@sourcebuild-toolchained",
+  "readability": {
+    "word_count": 423,
+    "conf60_count": 397,
+    "bctc_cue_count": 1,
+    "bctc_cues": [
+      "tai san"
+    ],
+    "header_resolved": false,
+    "is_notes_start": false,
+    "score": 437
+  },
+  "orientation_fallback_attempted": false
+}

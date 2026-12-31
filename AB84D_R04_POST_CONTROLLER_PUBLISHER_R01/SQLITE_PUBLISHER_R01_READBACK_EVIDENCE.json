@@ -1,0 +1,70 @@
+{
+  "authority_db_byte_identical": true,
+  "provenance_db_byte_identical": true,
+  "publish_result": {
+    "ack_id": "ACK-9de4ac00ecb3276698690790",
+    "acknowledged_at": "2026-12-24T15:10:00Z",
+    "already_persisted_recovered": false,
+    "callback_id": "CBK-7843b7cddc66be45f8a5350b",
+    "envelope_path": "C:\\Users\\Asus-FPT\\AppData\\Local\\Temp\\ab84d_pub_r01_jfwmtfjv\\outbox\\SYNTH-PUB-R01-001.callback.json",
+    "envelope_sha256": "a8a24674021e2646da28990842de12364cd6512fbd07bde0a4b9924fbe61da52",
+    "high_water_mark": {
+      "anchor_sha256": "1e71d7edafd01f4a3dc337789a7e14c06418770dd24f0998edd5141d1953863a",
+      "last_handoff_digest": "3a04751f23f849d15d70eb99fc872151c4e6b6ef0a5408c32229ccc253214c7d",
+      "max_handoff_seq": 1,
+      "provenance_db_uuid": "abf0fae5-ff8f-4a8e-a76a-932db1fb6d98",
+      "updated_at": "2026-12-24T15:10:00Z"
+    },
+    "idempotent_ack_replay_verified": true,
+    "permit_id": "PRM-PUBR0100000001",
+    "session_id": "f1d5c911-b396-4801-9229-ae742e71910a",
+    "sha256_path": "C:\\Users\\Asus-FPT\\AppData\\Local\\Temp\\ab84d_pub_r01_jfwmtfjv\\outbox\\SYNTH-PUB-R01-001.sha256",
+    "sidecar_ends_with_lf": true,
+    "sidecar_sha256": "ffa35c33179c1a200ce8f87dc9c67abf2856ea0c47f85262029a9e466282d68f",
+    "status": "PUBLISHED_VERIFIED",
+    "task_id": "SYNTH-PUB-R01-001",
+    "worker_executions": 0
+  },
+  "sqlite_ro_callback_row": {
+    "ack_id": "ACK-9de4ac00ecb3276698690790",
+    "acknowledged_at": "2026-12-24T15:10:00Z",
+    "archive_bundle_sha256": "8bec979ca5c8c26c5662f3f46368ce8687394b36ee731ccc8a4a8ec7f0f1dfcb",
+    "authority_db_path": "C:\\Users\\Asus-FPT\\AppData\\Local\\Temp\\ab84d_pub_r01_jfwmtfjv\\r04_ws_f1d5c911\\authority.db",
+    "authorization_origin": "R04_AUTHORITY_DB_LIVE_BOUNDED",
+    "callback_id": "CBK-7843b7cddc66be45f8a5350b",
+    "candidate_sha256": "7b60f7e64cd03a18fd3f607f97aac4968d293bb31e5c0471b35f8a723eb9c427",
+    "created_at": "2026-12-24T15:10:00Z",
+    "dispatch_authorized": 1,
+    "execution_mode": "R04_LIVE_BOUNDED",
+    "handoff_seq": 1,
+    "live_authorized": 1,
+    "permit_id": "PRM-PUBR0100000001",
+    "plan_sha256": "ca5b4da66d94b33349f01d24c5b5e66aee6dbeece9d87eccafa5b34c34475f1d",
+    "provenance_anchor_path": "C:\\Users\\Asus-FPT\\AppData\\Local\\Temp\\ab84d_pub_r01_jfwmtfjv\\provenance\\PROVENANCE_ANCHOR.json",
+    "provenance_anchor_sha256": "1e71d7edafd01f4a3dc337789a7e14c06418770dd24f0998edd5141d1953863a",
+    "provenance_db_path": "C:\\Users\\Asus-FPT\\AppData\\Local\\Temp\\ab84d_pub_r01_jfwmtfjv\\provenance\\provenance.db",
+    "provenance_db_uuid": "abf0fae5-ff8f-4a8e-a76a-932db1fb6d98",
+    "reason": null,
+    "result_sha256": "1e8ff6859d76b3265d3770e13a057c1e182f0608d1616120c1073ebf62a6cbad",
+    "session_id": "f1d5c911-b396-4801-9229-ae742e71910a",
+    "state": "ACKNOWLEDGED",
+    "task_id": "SYNTH-PUB-R01-001",
+    "terminal_state": "COMPLETE",
+    "updated_at": "2026-12-24T15:10:00Z"
+  },
+  "sqlite_ro_hwm_row": {
+    "anchor_sha256": "1e71d7edafd01f4a3dc337789a7e14c06418770dd24f0998edd5141d1953863a",
+    "id": 1,
+    "last_handoff_digest": "3a04751f23f849d15d70eb99fc872151c4e6b6ef0a5408c32229ccc253214c7d",
+    "max_handoff_seq": 1,
+    "provenance_db_uuid": "abf0fae5-ff8f-4a8e-a76a-932db1fb6d98",
+    "updated_at": "2026-12-24T15:10:00Z"
+  },
+  "sqlite_ro_journal_events": [
+    "CALLBACK_PERSISTED",
+    "CALLBACK_VERIFIED",
+    "CALLBACK_ACKNOWLEDGED",
+    "PROVENANCE_HWM_ADVANCED",
+    "ACK_IDEMPOTENT_REPLAY"
+  ]
+}

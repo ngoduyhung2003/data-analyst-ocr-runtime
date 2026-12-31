@@ -1,0 +1,19 @@
+{
+  "actual_hashes": {
+    "canonical_anchor_sha256": "4cbbcf36656f8d102611214a41a2cff93b45fbc4cbadb7acc74afc9c81018cd0",
+    "canonical_trusted_pin_sha256": "f0693c7a10b3e424d27231a26200a3a9ec4590ec6a11f2c76fbda9f491b3ef9e",
+    "fixture_halt_sha256": "fe320b7b548ac755d0626870ff8d8b261b522c7564b2a58c1086a0f514c23b95",
+    "prod_legacy_halt_sha256": "afe095b923a9fae93a734cde9bf4d602a0f34c30eabc69a7ef45ec6fb7ecddc0",
+    "project_json_sha256": "5c47699c4d681647f232c50af2a514b958a8eb4df5aebbd0c6d269b3cfb0dca6",
+    "r04_zip_sha256": "a146d401c1c580e1efb8cadaa2512375b6b18cb73bfc7cd412c84eac29f06151",
+    "r05_1_manifest_sha256": "bf46c4342760d984e79b43eac2f560cce5d7074be1f2bbf095a64598724db3da",
+    "r05_1_zip_sha256": "e12efb2b7eb84596434d7bee893d879f9e2bdae207447f99e8d87bd6c0c7ca5b",
+    "sidecar_json_sha256": "fe1a501ede4edd740e91380f8253779fe21678e12f4630dc6606d608095fc80d"
+  },
+  "all_protected_artifacts_unchanged": true,
+  "failed_session_live_r05_1_pilot_01_preserved": true,
+  "mismatches": [],
+  "onedrive_target_absent": true,
+  "r05_1_pycache": [],
+  "task_id": "AB84D-R05-1-FOREGROUND-ORCHESTRATION-R02-2"
+}

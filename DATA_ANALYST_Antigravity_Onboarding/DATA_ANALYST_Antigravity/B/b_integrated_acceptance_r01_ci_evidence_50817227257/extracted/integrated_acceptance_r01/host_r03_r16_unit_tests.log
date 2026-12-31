@@ -1,0 +1,13 @@
+test_01_notes_regime_with_superseded_ref_resolves_total_assets (test_integrated_r03_r16.IntegratedR03R16Tests.test_01_notes_regime_with_superseded_ref_resolves_total_assets) ... ok
+test_02_notes_regime_resolves_formless_bs_when_attested (test_integrated_r03_r16.IntegratedR03R16Tests.test_02_notes_regime_resolves_formless_bs_when_attested) ... ok
+test_03_notes_regime_negative_controls_fail_closed (test_integrated_r03_r16.IntegratedR03R16Tests.test_03_notes_regime_negative_controls_fail_closed) ... ok
+test_04_notes_fiscal_year_resolves_ytd_without_runner_defaults (test_integrated_r03_r16.IntegratedR03R16Tests.test_04_notes_fiscal_year_resolves_ytd_without_runner_defaults) ... ok
+test_05_runner_parameters_never_used_as_source_evidence (test_integrated_r03_r16.IntegratedR03R16Tests.test_05_runner_parameters_never_used_as_source_evidence)
+Passing expected_scope/expected_period_end to run_r16_pipeline_on_pages ONLY checks consistency. ... ok
+test_06_r03_quote_none_in_adapter_and_validate_tsv (test_integrated_r03_r16.IntegratedR03R16Tests.test_06_r03_quote_none_in_adapter_and_validate_tsv) ... ok
+test_07_toc_selector_standard_and_offset_and_cap (test_integrated_r03_r16.IntegratedR03R16Tests.test_07_toc_selector_standard_and_offset_and_cap) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.077s
+
+OK

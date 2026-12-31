@@ -1,0 +1,22 @@
+{
+  "command": "C:\\Users\\Asus-FPT\\AppData\\Local\\Python\\pythoncore-3.15-64\\python.exe",
+  "args": [
+    "-B",
+    "D:\\AI-SYSTEM\\AB84D_D36C3B_INVENTORY_RECONCILIATION_R02\\launch_operational_watcher.py",
+    "D:\\AI-SYSTEM\\AB84D_B42C_READY_FIXTURE_01\\sessions\\live_inv_r02_05",
+    "--allow-live-dispatch"
+  ],
+  "restart_policy": "never",
+  "display_name": "AB84D Ready Probe Once",
+  "description": "Bounded LIVE05 operational session (INV_R02); isolated synthetic fixture, single activation, zero retry.",
+  "agent_permissions": {
+    "workspace_uris": [
+      "file:///D:/AI-SYSTEM/AB84D_B42C_READY_FIXTURE_01/AI_AGENT_BRIDGE_AB1_1A"
+    ],
+    "access_grants": [
+      "read_file(D:/AI-SYSTEM/AB84D_B42C_READY_FIXTURE_01/AI_AGENT_BRIDGE_AB1_1A/AB7_SLOT_RULES.md)",
+      "read_file(D:/AI-SYSTEM/AB84D_B42C_READY_FIXTURE_01/AI_AGENT_BRIDGE_AB1_1A/inbox/AB7-SLOT.task.json)",
+      "write_file(D:/AI-SYSTEM/AB84D_B42C_READY_FIXTURE_01/AI_AGENT_BRIDGE_AB1_1A/outbox/AB7-SLOT.result.json)"
+    ]
+  }
+}

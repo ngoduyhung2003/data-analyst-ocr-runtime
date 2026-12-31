@@ -1,0 +1,485 @@
+"""Proposal Admission Gate R01 (Isolated, Offline, Stdlib + SQLite).
+
+Validates durable proposal records inside an atomic SQLite transaction and produces
+a non-executable, single-use admission candidate for future Controller handoff.
+
+Security invariants:
+- Never trusts caller-supplied evaluation time (uses TrustedClock interface).
+- Never treats a regex-matching permit ID string or boolean as authorization.
+- Requires an independent OwnerAuthorityVerifier bound to exact proposal identity & digests.
+- Explicitly distinguishes OFFLINE_SYNTHETIC_MOCK_NOT_REAL_OWNER from real Owner authorization.
+- Enforces durable single-use reservation and replay rejection across threads & OS restarts.
+- Fails closed on any metadata tampering, digest mismatch, DB error, or uncertain state.
+- Always keeps live_authorized=False, dispatch_authorized=False, executable=False.
+"""
+from __future__ import annotations
+
+import datetime as dt
+import hashlib
+import hmac
+import json
+import re
+import sqlite3
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any, Protocol
+
+from proposal_registry import (
+    ORCH07_ISSUE_ID,
+    ORCH07_ISSUE_NUMBER,
+    ORCH07_TASK_ID,
+    PROPOSAL_REPO_ID,
+    SCHEMA_VERSION,
+    ProposalDatabaseError,
+    ProposalError,
+    ProposalRegistry,
+    parse_utc,
+)
+
+ADMISSION_SCHEMA_VERSION = '1.0'
+PERMIT_ID_RE = re.compile(r'^PRM-[A-Z0-9]{12,32}$')
+HEX64_RE = re.compile(r'^[0-9a-f]{64}$')
+MOCK_AUTH_ORIGIN = 'OFFLINE_SYNTHETIC_MOCK_NOT_REAL_OWNER'
+
+
+class AdmissionError(ValueError):
+    """Fail-closed admission validation, authorization, or replay error."""
+
+
+class AdmissionDatabaseError(RuntimeError):
+    """Fail-closed SQLite / transaction / crash-uncertainty error."""
+
+
+class TrustedClock(Protocol):
+    """Trusted UTC clock interface; production callers never pass arbitrary timestamps."""
+
+    def now_utc(self) -> str: ...
+
+
+class SystemUtcClock:
+    """Default OS UTC clock for production use."""
+
+    def now_utc(self) -> str:
+        return dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
+
+
+@dataclass(frozen=True)
+class SyntheticPermitReceipt:
+    """Offline synthetic permit artifact used ONLY with SyntheticMockOwnerVerifier.
+    Never represents real foreground Owner authorization.
+    """
+    permit_id: str
+    repository_id: int
+    issue_id: int
+    task_id: str
+    payload_sha256: str
+    canonical_digest: str
+    expires_at: str
+    signature_hex: str
+    live_authorized: bool = False
+    dispatch_authorized: bool = False
+
+
+@dataclass(frozen=True)
+class VerifiedAuthorization:
+    permit_id: str
+    authorization_origin: str
+    verified_at: str
+    binding_digest: str
+
+
+class OwnerAuthorityVerifier(Protocol):
+    def verify(
+        self,
+        permit_evidence: Any,
+        *,
+        expected_repository_id: int,
+        expected_issue_id: int,
+        expected_task_id: str,
+        expected_payload_sha256: str,
+        expected_canonical_digest: str,
+        now_utc: str,
+    ) -> VerifiedAuthorization: ...
+
+
+class SyntheticMockOwnerVerifier:
+    """Offline HMAC-SHA256 mock verifier for synthetic tests only.
+    Explicitly tags every result as OFFLINE_SYNTHETIC_MOCK_NOT_REAL_OWNER.
+    """
+
+    def __init__(self, secret_key: bytes):
+        if not isinstance(secret_key, (bytes, bytearray)) or len(secret_key) < 16:
+            raise AdmissionError('INVALID_MOCK_SECRET')
+        self._key = bytes(secret_key)
+
+    def _sign_fields(
+        self,
+        *,
+        permit_id: str,
+        repository_id: int,
+        issue_id: int,
+        task_id: str,
+        payload_sha256: str,
+        canonical_digest: str,
+        expires_at: str,
+    ) -> str:
+        msg = json.dumps(
+            {
+                'permit_id': permit_id,
+                'repository_id': repository_id,
+                'issue_id': issue_id,
+                'task_id': task_id,
+                'payload_sha256': payload_sha256,
+                'canonical_digest': canonical_digest,
+                'expires_at': expires_at,
+                'origin': MOCK_AUTH_ORIGIN,
+            },
+            sort_keys=True,
+            separators=(',', ':'),
+        ).encode('utf-8')
+        return hmac.new(self._key, msg, hashlib.sha256).hexdigest()
+
+    def issue_synthetic_receipt(
+        self,
+        *,
+        permit_id: str,
+        repository_id: int,
+        issue_id: int,
+        task_id: str,
+        payload_sha256: str,
+        canonical_digest: str,
+        expires_at: str,
+        live_authorized: bool = False,
+        dispatch_authorized: bool = False,
+    ) -> SyntheticPermitReceipt:
+        sig = self._sign_fields(
+            permit_id=permit_id,
+            repository_id=repository_id,
+            issue_id=issue_id,
+            task_id=task_id,
+            payload_sha256=payload_sha256,
+            canonical_digest=canonical_digest,
+            expires_at=expires_at,
+        )
+        return SyntheticPermitReceipt(
+            permit_id=permit_id,
+            repository_id=repository_id,
+            issue_id=issue_id,
+            task_id=task_id,
+            payload_sha256=payload_sha256,
+            canonical_digest=canonical_digest,
+            expires_at=expires_at,
+            signature_hex=sig,
+            live_authorized=live_authorized,
+            dispatch_authorized=dispatch_authorized,
+        )
+
+    def verify(
+        self,
+        permit_evidence: Any,
+        *,
+        expected_repository_id: int,
+        expected_issue_id: int,
+        expected_task_id: str,
+        expected_payload_sha256: str,
+        expected_canonical_digest: str,
+        now_utc: str,
+    ) -> VerifiedAuthorization:
+        if not isinstance(permit_evidence, SyntheticPermitReceipt):
+            raise AdmissionError('UNVERIFIED_PERMIT_AUTHORITY')
+        if not isinstance(permit_evidence.permit_id, str) or not PERMIT_ID_RE.fullmatch(permit_evidence.permit_id):
+            raise AdmissionError('INVALID_PERMIT_ID')
+        if permit_evidence.live_authorized is not False or permit_evidence.dispatch_authorized is not False:
+            raise AdmissionError('UNAUTHORIZED_EXECUTION_FLAG_IN_PERMIT')
+        if permit_evidence.repository_id != expected_repository_id or permit_evidence.issue_id != expected_issue_id:
+            raise AdmissionError('PERMIT_IDENTITY_BINDING_MISMATCH')
+        if permit_evidence.task_id != expected_task_id:
+            raise AdmissionError('PERMIT_TASK_BINDING_MISMATCH')
+        if (
+            permit_evidence.payload_sha256 != expected_payload_sha256
+            or permit_evidence.canonical_digest != expected_canonical_digest
+        ):
+            raise AdmissionError('PERMIT_DIGEST_BINDING_MISMATCH')
+
+        exp_dt = parse_utc(permit_evidence.expires_at)
+        now_dt = parse_utc(now_utc)
+        if exp_dt <= now_dt:
+            raise AdmissionError('PERMIT_EXPIRED')
+
+        expected_sig = self._sign_fields(
+            permit_id=permit_evidence.permit_id,
+            repository_id=permit_evidence.repository_id,
+            issue_id=permit_evidence.issue_id,
+            task_id=permit_evidence.task_id,
+            payload_sha256=permit_evidence.payload_sha256,
+            canonical_digest=permit_evidence.canonical_digest,
+            expires_at=permit_evidence.expires_at,
+        )
+        if not isinstance(permit_evidence.signature_hex, str) or not hmac.compare_digest(
+            permit_evidence.signature_hex, expected_sig
+        ):
+            raise AdmissionError('PERMIT_SIGNATURE_INVALID')
+
+        return VerifiedAuthorization(
+            permit_id=permit_evidence.permit_id,
+            authorization_origin=MOCK_AUTH_ORIGIN,
+            verified_at=now_utc,
+            binding_digest=expected_sig,
+        )
+
+
+class ProposalAdmissionGate:
+    """Atomic, single-use admission gate producing non-executable admission candidates."""
+
+    def __init__(
+        self,
+        db_path: Path | str,
+        *,
+        authority_verifier: OwnerAuthorityVerifier,
+        trusted_clock: TrustedClock | None = None,
+    ):
+        if authority_verifier is None or not callable(getattr(authority_verifier, 'verify', None)):
+            raise AdmissionError('AUTHORITY_VERIFIER_REQUIRED')
+        self.db_path = Path(db_path)
+        self.registry = ProposalRegistry(self.db_path)
+        self._verifier = authority_verifier
+        self._clock: TrustedClock = trusted_clock if trusted_clock is not None else SystemUtcClock()
+        self._init_admission_schema()
+
+    def _init_admission_schema(self) -> None:
+        conn = self.registry._connect()
+        try:
+            conn.execute('BEGIN IMMEDIATE;')
+            self.registry._verify_registry_meta(conn)
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS admissions (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    admission_schema_version TEXT NOT NULL,
+                    repository_id INTEGER NOT NULL,
+                    issue_id INTEGER NOT NULL,
+                    issue_number INTEGER NOT NULL,
+                    task_id TEXT NOT NULL UNIQUE,
+                    payload_sha256 TEXT NOT NULL,
+                    canonical_digest TEXT NOT NULL,
+                    permit_id TEXT NOT NULL UNIQUE,
+                    authorization_origin TEXT NOT NULL,
+                    binding_digest TEXT NOT NULL,
+                    status TEXT NOT NULL CHECK (
+                        status IN ('ADMITTED_NON_EXECUTABLE_CANDIDATE', 'ADMISSION_UNCERTAIN_HALTED')
+                    ),
+                    live_authorized INTEGER NOT NULL CHECK (live_authorized = 0),
+                    dispatch_authorized INTEGER NOT NULL CHECK (dispatch_authorized = 0),
+                    admitted_at TEXT NOT NULL,
+                    FOREIGN KEY (task_id) REFERENCES proposals(task_id)
+                );
+                """
+            )
+            conn.execute('COMMIT;')
+        except (ProposalDatabaseError, sqlite3.Error) as exc:
+            try:
+                conn.execute('ROLLBACK;')
+            except sqlite3.Error:
+                pass
+            raise AdmissionDatabaseError(f'ADMISSION_INIT_FAILED:{type(exc).__name__}') from None
+        finally:
+            conn.close()
+
+    def mark_uncertain_halted(self, task_id: str, permit_id: str) -> None:
+        """Record an uncertain admission outcome (e.g. crash boundary). Fail-closed, no retry."""
+        now_utc = self._clock.now_utc()
+        conn = self.registry._connect()
+        try:
+            conn.row_factory = sqlite3.Row
+            conn.execute('BEGIN IMMEDIATE;')
+            self.registry._verify_registry_meta(conn)
+            row = conn.execute('SELECT * FROM proposals WHERE task_id = ?;', (task_id,)).fetchone()
+            if row is None:
+                raise AdmissionError('PROPOSAL_NOT_FOUND')
+            conn.execute(
+                """
+                INSERT INTO admissions (
+                    admission_schema_version, repository_id, issue_id, issue_number,
+                    task_id, payload_sha256, canonical_digest, permit_id,
+                    authorization_origin, binding_digest, status,
+                    live_authorized, dispatch_authorized, admitted_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'ADMISSION_UNCERTAIN_HALTED', 0, 0, ?);
+                """,
+                (
+                    ADMISSION_SCHEMA_VERSION, row['repository_id'], row['issue_id'], row['issue_number'],
+                    row['task_id'], row['payload_sha256'], row['canonical_digest'], permit_id,
+                    'UNCERTAIN_CRASH_BOUNDARY', '0' * 64, now_utc,
+                ),
+            )
+            conn.execute('COMMIT;')
+        except (AdmissionError, ProposalDatabaseError):
+            try:
+                conn.execute('ROLLBACK;')
+            except sqlite3.Error:
+                pass
+            raise
+        except sqlite3.Error as exc:
+            try:
+                conn.execute('ROLLBACK;')
+            except sqlite3.Error:
+                pass
+            raise AdmissionDatabaseError(f'UNCERTAIN_MARK_FAILED:{type(exc).__name__}') from None
+        finally:
+            conn.close()
+
+    def admit(
+        self,
+        *,
+        task_id: str,
+        permit_evidence: Any,
+        expected_payload_sha256: str | None = None,
+        expected_canonical_digest: str | None = None,
+    ) -> dict[str, Any]:
+        if not isinstance(task_id, str) or not task_id.strip():
+            raise AdmissionError('INVALID_TASK_ID')
+        if permit_evidence is None or isinstance(permit_evidence, (str, bool)):
+            raise AdmissionError('UNVERIFIED_PERMIT_AUTHORITY')
+
+        now_utc = self._clock.now_utc()
+        now_dt = parse_utc(now_utc)
+
+        conn = self.registry._connect()
+        try:
+            conn.row_factory = sqlite3.Row
+            conn.execute('BEGIN IMMEDIATE;')
+            # REG-04: Verify registry_meta inside same transaction as read & reservation
+            self.registry._verify_registry_meta(conn)
+
+            row = conn.execute('SELECT * FROM proposals WHERE task_id = ?;', (task_id,)).fetchone()
+            if row is None:
+                raise AdmissionError('PROPOSAL_NOT_FOUND')
+
+            if row['status'] == 'HISTORICAL_TRANSPORT_EVIDENCE_ONLY':
+                raise AdmissionError('HISTORICAL_EVIDENCE_NOT_ADMITTABLE')
+            if row['status'] != 'UNAPPROVED_PROPOSAL':
+                raise AdmissionError('INVALID_PROPOSAL_STATUS')
+
+            # Revalidate identity, schema, historical reservation & digest formats
+            if (
+                row['schema_version'] != SCHEMA_VERSION
+                or row['repository_id'] != PROPOSAL_REPO_ID
+                or row['operation'] != 'echo_ping'
+                or row['issue_id'] <= 0
+                or row['issue_number'] <= 0
+            ):
+                raise AdmissionError('PROPOSAL_INTEGRITY_INVALID')
+            if (
+                row['issue_id'] == ORCH07_ISSUE_ID
+                or row['issue_number'] == ORCH07_ISSUE_NUMBER
+                or row['task_id'] == ORCH07_TASK_ID
+            ):
+                raise AdmissionError('HISTORICAL_EVIDENCE_NOT_ADMITTABLE')
+            if not (HEX64_RE.fullmatch(row['payload_sha256']) and HEX64_RE.fullmatch(row['canonical_digest'])):
+                raise AdmissionError('PROPOSAL_DIGEST_FORMAT_INVALID')
+            if expected_payload_sha256 is not None and row['payload_sha256'] != expected_payload_sha256:
+                raise AdmissionError('PAYLOAD_DIGEST_MISMATCH')
+            if expected_canonical_digest is not None and row['canonical_digest'] != expected_canonical_digest:
+                raise AdmissionError('CANONICAL_DIGEST_MISMATCH')
+
+            # Revalidate expiry against trusted clock
+            exp_dt = parse_utc(row['expires_at'])
+            if exp_dt <= now_dt:
+                raise AdmissionError('PROPOSAL_EXPIRED')
+
+            # Check existing admission / uncertain state for task_id
+            existing = conn.execute('SELECT status, permit_id FROM admissions WHERE task_id = ?;', (task_id,)).fetchone()
+            if existing is not None:
+                if existing['status'] == 'ADMISSION_UNCERTAIN_HALTED':
+                    raise AdmissionError('ADMISSION_UNCERTAIN_NO_RETRY')
+                raise AdmissionError('DUPLICATE_ADMISSION_REJECTED')
+
+            # Independent Owner authority verification bound to exact DB proposal identity & digests
+            verified = self._verifier.verify(
+                permit_evidence,
+                expected_repository_id=row['repository_id'],
+                expected_issue_id=row['issue_id'],
+                expected_task_id=row['task_id'],
+                expected_payload_sha256=row['payload_sha256'],
+                expected_canonical_digest=row['canonical_digest'],
+                now_utc=now_utc,
+            )
+            if not isinstance(verified, VerifiedAuthorization) or not PERMIT_ID_RE.fullmatch(verified.permit_id):
+                raise AdmissionError('UNVERIFIED_PERMIT_AUTHORITY')
+
+            # Reject permit replay across tasks
+            dup_permit = conn.execute('SELECT task_id FROM admissions WHERE permit_id = ?;', (verified.permit_id,)).fetchone()
+            if dup_permit is not None:
+                raise AdmissionError('PERMIT_REPLAY_REJECTED')
+
+            conn.execute(
+                """
+                INSERT INTO admissions (
+                    admission_schema_version, repository_id, issue_id, issue_number,
+                    task_id, payload_sha256, canonical_digest, permit_id,
+                    authorization_origin, binding_digest, status,
+                    live_authorized, dispatch_authorized, admitted_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'ADMITTED_NON_EXECUTABLE_CANDIDATE', 0, 0, ?);
+                """,
+                (
+                    ADMISSION_SCHEMA_VERSION, row['repository_id'], row['issue_id'], row['issue_number'],
+                    row['task_id'], row['payload_sha256'], row['canonical_digest'], verified.permit_id,
+                    verified.authorization_origin, verified.binding_digest, now_utc,
+                ),
+            )
+            conn.execute('COMMIT;')
+        except (AdmissionError, ProposalError, ProposalDatabaseError):
+            try:
+                conn.execute('ROLLBACK;')
+            except sqlite3.Error:
+                pass
+            raise
+        except sqlite3.Error as exc:
+            try:
+                conn.execute('ROLLBACK;')
+            except sqlite3.Error:
+                pass
+            raise AdmissionDatabaseError(f'ADMISSION_TX_FAILED:{type(exc).__name__}') from None
+        finally:
+            conn.close()
+
+        return {
+            'admission_schema_version': ADMISSION_SCHEMA_VERSION,
+            'repository_id': row['repository_id'],
+            'issue_id': row['issue_id'],
+            'issue_number': row['issue_number'],
+            'task_id': row['task_id'],
+            'payload_sha256': row['payload_sha256'],
+            'canonical_digest': row['canonical_digest'],
+            'permit_id': verified.permit_id,
+            'authorization_origin': verified.authorization_origin,
+            'binding_digest': verified.binding_digest,
+            'admitted_at': now_utc,
+            'status': 'ADMITTED_NON_EXECUTABLE_CANDIDATE',
+            'live_authorized': False,
+            'dispatch_authorized': False,
+            'executable': False,
+        }
+
+    def get_admission(self, task_id: str) -> dict[str, Any] | None:
+        conn = self.registry._connect()
+        try:
+            conn.row_factory = sqlite3.Row
+            conn.execute('BEGIN;')
+            self.registry._verify_registry_meta(conn)
+            row = conn.execute('SELECT * FROM admissions WHERE task_id = ?;', (task_id,)).fetchone()
+            conn.execute('COMMIT;')
+            return dict(row) if row is not None else None
+        except ProposalDatabaseError:
+            try:
+                conn.execute('ROLLBACK;')
+            except sqlite3.Error:
+                pass
+            raise
+        except sqlite3.Error as exc:
+            try:
+                conn.execute('ROLLBACK;')
+            except sqlite3.Error:
+                pass
+            raise AdmissionDatabaseError(f'ADMISSION_READ_FAILED:{type(exc).__name__}') from None
+        finally:
+            conn.close()

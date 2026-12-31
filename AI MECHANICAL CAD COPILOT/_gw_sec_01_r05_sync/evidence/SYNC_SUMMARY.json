@@ -1,0 +1,457 @@
+{
+  "task_id": "CAD-M1.3-GW-SEC-01-CONTROLLED-SYNC",
+  "repository": "ngoduyhung2003/ai-mechanical-cad-copilot",
+  "repository_id": 1479030574,
+  "visibility": "Private",
+  "branch": "master",
+  "source_zip_sha256": {
+    "baseline": "e4ac85de73c5dc19499f53bcf864187b8f6005735e5b891619310caacb546483",
+    "candidate": "6a3b65484081f4017a573e322c223b6e3b8921c9251add8d3f5bdf658ae4c70e",
+    "evidence": "2be42b328a85536d33cd8b6c0375eb9dad7b057fc21119bab7187c97153cae5f"
+  },
+  "local_commit_sha": "cbeaedfd27b1adb64406fb3e38e2a6791a5138f3",
+  "parent_sha": "9cabdfa44c9f49f6f0fc5a1e57a3c5d4af7ea557",
+  "tree_sha": "33073f5e35d1a088e07df3f7b80c01f2cedab5e0",
+  "push_exit_code": 0,
+  "push_output_sanitized": "To https://github.com/ngoduyhung2003/ai-mechanical-cad-copilot.git\n   9cabdfa..cbeaedf  master -> master",
+  "remote_head_readback": "cbeaedfd27b1adb64406fb3e38e2a6791a5138f3",
+  "remote_files": [
+    "docs/SECURITY.md",
+    "mechcad/local_gateway.py",
+    "mechcad/ollama_lab.py",
+    "tests/test_gateway.py",
+    "tests/test_gateway_security.py",
+    "tests/test_ollama_resilience.py"
+  ],
+  "remote_file_checks": [
+    {
+      "path": "mechcad/local_gateway.py",
+      "candidate_sha256": "3fc331729eccfa56ee832a964d8a3a10acfe6d832dad3a0f71bf2ff98eb95213",
+      "remote_sha256": "3fc331729eccfa56ee832a964d8a3a10acfe6d832dad3a0f71bf2ff98eb95213",
+      "exact_match": true
+    },
+    {
+      "path": "mechcad/ollama_lab.py",
+      "candidate_sha256": "115240f1cf198c40310a1f6aafb4a4bbf5ccebebdf2274ae6fb0ece11d793681",
+      "remote_sha256": "115240f1cf198c40310a1f6aafb4a4bbf5ccebebdf2274ae6fb0ece11d793681",
+      "exact_match": true
+    },
+    {
+      "path": "tests/test_gateway.py",
+      "candidate_sha256": "18749703742ddff116aea9223d15571dbb626dab9969b12b01b7a8b8aaec5e95",
+      "remote_sha256": "18749703742ddff116aea9223d15571dbb626dab9969b12b01b7a8b8aaec5e95",
+      "exact_match": true
+    },
+    {
+      "path": "tests/test_ollama_resilience.py",
+      "candidate_sha256": "01ba2ecd8eda9ce679c6d9700ad88c9e9c8e8292c035016f6658dee03931bfd0",
+      "remote_sha256": "01ba2ecd8eda9ce679c6d9700ad88c9e9c8e8292c035016f6658dee03931bfd0",
+      "exact_match": true
+    },
+    {
+      "path": "tests/test_gateway_security.py",
+      "candidate_sha256": "75fa13242d2b5babc1b787a6e8548f8ea1faa287fdd94e99fadfba4c08a64730",
+      "remote_sha256": "75fa13242d2b5babc1b787a6e8548f8ea1faa287fdd94e99fadfba4c08a64730",
+      "exact_match": true
+    },
+    {
+      "path": "docs/SECURITY.md",
+      "candidate_sha256": "f193206f55e554446678f9fe183270cd88e95cee4bb885373be86a55dec248b1",
+      "remote_sha256": "f193206f55e554446678f9fe183270cd88e95cee4bb885373be86a55dec248b1",
+      "exact_match": true
+    }
+  ],
+  "staged_hashes": {
+    "mechcad/local_gateway.py": "3fc331729eccfa56ee832a964d8a3a10acfe6d832dad3a0f71bf2ff98eb95213",
+    "mechcad/ollama_lab.py": "115240f1cf198c40310a1f6aafb4a4bbf5ccebebdf2274ae6fb0ece11d793681",
+    "tests/test_gateway.py": "18749703742ddff116aea9223d15571dbb626dab9969b12b01b7a8b8aaec5e95",
+    "tests/test_ollama_resilience.py": "01ba2ecd8eda9ce679c6d9700ad88c9e9c8e8292c035016f6658dee03931bfd0",
+    "tests/test_gateway_security.py": "75fa13242d2b5babc1b787a6e8548f8ea1faa287fdd94e99fadfba4c08a64730",
+    "docs/SECURITY.md": "f193206f55e554446678f9fe183270cd88e95cee4bb885373be86a55dec248b1"
+  },
+  "secret_scan_hits": 0,
+  "workflows_present": false,
+  "commands": [
+    {
+      "step": "verify_baseline_head",
+      "args": [
+        "C:\\Program Files\\Git\\cmd\\git.exe",
+        "-c",
+        "safe.directory=D:/AI-SYSTEM/AI MECHANICAL CAD COPILOT/_gw_sec_01_r05_sync/repo/AI_MECHANICAL_CAD_COPILOT",
+        "-c",
+        "core.autocrlf=false",
+        "-C",
+        "D:\\AI-SYSTEM\\AI MECHANICAL CAD COPILOT\\_gw_sec_01_r05_sync\\repo\\AI_MECHANICAL_CAD_COPILOT",
+        "rev-parse",
+        "HEAD"
+      ],
+      "start_utc": "2026-12-02T08:55:34.064808+00:00",
+      "end_utc": "2026-12-02T08:55:34.575616+00:00",
+      "duration_s": 0.511,
+      "exit_code": 0
+    },
+    {
+      "step": "verify_baseline_branch",
+      "args": [
+        "C:\\Program Files\\Git\\cmd\\git.exe",
+        "-c",
+        "safe.directory=D:/AI-SYSTEM/AI MECHANICAL CAD COPILOT/_gw_sec_01_r05_sync/repo/AI_MECHANICAL_CAD_COPILOT",
+        "-c",
+        "core.autocrlf=false",
+        "-C",
+        "D:\\AI-SYSTEM\\AI MECHANICAL CAD COPILOT\\_gw_sec_01_r05_sync\\repo\\AI_MECHANICAL_CAD_COPILOT",
+        "branch",
+        "--show-current"
+      ],
+      "start_utc": "2026-12-02T08:55:34.575651+00:00",
+      "end_utc": "2026-12-02T08:55:34.642046+00:00",
+      "duration_s": 0.066,
+      "exit_code": 0
+    },
+    {
+      "step": "verify_baseline_status",
+      "args": [
+        "C:\\Program Files\\Git\\cmd\\git.exe",
+        "-c",
+        "safe.directory=D:/AI-SYSTEM/AI MECHANICAL CAD COPILOT/_gw_sec_01_r05_sync/repo/AI_MECHANICAL_CAD_COPILOT",
+        "-c",
+        "core.autocrlf=false",
+        "-C",
+        "D:\\AI-SYSTEM\\AI MECHANICAL CAD COPILOT\\_gw_sec_01_r05_sync\\repo\\AI_MECHANICAL_CAD_COPILOT",
+        "status",
+        "--short"
+      ],
+      "start_utc": "2026-12-02T08:55:34.642089+00:00",
+      "end_utc": "2026-12-02T08:55:34.723109+00:00",
+      "duration_s": 0.081,
+      "exit_code": 0
+    },
+    {
+      "step": "apply_patch",
+      "args": [
+        "C:\\Program Files\\Git\\cmd\\git.exe",
+        "-c",
+        "safe.directory=D:/AI-SYSTEM/AI MECHANICAL CAD COPILOT/_gw_sec_01_r05_sync/repo/AI_MECHANICAL_CAD_COPILOT",
+        "-c",
+        "core.autocrlf=false",
+        "-C",
+        "D:\\AI-SYSTEM\\AI MECHANICAL CAD COPILOT\\_gw_sec_01_r05_sync\\repo\\AI_MECHANICAL_CAD_COPILOT",
+        "apply",
+        "--whitespace=nowarn",
+        "D:\\AI-SYSTEM\\AI MECHANICAL CAD COPILOT\\_gw_sec_01_r05_sync\\SECURITY_PATCH.diff"
+      ],
+      "start_utc": "2026-12-02T08:55:34.724882+00:00",
+      "end_utc": "2026-12-02T08:55:34.793040+00:00",
+      "duration_s": 0.068,
+      "exit_code": 0
+    },
+    {
+      "step": "status_after_apply",
+      "args": [
+        "C:\\Program Files\\Git\\cmd\\git.exe",
+        "-c",
+        "safe.directory=D:/AI-SYSTEM/AI MECHANICAL CAD COPILOT/_gw_sec_01_r05_sync/repo/AI_MECHANICAL_CAD_COPILOT",
+        "-c",
+        "core.autocrlf=false",
+        "-C",
+        "D:\\AI-SYSTEM\\AI MECHANICAL CAD COPILOT\\_gw_sec_01_r05_sync\\repo\\AI_MECHANICAL_CAD_COPILOT",
+        "status",
+        "--porcelain"
+      ],
+      "start_utc": "2026-12-02T08:55:34.798150+00:00",
+      "end_utc": "2026-12-02T08:55:34.871356+00:00",
+      "duration_s": 0.073,
+      "exit_code": 0
+    },
+    {
+      "step": "stage_allowlist",
+      "args": [
+        "C:\\Program Files\\Git\\cmd\\git.exe",
+        "-c",
+        "safe.directory=D:/AI-SYSTEM/AI MECHANICAL CAD COPILOT/_gw_sec_01_r05_sync/repo/AI_MECHANICAL_CAD_COPILOT",
+        "-c",
+        "core.autocrlf=false",
+        "-C",
+        "D:\\AI-SYSTEM\\AI MECHANICAL CAD COPILOT\\_gw_sec_01_r05_sync\\repo\\AI_MECHANICAL_CAD_COPILOT",
+        "add",
+        "--",
+        "mechcad/local_gateway.py",
+        "mechcad/ollama_lab.py",
+        "tests/test_gateway.py",
+        "tests/test_ollama_resilience.py",
+        "tests/test_gateway_security.py",
+        "docs/SECURITY.md"
+      ],
+      "start_utc": "2026-12-02T08:55:34.874047+00:00",
+      "end_utc": "2026-12-02T08:55:34.963378+00:00",
+      "duration_s": 0.089,
+      "exit_code": 0
+    },
+    {
+      "step": "create_commit",
+      "args": [
+        "C:\\Program Files\\Git\\cmd\\git.exe",
+        "-c",
+        "safe.directory=D:/AI-SYSTEM/AI MECHANICAL CAD COPILOT/_gw_sec_01_r05_sync/repo/AI_MECHANICAL_CAD_COPILOT",
+        "-c",
+        "core.autocrlf=false",
+        "-C",
+        "D:\\AI-SYSTEM\\AI MECHANICAL CAD COPILOT\\_gw_sec_01_r05_sync\\repo\\AI_MECHANICAL_CAD_COPILOT",
+        "-c",
+        "user.name=ngoduyhung2003",
+        "-c",
+        "user.email=ngoduyhung2003@users.noreply.github.com",
+        "commit",
+        "-m",
+        "CAD-M1.3-GW-SEC-01-R05: Harden local gateway completion contract"
+      ],
+      "start_utc": "2026-12-02T08:55:35.337039+00:00",
+      "end_utc": "2026-12-02T08:55:35.506496+00:00",
+      "duration_s": 0.169,
+      "exit_code": 0
+    },
+    {
+      "step": "get_commit_sha",
+      "args": [
+        "C:\\Program Files\\Git\\cmd\\git.exe",
+        "-c",
+        "safe.directory=D:/AI-SYSTEM/AI MECHANICAL CAD COPILOT/_gw_sec_01_r05_sync/repo/AI_MECHANICAL_CAD_COPILOT",
+        "-c",
+        "core.autocrlf=false",
+        "-C",
+        "D:\\AI-SYSTEM\\AI MECHANICAL CAD COPILOT\\_gw_sec_01_r05_sync\\repo\\AI_MECHANICAL_CAD_COPILOT",
+        "rev-parse",
+        "HEAD"
+      ],
+      "start_utc": "2026-12-02T08:55:35.506540+00:00",
+      "end_utc": "2026-12-02T08:55:35.561392+00:00",
+      "duration_s": 0.055,
+      "exit_code": 0
+    },
+    {
+      "step": "get_parent_sha",
+      "args": [
+        "C:\\Program Files\\Git\\cmd\\git.exe",
+        "-c",
+        "safe.directory=D:/AI-SYSTEM/AI MECHANICAL CAD COPILOT/_gw_sec_01_r05_sync/repo/AI_MECHANICAL_CAD_COPILOT",
+        "-c",
+        "core.autocrlf=false",
+        "-C",
+        "D:\\AI-SYSTEM\\AI MECHANICAL CAD COPILOT\\_gw_sec_01_r05_sync\\repo\\AI_MECHANICAL_CAD_COPILOT",
+        "rev-parse",
+        "HEAD^"
+      ],
+      "start_utc": "2026-12-02T08:55:35.561424+00:00",
+      "end_utc": "2026-12-02T08:55:35.621735+00:00",
+      "duration_s": 0.06,
+      "exit_code": 0
+    },
+    {
+      "step": "get_tree_sha",
+      "args": [
+        "C:\\Program Files\\Git\\cmd\\git.exe",
+        "-c",
+        "safe.directory=D:/AI-SYSTEM/AI MECHANICAL CAD COPILOT/_gw_sec_01_r05_sync/repo/AI_MECHANICAL_CAD_COPILOT",
+        "-c",
+        "core.autocrlf=false",
+        "-C",
+        "D:\\AI-SYSTEM\\AI MECHANICAL CAD COPILOT\\_gw_sec_01_r05_sync\\repo\\AI_MECHANICAL_CAD_COPILOT",
+        "rev-parse",
+        "HEAD^{tree}"
+      ],
+      "start_utc": "2026-12-02T08:55:35.621778+00:00",
+      "end_utc": "2026-12-02T08:55:35.684054+00:00",
+      "duration_s": 0.062,
+      "exit_code": 0
+    },
+    {
+      "step": "verify_clean_after_commit",
+      "args": [
+        "C:\\Program Files\\Git\\cmd\\git.exe",
+        "-c",
+        "safe.directory=D:/AI-SYSTEM/AI MECHANICAL CAD COPILOT/_gw_sec_01_r05_sync/repo/AI_MECHANICAL_CAD_COPILOT",
+        "-c",
+        "core.autocrlf=false",
+        "-C",
+        "D:\\AI-SYSTEM\\AI MECHANICAL CAD COPILOT\\_gw_sec_01_r05_sync\\repo\\AI_MECHANICAL_CAD_COPILOT",
+        "status",
+        "--short"
+      ],
+      "start_utc": "2026-12-02T08:55:35.684099+00:00",
+      "end_utc": "2026-12-02T08:55:35.745030+00:00",
+      "duration_s": 0.061,
+      "exit_code": 0
+    },
+    {
+      "step": "pre_push_remote_head",
+      "args": [
+        "gh",
+        "api",
+        "repos/ngoduyhung2003/ai-mechanical-cad-copilot/git/ref/heads/master",
+        "--jq",
+        ".object.sha"
+      ],
+      "start_utc": "2026-12-02T08:55:35.745063+00:00",
+      "end_utc": "2026-12-02T08:55:36.504368+00:00",
+      "duration_s": 0.759,
+      "exit_code": 0
+    },
+    {
+      "step": "pre_push_visibility",
+      "args": [
+        "gh",
+        "repo",
+        "view",
+        "ngoduyhung2003/ai-mechanical-cad-copilot",
+        "--json",
+        "isPrivate,name,defaultBranchRef"
+      ],
+      "start_utc": "2026-12-02T08:55:36.504409+00:00",
+      "end_utc": "2026-12-02T08:55:37.325308+00:00",
+      "duration_s": 0.821,
+      "exit_code": 0
+    },
+    {
+      "step": "add_origin",
+      "args": [
+        "C:\\Program Files\\Git\\cmd\\git.exe",
+        "-c",
+        "safe.directory=D:/AI-SYSTEM/AI MECHANICAL CAD COPILOT/_gw_sec_01_r05_sync/repo/AI_MECHANICAL_CAD_COPILOT",
+        "-c",
+        "core.autocrlf=false",
+        "-C",
+        "D:\\AI-SYSTEM\\AI MECHANICAL CAD COPILOT\\_gw_sec_01_r05_sync\\repo\\AI_MECHANICAL_CAD_COPILOT",
+        "remote",
+        "add",
+        "origin",
+        "https://github.com/ngoduyhung2003/ai-mechanical-cad-copilot.git"
+      ],
+      "start_utc": "2026-12-02T08:55:37.325418+00:00",
+      "end_utc": "2026-12-02T08:55:37.414990+00:00",
+      "duration_s": 0.09,
+      "exit_code": 0
+    },
+    {
+      "step": "push_master",
+      "args": [
+        "C:\\Program Files\\Git\\cmd\\git.exe",
+        "-c",
+        "safe.directory=D:/AI-SYSTEM/AI MECHANICAL CAD COPILOT/_gw_sec_01_r05_sync/repo/AI_MECHANICAL_CAD_COPILOT",
+        "-c",
+        "core.autocrlf=false",
+        "-c",
+        "credential.helper=",
+        "-c",
+        "credential.helper=!gh auth git-credential",
+        "-C",
+        "D:\\AI-SYSTEM\\AI MECHANICAL CAD COPILOT\\_gw_sec_01_r05_sync\\repo\\AI_MECHANICAL_CAD_COPILOT",
+        "push",
+        "origin",
+        "master:master"
+      ],
+      "start_utc": "2026-12-02T08:55:37.415033+00:00",
+      "end_utc": "2026-12-02T08:55:40.470888+00:00",
+      "duration_s": 3.056,
+      "exit_code": 0
+    },
+    {
+      "step": "post_push_remote_head",
+      "args": [
+        "gh",
+        "api",
+        "repos/ngoduyhung2003/ai-mechanical-cad-copilot/git/ref/heads/master",
+        "--jq",
+        ".object.sha"
+      ],
+      "start_utc": "2026-12-02T08:55:40.470917+00:00",
+      "end_utc": "2026-12-02T08:55:41.175864+00:00",
+      "duration_s": 0.705,
+      "exit_code": 0
+    },
+    {
+      "step": "post_push_commit_api",
+      "args": [
+        "gh",
+        "api",
+        "repos/ngoduyhung2003/ai-mechanical-cad-copilot/commits/cbeaedfd27b1adb64406fb3e38e2a6791a5138f3"
+      ],
+      "start_utc": "2026-12-02T08:55:41.175895+00:00",
+      "end_utc": "2026-12-02T08:55:42.633220+00:00",
+      "duration_s": 1.457,
+      "exit_code": 0
+    },
+    {
+      "step": "readback_mechcad/local_gateway.py",
+      "args": [
+        "gh",
+        "api",
+        "repos/ngoduyhung2003/ai-mechanical-cad-copilot/contents/mechcad/local_gateway.py?ref=cbeaedfd27b1adb64406fb3e38e2a6791a5138f3"
+      ],
+      "start_utc": "2026-12-02T08:55:42.634974+00:00",
+      "end_utc": "2026-12-02T08:55:43.339692+00:00",
+      "duration_s": 0.705,
+      "exit_code": 0
+    },
+    {
+      "step": "readback_mechcad/ollama_lab.py",
+      "args": [
+        "gh",
+        "api",
+        "repos/ngoduyhung2003/ai-mechanical-cad-copilot/contents/mechcad/ollama_lab.py?ref=cbeaedfd27b1adb64406fb3e38e2a6791a5138f3"
+      ],
+      "start_utc": "2026-12-02T08:55:43.341113+00:00",
+      "end_utc": "2026-12-02T08:55:44.123597+00:00",
+      "duration_s": 0.782,
+      "exit_code": 0
+    },
+    {
+      "step": "readback_tests/test_gateway.py",
+      "args": [
+        "gh",
+        "api",
+        "repos/ngoduyhung2003/ai-mechanical-cad-copilot/contents/tests/test_gateway.py?ref=cbeaedfd27b1adb64406fb3e38e2a6791a5138f3"
+      ],
+      "start_utc": "2026-12-02T08:55:44.124290+00:00",
+      "end_utc": "2026-12-02T08:55:44.839820+00:00",
+      "duration_s": 0.716,
+      "exit_code": 0
+    },
+    {
+      "step": "readback_tests/test_ollama_resilience.py",
+      "args": [
+        "gh",
+        "api",
+        "repos/ngoduyhung2003/ai-mechanical-cad-copilot/contents/tests/test_ollama_resilience.py?ref=cbeaedfd27b1adb64406fb3e38e2a6791a5138f3"
+      ],
+      "start_utc": "2026-12-02T08:55:44.840343+00:00",
+      "end_utc": "2026-12-02T08:55:45.554044+00:00",
+      "duration_s": 0.714,
+      "exit_code": 0
+    },
+    {
+      "step": "readback_tests/test_gateway_security.py",
+      "args": [
+        "gh",
+        "api",
+        "repos/ngoduyhung2003/ai-mechanical-cad-copilot/contents/tests/test_gateway_security.py?ref=cbeaedfd27b1adb64406fb3e38e2a6791a5138f3"
+      ],
+      "start_utc": "2026-12-02T08:55:45.554348+00:00",
+      "end_utc": "2026-12-02T08:55:46.794715+00:00",
+      "duration_s": 1.24,
+      "exit_code": 0
+    },
+    {
+      "step": "readback_docs/SECURITY.md",
+      "args": [
+        "gh",
+        "api",
+        "repos/ngoduyhung2003/ai-mechanical-cad-copilot/contents/docs/SECURITY.md?ref=cbeaedfd27b1adb64406fb3e38e2a6791a5138f3"
+      ],
+      "start_utc": "2026-12-02T08:55:46.796215+00:00",
+      "end_utc": "2026-12-02T08:55:47.434750+00:00",
+      "duration_s": 0.639,
+      "exit_code": 0
+    }
+  ],
+  "final_gate": "PASS_CONTROLLED_SYNC"
+}

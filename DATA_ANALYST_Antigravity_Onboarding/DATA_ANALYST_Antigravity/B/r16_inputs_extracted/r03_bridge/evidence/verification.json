@@ -1,0 +1,19 @@
+{
+  "r02_sha256": "8ae9728efabb12932dd44c1efa1245199801d5bf8f1e21bd86fe1672198f90e1",
+  "r05_sha256": "cd7d127347ae392d70d4936401e53b3e2ce8a850d715ee1bd843c2e531106e28",
+  "r02_binder_document_exact_match": true,
+  "original_ocr_evidence_exact_match": true,
+  "ceo_pending": 5,
+  "ceo_needs_review": 1,
+  "ceo_verified": 0,
+  "new_ocr_calls": 0,
+  "live_ocr": "NOT_RUN",
+  "ci": "NOT_RUN",
+  "offline_test_pass": 18,
+  "historical_metadata_pages": 9,
+  "historical_png_bytes_available": false,
+  "kdc_local_sha256": "40013ea1bf1e990e144a5e9e6a404197d792c810af5c13f1e5c14c4c05697352",
+  "kdc_bytes": 11972797,
+  "r02_src_byte_identical_members": 13,
+  "r05_lock_sha256": "0ccd3c8953cb2d216b8515fa0213b7e0687ec91ff272d586a99b28d4ed743419"
+}

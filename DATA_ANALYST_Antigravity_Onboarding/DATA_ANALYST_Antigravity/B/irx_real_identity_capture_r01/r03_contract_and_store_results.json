@@ -1,0 +1,32 @@
+{
+  "contract_checks": {
+    "ir_html_oversize_2mb": "REFUSED_AS_EXPECTED:OBJECT_INVALID",
+    "promote_in_quarantine": "REFUSED_AS_EXPECTED:HISTORY_CANNOT_PROMOTE",
+    "real_in_synthetic_mode": "REFUSED_AS_EXPECTED:ROLE_SCOPE",
+    "readSnapshot_valid_pin": true,
+    "missing_pin": "REFUSED_AS_EXPECTED:EXTERNAL_PIN_REQUIRED",
+    "wrong_pin": "REFUSED_AS_EXPECTED:SNAPSHOT_PIN_MISMATCH",
+    "openProvider_quarantine": {
+      "ok": false,
+      "reason": "INDEPENDENT_AUTHORITY_AND_LIVE_TRANSPORT_MISSING",
+      "ready": false,
+      "resolve_CEO": {
+        "type": "UNAVAILABLE",
+        "reason": "INDEPENDENT_AUTHORITY_AND_LIVE_TRANSPORT_MISSING"
+      }
+    }
+  },
+  "b4_check": {
+    "error": "IR_RESPONSE_REQUIRES_REVIEW",
+    "doc_count": 0,
+    "sample_docs": []
+  },
+  "snapshot_receipt": {
+    "snapshotSha256": "383db0cc975c0c6d1e621b33e9bdbbdb1bce720f899be4c0be91f0e15de00641",
+    "fileSha256": "dcd4b289c771189dce8ee2dcdcd6400cdae0d93be7287e74f707a81db83a95fe",
+    "size": 299008,
+    "objects": 3,
+    "records": 1,
+    "mode": "HISTORICAL_QUARANTINE"
+  }
+}

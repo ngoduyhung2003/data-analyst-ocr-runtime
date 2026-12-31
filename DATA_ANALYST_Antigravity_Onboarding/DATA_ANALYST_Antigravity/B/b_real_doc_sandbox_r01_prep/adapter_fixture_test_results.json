@@ -1,0 +1,32 @@
+{
+  "total": 5,
+  "passed": 5,
+  "status": "PASS_ISOLATED",
+  "results": [
+    {
+      "test": "SYNTAX_PY_AND_BASH_N",
+      "status": "PASS",
+      "detail": "bash -n rc=0"
+    },
+    {
+      "test": "ADAPTER_E2E_NO_DOUBLE_ROTATION_AND_7_METRICS",
+      "status": "PASS",
+      "detail": "pending=3/6, pdf_rot=270, binder_rot=0"
+    },
+    {
+      "test": "ANTI_DOUBLE_ROTATION_GUARD_FAILS_CLOSED",
+      "status": "PASS",
+      "detail": "caught=True"
+    },
+    {
+      "test": "READABILITY_SCORER_DISTINGUISHES_SIDEWAYS_GIBBERISH",
+      "status": "PASS",
+      "detail": "good_score=863, bad_score=0"
+    },
+    {
+      "test": "HARD_BUDGET_CAP_REJECTS_GT_9_PAGES",
+      "status": "PASS",
+      "detail": "rc=1, stderr=ERROR: Exceeds hard sandbox budget (max 9 pages, 3 batches of 3)"
+    }
+  ]
+}

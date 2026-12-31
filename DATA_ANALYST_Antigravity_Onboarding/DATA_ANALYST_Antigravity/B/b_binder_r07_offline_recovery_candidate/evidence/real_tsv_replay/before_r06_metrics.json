@@ -1,0 +1,302 @@
+{
+  "schema": "b-real-doc-sandbox-r01-v1",
+  "verification_status": "NOT_PERFORMED",
+  "1_DOCUMENT_ACCESS": {
+    "status": "OFFLINE_FROZEN_EVIDENCE_REPLAY",
+    "source_ci_run": "50643366843",
+    "source_evidence_zip_sha256": "893e34c11664415fdf50beef6d68cc947265a847e7de2858ecf45a3cb8678e93",
+    "pdf_size_bytes": 7868701,
+    "pdf_sha256": "d1ad7df8fcee42331e9c0381ea568ad729e1d35dd503ebf53cb7f25f64c6a601",
+    "page_count": 30,
+    "ocr_cap_pages": 9
+  },
+  "2_OCR_EXECUTION": {
+    "pages_ocred": 9,
+    "batches_run": 3,
+    "page_numbers": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "orientation_corrections": {
+      "1": {
+        "pdf_rotate_deg": 270,
+        "pdfium_applied_pdf_rotate": true,
+        "pixel_orientation_correction_ccw_deg": 0,
+        "binder_coordinate_rotation_deg": 0,
+        "fallback_attempted": false
+      },
+      "2": {
+        "pdf_rotate_deg": 270,
+        "pdfium_applied_pdf_rotate": true,
+        "pixel_orientation_correction_ccw_deg": 0,
+        "binder_coordinate_rotation_deg": 0,
+        "fallback_attempted": false
+      },
+      "3": {
+        "pdf_rotate_deg": 270,
+        "pdfium_applied_pdf_rotate": true,
+        "pixel_orientation_correction_ccw_deg": 0,
+        "binder_coordinate_rotation_deg": 0,
+        "fallback_attempted": false
+      },
+      "4": {
+        "pdf_rotate_deg": 270,
+        "pdfium_applied_pdf_rotate": true,
+        "pixel_orientation_correction_ccw_deg": 0,
+        "binder_coordinate_rotation_deg": 0,
+        "fallback_attempted": false
+      },
+      "5": {
+        "pdf_rotate_deg": 270,
+        "pdfium_applied_pdf_rotate": true,
+        "pixel_orientation_correction_ccw_deg": 0,
+        "binder_coordinate_rotation_deg": 0,
+        "fallback_attempted": false
+      },
+      "6": {
+        "pdf_rotate_deg": 270,
+        "pdfium_applied_pdf_rotate": true,
+        "pixel_orientation_correction_ccw_deg": 270,
+        "binder_coordinate_rotation_deg": 0,
+        "fallback_attempted": true
+      },
+      "7": {
+        "pdf_rotate_deg": 270,
+        "pdfium_applied_pdf_rotate": true,
+        "pixel_orientation_correction_ccw_deg": 0,
+        "binder_coordinate_rotation_deg": 0,
+        "fallback_attempted": false
+      },
+      "8": {
+        "pdf_rotate_deg": 270,
+        "pdfium_applied_pdf_rotate": true,
+        "pixel_orientation_correction_ccw_deg": 0,
+        "binder_coordinate_rotation_deg": 0,
+        "fallback_attempted": false
+      },
+      "9": {
+        "pdf_rotate_deg": 270,
+        "pdfium_applied_pdf_rotate": true,
+        "pixel_orientation_correction_ccw_deg": 0,
+        "binder_coordinate_rotation_deg": 0,
+        "fallback_attempted": false
+      }
+    }
+  },
+  "3_HEADER_RECOGNITION": {
+    "pages_with_explicit_header": 1,
+    "pages_bound_by_continuation": 1,
+    "pages_unresolved": 7,
+    "per_page_status": [
+      {
+        "page": 1,
+        "status": "NEEDS_REVIEW",
+        "continuation": false,
+        "reason": "HEADER_UNRESOLVED",
+        "statement_type": null,
+        "columns": []
+      },
+      {
+        "page": 2,
+        "status": "NEEDS_REVIEW",
+        "continuation": false,
+        "reason": "HEADER_UNRESOLVED",
+        "statement_type": "BALANCE_SHEET",
+        "columns": []
+      },
+      {
+        "page": 3,
+        "status": "NEEDS_REVIEW",
+        "continuation": false,
+        "reason": "HEADER_UNRESOLVED",
+        "statement_type": "BALANCE_SHEET",
+        "columns": []
+      },
+      {
+        "page": 4,
+        "status": "PENDING",
+        "continuation": false,
+        "reason": null,
+        "statement_type": "BALANCE_SHEET",
+        "columns": [
+          "CLOSE",
+          "OPEN"
+        ]
+      },
+      {
+        "page": 5,
+        "status": "PENDING",
+        "continuation": true,
+        "reason": null,
+        "statement_type": "BALANCE_SHEET",
+        "columns": [
+          "CLOSE",
+          "OPEN"
+        ]
+      },
+      {
+        "page": 6,
+        "status": "NEEDS_REVIEW",
+        "continuation": false,
+        "reason": "CONTINUATION_EVIDENCE_INSUFFICIENT",
+        "statement_type": "INCOME_STATEMENT",
+        "columns": []
+      },
+      {
+        "page": 7,
+        "status": "NEEDS_REVIEW",
+        "continuation": false,
+        "reason": "HEADER_CODE_ANCHOR_MISSING",
+        "statement_type": "CASH_FLOW",
+        "columns": []
+      },
+      {
+        "page": 8,
+        "status": "NEEDS_REVIEW",
+        "continuation": false,
+        "reason": "HEADER_CODE_ANCHOR_MISSING",
+        "statement_type": null,
+        "columns": []
+      },
+      {
+        "page": 9,
+        "status": "NEEDS_REVIEW",
+        "continuation": false,
+        "reason": "HEADER_UNRESOLVED",
+        "statement_type": "INCOME_STATEMENT",
+        "columns": []
+      }
+    ]
+  },
+  "4_TABLE_BINDING": {
+    "total_rows_bound": 46,
+    "pending_rows": 10,
+    "needs_review_rows": 36,
+    "statements_detected": [
+      "BALANCE_SHEET",
+      "CASH_FLOW",
+      "INCOME_STATEMENT"
+    ],
+    "document_scopes_observed": [
+      "SEPARATE"
+    ],
+    "document_units_observed": [
+      "VND"
+    ]
+  },
+  "5_FINANCIAL_EXTRACTION": {
+    "pending_indicators_count": 0,
+    "total_target_indicators": 6,
+    "pending_indicators": [],
+    "needs_review_indicators": [
+      "TOTAL_ASSETS",
+      "TOTAL_LIABILITIES",
+      "TOTAL_EQUITY",
+      "NET_REVENUE",
+      "NET_PROFIT_AFTER_TAX",
+      "OPERATING_CASH_FLOW"
+    ],
+    "summary_by_indicator": {
+      "TOTAL_ASSETS": {
+        "status": "NEEDS_REVIEW",
+        "provenance_tier": "UNVERIFIED",
+        "page": null,
+        "row_code": null,
+        "column_role": null,
+        "raw_value": null,
+        "unit_code": null,
+        "normalized_value_vnd": null,
+        "reasons": [
+          "INDICATOR_NOT_FOUND"
+        ]
+      },
+      "TOTAL_LIABILITIES": {
+        "status": "NEEDS_REVIEW",
+        "provenance_tier": "UNVERIFIED",
+        "page": 4,
+        "row_code": "300",
+        "column_role": "CLOSE",
+        "raw_value": "588.578.129.084",
+        "unit_code": "VND",
+        "normalized_value_vnd": null,
+        "reasons": [
+          "ROW_STATUS_NEEDS_REVIEW",
+          "SCOPE_MISSING_SCOPE"
+        ]
+      },
+      "TOTAL_EQUITY": {
+        "status": "NEEDS_REVIEW",
+        "provenance_tier": "UNVERIFIED",
+        "page": 5,
+        "row_code": "400",
+        "column_role": "CLOSE",
+        "raw_value": null,
+        "unit_code": "VND",
+        "normalized_value_vnd": null,
+        "reasons": [
+          "ROW_STATUS_NEEDS_REVIEW",
+          "CELL_STATUS_TOKEN_AMBIGUOUS_OR_LOW_CONF",
+          "SCOPE_MISSING_SCOPE"
+        ]
+      },
+      "NET_REVENUE": {
+        "status": "NEEDS_REVIEW",
+        "provenance_tier": "UNVERIFIED",
+        "page": null,
+        "row_code": null,
+        "column_role": null,
+        "raw_value": null,
+        "unit_code": null,
+        "normalized_value_vnd": null,
+        "reasons": [
+          "INDICATOR_NOT_FOUND"
+        ]
+      },
+      "NET_PROFIT_AFTER_TAX": {
+        "status": "NEEDS_REVIEW",
+        "provenance_tier": "UNVERIFIED",
+        "page": null,
+        "row_code": null,
+        "column_role": null,
+        "raw_value": null,
+        "unit_code": null,
+        "normalized_value_vnd": null,
+        "reasons": [
+          "INDICATOR_NOT_FOUND"
+        ]
+      },
+      "OPERATING_CASH_FLOW": {
+        "status": "NEEDS_REVIEW",
+        "provenance_tier": "UNVERIFIED",
+        "page": null,
+        "row_code": null,
+        "column_role": null,
+        "raw_value": null,
+        "unit_code": null,
+        "normalized_value_vnd": null,
+        "reasons": [
+          "INDICATOR_NOT_FOUND"
+        ]
+      }
+    }
+  },
+  "6_EVIDENCE_COMPLETENESS": {
+    "raw_tsv_saved_count": 9,
+    "all_pending_indicators_have_complete_lineage": true,
+    "zero_verified_confirmed": true
+  },
+  "7_RUNTIME_AND_MEMORY": {
+    "total_wall_seconds": 0.0,
+    "sum_ocr_seconds": 27.459,
+    "max_page_self_vmhwm_kib": 105940,
+    "max_tesseract_vmhwm_kib": 151648,
+    "adapter_peak_vmhwm_kib": 0
+  }
+}

@@ -1,0 +1,53 @@
+{
+  "page": 1,
+  "dpi": 300,
+  "status": "NEEDS_REVIEW",
+  "verification": "NOT_PERFORMED",
+  "pdf_sha256": "a1371ba0ccad7037c9d13f3ac7acbb4da75b190097c6650fc3f01623a0c44bfd",
+  "renderer": "pdfium",
+  "pypdfium2": "5.15.2",
+  "pdfium": "159.0.8149.0@sourcebuild-toolchained",
+  "page_count": 1,
+  "page_rect_pt": [
+    0,
+    0,
+    288.0,
+    96.0
+  ],
+  "rotation": 0,
+  "page_bbox_pdf_pt": [
+    0.0,
+    0.0,
+    288.0,
+    96.0
+  ],
+  "render_dimensions": [
+    1200,
+    400
+  ],
+  "render_sha256": "375bbf973dc1d6d537915e06d6a37d63bea47cc0bd90f878ea9b3c139538ead0",
+  "self_vmhwm_kib_before_ocr": 36692,
+  "traineddata_sha256": {
+    "vie": "79df64caf7bcfb2a27df5042ecb6121e196eada34da774956995747636d5bfa1",
+    "eng": "7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2"
+  },
+  "tesseract": "tesseract 5.5.5",
+  "ocr_args": [
+    "-l",
+    "vie+eng",
+    "--psm",
+    "6"
+  ],
+  "tesseract_vmhwm_kib": 49284,
+  "ocr_seconds": 0.233,
+  "tsv_sha256": "904b38fe311bb5ca1451207aa0b5acb6124b2c40ae0d1c6dccabd318d0c6aa4d",
+  "tsv": "level\tpage_num\tblock_num\tpar_num\tline_num\tword_num\tleft\ttop\twidth\theight\tconf\ttext\n1\t1\t0\t0\t0\t0\t0\t0\t1200\t400\t-1\t\n2\t1\t1\t0\t0\t0\t62\t79\t790\t233\t-1\t\n3\t1\t1\t1\t0\t0\t62\t79\t603\t23\t-1\t\n4\t1\t1\t1\t1\t0\t62\t79\t603\t23\t-1\t\n5\t1\t1\t1\t1\t1\t62\t79\t167\t23\t92.199097\tSYNTHETIC\n5\t1\t1\t1\t1\t2\t241\t79\t186\t23\t91.683846\tIMAGE-ONLY\n5\t1\t1\t1\t1\t3\t436\t79\t123\t23\t92.491463\tFIXTURE\n5\t1\t1\t1\t1\t4\t569\t79\t76\t23\t92.727806\tPAGE\n5\t1\t1\t1\t1\t5\t656\t79\t9\t23\t96.127144\t1\n3\t1\t1\t2\t0\t0\t63\t149\t568\t23\t-1\t\n4\t1\t1\t2\t1\t0\t63\t149\t568\t23\t-1\t\n5\t1\t1\t2\t1\t1\t63\t149\t78\t23\t96.269737\tDATA\n5\t1\t1\t2\t1\t2\t149\t149\t136\t23\t96.269737\tANALYST\n5\t1\t1\t2\t1\t3\t293\t149\t63\t23\t95.936928\tOCR\n5\t1\t1\t2\t1\t4\t366\t149\t145\t23\t95.296089\tSANDBOX\n5\t1\t1\t2\t1\t5\t519\t149\t27\t23\t63.885204\tCl\n5\t1\t1\t2\t1\t6\t557\t149\t74\t23\t95.287552\tTEST\n3\t1\t1\t3\t0\t0\t62\t219\t790\t93\t-1\t\n4\t1\t1\t3\t1\t0\t63\t219\t789\t23\t-1\t\n5\t1\t1\t3\t1\t1\t63\t219\t62\t23\t93.257454\tNOT\n5\t1\t1\t3\t1\t2\t133\t219\t59\t23\t92.797401\tAAN\n5\t1\t1\t3\t1\t3\t205\t219\t159\t23\t95.949493\tFINANCIAL\n5\t1\t1\t3\t1\t4\t373\t219\t181\t23\t93.006462\tSTATEMENT\n5\t1\t1\t3\t1\t5\t562\t232\t7\t2\t92.771408\t-\n5\t1\t1\t3\t1\t6\t580\t219\t42\t23\t96.763489\tNO\n5\t1\t1\t3\t1\t7\t631\t219\t132\t23\t96.537575\tVERIFIED\n5\t1\t1\t3\t1\t8\t774\t219\t78\t23\t96.124481\tDATA\n4\t1\t1\t3\t2\t0\t62\t289\t507\t23\t-1\t\n5\t1\t1\t3\t2\t1\t62\t289\t120\t23\t96.440758\tSAMPLE\n5\t1\t1\t3\t2\t2\t190\t289\t84\t23\t96.414070\tCODE\n5\t1\t1\t3\t2\t3\t283\t289\t54\t23\t94.355598\t999\n5\t1\t1\t3\t2\t4\t353\t289\t97\t23\t94.355598\tVALUE\n5\t1\t1\t3\t2\t5\t461\t289\t108\t23\t96.418480\t123456\n",
+  "candidates": {
+    "status": "NEEDS_REVIEW",
+    "reason": "HEADER_UNRESOLVED",
+    "rows": []
+  },
+  "binder_sha256": "67b16bfb17225b1141a9985e96f5580f48f4706c8c1bba9f6ca6cec36a366f8f",
+  "elapsed_seconds": 0.328,
+  "self_vmhwm_kib": 36692
+}

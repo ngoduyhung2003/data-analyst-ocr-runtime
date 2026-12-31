@@ -1,0 +1,13 @@
+﻿D:\AI-SYSTEM\AB84D_OWNER_VERIFICATION_INPUT_REVIEW_R01_2\test_r01_2_adversarial_review.py:4: SyntaxWarning: "\A" is an invalid escape sequence. Such sequences will not work in the future. Did you mean "\\A"? A raw string is also an option.
+  D:\AI-SYSTEM\AB84D_OWNER_VERIFICATION_INPUT_REVIEW_R01_2\candidate:
+test_01_sqlite_mismatch_diagnostics_persistence_readback_and_sanitization (test_r01_2_adversarial_review.TestR01_2AdversarialReview.test_01_sqlite_mismatch_diagnostics_persistence_readback_and_sanitization) ... ok
+test_02_normal_matching_and_trimmed_ascii_whitespace_succeed (test_r01_2_adversarial_review.TestR01_2AdversarialReview.test_02_normal_matching_and_trimmed_ascii_whitespace_succeed) ... ok
+test_03_case_internal_whitespace_and_unicode_lookalikes_rejected (test_r01_2_adversarial_review.TestR01_2AdversarialReview.test_03_case_internal_whitespace_and_unicode_lookalikes_rejected) ... ok
+test_04_string_value_in_allowed_key_stripped_by_adapter (test_r01_2_adversarial_review.TestR01_2AdversarialReview.test_04_string_value_in_allowed_key_stripped_by_adapter) ... ok
+test_05_sha256_and_hmac_compare_digest_intact (test_r01_2_adversarial_review.TestR01_2AdversarialReview.test_05_sha256_and_hmac_compare_digest_intact) ... ok
+System.Management.Automation.RemoteException
+----------------------------------------------------------------------
+Ran 5 tests in 0.760s
+System.Management.Automation.RemoteException
+OK
+ACTUAL_EXIT_CODE=0

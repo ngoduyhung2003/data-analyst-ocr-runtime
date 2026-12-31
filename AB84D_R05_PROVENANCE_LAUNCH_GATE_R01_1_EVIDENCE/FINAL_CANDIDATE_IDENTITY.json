@@ -1,0 +1,9 @@
+{
+  "canonical_trusted_authority_root": "D:\\AI-SYSTEM\\AB84D_OPERATIONAL_SESSIONS",
+  "final_candidate_archive_sha256": "e12efb2b7eb84596434d7bee893d879f9e2bdae207447f99e8d87bd6c0c7ca5b",
+  "final_candidate_file_count": 263,
+  "final_candidate_manifest_sha256": "bf46c4342760d984e79b43eac2f560cce5d7074be1f2bbf095a64598724db3da",
+  "final_candidate_name": "AB84D_D36C3B_PROVENANCE_LAUNCH_GATE_R05_1_CANDIDATE.zip",
+  "final_candidate_size_bytes": 751994,
+  "owner_approved_trusted_pin_sha256": "f0693c7a10b3e424d27231a26200a3a9ec4590ec6a11f2c76fbda9f491b3ef9e"
+}

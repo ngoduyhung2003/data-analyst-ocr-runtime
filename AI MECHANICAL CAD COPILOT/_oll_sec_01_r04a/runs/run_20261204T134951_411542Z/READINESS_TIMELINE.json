@@ -1,0 +1,25 @@
+{
+  "api_ready": true,
+  "reason": "API_READY",
+  "probes": [
+    {
+      "probe": 1,
+      "utc": "2026-12-04T13:49:57.846022+00:00",
+      "timeout_s": 5.0,
+      "duration_s": 5.002,
+      "exception": "TimeoutError: timed out",
+      "result": "TRANSIENT_RETRYABLE"
+    },
+    {
+      "probe": 2,
+      "utc": "2026-12-04T13:50:07.051453+00:00",
+      "timeout_s": 5.0,
+      "duration_s": 0.016,
+      "http_status": 200,
+      "result": "API_READY",
+      "data": {
+        "version": "0.40.20"
+      }
+    }
+  ]
+}

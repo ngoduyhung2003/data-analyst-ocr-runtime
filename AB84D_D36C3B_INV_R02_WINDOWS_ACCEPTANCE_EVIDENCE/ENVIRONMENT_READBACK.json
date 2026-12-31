@@ -1,0 +1,39 @@
+{
+  "captured_utc": "2026-12-21T11:31:05Z",
+  "os": "Windows-11-10.0.22000-SP0",
+  "python": {
+    "version": "3.15.2",
+    "executable": "C:\\Users\\Asus-FPT\\AppData\\Local\\Python\\pythoncore-3.15-64\\python.exe",
+    "matches_run_controller_cmd": true
+  },
+  "antigravity": {
+    "agentapi_path": "C:\\Users\\Asus-FPT\\.gemini\\antigravity\\bin\\agentapi.bat",
+    "language_server_path": "C:\\Users\\Asus-FPT\\AppData\\Local\\Programs\\antigravity\\resources\\bin\\language_server.exe",
+    "language_server_pid": 43892,
+    "language_server_sha256": "a8895eeba5c358b02ef369ce239e334aa4627b2a4e95763497b5242e098ebdee",
+    "pinned_host_sha256": "a8895eeba5c358b02ef369ce239e334aa4627b2a4e95763497b5242e098ebdee",
+    "host_pin_match": true
+  },
+  "scheduled_tasks": {
+    "AI_AGENT_BRIDGE_RUNTIME_SERVICE": {
+      "state": "Disabled",
+      "enabled": false,
+      "action": "C:\\Users\\Asus-FPT\\AppData\\Local\\Python\\pythoncore-3.15-64\\pythonw.exe -B \"D:\\AI-SYSTEM\\AB84_LOOP_SERVICE.py\" windowless"
+    },
+    "AI_AGENT_BRIDGE_AB7": {
+      "state": "Ready",
+      "enabled": true,
+      "action": "C:\\Users\\Asus-FPT\\AppData\\Local\\Python\\pythoncore-3.15-64\\python.exe -B \"D:\\AI-SYSTEM\\AB7_STARTUP_PROBE.py\"",
+      "note": "AB7.2 logon startup health probe only; no agent dispatch or credential prompts"
+    }
+  },
+  "competing_python_processes": 0,
+  "candidate_post_test_integrity": {
+    "path": "D:\\AI-SYSTEM\\AB84D_D36C3B_INVENTORY_RECONCILIATION_R02",
+    "manifest_verified": "219/219",
+    "missing": 0,
+    "failed": 0,
+    "extra_files": 0
+  },
+  "root_lock_files": []
+}

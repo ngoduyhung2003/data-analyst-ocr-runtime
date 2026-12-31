@@ -1,0 +1,20 @@
+﻿test_f01_01_same_task_same_run_dir_rejected (test_owner_verification_r01_1.TestFinding01GlobalSingleUse.test_f01_01_same_task_same_run_dir_rejected) ... ok
+test_f01_02_same_task_different_run_dirs_rejected (test_owner_verification_r01_1.TestFinding01GlobalSingleUse.test_f01_02_same_task_different_run_dirs_rejected) ... ok
+test_f01_03_concurrent_processes_exactly_one_wins (test_owner_verification_r01_1.TestFinding01GlobalSingleUse.test_f01_03_concurrent_processes_exactly_one_wins) ... ok
+test_f01_04_process_restart_preserves_global_block (test_owner_verification_r01_1.TestFinding01GlobalSingleUse.test_f01_04_process_restart_preserves_global_block) ... ok
+test_f01_05_crash_after_global_reservation_fails_closed (test_owner_verification_r01_1.TestFinding01GlobalSingleUse.test_f01_05_crash_after_global_reservation_fails_closed) ... ok
+test_f01_06_tampered_global_reservation_metadata_and_schema_rejected (test_owner_verification_r01_1.TestFinding01GlobalSingleUse.test_f01_06_tampered_global_reservation_metadata_and_schema_rejected) ... ok
+test_f01_07_uncertain_state_recovery_permanent_no_retry (test_owner_verification_r01_1.TestFinding01GlobalSingleUse.test_f01_07_uncertain_state_recovery_permanent_no_retry) ... ok
+test_f01_08_runner_rejects_global_db_inside_run_dir_and_production_injection (test_owner_verification_r01_1.TestFinding01GlobalSingleUse.test_f01_08_runner_rejects_global_db_inside_run_dir_and_production_injection) ... BLOCKED: --global-registry-db must NOT reside inside --run-dir.
+ok
+test_f02_01_valid_pinned_guard_verified_and_blocks_socket_and_agentapi (test_owner_verification_r01_1.TestFinding02OfflineGuardIdentity.test_f02_01_valid_pinned_guard_verified_and_blocks_socket_and_agentapi) ... ok
+test_f02_02_missing_guard_rejected_fail_closed (test_owner_verification_r01_1.TestFinding02OfflineGuardIdentity.test_f02_02_missing_guard_rejected_fail_closed) ... ok
+test_f02_03_tampered_guard_hash_rejected_fail_closed (test_owner_verification_r01_1.TestFinding02OfflineGuardIdentity.test_f02_03_tampered_guard_hash_rejected_fail_closed) ... ok
+test_f02_04_conflicting_preloaded_sitecustomize_rejected_fail_closed (test_owner_verification_r01_1.TestFinding02OfflineGuardIdentity.test_f02_04_conflicting_preloaded_sitecustomize_rejected_fail_closed) ... ok
+test_f02_05_guard_without_active_blocking_fails_closed (test_owner_verification_r01_1.TestFinding02OfflineGuardIdentity.test_f02_05_guard_without_active_blocking_fails_closed) ... ok
+System.Management.Automation.RemoteException
+----------------------------------------------------------------------
+Ran 13 tests in 1.122s
+System.Management.Automation.RemoteException
+OK
+ACTUAL_EXIT_CODE=0

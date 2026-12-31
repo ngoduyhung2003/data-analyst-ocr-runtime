@@ -1,0 +1,16 @@
+{
+  "status": "READY_FOR_OWNER_EXECUTION",
+  "session_dir": "D:\\AI-SYSTEM\\AB84D_B42C_READY_FIXTURE_01\\sessions\\live_inv_r04_06",
+  "session_id": "70c60df8-f5b3-4208-9944-88dbee4b6fb5",
+  "plan_sha256": "0eb43256422bf81312e19a06173ee858efbc0e7e83d6e437c77ac52b84bcde22",
+  "candidate_sha256": "19480fa6039fcb0ede16ece4bfe3d142a3738a085fcd0066912375a37835b926",
+  "issued_at": "2026-12-21T14:01:10Z",
+  "expires_at": "2026-12-21T14:11:10Z",
+  "permit_id": "PRM-LIVE06INVR0401",
+  "owner_account": "Asus-FPT",
+  "wrapper_cmd": "D:\\AI-SYSTEM\\AB84D_B42C_READY_FIXTURE_01\\START_OPERATIONAL_LIVE_06.cmd",
+  "fixture_hooks_sha256": "2138a8d9535c55755bf7d1d49d0beb1a2977420474d61a4b7a020f4c2bc8ccbb",
+  "deployed_sidecar_sha256": "28d82d5b6d4e9380353ebb5f3513f5824471dd1197cf6a1443f586c708a7b323",
+  "step_a_task_id": "AB7-AB84D-LIVE-1A0FC69D332B5861-A",
+  "step_b_task_id": "AB7-AB84D-LIVE-1A0FC69D332B5861-B"
+}

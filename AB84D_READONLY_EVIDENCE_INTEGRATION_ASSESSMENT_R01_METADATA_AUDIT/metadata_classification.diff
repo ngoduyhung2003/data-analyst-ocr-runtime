@@ -1,0 +1,77 @@
+--- R01/ASSESSMENT_REPORT_R01.json
++++ R01_METADATA_AUDIT/ASSESSMENT_REPORT_R01_CORRECTED.json
+@@ -156,9 +156,9 @@
+     },
+     {
+       "field": "comment_id",
+-      "status": "NOT_APPLICABLE",
++      "status": "MISSING_OR_NOT_ESTABLISHED",
+       "value": null,
+-      "note": "POST_OUTCOME_UNRESOLVED with 0 visible comments on GitHub Issue #6"
++      "note": "POST_OUTCOME_UNRESOLVED / HOLD_NO_POST with 0 currently visible comments on GitHub Issue #6; comment_id is not established and absence does not prove no historical POST occurred."
+     },
+     {
+       "field": "diagnostic_run_id",
+@@ -284,18 +284,7 @@
+     "no_registry_writer_invoked": true
+   },
+   "before_after_integrity": {
+-    "all_sources_unchanged": true,
+     "r053_pycache_exists": false,
+-    "per_source_unchanged": {
+-      "original_ledger_db": true,
+-      "diagnostic_journal_db": true,
+-      "canonical_provenance_db": true,
+-      "provenance_anchor_json": true,
+-      "r053_manifest": true,
+-      "overlay_zip": true,
+-      "inspector_zip": true,
+-      "inspector_pregenerated_json": true
+-    },
+     "before_sha256": {
+       "original_ledger_db": "d487f42d75223561fea4b18509aa596a0b722e9f5dc05d9b3cab3f95f43b986c",
+       "diagnostic_journal_db": null,
+@@ -315,6 +304,43 @@
+       "overlay_zip": "8972de644751c94ee7c21df44ddf50ec5fec6da0739e88d983fd74e93108cc65",
+       "inspector_zip": "4cf9f400fa2911659031c8d6115af7eb07aa15a61040d88765e710ef07d44643",
+       "inspector_pregenerated_json": null
++    },
++    "per_source_integrity_status": {
++      "canonical_provenance_db": "UNCHANGED_VERIFIED",
++      "diagnostic_journal_db": "MISSING_NOT_VERIFIABLE",
++      "inspector_pregenerated_json": "MISSING_NOT_VERIFIABLE",
++      "inspector_zip": "UNCHANGED_VERIFIED",
++      "original_ledger_db": "UNCHANGED_VERIFIED",
++      "overlay_zip": "UNCHANGED_VERIFIED",
++      "provenance_anchor_json": "UNCHANGED_VERIFIED",
++      "r053_manifest": "UNCHANGED_VERIFIED"
++    },
++    "integrity_summary": {
++      "unchanged_verified_count": 6,
++      "missing_not_verifiable_count": 2,
++      "changed_count": 0,
++      "all_available_sources_unchanged_verified": true,
++      "hash_integrity_claimed_for_missing_sources": false
+     }
++  },
++  "metadata_audit": {
++    "audit_task_id": "AB84D-READONLY-EVIDENCE-INTEGRATION-ASSESSMENT-R01-METADATA-AUDIT",
++    "original_report_sha256": "64219b63a64f9d786168a52d7b54595de844f4088e2bb4da2060f8a30bbb0c60",
++    "projection_rerun": false,
++    "dto_modified": false,
++    "issues_resolved": [
++      {
++        "issue": "ISSUE_1_COMMENT_ID_CLASSIFICATION",
++        "before": "NOT_APPLICABLE",
++        "after": "MISSING_OR_NOT_ESTABLISHED",
++        "rationale": "Because the historical POST outcome is POST_OUTCOME_UNRESOLVED (HOLD_NO_POST), a null comment_id does NOT mean a comment ID is not applicable \u2014 it means no comment ID is currently established or verified. Absence of visible comments does not prove that no historical POST occurred."
++      },
++      {
++        "issue": "ISSUE_2_MISSING_SOURCE_INTEGRITY",
++        "before": "per_source_unchanged[source]=true (boolean) for MISSING null-SHA sources",
++        "after": "per_source_integrity_status using 3-state enum: UNCHANGED_VERIFIED | CHANGED | MISSING_NOT_VERIFIABLE",
++        "rationale": "Hash-based integrity cannot be claimed for missing files with null SHA-256. Only files with matching non-null before/after SHA-256 are classified UNCHANGED_VERIFIED; missing files are classified MISSING_NOT_VERIFIABLE."
++      }
++    ]
+   }
+ }

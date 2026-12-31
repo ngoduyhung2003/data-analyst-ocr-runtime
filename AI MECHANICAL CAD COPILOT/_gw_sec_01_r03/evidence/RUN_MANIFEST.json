@@ -1,0 +1,130 @@
+{
+  "run_id": "gw_sec_01_r03_20261201_2118",
+  "task_id": "CAD-M1.3-GW-SEC-01-R03",
+  "baseline_head": "9cabdfa44c9f49f6f0fc5a1e57a3c5d4af7ea557",
+  "r02_candidate_sha256": "EE9EF7D342FA24CACE402253B110B13607E411A03776B0755673E4E9AD4343FC",
+  "r02_evidence_sha256": "F400A1AB63C523D64CFDB16545E9DA46147B9690B547D561D9ED1923E14850CA",
+  "timestamp_utc": "2026-12-01T14:21:39.536011+00:00",
+  "commands": [
+    {
+      "step": "repro_r02",
+      "cmd": [
+        "python.exe",
+        "-I",
+        "-B",
+        "repro_r02.py"
+      ],
+      "rc": 0
+    },
+    {
+      "step": "baseline_regression",
+      "cmd": [
+        "python.exe",
+        "-X",
+        "dev",
+        "-m",
+        "unittest",
+        "tests.test_cad_copilot",
+        "tests.test_gateway",
+        "tests.test_knowledge",
+        "tests.test_lab",
+        "tests.test_ollama_resilience",
+        "-v"
+      ],
+      "rc": 0,
+      "ran": 25,
+      "warnings": 0,
+      "duration_s": 0.929
+    },
+    {
+      "step": "security_regression",
+      "cmd": [
+        "python.exe",
+        "-X",
+        "dev",
+        "-m",
+        "unittest",
+        "tests.test_gateway_security",
+        "-v"
+      ],
+      "rc": 0,
+      "ran": 16,
+      "warnings": 0,
+      "duration_s": 13.462
+    },
+    {
+      "step": "diff_reconstruction",
+      "cmd": [
+        "git.exe",
+        "apply",
+        "--whitespace=nowarn",
+        "SECURITY_PATCH.diff"
+      ],
+      "rc": 0,
+      "all_exact_match": true
+    }
+  ],
+  "deadline_measurements": {
+    "slow_headers": {
+      "configured_deadline_s": 0.25,
+      "actual_elapsed_s": 0.26,
+      "tolerance_s": [
+        0.2,
+        0.48
+      ],
+      "exception": "UpstreamTimeoutError"
+    },
+    "slow_body": {
+      "configured_deadline_s": 0.25,
+      "actual_elapsed_s": 0.252,
+      "tolerance_s": [
+        0.2,
+        0.48
+      ],
+      "exception": "UpstreamTimeoutError"
+    },
+    "slow_error": {
+      "configured_deadline_s": 0.25,
+      "actual_elapsed_s": 0.254,
+      "tolerance_s": [
+        0.2,
+        0.48
+      ],
+      "exception": "UpstreamTimeoutError"
+    }
+  },
+  "concurrent_quarantine_calls": 1,
+  "changed_files": [
+    {
+      "path": "mechcad/local_gateway.py",
+      "size": 20156,
+      "sha256": "83E9F34391ED9DC7518F3F51C9E487A38F59242C0B8D28D0CCB65B1BE96271D0"
+    },
+    {
+      "path": "mechcad/ollama_lab.py",
+      "size": 16404,
+      "sha256": "5026E04F531B59493A49CDC6E22DEF5597E48AC5331E9651D53C0D4962993C09"
+    },
+    {
+      "path": "tests/test_gateway.py",
+      "size": 3149,
+      "sha256": "2AD5B0F755579DC1E0F706FC9BA14250BBF09D11623BA368DEDA4768250412AE"
+    },
+    {
+      "path": "tests/test_ollama_resilience.py",
+      "size": 2552,
+      "sha256": "01BA2ECD8EDA9CE679C6D9700AD88C9E9C8E8292C035016F6658DEE03931BFD0"
+    },
+    {
+      "path": "tests/test_gateway_security.py",
+      "size": 30074,
+      "sha256": "8701238E6CD3FB6BF699F557AE1BDDDEDED9797CF71D7EFFD4E2AA42983A06CA"
+    },
+    {
+      "path": "docs/SECURITY.md",
+      "size": 2936,
+      "sha256": "2C26D5DB0B4710757713C997E80F6E929CBBBC119DE2EB599E87386942E85163"
+    }
+  ],
+  "final_gate": "CANDIDATE_READY_FOR_SUPERVISOR_REVIEW"
+}

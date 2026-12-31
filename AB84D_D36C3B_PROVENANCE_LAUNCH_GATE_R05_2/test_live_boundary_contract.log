@@ -1,0 +1,39 @@
+﻿python.exe : test_bad_status (test_live_boundary_contract.BoundaryTests.test_bad_status) ... ok
+At line:15 char:12
++     $out = & python -B -m unittest -v $t 2>&1
++            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (test_bad_status..._status) ... ok:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+test_child_exit_after_reservation (test_live_boundary_contract.BoundaryTests.test_child_exit_after_reservation) ... ok
+test_clock_rollback (test_live_boundary_contract.BoundaryTests.test_clock_rollback) ... ok
+test_concurrent_reservation (test_live_boundary_contract.BoundaryTests.test_concurrent_reservation) ... ok
+test_confirm_get (test_live_boundary_contract.BoundaryTests.test_confirm_get) ... ok
+test_count_each_page (test_live_boundary_contract.BoundaryTests.test_count_each_page) ... ok
+test_duplicate (test_live_boundary_contract.BoundaryTests.test_duplicate) ... ok
+test_duplicate_json (test_live_boundary_contract.BoundaryTests.test_duplicate_json) ... ok
+test_empty_post (test_live_boundary_contract.BoundaryTests.test_empty_post) ... ok
+test_expiry (test_live_boundary_contract.BoundaryTests.test_expiry) ... ok
+test_get_body (test_live_boundary_contract.BoundaryTests.test_get_body) ... ok
+test_get_budget (test_live_boundary_contract.BoundaryTests.test_get_budget) ... ok
+test_live_disabled (test_live_boundary_contract.BoundaryTests.test_live_disabled) ... ok
+test_no_credentials (test_live_boundary_contract.BoundaryTests.test_no_credentials) ... ok
+test_no_reset (test_live_boundary_contract.BoundaryTests.test_no_reset) ... ok
+test_pending_reopen (test_live_boundary_contract.BoundaryTests.test_pending_reopen) ... ok
+test_post_budget (test_live_boundary_contract.BoundaryTests.test_post_budget) ... ok
+test_posts_separate (test_live_boundary_contract.BoundaryTests.test_posts_separate) ... ok
+test_redirect (test_live_boundary_contract.BoundaryTests.test_redirect) ... ok
+test_reject_actual_opener (test_live_boundary_contract.BoundaryTests.test_reject_actual_opener) ... ok
+test_reject_arbitrary_route (test_live_boundary_contract.BoundaryTests.test_reject_arbitrary_route) ... ok
+test_reject_live_wire (test_live_boundary_contract.BoundaryTests.test_reject_live_wire) ... ok
+test_reject_old_issue (test_live_boundary_contract.BoundaryTests.test_reject_old_issue) ... ok
+test_reject_page (test_live_boundary_contract.BoundaryTests.test_reject_page) ... ok
+test_response_size (test_live_boundary_contract.BoundaryTests.test_response_size) ... ok
+test_routes (test_live_boundary_contract.BoundaryTests.test_routes) ... ok
+test_uncertain (test_live_boundary_contract.BoundaryTests.test_uncertain) ... ok
+test_wrong_plan (test_live_boundary_contract.BoundaryTests.test_wrong_plan) ... ok
+
+----------------------------------------------------------------------
+Ran 28 tests in 1.889s
+
+OK

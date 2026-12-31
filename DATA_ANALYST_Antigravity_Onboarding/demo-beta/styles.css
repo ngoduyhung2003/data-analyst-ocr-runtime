@@ -1,0 +1,58 @@
+:root { color-scheme: light; font-family: "Segoe UI", sans-serif; color: #182a27; background: #f3f6f3; }
+* { box-sizing: border-box; }
+body { margin: 0; }
+header { background: #17372f; color: #fff; padding: 18px max(24px, calc((100% - 920px) / 2)); display: flex; justify-content: space-between; gap: 16px; }
+header strong, .eyebrow { letter-spacing: .12em; font-size: .78rem; }
+header span { font-size: .88rem; color: #ddede3; }
+main { max-width: 968px; margin: auto; padding: 36px 24px 56px; }
+.intro, .results, .stats div { border: 1px solid #dce6de; border-radius: 14px; padding: 24px; background: white; }
+.intro { background: #e7f1e9; }
+.eyebrow { color: #356354; margin: 0; font-weight: 700; }
+h1 { margin: 10px 0; font-size: clamp(2rem, 5vw, 3rem); line-height: 1.1; }
+h2 { margin: 0; }
+p { line-height: 1.55; }
+a { color: #1a5948; font-weight: 650; text-underline-offset: 3px; }
+.links { display: flex; flex-wrap: wrap; align-items: center; gap: 18px; margin-top: 24px; }
+.button { background: #214b3e; color: white; border-radius: 8px; padding: 10px 14px; text-decoration: none; }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 16px 0; }
+.stats strong { display: block; font-size: 1.8rem; }
+.stats span { font-size: .9rem; }
+.table-wrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; min-width: 540px; font-variant-numeric: tabular-nums; }
+th, td { padding: 12px 8px; text-align: left; border-bottom: 1px solid #e5eae6; }
+thead th { background: #f3f6f3; }
+td span { display: inline-block; white-space: nowrap; border-radius: 6px; padding: 4px 8px; font-size: .84rem; }
+.review { color: #674614; background: #f9edcf; }
+.pending { color: #224e55; background: #e3f1f2; }
+@media (max-width: 540px) { .stats div { padding: 10px; } main { padding-inline: 14px; } .results { padding: 16px; } }
+header { align-items: center; flex-wrap: wrap; }
+header a { color: #fff; text-decoration: none; }
+header a:hover { text-decoration: underline; }
+.brand { font-size: 1.1rem; font-weight: 750; }
+nav { display: flex; flex-wrap: wrap; gap: 16px; font-size: .88rem; }
+.intro { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px; margin-bottom: 20px; }
+.intro p:last-child { margin-bottom: 0; }
+.section-heading { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px; }
+.section-heading p, #digest p { color: #49625a; font-size: .9rem; }
+.stats div { background: #f3f6f3; padding: 14px; }
+.stats dd { margin: 2px 0 0; font-size: 1.7rem; font-weight: 700; }
+.stats dt, .schedule dt { font-size: .85rem; color: #49625a; }
+.filters { border: 0; margin: 0; padding: 0; min-width: 0; }
+.filters legend { margin-bottom: 8px; font-size: .85rem; font-weight: 650; }
+.filters input { position: absolute; inline-size: 1px; block-size: 1px; clip-path: inset(50%); }
+.filters label { display: inline-block; cursor: pointer; border: 1px solid #ccdbd2; padding: 6px 10px; border-radius: 7px; margin: 0 4px 8px 0; font-size: .84rem; }
+.filters input:checked + label { background: #214b3e; color: #fff; border-color: #214b3e; }
+.filters input:focus-visible + label { outline: 2px solid #298264; outline-offset: 2px; }
+#filter-pending:checked ~ .table-wrap [data-status="review"],
+#filter-review:checked ~ .table-wrap [data-status="pending"] { display: none; }
+.lower-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px; }
+.source-list { list-style: none; padding: 0; margin-bottom: 0; }
+.source-list a { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid #e5eae6; }
+.schedule { display: grid; gap: 10px; }
+.schedule dd { margin: 3px 0 0; font-weight: 650; }
+.gmail-action { margin-top: 20px; }
+.gmail-action label { display: block; font-weight: 650; }
+.gmail-action textarea { display: block; width: 100%; margin: 8px 0 12px; padding: 10px; border: 1px solid #a7beb0; border-radius: 8px; font: inherit; resize: vertical; }
+.gmail-action button { border: 0; cursor: pointer; font: inherit; font-weight: 650; }
+.gmail-action button:disabled { opacity: .65; cursor: wait; }
+@media (max-width: 640px) { .lower-grid { grid-template-columns: 1fr; } }

@@ -1,0 +1,32 @@
+[
+  {
+    "path": "mechcad/local_gateway.py",
+    "size": 19621,
+    "sha256": "08373EBB32F9B69348F5096C83AE3581C640C0BF70A8B230C84E5FF13681B408"
+  },
+  {
+    "path": "mechcad/ollama_lab.py",
+    "size": 11097,
+    "sha256": "50795FD0C0DF9DEFE948EC587275E63800442D73C6299B91A2B770CE064A5E82"
+  },
+  {
+    "path": "tests/test_gateway.py",
+    "size": 3149,
+    "sha256": "2AD5B0F755579DC1E0F706FC9BA14250BBF09D11623BA368DEDA4768250412AE"
+  },
+  {
+    "path": "tests/test_ollama_resilience.py",
+    "size": 2552,
+    "sha256": "01BA2ECD8EDA9CE679C6D9700AD88C9E9C8E8292C035016F6658DEE03931BFD0"
+  },
+  {
+    "path": "tests/test_gateway_security.py",
+    "size": 20923,
+    "sha256": "E3ECD644DD55A8713CDED6979C70D8537A08A39F20F1015CAF25408934E71224"
+  },
+  {
+    "path": "docs/SECURITY.md",
+    "size": 2936,
+    "sha256": "2C26D5DB0B4710757713C997E80F6E929CBBBC119DE2EB599E87386942E85163"
+  }
+]

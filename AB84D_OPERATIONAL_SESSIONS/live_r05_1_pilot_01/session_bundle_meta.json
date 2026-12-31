@@ -1,0 +1,71 @@
+{
+  "manifest": {
+    "authority_db_path": "D:\\AI-SYSTEM\\AB84D_OPERATIONAL_SESSIONS\\live_r05_1_pilot_01\\authority.db",
+    "authority_db_uuid": "b84b8b83-5165-47e3-8cd5-005df069e1be",
+    "candidate_sha256": "bf46c4342760d984e79b43eac2f560cce5d7074be1f2bbf095a64598724db3da",
+    "controller_role_id": "1fbc0b7a-e5a8-4949-83ee-e7afaf88ac53",
+    "mode": "UNIFIED_LIVE_CANDIDATE_READY",
+    "plan_sha256": "b1fc7c300fb22a4fb58087960361f26daa2c21780ea0badad1b3edfa7229101d",
+    "real_adapter_enabled": false,
+    "repository": "ngoduyhung2003/ai-agent-bridge-queue",
+    "repository_id": 1476547815,
+    "session_id": "ad9d7828-7cae-4e33-b0d5-f987d63f80bc",
+    "version": 1,
+    "watcher_role_id": "90c69850-0a8d-46af-b779-e94397c718f9",
+    "workspace_path": "D:\\AI-SYSTEM\\AB84D_B42C_READY_FIXTURE_01\\AI_AGENT_BRIDGE_AB1_1A"
+  },
+  "plan": {
+    "candidate_sha256": "bf46c4342760d984e79b43eac2f560cce5d7074be1f2bbf095a64598724db3da",
+    "created_at": "2026-12-26T13:16:09Z",
+    "expires_at": "2026-12-26T13:26:09Z",
+    "limits": {
+      "http_comment_post": 2,
+      "http_get": 32,
+      "http_issue_post": 2,
+      "max_attempts_per_action": 1,
+      "max_dispatches": 2,
+      "max_tasks": 2
+    },
+    "mode": "LIVE_PROPOSAL_NOT_AUTHORIZED",
+    "plan_id": "AB84D-LIVE-4B8F9F14D6AD037B",
+    "repository": "ngoduyhung2003/ai-agent-bridge-queue",
+    "repository_id": 1476547815,
+    "source_hashes": {
+      "AB74_LIFECYCLE_PROBE_V3_2.py": "ffeda678f9867d821d2d13a5186a99e52fd8611e8f549666dc521bcedb956a50",
+      "AB74_LIFECYCLE_RELEASE.py": "a7c033ac32bd4b06818bacf5e137b15d7576442556941f76e31b749ef83ba07c",
+      "AB74_RUNTIME_PILOT.py": "a430b366a173de813ee43257841d39b7ec213d11d71400098b1d8224013d348a",
+      "AB74_RUNTIME_SERVICE.py": "5cc704774bcde4ef1050b1f49d53e77fc557c74be2da8438a32045e403ab2372",
+      "AB7_CREDENTIAL.py": "cd5817d569fd442eaa5e1faf3bf6d9ae615216b95fbcab667c8e840bdcfb3e7f",
+      "AB7_SLOT_RECYCLE.py": "f51a3bb159e7157c34b1a1945797132852669906a6aeb5664b833ef20f2571e6",
+      "AB7_SLOT_WORKER.py": "c9e158cdac6494d67f4683a97ac0473a2e3f0d83728273283d280e6cfdb2dd85",
+      "AB84_LOOP_SERVICE.py": "8055025fd22e45367b9a5b9d188c4c8609399ffddfa10993811cd598c5413d26"
+    },
+    "steps": [
+      {
+        "after": "START",
+        "allowed_scope": [
+          "echo",
+          "write:bridge_outbox"
+        ],
+        "model_preference": "Gemini Flash",
+        "nonce": "4b8f9f14d6ad037bca2fb95e8ce6be46",
+        "step": "A",
+        "task_id": "AB7-AB84D-LIVE-4B8F9F14D6AD037B-A",
+        "task_type": "echo_ping"
+      },
+      {
+        "after": "A_VERIFIED_AND_RELEASED",
+        "allowed_scope": [
+          "echo",
+          "write:bridge_outbox"
+        ],
+        "model_preference": "Gemini Flash",
+        "nonce": "9debe97c903cb9d93813fb7e4bdb4604",
+        "step": "B",
+        "task_id": "AB7-AB84D-LIVE-4B8F9F14D6AD037B-B",
+        "task_type": "echo_ping"
+      }
+    ],
+    "version": 1
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "utc": "2026-12-03T09:16:25.972161+00:00",
+  "ram_free_bytes": 3058188288,
+  "ram_free_gb": 2.85,
+  "gpu": "NVIDIA GeForce GTX 1650, 4096 MiB, 3937 MiB, 0 MiB",
+  "executable": "C:\\Users\\Asus-FPT\\AppData\\Local\\Programs\\Ollama\\ollama.exe",
+  "version_output": "Warning: could not connect to a running Ollama instance\nWarning: client version is 0.40.19",
+  "processes_count": 0,
+  "port_11434_status": "READY",
+  "port_8791_free": true,
+  "ports_snapshot": []
+}

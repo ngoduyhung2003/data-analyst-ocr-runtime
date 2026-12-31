@@ -1,0 +1,24 @@
+{
+  "gw_shutdown": [
+    true,
+    null
+  ],
+  "ollama_shutdown": [
+    true,
+    null
+  ],
+  "verify": {
+    "utc": "2026-12-04T13:59:15.903569+00:00",
+    "stopped_pid": 5556,
+    "proc_query_ok": true,
+    "proc_query_error": null,
+    "remaining_named_processes": [],
+    "lingering_observed_descendants": [],
+    "port_query_ok": true,
+    "port_query_error": null,
+    "port_11434_state": "READY",
+    "port_8791_state": "READY",
+    "cleanup_error": null,
+    "cleanup_clean": true
+  }
+}

@@ -1,0 +1,30 @@
+Unable to find image 'python:3.13-slim-trixie@sha256:e123d49d13f666b842ae2b925bf30703910481c67c89edc0a6b42e09d2b2168d' locally
+docker.io/library/python@sha256:e123d49d13f666b842ae2b925bf30703910481c67c89edc0a6b42e09d2b2168d: Pulling from library/python
+40748add9f4f: Pulling fs layer
+0a69011ed158: Pulling fs layer
+3b257888febe: Pulling fs layer
+c088b11f575c: Pulling fs layer
+c088b11f575c: Waiting
+0a69011ed158: Verifying Checksum
+0a69011ed158: Download complete
+3b257888febe: Verifying Checksum
+3b257888febe: Download complete
+c088b11f575c: Verifying Checksum
+c088b11f575c: Download complete
+40748add9f4f: Verifying Checksum
+40748add9f4f: Download complete
+40748add9f4f: Pull complete
+0a69011ed158: Pull complete
+3b257888febe: Pull complete
+c088b11f575c: Pull complete
+Digest: sha256:e123d49d13f666b842ae2b925bf30703910481c67c89edc0a6b42e09d2b2168d
+Status: Downloaded newer image for python@sha256:e123d49d13f666b842ae2b925bf30703910481c67c89edc0a6b42e09d2b2168d
+Collecting httpcore2==2.16.2 (from -r /tests/requirements-test.lock (line 2))
+  Downloading httpcore2-2.16.2-py3-none-any.whl (85 kB)
+Collecting httpx2==2.16.2 (from -r /tests/requirements-test.lock (line 3))
+  Downloading httpx2-2.16.2-py3-none-any.whl (97 kB)
+Collecting truststore==0.10.5 (from -r /tests/requirements-test.lock (line 4))
+  Downloading truststore-0.10.5-py3-none-any.whl (19 kB)
+Installing collected packages: truststore, httpx2, httpcore2
+
+Successfully installed httpcore2-2.16.2 httpx2-2.16.2 truststore-0.10.5

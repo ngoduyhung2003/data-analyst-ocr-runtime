@@ -1,0 +1,262 @@
+{
+  "binding_equality_proof": {
+    "all_four_archive_hashes_verified": true,
+    "dispatch_authorized_false": true,
+    "live_authorized_false": true,
+    "post_plan_eq_reserved": true,
+    "post_session_eq_reserved": true,
+    "pre_plan_eq_reserved": true,
+    "pre_session_eq_reserved": true
+  },
+  "controller_sandbox_metrics": {
+    "journal_counts": {
+      "COMMENT_POST": 2,
+      "GET": 24,
+      "ISSUE_POST": 2
+    },
+    "journal_unsettled": 0,
+    "mocked_dispatch_count": 2,
+    "slot_empty": true
+  },
+  "execute_return_summary": {
+    "archives": {
+      "archive_a_sha256": "5500cda576f42dd3317d34d38aa59024d7efc8e0866699c313be9586b2df18fc",
+      "archive_b_sha256": "3be44a8da975098e6270909957ab9150f1eb7a2e9562a3ed2f2bfe4c91b2e5b8",
+      "lifecycle_a_sha256": "3bb473f98a65d9fca62dcb494dafe8097dc8b0ee85768843c3409c64ce8ee78b",
+      "lifecycle_b_sha256": "86de25b1b552be761ae6d444fb5968b4920035c19a00b810579e22352b74cb93"
+    },
+    "authoritative_plan_sha256": "eb80e04ad2ab8b1535bd6443b28314dbd1512443c694c4fc5921fb642001f780",
+    "authoritative_session_id": "0dbe8d0b-b029-41b6-9a72-266723aafb7b",
+    "authorization_origin": "OFFLINE_SYNTHETIC_MOCK_NOT_REAL_OWNER",
+    "controller_status": "COMPLETE",
+    "dispatch_authorized": false,
+    "live_authorized": false,
+    "permit_id": "PRM-BRIDGER02EVID",
+    "plan_sha256": "eb80e04ad2ab8b1535bd6443b28314dbd1512443c694c4fc5921fb642001f780",
+    "proposal_binding_sha256": "5d40d6807508c5d77e7bd1f9e26a448a607d0bf1418a7450a3ddae09fe520155",
+    "session_id": "0dbe8d0b-b029-41b6-9a72-266723aafb7b",
+    "status": "COMPLETE_MOCKED",
+    "task_id": "SYNTH-E2E-R02-EVIDENCE"
+  },
+  "post_execution_authority_readback": {
+    "active_reservation": null,
+    "history": [
+      {
+        "at": "2026-12-01T10:01:00Z",
+        "from": "NEW",
+        "role": "controller",
+        "step": "A",
+        "to": "ISSUE_RESERVED"
+      },
+      {
+        "at": "2026-12-01T10:01:00Z",
+        "from": "ISSUE_RESERVED",
+        "role": "controller",
+        "step": "A",
+        "to": "ISSUE_CONFIRMED"
+      },
+      {
+        "at": "2026-12-01T10:01:00Z",
+        "from": "ISSUE_CONFIRMED",
+        "role": "controller",
+        "step": "A",
+        "to": "DISPATCH_ARMED"
+      },
+      {
+        "at": "2026-12-01T10:01:00Z",
+        "from": "DISPATCH_ARMED",
+        "role": "watcher",
+        "step": "A",
+        "to": "DISPATCH_RESERVED"
+      },
+      {
+        "at": "2026-12-01T10:01:00Z",
+        "from": "DISPATCH_RESERVED",
+        "role": "watcher",
+        "step": "A",
+        "to": "DISPATCH_CONFIRMED"
+      },
+      {
+        "at": "2026-12-01T10:01:00Z",
+        "from": "DISPATCH_CONFIRMED",
+        "role": "watcher",
+        "step": "A",
+        "to": "STOP_VERIFIED"
+      },
+      {
+        "at": "2026-12-01T10:01:00Z",
+        "from": "STOP_VERIFIED",
+        "role": "controller",
+        "step": "A",
+        "to": "RESULT_POST_RESERVED"
+      },
+      {
+        "at": "2026-12-01T10:01:00Z",
+        "from": "RESULT_POST_RESERVED",
+        "role": "controller",
+        "step": "A",
+        "to": "RESULT_CONFIRMED"
+      },
+      {
+        "at": "2026-12-01T10:01:00Z",
+        "from": "RESULT_CONFIRMED",
+        "role": "controller",
+        "step": "A",
+        "to": "SLOT_CLEARING"
+      },
+      {
+        "at": "2026-12-01T10:01:00Z",
+        "from": "SLOT_CLEARING",
+        "role": "controller",
+        "step": "A",
+        "to": "RELEASED"
+      },
+      {
+        "at": "2026-12-01T10:01:00Z",
+        "from": "NEW",
+        "role": "controller",
+        "step": "B",
+        "to": "ISSUE_RESERVED"
+      },
+      {
+        "at": "2026-12-01T10:01:00Z",
+        "from": "ISSUE_RESERVED",
+        "role": "controller",
+        "step": "B",
+        "to": "ISSUE_CONFIRMED"
+      },
+      {
+        "at": "2026-12-01T10:01:00Z",
+        "from": "ISSUE_CONFIRMED",
+        "role": "controller",
+        "step": "B",
+        "to": "DISPATCH_ARMED"
+      },
+      {
+        "at": "2026-12-01T10:01:00Z",
+        "from": "DISPATCH_ARMED",
+        "role": "watcher",
+        "step": "B",
+        "to": "DISPATCH_RESERVED"
+      },
+      {
+        "at": "2026-12-01T10:01:00Z",
+        "from": "DISPATCH_RESERVED",
+        "role": "watcher",
+        "step": "B",
+        "to": "DISPATCH_CONFIRMED"
+      },
+      {
+        "at": "2026-12-01T10:01:00Z",
+        "from": "DISPATCH_CONFIRMED",
+        "role": "watcher",
+        "step": "B",
+        "to": "STOP_VERIFIED"
+      },
+      {
+        "at": "2026-12-01T10:01:00Z",
+        "from": "STOP_VERIFIED",
+        "role": "controller",
+        "step": "B",
+        "to": "RESULT_POST_RESERVED"
+      },
+      {
+        "at": "2026-12-01T10:01:00Z",
+        "from": "RESULT_POST_RESERVED",
+        "role": "controller",
+        "step": "B",
+        "to": "RESULT_CONFIRMED"
+      },
+      {
+        "at": "2026-12-01T10:01:00Z",
+        "from": "RESULT_CONFIRMED",
+        "role": "controller",
+        "step": "B",
+        "to": "SLOT_CLEARING"
+      },
+      {
+        "at": "2026-12-01T10:01:00Z",
+        "from": "SLOT_CLEARING",
+        "role": "controller",
+        "step": "B",
+        "to": "RELEASED"
+      }
+    ],
+    "plan_sha256": "eb80e04ad2ab8b1535bd6443b28314dbd1512443c694c4fc5921fb642001f780",
+    "session_id": "0dbe8d0b-b029-41b6-9a72-266723aafb7b",
+    "status": "COMPLETE",
+    "steps": [
+      {
+        "archive_sha256": "5500cda576f42dd3317d34d38aa59024d7efc8e0866699c313be9586b2df18fc",
+        "comment_created_at": "2026-12-01T10:01:00Z",
+        "comment_id": 990020,
+        "dispatch_confirmed_at": "2026-12-01T10:01:00Z",
+        "issue": 20,
+        "issue_created_at": "2026-12-01T10:01:00Z",
+        "issue_id": 900020,
+        "lifecycle_archive_sha256": "3bb473f98a65d9fca62dcb494dafe8097dc8b0ee85768843c3409c64ce8ee78b",
+        "nonce": "<REDACTED>",
+        "phase": "RELEASED",
+        "released_at": "2026-12-01T10:01:00Z",
+        "result_sha256": "0054dbfe84afcfa3a1ccefe2077325e5239906f8541a249823a699a1c97b65bb",
+        "step": "A",
+        "stop_evidence_sha256": "2a40be95ad30de46156b9e159462c006feda9eeb9778c5e26b86210c41ee4a5e",
+        "task_id": "AB7-AB84D-LIVE-4183822CB6ED3371-A"
+      },
+      {
+        "archive_sha256": "3be44a8da975098e6270909957ab9150f1eb7a2e9562a3ed2f2bfe4c91b2e5b8",
+        "comment_created_at": "2026-12-01T10:01:00Z",
+        "comment_id": 990021,
+        "dispatch_confirmed_at": "2026-12-01T10:01:00Z",
+        "issue": 21,
+        "issue_created_at": "2026-12-01T10:01:00Z",
+        "issue_id": 900021,
+        "lifecycle_archive_sha256": "86de25b1b552be761ae6d444fb5968b4920035c19a00b810579e22352b74cb93",
+        "nonce": "<REDACTED>",
+        "phase": "RELEASED",
+        "released_at": "2026-12-01T10:01:00Z",
+        "result_sha256": "ded83956d8c5b5aa26c487a301968007d10d31aefe8e9e4df109636b8cd2b3a1",
+        "step": "B",
+        "stop_evidence_sha256": "ad4988efbbc6490f6be589bb9bada86c61c8ef7eb4b724233672cedab5e51f0b",
+        "task_id": "AB7-AB84D-LIVE-4183822CB6ED3371-B"
+      }
+    ]
+  },
+  "pre_execution_authority_readback": {
+    "plan_sha256": "eb80e04ad2ab8b1535bd6443b28314dbd1512443c694c4fc5921fb642001f780",
+    "session_id": "0dbe8d0b-b029-41b6-9a72-266723aafb7b",
+    "status": "ACTIVE"
+  },
+  "proposal_identity": {
+    "canonical_digest": "355517968956e32d10c630f8dbe911353cb26fb72aec5b0c4dd6cbf2123a0de0",
+    "expires_at": "2026-12-23T04:30:00Z",
+    "issue_id": 9802,
+    "issue_number": 102,
+    "payload_sha256": "acb79e76b46e1befc9b66e29c40120599d1c751cccace2fcc602ca8d5d7f5545",
+    "repository_id": 1507366094
+  },
+  "task_id": "SYNTH-E2E-R02-EVIDENCE",
+  "terminal_handoff_row": {
+    "archive_a_sha256": "5500cda576f42dd3317d34d38aa59024d7efc8e0866699c313be9586b2df18fc",
+    "archive_b_sha256": "3be44a8da975098e6270909957ab9150f1eb7a2e9562a3ed2f2bfe4c91b2e5b8",
+    "authorization_origin": "OFFLINE_SYNTHETIC_MOCK_NOT_REAL_OWNER",
+    "canonical_digest": "355517968956e32d10c630f8dbe911353cb26fb72aec5b0c4dd6cbf2123a0de0",
+    "created_at": "2026-12-23T04:00:00Z",
+    "dispatch_authorized": 0,
+    "handoff_schema_version": "2.0",
+    "id": 1,
+    "issue_id": 9802,
+    "lifecycle_a_sha256": "3bb473f98a65d9fca62dcb494dafe8097dc8b0ee85768843c3409c64ce8ee78b",
+    "lifecycle_b_sha256": "86de25b1b552be761ae6d444fb5968b4920035c19a00b810579e22352b74cb93",
+    "live_authorized": 0,
+    "payload_sha256": "acb79e76b46e1befc9b66e29c40120599d1c751cccace2fcc602ca8d5d7f5545",
+    "permit_id": "PRM-BRIDGER02EVID",
+    "plan_sha256": "eb80e04ad2ab8b1535bd6443b28314dbd1512443c694c4fc5921fb642001f780",
+    "proposal_binding_sha256": "5d40d6807508c5d77e7bd1f9e26a448a607d0bf1418a7450a3ddae09fe520155",
+    "repository_id": 1507366094,
+    "session_id": "0dbe8d0b-b029-41b6-9a72-266723aafb7b",
+    "status": "COMPLETE_MOCKED",
+    "task_id": "SYNTH-E2E-R02-EVIDENCE",
+    "updated_at": "2026-12-23T04:00:00Z"
+  }
+}

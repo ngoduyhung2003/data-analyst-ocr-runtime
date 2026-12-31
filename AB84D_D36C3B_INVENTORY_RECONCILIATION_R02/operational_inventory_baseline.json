@@ -1,0 +1,53 @@
+{
+  "baseline_id": "AB84D-D36C3B-OPERATIONAL-INVENTORY-V3",
+  "repository": "ngoduyhung2003/ai-agent-bridge-queue",
+  "repository_url": "https://api.github.com/repos/ngoduyhung2003/ai-agent-bridge-queue",
+  "historical_range": {
+    "min_issue": 1,
+    "max_issue": 16,
+    "checkpoint_16_id": 6693800912,
+    "validator": "owner_review.check_inventory"
+  },
+  "expected_issue_count": 18,
+  "min_new_issue_exclusive": 18,
+  "reconciled_historical_artifacts": [
+    {
+      "number": 17,
+      "id": 7139564745,
+      "url": "https://api.github.com/repos/ngoduyhung2003/ai-agent-bridge-queue/issues/17",
+      "repository_url": "https://api.github.com/repos/ngoduyhung2003/ai-agent-bridge-queue",
+      "author_login": "ngoduyhung2003",
+      "state": "open",
+      "comments": 0,
+      "is_pull_request": false,
+      "created_at": "2026-12-20T16:34:09Z",
+      "title": "[TASK] AB7-AB84D-LIVE-658A09B64CE499E9-A",
+      "task_id": "AB7-AB84D-LIVE-658A09B64CE499E9-A",
+      "body_sha256": "2e4faac701a8baa943cb90d0a975276221ca665d91996f57ef64b99c45eac19f",
+      "canonical_title_body_digest": "8a009f8b0c94609f201b3dad72b3768d1d3c775b5ab283e315b0ee1953a78ac4",
+      "origin_session": "live_r03_03",
+      "origin_session_id": "32b8693d-2581-4b84-bd56-b13158b57a7e",
+      "classification": "HISTORICAL_HALTED_ARTIFACT_LIVE_03_NON_DISPATCHABLE",
+      "reconciled_at_utc": "2026-12-21T02:56:17Z"
+    },
+    {
+      "number": 18,
+      "id": 7147732332,
+      "url": "https://api.github.com/repos/ngoduyhung2003/ai-agent-bridge-queue/issues/18",
+      "repository_url": "https://api.github.com/repos/ngoduyhung2003/ai-agent-bridge-queue",
+      "author_login": "ngoduyhung2003",
+      "state": "open",
+      "comments": 0,
+      "is_pull_request": false,
+      "created_at": "2026-12-21T03:59:35Z",
+      "title": "[TASK] AB7-AB84D-LIVE-7555A2FB91581287-A",
+      "task_id": "AB7-AB84D-LIVE-7555A2FB91581287-A",
+      "body_sha256": "4b8299dbc0c559f6125cda23e130471fef6172b782ee316e205f1d7d486bc03b",
+      "canonical_title_body_digest": "839c926cee9e3f416f818f2b64b9064247838ab44cd0232bf5784d26c06409b3",
+      "classification": "HISTORICAL_HALTED_ARTIFACT_LIVE_04C_NON_DISPATCHABLE",
+      "origin_session": "live_inv_r01_04c",
+      "origin_session_id": "5bc14812-657d-48a3-be82-da1c1ed3f7fd",
+      "evidence_scope": "connector normalized readback; reservation digest matched; raw REST fields not captured"
+    }
+  ]
+}

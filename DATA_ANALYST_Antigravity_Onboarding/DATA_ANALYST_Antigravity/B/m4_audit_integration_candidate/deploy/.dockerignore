@@ -1,0 +1,7 @@
+# Deny-by-default build context for deploy/
+*
+!Dockerfile
+!app.py
+!page_ocr.py
+!coordinate_binder.py
+!requirements-linux-x86_64-cp313.lock

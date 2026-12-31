@@ -1,0 +1,22 @@
+{
+  "schema": "b-region-ocr-recovery-r01",
+  "pdf_sha256": "40013ea1bf1e990e144a5e9e6a404197d792c810af5c13f1e5c14c4c05697352",
+  "binder_sha256": "ea473beeb964e2649da4715951b08d36ea31b7097142239daaef101016a5270d",
+  "tesseract": "tesseract 5.5.0",
+  "eng_traineddata_sha256": "7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2",
+  "pypdfium2": "5.13.0",
+  "pdfium": "153.0.7999.0",
+  "pillow": "13.0.0",
+  "recipe_set": [
+    "up2",
+    "auto3",
+    "binary2"
+  ],
+  "min_conf": 70.0,
+  "max_cells": 2,
+  "elapsed_seconds": 0.254,
+  "targets": [],
+  "before_pending": 0,
+  "after_pending": 0,
+  "verified": 0
+}

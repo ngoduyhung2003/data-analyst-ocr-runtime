@@ -1,0 +1,27 @@
+M3 NATIVE INVENTORY FIX — offline only
+Base commit 6bc687b61cd54dafa17d01add660389fbb3bd9d3; run 46377044063
+Evidence: Linking CXX static library libtesseract.a; Installing: /stage/usr/local/lib/libtesseract.a; sha256sum .so glob failed.
+PASS source ZIP SHA256
+PASS source ZIP CRC
+PASS source 20 files
+PASS source 19 manifest hashes
+PASS Git blob matches verified commit: ci/verify_container_runtime.sh
+PASS Git blob matches verified commit: deploy/Dockerfile
+PASS exact replacement anchor
+PASS only inventory script and manifest changed
+PASS bash syntax audit_and_sbom.sh
+PASS bash syntax install_pinned_audit_tools.sh
+PASS bash syntax package_evidence.sh
+PASS bash syntax verify_container_runtime.sh
+PASS bash syntax verify_source_integrity.sh
+PASS POSIX inventory shell syntax
+PASS real ELF ldd + real archive SHA256 (synthetic fixture)
+PASS missing archive fail closed
+PASS empty archive fail closed
+PASS unresolved dependency fail closed (simulated ldd output)
+PASS ldd command failure fail closed (simulated)
+PASS missing other native hash input fail closed
+PASS actual source integrity script 20 allowlisted / 19 hashes
+PASS ZIP CRC and 20/20 byte readback
+SUMMARY 22 PASS_ISOLATED; no Docker or CI run; no VEX approval.
+ZIP DATA_ANALYST_M3_NATIVE_INVENTORY_FIX.zip 37147 5fc4d373082f777ab443a4534ebea3bf05f73d0118323ea186c200b9f981356f

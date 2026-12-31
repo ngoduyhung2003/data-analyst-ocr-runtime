@@ -1,0 +1,8 @@
+{
+  "cgroup": {
+    "peak_bytes": 95657984,
+    "current_bytes": 42934272,
+    "limit_bytes": 536870912
+  },
+  "OOMKilled": "false"
+}

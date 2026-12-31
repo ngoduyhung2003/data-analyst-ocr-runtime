@@ -1,0 +1,444 @@
+--- R02/unified_live_candidate.py
++++ R03/unified_live_candidate.py
+@@ -783,6 +783,7 @@
+                 'controller_role_id': manifest['controller_role_id'],
+                 'watcher_role_id': manifest['watcher_role_id'],
+                 'journal_path': None,
++                'used_journal_seqs': [],
+                 'status': 'READY_NO_DISPATCH',
+                 'halt_reason': None,
+                 'clock': now,
+@@ -1006,20 +1007,55 @@
+             self._save(c, s)
+             return copy.deepcopy(res)
+ 
+-    def record_post_receipt(self, kind, obj, now, *, lease):
+-        """Mandatory post-exchange receipt validation & binding inside AuthorityStore (P02)."""
++    def _verify_journal_attempt(self, journal_path, seq, *, expected_bucket, expected_method, expected_url, expected_body_bytes, expected_resp_hash):
++        """Query the pinned AttemptJournal directly to verify a CONFIRMED HTTP
++        attempt matches exact bucket, request_hash and response_hash (Q01).
++        """
++        need(journal_path is not None and Path(journal_path).is_file() and not Path(journal_path).is_symlink(), 'JOURNAL_NOT_BOUND')
++        need(type(seq) is int and seq > 0, 'JOURNAL_SEQ_INVALID')
++        expected_req_hash = digest({
++            'method': expected_method,
++            'url': expected_url,
++            'body': expected_body_bytes.hex() if expected_body_bytes is not None else None,
++        })
++        jc = sqlite3.connect(Path(journal_path).as_uri() + '?mode=ro', uri=True, timeout=2, isolation_level=None)
++        try:
++            row = jc.execute(
++                'SELECT bucket, request_hash, state, response_hash FROM attempts WHERE seq=?',
++                (seq,),
++            ).fetchone()
++        finally:
++            jc.close()
++        need(row is not None, 'JOURNAL_ATTEMPT_MISSING')
++        bucket, req_hash, state, resp_hash = row
++        need(bucket == expected_bucket, 'JOURNAL_BUCKET_MISMATCH')
++        need(state == 'CONFIRMED', 'JOURNAL_ATTEMPT_NOT_CONFIRMED')
++        need(req_hash == expected_req_hash, 'JOURNAL_REQUEST_HASH_MISMATCH')
++        need(resp_hash == expected_resp_hash, 'JOURNAL_RESPONSE_HASH_MISMATCH')
++        return True
++
++    def record_post_receipt(self, kind, obj, now, *, lease, journal_seq):
++        """Mandatory journal-bound post-exchange receipt validation (P02/Q01).
++        Verifies a real CONFIRMED AttemptJournal entry exists for `journal_seq`
++        with matching bucket, request_hash and response_hash; rejects reused seqs.
++        """
+         need(kind in ('create', 'result'), 'POST_KIND_INVALID')
+         need(isinstance(obj, dict), 'RECEIPT_TYPE')
++        need(type(journal_seq) is int and journal_seq > 0, 'JOURNAL_SEQ_REQUIRED')
+         need(isinstance(lease, LiveRoleLease), 'CONTROLLER_LEASE_REQUIRED')
+         lease.verify(expected_role='controller', expected_store=self)
+         expected_res_kind = 'ISSUE_POST' if kind == 'create' else 'RESULT_POST'
++        expected_bucket = 'ISSUE_POST' if kind == 'create' else 'COMMENT_POST'
+         with self.tx() as c:
+             s = self._require_active(c, now)
+             res = s['active_reservation']
+             need(isinstance(res, dict) and res.get('kind') == expected_res_kind and res.get('consumed') is True, 'RECEIPT_NO_CONSUMED_RESERVATION')
+             need(res.get('receipt_sha256') is None, 'RECEIPT_ALREADY_RECORDED')
++            used = s.setdefault('used_journal_seqs', [])
++            need(journal_seq not in used, 'JOURNAL_SEQ_REUSED')
+             step = res['step']
+             task = wire_task(self.plan, step)
++            resp_hash = digest({'status': 201, 'data': obj, 'link': ''})
+             if kind == 'create':
+                 n, iid = Publisher._identity(obj)
+                 need(n > 16 and 'pull_request' not in obj and obj.get('state') == 'open' and obj.get('user', {}).get('login') == LOGIN, 'RECEIPT_ISSUE_POLICY')
+@@ -1029,19 +1065,98 @@
+                 if step == 'B':
+                     prev = s['steps'][0]
+                     need(n > prev['issue'] and iid != prev['issue_id'], 'RECEIPT_ISSUE_REPLAY')
++                _, exp_url = route('create')
++                self._verify_journal_attempt(
++                    s['journal_path'], journal_seq,
++                    expected_bucket=expected_bucket, expected_method='POST',
++                    expected_url=exp_url, expected_body_bytes=canonical(exp),
++                    expected_resp_hash=resp_hash,
++                )
+                 r_sha = _issue_receipt_digest(step, n, iid, obj['created_at'], task['task_id'], task['nonce'])
++                res['post_issue'] = n
++                res['post_issue_id'] = iid
++                res['post_created_at'] = obj['created_at']
+             else:
+                 target_n = res['target_issue']
+                 cid = obj.get('id')
+                 need(type(cid) is int and cid > 0 and obj.get('issue_url') == BASE + '/issues/' + str(target_n), 'RECEIPT_COMMENT_TARGET')
+                 need(obj.get('user', {}).get('login') == LOGIN and isinstance(obj.get('body'), str), 'RECEIPT_COMMENT_AUTHOR')
+-                need(digest({'body': obj['body']}) == res['body_sha256'], 'RECEIPT_COMMENT_BODY_MISMATCH')
++                post_body = {'body': obj['body']}
++                need(digest(post_body) == res['body_sha256'], 'RECEIPT_COMMENT_BODY_MISMATCH')
+                 need(obj.get('created_at') == obj.get('updated_at'), 'RECEIPT_COMMENT_EDITED')
+                 timestamp(obj['created_at'])
++                _, exp_url = route('result', issue=target_n)
++                self._verify_journal_attempt(
++                    s['journal_path'], journal_seq,
++                    expected_bucket=expected_bucket, expected_method='POST',
++                    expected_url=exp_url, expected_body_bytes=canonical(post_body),
++                    expected_resp_hash=resp_hash,
++                )
+                 r_sha = _result_receipt_digest(step, target_n, cid, obj['created_at'], res['body_sha256'])
++                res['post_comment_id'] = cid
++                res['post_created_at'] = obj['created_at']
+             res['receipt_sha256'] = r_sha
++            res['post_journal_seq'] = journal_seq
++            res['post_response_hash'] = resp_hash
++            used.append(journal_seq)
+             self._save(c, s)
+             return r_sha
++
++    def record_readback_receipt(self, kind, obj, now, *, lease, journal_seq, issue):
++        """Mandatory journal-bound post-write readback validation (Q01).
++        Requires a CONFIRMED GET AttemptJournal entry with seq > post_journal_seq
++        whose response matches the committed POST receipt.
++        """
++        need(kind in ('issue', 'comments'), 'READBACK_KIND_INVALID')
++        need(type(journal_seq) is int and journal_seq > 0, 'JOURNAL_SEQ_REQUIRED')
++        need(isinstance(lease, LiveRoleLease), 'CONTROLLER_LEASE_REQUIRED')
++        lease.verify(expected_role='controller', expected_store=self)
++        with self.tx() as c:
++            s = self._require_active(c, now)
++            res = s['active_reservation']
++            need(isinstance(res, dict) and res.get('consumed') is True and type(res.get('post_journal_seq')) is int, 'READBACK_NO_POST_RECEIPT')
++            need(journal_seq > res['post_journal_seq'], 'READBACK_BEFORE_POST')
++            used = s.setdefault('used_journal_seqs', [])
++            need(journal_seq not in used, 'JOURNAL_SEQ_REUSED')
++            resp_hash = digest({'status': 200, 'data': obj, 'link': ''})
++            if res['kind'] == 'ISSUE_POST':
++                need(kind == 'issue' and issue == res['post_issue'], 'READBACK_TARGET_MISMATCH')
++                task = wire_task(self.plan, res['step'])
++                exp = _expected_issue_body(task)
++                n, iid = Publisher._identity(obj)
++                need(
++                    n == res['post_issue'] and iid == res['post_issue_id']
++                    and obj.get('created_at') == res['post_created_at']
++                    and obj.get('title') == exp['title'] and obj.get('body') == exp['body']
++                    and obj.get('comments') == 0 and obj.get('state') == 'open',
++                    'READBACK_ISSUE_MISMATCH',
++                )
++                _, exp_url = route('issue', issue=issue)
++            elif res['kind'] == 'RESULT_POST':
++                need(kind == 'comments' and issue == res['target_issue'], 'READBACK_TARGET_MISMATCH')
++                need(isinstance(obj, list) and len(obj) == 1 and isinstance(obj[0], dict), 'READBACK_COMMENT_COUNT')
++                c0 = obj[0]
++                need(
++                    c0.get('id') == res['post_comment_id']
++                    and c0.get('created_at') == res['post_created_at']
++                    and c0.get('issue_url') == BASE + '/issues/' + str(issue)
++                    and digest({'body': c0.get('body', '')}) == res['body_sha256'],
++                    'READBACK_COMMENT_MISMATCH',
++                )
++                _, exp_url = route('comments', issue=issue, page=1)
++            else:
++                raise Invalid('READBACK_UNEXPECTED_RESERVATION')
++            self._verify_journal_attempt(
++                s['journal_path'], journal_seq,
++                expected_bucket='GET', expected_method='GET',
++                expected_url=exp_url, expected_body_bytes=None,
++                expected_resp_hash=resp_hash,
++            )
++            res['readback_journal_seq'] = journal_seq
++            res['readback_response_hash'] = resp_hash
++            used.append(journal_seq)
++            self._save(c, s)
++            return resp_hash
+ 
+     def halt(self, reason, now):
+         with self.tx() as c:
+@@ -1142,6 +1257,25 @@
+                 need(issue > s['steps'][0]['issue'] and iid != s['steps'][0]['issue_id'], 'ISSUE_ORDER_INVALID')
+             exp_rsha = _issue_receipt_digest(step, issue, iid, created, task['task_id'], task['nonce'])
+             need(res.get('receipt_sha256') == exp_rsha, 'ISSUE_RECEIPT_PROOF_MISMATCH')
++            # Q01: Require confirmed POST + subsequent confirmed GET readback in AttemptJournal
++            p_seq = res.get('post_journal_seq')
++            rb_seq = res.get('readback_journal_seq')
++            need(type(p_seq) is int and p_seq > 0 and match(res.get('post_response_hash', ''), r'[a-f0-9]{64}'), 'JOURNAL_POST_RECEIPT_MISSING')
++            need(type(rb_seq) is int and rb_seq > p_seq and match(res.get('readback_response_hash', ''), r'[a-f0-9]{64}'), 'JOURNAL_READBACK_RECEIPT_MISSING')
++            _, create_url = route('create')
++            _, issue_url = route('issue', issue=issue)
++            self._verify_journal_attempt(
++                s['journal_path'], p_seq,
++                expected_bucket='ISSUE_POST', expected_method='POST',
++                expected_url=create_url, expected_body_bytes=canonical(_expected_issue_body(task)),
++                expected_resp_hash=res['post_response_hash'],
++            )
++            self._verify_journal_attempt(
++                s['journal_path'], rb_seq,
++                expected_bucket='GET', expected_method='GET',
++                expected_url=issue_url, expected_body_bytes=None,
++                expected_resp_hash=res['readback_response_hash'],
++            )
+ 
+         elif edge == ('ISSUE_CONFIRMED', 'DISPATCH_ARMED'):
+             slot.rules_ok(ws)
+@@ -1209,11 +1343,32 @@
+             timestamp(c_at)
+             exp_rsha = _result_receipt_digest(step, row['issue'], cid, c_at, res['body_sha256'])
+             need(res.get('receipt_sha256') == exp_rsha, 'RESULT_RECEIPT_PROOF_MISMATCH')
++            # Q01: Require confirmed COMMENT_POST + subsequent confirmed GET comments readback in AttemptJournal
++            p_seq = res.get('post_journal_seq')
++            rb_seq = res.get('readback_journal_seq')
++            need(type(p_seq) is int and p_seq > 0 and match(res.get('post_response_hash', ''), r'[a-f0-9]{64}'), 'JOURNAL_POST_RECEIPT_MISSING')
++            need(type(rb_seq) is int and rb_seq > p_seq and match(res.get('readback_response_hash', ''), r'[a-f0-9]{64}'), 'JOURNAL_READBACK_RECEIPT_MISSING')
+             ap = slot.path(ws, f'{rec.ARCHIVE}/issue-{row["issue"]}.json')
+             need(ap.is_file() and not ap.is_symlink(), 'RESULT_ARCHIVE_MISSING')
+             arch = rec.load_archive(ws, ap, timestamp(now))
+             need(arch['issue'] == row['issue'] and arch['comment_id'] == cid, 'RESULT_ARCHIVE_BINDING_MISMATCH')
+             need(hashlib.sha256(ap.read_bytes()).hexdigest() == a_sha, 'RESULT_ARCHIVE_HASH_MISMATCH')
++            _, _, r_arch = release.validate_evidence(ws, arch, {k: slot.read_json(slot.path(ws, k)) for k in release.LIFE_FILES}, timestamp(now))
++            post_body = {'body': ResultPublisher(None, Redactor(), {}, LOGIN).render(r_arch)}
++            _, res_url = route('result', issue=row['issue'])
++            _, com_url = route('comments', issue=row['issue'], page=1)
++            self._verify_journal_attempt(
++                s['journal_path'], p_seq,
++                expected_bucket='COMMENT_POST', expected_method='POST',
++                expected_url=res_url, expected_body_bytes=canonical(post_body),
++                expected_resp_hash=res['post_response_hash'],
++            )
++            self._verify_journal_attempt(
++                s['journal_path'], rb_seq,
++                expected_bucket='GET', expected_method='GET',
++                expected_url=com_url, expected_body_bytes=None,
++                expected_resp_hash=res['readback_response_hash'],
++            )
+ 
+         elif edge == ('RESULT_CONFIRMED', 'SLOT_CLEARING'):
+             need(reservation.get('issue') == row['issue'], 'CLEARING_RESERVATION_BINDING_INVALID')
+@@ -1387,10 +1542,13 @@
+             need(type(obj) is (list if kind in ('inventory', 'comments') else dict), 'HTTP_SHAPE')
+             if validate is not None:
+                 validate(obj)
+-            # P02: Mandatory receipt binding for POST effects (never caller-optional)
++            resp_hash = digest({'status': status, 'data': obj, 'link': link})
++            self.j.settle(seq, resp_hash)
++            # P02/Q01: Mandatory journal-bound receipt recording AFTER AttemptJournal settles CONFIRMED
+             if method == 'POST':
+-                self.store.record_post_receipt(kind, obj, self.clock(), lease=self.lease)
+-            self.j.settle(seq, digest({'status': status, 'data': obj, 'link': link}))
++                self.store.record_post_receipt(kind, obj, self.clock(), lease=self.lease, journal_seq=seq)
++            self.last_seq = seq
++            self.last_comments_seq = seq if kind == 'comments' else getattr(self, 'last_comments_seq', None)
+             self.trace.append({'seq': seq, 'kind': kind, 'method': method, 'issue': issue, 'status': status})
+             return obj
+         except BaseException as e:
+@@ -1612,6 +1770,7 @@
+             n, i, created = self._issue_check(ack, task)
+             rb = self.t.request('issue', issue=n, validate=lambda r: self._issue_check(r, task, n=n, issue_id=i, count=0))
+             need(self._issue_check(rb, task, n=n, issue_id=i, count=0) == (n, i, created), 'ISSUE_READBACK')
++            self.store.record_readback_receipt('issue', rb, self.clock(), lease=self.lease, journal_seq=self.t.last_seq, issue=n)
+             need(self.t.metered_get(n) == [], 'UNEXPECTED_COMMENT')
+             self.store.transition_step(
+                 step,
+@@ -1706,6 +1865,7 @@
+             record = rec.reconcile(self.workspace, self.t.metered_get, timestamp(self.clock()), release=False)
+             need(record is not None and record['comment_id'] == comment['id'], 'ARCHIVE_COMMENT_MISMATCH')
+             need(record['files'] == files, 'ARCHIVE_SNAPSHOT_CHANGED')
++            self.store.record_readback_receipt('comments', [comment], self.clock(), lease=self.lease, journal_seq=self.t.last_comments_seq, issue=n)
+             ap = slot.path(self.workspace, f'{rec.ARCHIVE}/issue-{n}.json')
+             archive_sha = hashlib.sha256(ap.read_bytes()).hexdigest()
+ 
+--- R02/test_unified_live_candidate.py
++++ R03/test_unified_live_candidate.py
+@@ -881,6 +881,111 @@
+                 with existing_lock(ws / LOCKS[1]):
+                     pass
+ 
++    # ------------------------------------------------------------------
++    # Q01: Journal-Bound Issue & Result Receipt + Readback & Crash Tests
++    # ------------------------------------------------------------------
++    def test_q01_direct_issue_receipt_without_journal_and_without_readback_rejected(self):
++        with tempfile.TemporaryDirectory() as tmp:
++            ws, plan, manifest, store, _, _, _, _ = _setup_session(tmp, activate=True)
++            j = AttemptJournal(Path(tmp) / 'http.db', digest(plan), plan['expires_at'], create=True)
++            store.bind_journal_path(j.path)
++            task_a = wire_task(plan, 'A')
++            body = {'title': '[TASK] ' + task_a['task_id'], 'body': '```agent-bridge-task\n' + dumps(task_a) + '\n```'}
++            iss_a = _issue_obj(plan, 'A', 17, 10017, T0, comments=0)
++            with ulc.LiveRoleLease(ws / LOCKS[0], 'controller', manifest['session_id'], manifest['authority_db_uuid'], store=store) as cl:
++                store.transition_step(
++                    'A', 'NEW', 'ISSUE_RESERVED', T0, lease=cl,
++                    reservation={
++                        'kind': 'ISSUE_POST', 'step': 'A', 'task_id': task_a['task_id'],
++                        'nonce': task_a['nonce'], 'target_issue': None,
++                        'body_sha256': digest(body), 'consumed': False, 'receipt_sha256': None,
++                    },
++                )
++                # Direct receipt recording with 0 journal attempts MUST fail closed
++                store.consume_post_reservation('create', None, body, T0, lease=cl)
++                with self.assertRaisesRegex(Invalid, 'JOURNAL_ATTEMPT_MISSING'):
++                    store.record_post_receipt('create', iss_a, T0, lease=cl, journal_seq=1)
++                self.assertEqual(store.snapshot()['steps'][0]['phase'], 'ISSUE_RESERVED')
++                self.assertEqual(j.status()['counts'], {'GET': 0, 'ISSUE_POST': 0, 'COMMENT_POST': 0})
++
++        with tempfile.TemporaryDirectory() as tmp:
++            # Even with a real confirmed POST in AttemptJournal, missing GET readback blocks ISSUE_CONFIRMED
++            ws, plan, manifest, store, anchor, _, _, _ = _setup_session(tmp, activate=True)
++            task_a = wire_task(plan, 'A')
++            body = {'title': '[TASK] ' + task_a['task_id'], 'body': '```agent-bridge-task\n' + dumps(task_a) + '\n```'}
++            iss_a = _issue_obj(plan, 'A', 17, 10017, T0, comments=0)
++            j = AttemptJournal(Path(tmp) / 'http.db', digest(plan), plan['expires_at'], create=True)
++            wire = ScriptedWire([_reply(201, BASE + '/issues', iss_a)])
++            with ulc.LiveRoleLease(ws / LOCKS[0], 'controller', manifest['session_id'], manifest['authority_db_uuid'], store=store) as cl:
++                t = ulc.UnifiedMeteredTransport(store, j, wire, FAKE_PAT, cl, clock=lambda: T0)
++                store.transition_step(
++                    'A', 'NEW', 'ISSUE_RESERVED', T0, lease=cl,
++                    reservation={
++                        'kind': 'ISSUE_POST', 'step': 'A', 'task_id': task_a['task_id'],
++                        'nonce': task_a['nonce'], 'target_issue': None,
++                        'body_sha256': digest(body), 'consumed': False, 'receipt_sha256': None,
++                    },
++                )
++                t.request('create', body=body)
++                # Reusing POST seq as readback rejected
++                with self.assertRaisesRegex(Invalid, 'READBACK_BEFORE_POST'):
++                    store.record_readback_receipt('issue', iss_a, T0, lease=cl, journal_seq=t.last_seq, issue=17)
++                # Promoting ISSUE_CONFIRMED without confirmed GET readback rejected
++                with self.assertRaisesRegex(Invalid, 'JOURNAL_READBACK_RECEIPT_MISSING'):
++                    store.transition_step(
++                        'A', 'ISSUE_RESERVED', 'ISSUE_CONFIRMED', T0, lease=cl,
++                        clear_reservation=True,
++                        updates={'issue': 17, 'issue_id': 10017, 'issue_created_at': T0},
++                    )
++            # Reopening after crash between POST and readback halts cleanly (no retry)
++            reopened = ulc.AuthorityStore(manifest, plan, anchor=anchor)
++            with self.assertRaisesRegex(Invalid, 'HALT_RECONCILE_REQUIRED'):
++                reopened.check_restart_admission_gate(T1)
++            self.assertEqual(reopened.snapshot()['status'], 'HALT_RECONCILE_REQUIRED')
++
++    def test_q01_result_receipt_without_journal_or_readback_rejected(self):
++        with tempfile.TemporaryDirectory() as tmp:
++            ws, plan, manifest, store, anchor, _, pdir, env = _setup_session(tmp, activate=True)
++            replies_a, _ = _step_wire_replies(plan, 'A', 17, 10017, 50017, _prior_16_issues(), T0, T1, T1)
++            # Keep only begin_step replies (5) + result POST (1), omit readback GETs
++            s_def = plan['steps'][0]
++            result_obj = expected_wire(s_def, T1)
++            body_text = ResultPublisher(None, Redactor(), {}, LOGIN).render(result_obj)
++            post_body = {'body': body_text}
++            com = _comment_obj(17, 50017, body_text, T1)
++            wire = ScriptedWire(replies_a[:5] + [_reply(201, BASE + '/issues/17/comments', com)])
++            j = AttemptJournal(Path(tmp) / 'http.db', digest(plan), plan['expires_at'], create=True)
++            with ulc.LiveRoleLease(ws / LOCKS[0], 'controller', manifest['session_id'], manifest['authority_db_uuid'], store=store) as cl, \
++                 ulc.LiveRoleLease(ws / LOCKS[1], 'watcher', manifest['session_id'], manifest['authority_db_uuid'], store=store) as wl:
++                t = ulc.UnifiedMeteredTransport(store, j, wire, FAKE_PAT, cl, clock=lambda: T1)
++                ctrl = ulc.UnifiedController(manifest, plan, store=store, transport=t, lease=cl, clock=lambda: T1)
++                watch = ulc.UnifiedWatcher(manifest, plan, pdir, store=store, lease=wl, env=env, which=lambda _: 'agentapi', clock=lambda: T1)
++                ctrl.begin_step('A')
++                watch.dispatch_step('A', dispatch_adapter=_synthetic_dispatch_adapter(plan, T1))
++                task_a = wire_task(plan, 'A')
++                store.transition_step(
++                    'A', 'STOP_VERIFIED', 'RESULT_POST_RESERVED', T1, lease=cl,
++                    reservation={
++                        'kind': 'RESULT_POST', 'step': 'A', 'issue': 17,
++                        'task_id': task_a['task_id'], 'nonce': task_a['nonce'],
++                        'target_issue': 17, 'body_sha256': digest(post_body),
++                        'consumed': False, 'receipt_sha256': None,
++                    },
++                )
++                # Real POST settles in journal, but NO GET comments readback follows
++                t.request('result', issue=17, body=post_body)
++                with self.assertRaisesRegex(Invalid, 'JOURNAL_READBACK_RECEIPT_MISSING'):
++                    store.transition_step(
++                        'A', 'RESULT_POST_RESERVED', 'RESULT_CONFIRMED', T1, lease=cl,
++                        clear_reservation=True,
++                        updates={'comment_id': 50017, 'comment_created_at': T1, 'archive_sha256': 'a' * 64},
++                    )
++            # Restart after crash between result POST and readback -> HALT_RECONCILE_REQUIRED
++            reopened = ulc.AuthorityStore(manifest, plan, anchor=anchor)
++            with self.assertRaisesRegex(Invalid, 'HALT_RECONCILE_REQUIRED'):
++                reopened.check_restart_admission_gate(T2)
++            self.assertEqual(reopened.snapshot()['status'], 'HALT_RECONCILE_REQUIRED')
++
+ 
+ if __name__ == '__main__':
+     unittest.main()
+--- R02/UNIFIED_LIVE_RUNBOOK_F09.md
++++ R03/UNIFIED_LIVE_RUNBOOK_F09.md
+@@ -1,4 +1,4 @@
+-# F09 — CUTOVER & ROLLBACK RUNBOOK (R02 — READY-ONLY, NOT EXECUTED)
++# F09 — CUTOVER & ROLLBACK RUNBOOK (R03 — READY-ONLY, NOT EXECUTED)
+ 
+ > **Trạng thái**: Chỉ là quy trình chuẩn bị (`READY_ONLY`). Không thực hiện cutover, không sửa `sidecar.json` hoặc Task Scheduler trong nhiệm vụ này.
+ > **Phân biệt bắt buộc (P03)**:
+@@ -12,21 +12,30 @@
+ 3. **Không có hội thoại in-flight**: Không có hội thoại `ab7-slot-once` nào ở trạng thái `RUN_STATE_RUNNING`.
+ 4. **Nếu không idle → ABORT & RECONCILE**: Dừng ngay quy trình cutover, không xóa tệp, thực hiện đối soát thủ công.
+ 
+-## 2. Bounded Graceful Stop & Dựng hàng rào chống khởi chạy lại (Fence)
+-> **Lưu ý về năng lực nền tảng**: Antigravity không cung cấp CLI/RPC chính thức để dừng Sidecar; sự khác biệt giữa Stop và Pause trên UI cần Owner xác minh bằng PID thực tế (`PENDING_OWNER_UI_VERIFICATION`). **Cấm chờ mù quáng (no blind wait) và cấm kill cưỡng bức mù quáng (no blind kill).**
++## 2. Q02 — Dừng Worker Legacy có kiểm soát & Dựng hàng rào chống khởi chạy lại (Fence)
++> **Bằng chứng mã nguồn (`AB84_LOOP_SERVICE.py`, dòng 260–279)**: Hàm `worker(root, once=False)` giữ `rec.lock(root)` suốt vòng lặp vô hạn `while True:` (`time.sleep(60)`) và **chỉ thoát khi `once=True` hoặc có ngoại lệ**. Nó **KHÔNG tự thoát** khi queue idle, hết permit, hay khi Disable Task Scheduler.
++> **Phân biệt bắt buộc**:
++> - **Disable Task Scheduler** (`Disable-ScheduledTask`): chỉ dựng hàng rào ngăn lần khởi chạy tương lai; **không** làm dừng tiến trình Worker đang chạy.
++> - **Dừng tiến trình Worker đang chạy**: bắt buộc thực hiện bằng thao tác dừng có kiểm soát được **Owner phê duyệt riêng** sau khi đã xác minh trạng thái idle.
++> - **Năng lực nền tảng còn mở**: Antigravity không có CLI/RPC chính thức để dừng Sidecar; Stop vs Pause trên UI cần xác minh bằng PID thực tế (`PENDING_OWNER_UI_VERIFICATION`). **Cấm chờ mù quáng và cấm kill cưỡng bức mù quáng.**
+ 
+-1. **Tắt Task Scheduler intake/restart (Fence #1)**:
+-   - Vô hiệu hóa (Disable) tác vụ `AI_AGENT_BRIDGE_RUNTIME_SERVICE` và xác minh trạng thái `Disabled`.
+-2. **Bounded Graceful Stop cho Worker cũ (Timeout cố định: 90 giây)**:
+-   - Ghi nhận PID Worker hiện hành (nếu đang chạy) và chờ Worker hoàn tất vòng lặp đọc/nhả khóa trong tối đa **90 giây** (kiểm tra mỗi 5 giây bằng `Get-Process`).
+-   - **Nếu hết 90 giây mà PID Worker chưa thoát → ABORT CUTOVER NGAY** (không `Stop-Process -Force` mù quáng, giữ nguyên trạng thái và báo Owner điều tra).
+-3. **Bounded Graceful Stop cho Sidecar `ab7-slot-once` qua Owner UI (Timeout cố định: 60 giây)**:
++1. **Xác minh Idle trước khi dừng (Pre-Stop Gate)**:
++   - Xác minh `permit.json` không tồn tại hoặc đã hết hạn, `0` tệp active slot, `pending=0` trong `state/AB84_loop_service`, `0` hội thoại in-flight.
++   - **Nếu không idle → HALT & ABORT CUTOVER NGAY** (không dừng Worker khi đang xử lý chu kỳ `cycle()`).
++2. **Định danh chính xác PID Worker & Dựng Fence #1 (Disable Scheduler)**:
++   - Xác định đúng PID có `CommandLine` khớp `AB84_LOOP_SERVICE.py worker` (cấm nhắm nhầm tiến trình Python khác).
++   - Chạy `Disable-ScheduledTask -TaskName 'AI_AGENT_BRIDGE_RUNTIME_SERVICE'` và xác minh trạng thái `Disabled`.
++3. **Dừng Worker có kiểm soát (Owner-Approved Bounded Stop — Timeout 30 giây)**:
++   - Sau khi xác nhận lại trạng thái idle và được **Owner phê duyệt riêng**, thực thi `Stop-ScheduledTask -TaskName 'AI_AGENT_BRIDGE_RUNTIME_SERVICE'` để gửi yêu cầu dừng tiến trình tác vụ đã đăng ký.
++   - Theo dõi đúng PID Worker đã ghi nhận trong tối đa **30 giây** (kiểm tra mỗi 2 giây).
++   - **Nếu hết 30 giây mà PID Worker chưa thoát → HALT & ABORT CUTOVER NGAY** (không tự ý `Stop-Process -Force` mù quáng, báo Owner kiểm tra thủ công).
++4. **Dừng Sidecar `ab7-slot-once` qua Owner UI (Timeout 60 giây)**:
+    - Owner mở **Automations Dashboard** (`sidecar://dashboard`) và dừng/Pause `ab7-slot-once`.
+    - **Pause đơn lẻ là không đủ**: kiểm tra PID tiến trình Python của Sidecar trong tối đa **60 giây**.
+-   - **Nếu hết 60 giây mà PID Sidecar chưa thoát → ABORT CUTOVER NGAY** (không kill mù quáng, không sửa `sidecar.json`).
+-4. **Kiểm chứng Quiescence & Sao lưu**:
+-   - Xác minh 0 tiến trình Worker cũ và 0 tiến trình Sidecar cũ đang chạy; cả 2 tệp khóa gốc (`state/AB7_slot_recycle.lock`, `state/AB74_runtime_service/watch.lock`) tồn tại, không bị thay thế và đang rảnh.
+-   - Xác minh `state/AB84_loop_service` (checkpoint Issue `#16` nguyên vẹn, không có `halt.json` hay `staging`).
++   - **Nếu hết 60 giây mà PID Sidecar chưa thoát → HALT & ABORT CUTOVER NGAY** (không kill mù quáng, không sửa `sidecar.json`).
++5. **Kiểm chứng Quiescence, `halt.json` & Sao lưu**:
++   - Xác minh `0` PID Worker cũ và `0` PID Sidecar cũ đang chạy; cả 2 tệp khóa gốc (`state/AB7_slot_recycle.lock`, `state/AB74_runtime_service/watch.lock`) tồn tại, không bị thay thế và đang rảnh.
++   - Kiểm tra `state/AB84_loop_service`: không có `halt.json` hay `staging` (nếu `halt.json` xuất hiện do ngoại lệ lúc dừng → **HALT & RECONCILE**), checkpoint Issue `#16` nguyên vẹn.
+    - Sao lưu nguyên trạng `sidecar.json`, XML Task Scheduler và lưu SHA-256 từng bản sao lưu.
+    - Duy trì fence: giữ Task Scheduler ở trạng thái `Disabled` cho đến khi hoàn tất cutover hoặc rollback an toàn.
+ 
+--- R02/UNIFIED_LIVE_ARCHITECTURE_AND_ERROR_REGISTRY.md
++++ R03/UNIFIED_LIVE_ARCHITECTURE_AND_ERROR_REGISTRY.md
+@@ -1,4 +1,4 @@
+-# UNIFIED LIVE CANDIDATE R02 — ARCHITECTURE, STATE MAP, GET BUDGET & ERROR REGISTRY
++# UNIFIED LIVE CANDIDATE R03 — ARCHITECTURE, STATE MAP, GET BUDGET & ERROR REGISTRY
+ 
+ ## 1. Route Allowlist & Measured Mock GET Path (R05 / F06 / F07)
+ Mọi gọi HTTP (kể cả `rec.reconcile` và `release.release`) đi qua duy nhất `UnifiedMeteredTransport`, gắn chặt với `AuthorityStore`, `LiveRoleLease(role='controller')` và đường dẫn `AttemptJournal` đã ghim (cấm thay journal mới giữa phiên):
+@@ -56,6 +56,10 @@
+ | `RESERVATION_ALREADY_CONSUMED` | P02 | Chặn POST lần 2 trên cùng reservation TRƯỚC `ScriptedWire.exchange` (kể cả sau lỗi uncertain) |
+ | `RESERVATION_BODY_MISMATCH` / `RESERVATION_TARGET_MISMATCH` | P02 | Chặn POST sai nội dung body hoặc sai target issue TRƯỚC `ScriptedWire.exchange` |
+ | `RECEIPT_ISSUE_BODY_MISMATCH` / `RECEIPT_COMMENT_BODY_MISMATCH` | P02 | Validation bắt buộc receipt sau POST (chặn wrong-step receipt) |
++| `JOURNAL_ATTEMPT_MISSING` / `JOURNAL_ATTEMPT_NOT_CONFIRMED` | Q01 | Chặn ghi receipt khi không có dòng `CONFIRMED` trong `AttemptJournal` |
++| `JOURNAL_BUCKET_MISMATCH` / `JOURNAL_REQUEST_HASH_MISMATCH` / `JOURNAL_RESPONSE_HASH_MISMATCH` | Q01 | Chặn receipt không khớp bucket, request hoặc response trong `AttemptJournal` |
++| `JOURNAL_SEQ_REUSED` / `READBACK_BEFORE_POST` | Q01 | Chặn tái sử dụng `seq` journal hoặc readback trước POST |
++| `JOURNAL_POST_RECEIPT_MISSING` / `JOURNAL_READBACK_RECEIPT_MISSING` | Q01 | Chặn xác nhận `ISSUE_CONFIRMED`/`RESULT_CONFIRMED` khi thiếu POST hoặc GET readback đã xác nhận trong `AttemptJournal` |
+ | `REAL_ADAPTER_DISABLED` | F01 | Chặn bật real adapter trước khi có xác minh độc lập |
+ 
+ ## 4. Threat Model & Remaining LIVE Gates

@@ -1,0 +1,69 @@
+{
+  "ack": {
+    "ack_id": "ACK-67b19d53485df32a1bf73109",
+    "acknowledged_at": "2026-12-24T05:00:00Z",
+    "archive_bundle_sha256": "248de51c9c0f2e5bde7142b49311607c5e0236b761f098a16219059a58345d23",
+    "callback_id": "CBK-0116828b7a85847232ee73a0",
+    "dispatch_authorized": true,
+    "execution_mode": "R04_LIVE_BOUNDED",
+    "idempotent_replay": false,
+    "live_authorized": true,
+    "result_sha256": "070b3b111fe89827f6ae9eb9fd652c05cf3a24678d35a3a430b97f498b23538d",
+    "state": "ACKNOWLEDGED",
+    "task_id": "SYNTH-R021-OK-01",
+    "terminal_state": "COMPLETE"
+  },
+  "guard_proof": {
+    "agentapi_blocked": true,
+    "guard_path": "D:\\AI-SYSTEM\\AB84D_SUPERVISOR_CALLBACK_ADAPTER_R02_1\\offline_test_guard\\sitecustomize.py",
+    "guard_sha256": "7a1c2b28fc82a4847d9f3b7aacdd417220d8126c672dc37521347a8b203ecab7",
+    "guard_verified": true,
+    "socket_blocked": true
+  },
+  "journal": [
+    {
+      "at": "2026-12-24T05:00:00Z",
+      "callback_id": "CBK-0116828b7a85847232ee73a0",
+      "detail": "070b3b111fe89827f6ae9eb9fd652c05cf3a24678d35a3a430b97f498b23538d",
+      "event": "CALLBACK_PERSISTED",
+      "seq": 1,
+      "task_id": "SYNTH-R021-OK-01"
+    },
+    {
+      "at": "2026-12-24T05:00:00Z",
+      "callback_id": "CBK-0116828b7a85847232ee73a0",
+      "detail": "070b3b111fe89827f6ae9eb9fd652c05cf3a24678d35a3a430b97f498b23538d",
+      "event": "CALLBACK_VERIFIED",
+      "seq": 2,
+      "task_id": "SYNTH-R021-OK-01"
+    },
+    {
+      "at": "2026-12-24T05:00:00Z",
+      "callback_id": "CBK-0116828b7a85847232ee73a0",
+      "detail": "ACK-67b19d53485df32a1bf73109",
+      "event": "CALLBACK_ACKNOWLEDGED",
+      "seq": 3,
+      "task_id": "SYNTH-R021-OK-01"
+    }
+  ],
+  "live06_four_archives_on_disk_verified": true,
+  "readback": {
+    "ack_id": null,
+    "acknowledged_at": null,
+    "archive_bundle_sha256": "248de51c9c0f2e5bde7142b49311607c5e0236b761f098a16219059a58345d23",
+    "authorization_origin": "R04_AUTHORITY_DB_LIVE_BOUNDED",
+    "callback_id": "CBK-0116828b7a85847232ee73a0",
+    "candidate_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "dispatch_authorized": true,
+    "execution_mode": "R04_LIVE_BOUNDED",
+    "live_authorized": true,
+    "permit_id": "PRM-LIVEPROV000001",
+    "plan_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "result_sha256": "070b3b111fe89827f6ae9eb9fd652c05cf3a24678d35a3a430b97f498b23538d",
+    "session_id": "52cb1b20-12ab-47e2-ac7b-85d44dffc270",
+    "state": "CALLBACK_RECEIVED",
+    "task_id": "SYNTH-R021-OK-01",
+    "terminal_state": "COMPLETE",
+    "verified": true
+  }
+}

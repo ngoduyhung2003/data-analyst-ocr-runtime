@@ -1,0 +1,33 @@
+{
+  "actual": {
+    "canonical_anchor_sha256": "4cbbcf36656f8d102611214a41a2cff93b45fbc4cbadb7acc74afc9c81018cd0",
+    "canonical_provenance_db_sha256": "31cc4d7a74c2328759a82a8b4c9c59c333b5a4b782e980262d546c822b4e97c5",
+    "canonical_trusted_pin_sha256": "f0693c7a10b3e424d27231a26200a3a9ec4590ec6a11f2c76fbda9f491b3ef9e",
+    "r04_zip_sha256": "a146d401c1c580e1efb8cadaa2512375b6b18cb73bfc7cd412c84eac29f06151",
+    "r05_1_extra_files": [],
+    "r05_1_manifest_entry_count": 262,
+    "r05_1_manifest_sha256": "bf46c4342760d984e79b43eac2f560cce5d7074be1f2bbf095a64598724db3da",
+    "r05_1_missing_files": [],
+    "r05_1_pycache_dirs": [],
+    "r05_1_zip_sha256": "e12efb2b7eb84596434d7bee893d879f9e2bdae207447f99e8d87bd6c0c7ca5b",
+    "trusted_authority_root_exists": false
+  },
+  "all_immutability_checks_passed": true,
+  "expected": {
+    "canonical_anchor_sha256": "4cbbcf36656f8d102611214a41a2cff93b45fbc4cbadb7acc74afc9c81018cd0",
+    "canonical_provenance_db_sha256": "31cc4d7a74c2328759a82a8b4c9c59c333b5a4b782e980262d546c822b4e97c5",
+    "canonical_trusted_pin_sha256": "f0693c7a10b3e424d27231a26200a3a9ec4590ec6a11f2c76fbda9f491b3ef9e",
+    "r04_zip_sha256": "a146d401c1c580e1efb8cadaa2512375b6b18cb73bfc7cd412c84eac29f06151",
+    "r05_1_manifest_sha256": "bf46c4342760d984e79b43eac2f560cce5d7074be1f2bbf095a64598724db3da",
+    "r05_1_zip_sha256": "e12efb2b7eb84596434d7bee893d879f9e2bdae207447f99e8d87bd6c0c7ca5b"
+  },
+  "mismatches": [],
+  "new_artifact_hashes": {
+    "SOURCE_DIFF_SESSION_PREP_R01.patch": "d7a6561bd724cabb1a0aa383bbe65886b9132fac69a5f2d8d6e29a6ec25513a6",
+    "prepare_proposal_bound_r05_session.py": "8d7a5da445c15c9b2f0fe7b82e5a57cf0ee9a53a0409d42e4675f7507495d196",
+    "test_prepare_proposal_bound_r05_session.log": "2b39d550250c9bc3c50e4b0120792dabf6ef885b5639cd0ef83f2147fa62b292",
+    "test_prepare_proposal_bound_r05_session.py": "310b8e0cf55c8816ffa8bf692e3460e41f2e5ff3c3e6f1f12c729ce949d7d361"
+  },
+  "r05_1_candidate_modified": false,
+  "task_id": "AB84D-R05-1-SESSION-PREP-R01"
+}

@@ -1,0 +1,25 @@
+test_01_correct_linear (test_dimension_consistency.Pilot.test_01_correct_linear) ... ok
+test_02_158_display_160 (test_dimension_consistency.Pilot.test_02_158_display_160) ... ok
+test_03_forged_witness (test_dimension_consistency.Pilot.test_03_forged_witness) ... ok
+test_04_same_length_wrong_place (test_dimension_consistency.Pilot.test_04_same_length_wrong_place) ... ok
+test_05_matching_override_review (test_dimension_consistency.Pilot.test_05_matching_override_review) ... ok
+test_06_dimension_scale_review (test_dimension_consistency.Pilot.test_06_dimension_scale_review) ... ok
+test_07_no_units (test_dimension_consistency.Pilot.test_07_no_units) ... ok
+test_08_projected_line (test_dimension_consistency.Pilot.test_08_projected_line) ... ok
+test_09_aligned (test_dimension_consistency.Pilot.test_09_aligned) ... ok
+test_10_diameter (test_dimension_consistency.Pilot.test_10_diameter) ... ok
+test_11_radius (test_dimension_consistency.Pilot.test_11_radius) ... ok
+test_12_wrong_circle_center (test_dimension_consistency.Pilot.test_12_wrong_circle_center) ... ok
+test_13_wrong_circle_radius (test_dimension_consistency.Pilot.test_13_wrong_circle_radius) ... ok
+test_14_hash_mismatch (test_dimension_consistency.Pilot.test_14_hash_mismatch) ... ok
+test_15_missing_binding (test_dimension_consistency.Pilot.test_15_missing_binding) ... ok
+test_16_unmapped_not_accepted (test_dimension_consistency.Pilot.test_16_unmapped_not_accepted) ... ok
+test_17_wrong_plane (test_dimension_consistency.Pilot.test_17_wrong_plane) ... ok
+test_18_invalid_tol (test_dimension_consistency.Pilot.test_18_invalid_tol) ... ok
+test_19_duplicate_binding (test_dimension_consistency.Pilot.test_19_duplicate_binding) ... ok
+test_20_tolerance_text (test_dimension_consistency.Pilot.test_20_tolerance_text) ... ok
+
+----------------------------------------------------------------------
+Ran 20 tests in 0.196s
+
+OK

@@ -1,0 +1,47 @@
+{
+  "policyVersion": "1.2.0-r02-offline-candidate",
+  "baselineDoc": "agy-customizations/docs/hooks.md",
+  "baselineSha256": "2C3603854BCFD8E662CD44D2C1DDECB8621F2A65D5E823BAACE037588198DF5A",
+  "maxInputBytes": 65536,
+  "boundedStdinReadBytes": 65537,
+  "strictUtf8Decode": true,
+  "supportedEvents": ["PreToolUse", "PostToolUse"],
+  "requireExplicitHookEventName": true,
+  "rejectDuplicateJsonKeys": true,
+  "decisions": ["allow", "deny", "force_ask"],
+  "defaultDecision": "deny",
+  "forbiddenOutputFields": ["permissionOverrides", "overwrite"],
+  "toolAllowlist": {
+    "read_file": {
+      "requiredArgs": ["Path"],
+      "allowedArgs": ["Path"],
+      "allowedTargets": ["fixtures/sample_fixture.json"]
+    },
+    "write_file": {
+      "requiredArgs": ["Path", "Content"],
+      "allowedArgs": ["Path", "Content"],
+      "allowedTargets": [
+        "sandbox_out/out.txt",
+        "sandbox_out/owner_approval_required.txt"
+      ],
+      "ownerApprovalTargets": [
+        "sandbox_out/owner_approval_required.txt"
+      ]
+    }
+  },
+  "postToolUseReasonCodes": [
+    "POST_TOOL_USE_TOOL_ERROR_OBSERVED",
+    "POST_TOOL_USE_NO_ERROR_OBSERVED",
+    "POST_TOOL_USE_INVALID_PAYLOAD"
+  ],
+  "evidenceLogFields": [
+    "timestamp",
+    "hookEventName",
+    "toolCallIdHash",
+    "toolName",
+    "decision",
+    "policyRuleId",
+    "reasonCode",
+    "policyVersion"
+  ]
+}

@@ -1,0 +1,348 @@
+--- a/r14/coordinate_binder.py
++++ b/r16/deploy/coordinate_binder.py
+@@ -31,7 +31,7 @@
+ from statistics import median
+ from typing import Any
+ 
+-BINDER_SCHEMA_VERSION = "b-financial-table-binder-r08-da03-v1"
++BINDER_SCHEMA_VERSION = "b-financial-table-binder-r16-da03-v1"
+ 
+ # Strict integer token parser: plain digits, Vietnamese dot thousands, or comma thousands,
+ # optionally signed with leading '-' or accounting parentheses '(...)'.
+@@ -170,9 +170,9 @@
+ 
+ def load(path: str | Path) -> list[dict[str, Any]]:
+     out: list[dict[str, Any]] = []
+-    with open(path, encoding="utf-8") as f:
+-        for i, r in enumerate(csv.DictReader(f, delimiter="\t"), 2):
+-            if r["level"] != "5" or not r["text"].strip():
++    with open(path, encoding="utf-8", errors="replace", newline="") as f:
++        for i, r in enumerate(csv.DictReader(f, delimiter="\t", quoting=csv.QUOTE_NONE), 2):
++            if r.get("level") != "5" or not (r.get("text") or "").strip():
+                 continue
+             x, y, w, h = map(int, (r["left"], r["top"], r["width"], r["height"]))
+             out.append(
+@@ -678,9 +678,16 @@
+ 
+ 
+ # Observed form/header profiles, not a legal-form registry.
+-# Only these explicit pairs are supported (preserved verbatim from RES-DA03 DA03-F01).
+-_ASSET_PROFILES = {("b01-dn", "200/2014/tt-btc"): "270",
+-                   ("b01a-dn", "99/2025/tt-btc"): "280"}
++# Only these explicit (form, regime) pairs are supported (DA03-F01 + consolidated /HN forms).
++# Both explicit form code AND explicit circular declaration are strictly required.
++_ASSET_PROFILES = {
++    ("b01-dn", "200/2014/tt-btc"): "270",
++    ("b01-dn/hn", "200/2014/tt-btc"): "270",
++    ("b01a-dn", "200/2014/tt-btc"): "270",
++    ("b01a-dn/hn", "200/2014/tt-btc"): "270",
++    ("b01a-dn", "99/2025/tt-btc"): "280",
++    ("b01a-dn/hn", "99/2025/tt-btc"): "280",
++}
+ _DATE_TEXT = r"(\d{1,2})\s*(?:thang|[./-])\s*(\d{1,2})\s*(?:nam|[./-])\s*(\d{4})"
+ 
+ 
+@@ -711,8 +718,11 @@
+                 continue
+             hits = []
+             if re.match(r"^mau so\b", f):
+-                m = re.match(r"^mau so\s*:?\s*(b\s*0?1a?\s*-\s*dn)\s*$", f)
++                m = re.match(r"^mau so\s*:?\s*(b\s*0?1a?\s*-\s*dn(?:\s*/\s*hn)?)\s*$", f)
+                 forms.add(re.sub(r"\s+", "", m[1]) if m else "UNSUPPORTED")
++                hits.append("FORM")
++            elif re.fullmatch(r"b\s*0?1a?\s*-\s*dn(?:\s*/\s*hn)?", f):
++                forms.add(re.sub(r"\s+", "", f))
+                 hits.append("FORM")
+             if re.search(r"\bthong tu\b", f) and re.search(r"\btt\s*-\s*btc\b", f):
+                 ms = re.findall(r"\b(\d+\s*/\s*\d{4}\s*/\s*tt\s*-\s*btc)\b", f)
+@@ -1605,6 +1615,153 @@
+     return res
+ 
+ 
++def _refine_column_bounds_from_geometry(
++    words: list[dict[str, Any]],
++    cols: list[dict[str, Any]],
++    left_guard: float,
++    header_bottom: float,
++    h_med: float,
++    default_bounds: list[tuple[float, float]],
++    *,
++    skew_slope: float = 0.0,
++) -> tuple[list[tuple[float, float]], dict[str, Any]]:
++    """Refine numeric column boundaries using right-aligned numeric clustering and whitespace valleys.
++
++    Solves left-edge clipping on right-aligned borderless tables where a narrow right-aligned header
++    (e.g., 'Số cuối kỳ') sits to the right of wide 13–15 digit numbers below it, while failing closed
++    to `default_bounds` whenever clusters are sparse (< 2 tokens/col), overlapping, or ambiguous
++    (so single-row straddling tokens remain strictly rejected).
++    """
++    k = len(cols)
++    if k < 2:
++        return default_bounds, {"mode": "HEADER_MIDPOINT_DEFAULT", "reason": "COL_COUNT_LT_2"}
++
++    col_centers = [(c["x0"] + c["x1"]) / 2.0 for c in cols]
++    min_step = min(col_centers[i + 1] - col_centers[i] for i in range(k - 1))
++    if min_step <= 0:
++        return default_bounds, {"mode": "HEADER_MIDPOINT_DEFAULT", "reason": "NON_MONOTONIC_COLS"}
++
++    # Collect genuine multi-digit formatted numeric tokens below header and right of left_guard.
++    # Exclude small 1-3 digit row/note codes by requiring thousands separator or >= 4 digits.
++    num_toks = [
++        t for t in words
++        if t["y"] > header_bottom
++        and t["x"] > left_guard
++        and parse(t["text"]) is not None
++        and (
++            "." in t["text"]
++            or "," in t["text"]
++            or len(re.sub(r"[^0-9]", "", t["text"])) >= 4
++        )
++    ]
++    if len(num_toks) < 2 * k:
++        return default_bounds, {
++            "mode": "HEADER_MIDPOINT_DEFAULT",
++            "reason": "INSUFFICIENT_NUMERIC_TOKENS",
++            "numeric_token_count": len(num_toks),
++        }
++
++    # 1D clustering on deskewed right edge x1 (tight right-alignment in accounting tables).
++    # Tolerance is bounded strictly below a third of inter-column spacing so adjacent columns cannot merge.
++    x1_tol = min(max(1.8 * h_med, 35.0), min_step * 0.28)
++
++    def _x1_eff(t: dict[str, Any]) -> float:
++        return (t["x"] + t["w"]) + skew_slope * (cy(t) - header_bottom)
++
++    ordered = sorted(num_toks, key=_x1_eff)
++    clusters: list[list[dict[str, Any]]] = []
++    for t in ordered:
++        xe = _x1_eff(t)
++        if not clusters or (xe - _x1_eff(clusters[-1][0])) > x1_tol:
++            clusters.append([t])
++        else:
++            clusters[-1].append(t)
++
++    # Keep only corroborated vertical clusters (>= 2 numeric tokens each)
++    strong = [cl for cl in clusters if len(cl) >= 2]
++    if len(strong) != k:
++        return default_bounds, {
++            "mode": "HEADER_MIDPOINT_DEFAULT",
++            "reason": "CLUSTER_COUNT_MISMATCH",
++            "strong_cluster_count": len(strong),
++            "expected_columns": k,
++        }
++
++    envelopes: list[dict[str, Any]] = []
++    for idx, cl in enumerate(strong):
++        min_x0 = min(t["x"] for t in cl)
++        max_x1 = max(t["x"] + t["w"] for t in cl)
++        med_x1 = median(t["x"] + t["w"] for t in cl)
++        c = cols[idx]
++        # Each cluster must geometrically align with its corresponding header column:
++        # header interval [c.x0, c.x1] must overlap or sit within 0.35 * min_step of cluster envelope.
++        if c["x1"] < min_x0 - min_step * 0.35 or c["x0"] > max_x1 + min_step * 0.35:
++            return default_bounds, {
++                "mode": "HEADER_MIDPOINT_DEFAULT",
++                "reason": "CLUSTER_HEADER_MISALIGNED",
++                "column_index": idx,
++            }
++        envelopes.append({
++            "column_index": idx,
++            "role": c["role"],
++            "count": len(cl),
++            "min_x0": min_x0,
++            "max_x1": max_x1,
++            "median_x1": round(med_x1, 1),
++        })
++
++    # Fail-closed separation check: strictly positive horizontal whitespace valleys between
++    # left_guard -> col[0] and every adjacent pair col[i] -> col[i+1].
++    min_valley = max(4.0, 0.15 * h_med)
++    if envelopes[0]["min_x0"] - left_guard < min_valley:
++        return default_bounds, {
++            "mode": "HEADER_MIDPOINT_DEFAULT",
++            "reason": "LEFT_GUARD_OVERLAP",
++            "envelopes": envelopes,
++        }
++    for i in range(k - 1):
++        if envelopes[i + 1]["min_x0"] - envelopes[i]["max_x1"] < min_valley:
++            return default_bounds, {
++                "mode": "HEADER_MIDPOINT_DEFAULT",
++                "reason": "ADJACENT_CLUSTER_OVERLAP",
++                "pair": [i, i + 1],
++                "envelopes": envelopes,
++            }
++
++    # Build refined bounds respecting right-aligned accounting geometry:
++    # Numbers are right-aligned and grow LEFTWARD on wider rows (including continuation pages),
++    # so the inter-column split hugs col[i].max_x1 + bounded_pad rather than drifting rightward
++    # when col[i+1] happens to contain narrower numbers on the header page.
++    refined: list[tuple[float, float]] = []
++    splits: list[float] = []
++    for i in range(k - 1):
++        gap = envelopes[i + 1]["min_x0"] - envelopes[i]["max_x1"]
++        pad = min(0.45 * gap, max(0.6 * h_med, 14.0))
++        splits.append(envelopes[i]["max_x1"] + pad)
++    for i in range(k):
++        if i == 0:
++            # Never tighten past left_guard; expand leftward to protect wide numbers in col 0
++            c_left = min(default_bounds[0][0], (left_guard + envelopes[0]["min_x0"]) / 2.0)
++            c_left = max(left_guard + 1.0, c_left)
++        else:
++            c_left = splits[i - 1]
++        if i == k - 1:
++            c_right = max(default_bounds[-1][1], envelopes[-1]["max_x1"] + max(1.0 * h_med, 15.0))
++        else:
++            c_right = splits[i]
++        if c_right <= c_left:
++            return default_bounds, {"mode": "HEADER_MIDPOINT_DEFAULT", "reason": "INVALID_REFINED_SPAN"}
++        refined.append((c_left, c_right))
++
++    return refined, {
++        "mode": "RIGHT_ALIGNED_CLUSTER_VALLEY",
++        "numeric_token_count": len(num_toks),
++        "x1_tolerance": round(x1_tol, 2),
++        "envelopes": envelopes,
++        "valleys": [[round(l, 1), round(r, 1)] for l, r in refined],
++    }
++
++
+ def _detect_header_with_reason(
+     words: list[dict[str, Any]],
+     *,
+@@ -1634,10 +1791,27 @@
+     avg_step = (col_centers[-1] - col_centers[0]) / max(1, len(cols) - 1)
+     amount_right = cols[-1]["x1"] + max(1.5 * h_med, avg_step * 0.35)
+ 
++    header_bottom = max(
++        [c["y1"] for c in cols]
++        + [code_anc["y"] + code_anc["h"]]
++        + ([note_anc["y"] + note_anc["h"]] if note_anc else [])
++    )
++
++    default_bounds: list[tuple[float, float]] = []
++    for idx in range(len(cols)):
++        c_left = amount_left if idx == 0 else (col_centers[idx - 1] + col_centers[idx]) / 2.0
++        c_right = amount_right if idx == len(cols) - 1 else (col_centers[idx] + col_centers[idx + 1]) / 2.0
++        default_bounds.append((c_left, c_right))
++
++    refined_bounds, col_geom = _refine_column_bounds_from_geometry(
++        words, cols, left_guard, header_bottom, h_med, default_bounds, skew_slope=slope
++    )
++    amount_left = refined_bounds[0][0]
++    amount_right = refined_bounds[-1][1]
++
+     columns_meta: list[dict[str, Any]] = []
+     for idx, c in enumerate(cols):
+-        c_left = amount_left if idx == 0 else (col_centers[idx - 1] + col_centers[idx]) / 2.0
+-        c_right = amount_right if idx == len(cols) - 1 else (col_centers[idx] + col_centers[idx + 1]) / 2.0
++        c_left, c_right = refined_bounds[idx]
+         columns_meta.append(
+             {
+                 "role": c["role"],
+@@ -1657,12 +1831,6 @@
+             }
+         )
+ 
+-    header_bottom = max(
+-        [c["y1"] for c in cols]
+-        + [code_anc["y"] + code_anc["h"]]
+-        + ([note_anc["y"] + note_anc["h"]] if note_anc else [])
+-    )
+-
+     out: dict[str, Any] = {
+         "code": code_anc["code"],
+         "sub": code_anc["sub"],
+@@ -1675,6 +1843,7 @@
+         "amount_right": amount_right,
+         "header_bottom": header_bottom,
+         "columns": columns_meta,
++        "column_geometry": col_geom,
+         "column_family": cols[0]["family"],
+         "h_median": h_med,
+         "skew_slope": round(slope, 6),
+@@ -1684,7 +1853,7 @@
+     if "CLOSE" in role_map and "OPEN" in role_map:
+         out["CLOSE"] = role_map["CLOSE"]["tokens"]
+         out["OPEN"] = role_map["OPEN"]["tokens"]
+-        out["split"] = (role_map["CLOSE"]["center"] + role_map["OPEN"]["center"]) / 2.0
++        out["split"] = role_map["CLOSE"]["right"] if role_map["CLOSE"]["left"] < role_map["OPEN"]["left"] else role_map["OPEN"]["right"]
+     return out, None
+ 
+ 
+@@ -1731,7 +1900,15 @@
+             if _overlap_deskewed(code, t, skew_slope) >= 0.55
+             and abs((cy(t) - cy(code)) - skew_slope * (cx(t) - cx(code))) <= 0.6 * max(code["h"], t["h"])
+         ]
+-        labels = sorted((t for t in row if t["x"] + t["w"] <= label_right_limit), key=lambda t: t["x"])
++        raw_labels = sorted((t for t in row if t["x"] + t["w"] <= label_right_limit), key=lambda t: t["x"])
++        # Exclude ONLY outer-edge pure non-alphanumeric border/scan glyphs (e.g., '|', '—', '_')
++        # while retaining raw tokens in excluded_border_tokens. Never strips any word/digit/qualifier.
++        excluded_border: list[dict[str, Any]] = []
++        labels = list(raw_labels)
++        while labels and not re.search(r"[a-z0-9]", fold(labels[-1]["text"])):
++            excluded_border.append(labels.pop())
++        while labels and not re.search(r"[a-z0-9]", fold(labels[0]["text"])):
++            excluded_border.append(labels.pop(0))
+         r: dict[str, Any] = {
+             "code": code["text"],
+             "anchor": code,
+@@ -1740,6 +1917,8 @@
+             "cells": {},
+             "status": "NEEDS_REVIEW",
+         }
++        if excluded_border:
++            r["excluded_border_tokens"] = excluded_border
+         if code["text"] in {"270", "280", "20", "020"}:
+             # Nearby uncoded label-line fragments cannot be discarded as harmless (DA03-F03).
+             fragments = [
+@@ -2380,7 +2559,39 @@
+                     matches.append((pr, row))
+ 
+         if len(matches) == 0:
+-            out[key] = {
++            # Non-authoritative diagnostic: detect coded row whose OCR label only matches after
++            # double-vowel collapse (e.g., 'PHẢÁI' -> 'phai') so bounded re-OCR target is recorded
++            # without ever promoting a corrupted/low-confidence label to PENDING.
++            cand_label_diags: list[dict[str, Any]] = []
++            for pr in pages:
++                if pr.get("status") != "PENDING":
++                    continue
++                ec = pr.get("effective_context") or {}
++                if ec.get("statement_type") != spec["statement_type"]:
++                    continue
++                for row in pr.get("rows", []):
++                    if row.get("code") not in spec["codes"]:
++                        continue
++                    lbl_dedup = _collapse_ocr_double_vowels(re.sub(r"\s+", " ", fold(row.get("label", ""))).strip())
++                    if all(req in lbl_dedup for req in spec["label_required_all"]):
++                        ltoks = row.get("label_tokens") or []
++                        cand_label_diags.append({
++                            "page": pr.get("page"),
++                            "row_code": row.get("code"),
++                            "raw_label": row.get("label"),
++                            "label_min_conf": min((t.get("conf", -1) for t in ltoks), default=-1),
++                            "label_bbox": (
++                                [
++                                    min(t["x"] for t in ltoks),
++                                    min(t["y"] for t in ltoks),
++                                    max(t["x"] + t["w"] for t in ltoks),
++                                    max(t["y"] + t["h"] for t in ltoks),
++                                ]
++                                if ltoks else None
++                            ),
++                            "diagnostic_note": "OCR_CORRUPTED_OR_LOW_CONF_LABEL_REQUIRES_REGION_OCR",
++                        })
++            entry: dict[str, Any] = {
+                 "indicator_key": key,
+                 "indicator_name_vi": spec["indicator_name_vi"],
+                 "status": "NEEDS_REVIEW",
+@@ -2389,6 +2600,9 @@
+                 "reasons": ["INDICATOR_NOT_FOUND"],
+                 "normalized_value_vnd": None,
+             }
++            if cand_label_diags:
++                entry["candidate_label_diagnostics"] = cand_label_diags
++            out[key] = entry
+             continue
+ 
+         if len(matches) > 1:

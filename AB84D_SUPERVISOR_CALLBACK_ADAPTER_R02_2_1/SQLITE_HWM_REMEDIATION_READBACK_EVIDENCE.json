@@ -1,0 +1,26 @@
+{
+  "finding_closed": "CB-R02.2-HWM-01",
+  "hwm_matches_tip_not_seq5": true,
+  "out_of_order_5_then_8_verified": true,
+  "process_restart_ro_readback": {
+    "hwm_api": {
+      "anchor_sha256": "4288edb05f824078c31967edd5777924d971eabed95c05497b05ce2ee7b44048",
+      "last_handoff_digest": "6b03b8931bdd8ba48841118de4e486f871e3413e36befc5a23aa2b5bf0ac012d",
+      "max_handoff_seq": 8,
+      "provenance_db_uuid": "3d235df1-ae2f-4d8c-aa88-d971c156918c",
+      "updated_at": "2026-12-24T15:00:00Z"
+    },
+    "hwm_sqlite_ro": {
+      "anchor_sha256": "4288edb05f824078c31967edd5777924d971eabed95c05497b05ce2ee7b44048",
+      "id": 1,
+      "last_handoff_digest": "6b03b8931bdd8ba48841118de4e486f871e3413e36befc5a23aa2b5bf0ac012d",
+      "max_handoff_seq": 8,
+      "provenance_db_uuid": "3d235df1-ae2f-4d8c-aa88-d971c156918c",
+      "updated_at": "2026-12-24T15:00:00Z"
+    }
+  },
+  "reverse_order_8_then_5_verified": true,
+  "seq5_row_digest": "dee3d4e7710790011707346ff4da892b93b40040e1dbdf5c0c2a4cfe2fd85eff",
+  "tip_row_digest": "6b03b8931bdd8ba48841118de4e486f871e3413e36befc5a23aa2b5bf0ac012d",
+  "tip_seq": 8
+}

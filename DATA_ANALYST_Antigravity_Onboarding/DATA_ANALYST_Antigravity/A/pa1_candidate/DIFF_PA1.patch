@@ -1,0 +1,79 @@
+--- a/sandbox/OhlcBatchSandbox.gs
++++ b/sandbox/OhlcBatchSandbox.gs
+@@ -13,7 +13,9 @@
+  const lock=LockService.getScriptLock();lock.waitLock(4000);
+  try {
+  const props=PropertiesService.getScriptProperties(), key='OHLC_V32_ACTIVE';
+- const digest=x=>Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,x,Utilities.Charset.UTF_8).map(b=>((b+256)%256).toString(16).padStart(2,'0')).join('');
++ const digestCache=new Map();
++ const rawDigest=x=>Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,x,Utilities.Charset.UTF_8).map(b=>((b+256)%256).toString(16).padStart(2,'0')).join('');
++ const digest=x=>{if(typeof x!=='string')return rawDigest(x);let h=digestCache.get(x);if(h===undefined){if(digestCache.size>=4096)digestCache.clear();h=rawDigest(x);digestCache.set(x,h);}return h;};
+  const targetSession=task?.targetSession, previousSession=task?.previousSession;
+  if(!task||!oaDay_(targetSession)||!oaDay_(previousSession)||previousSession>=targetSession||!/^OHLC_[A-Za-z0-9_-]{1,80}$/.test(task.taskId)||task.eodConfirmed!==true||!oaUInt_(task.maxSymbols)||task.maxSymbols<1||task.maxSymbols>192||!oaUInt_(task.expectedSymbols)||!oaUInt_(task.expectedCandles)||task.expectedSymbols>task.maxSymbols||oaCanonical_(task.limits)!==oaCanonical_({executions:2,auth:2,ohlc:200,directory:3})||!(task.interruptSeq===null||(oaUInt_(task.interruptSeq)&&task.interruptSeq<task.maxSymbols))||!(task.interruptAfterMs===undefined||(oaUInt_(task.interruptAfterMs)&&task.interruptAfterMs>=1000&&task.interruptAfterMs<=170000)))throw Error('TASK_CONFIG');
+  const taskHash=digest(oaCanonical_(task));
+@@ -23,10 +25,10 @@
+  if(!sh)throw Error('STAGING_MISSING');
+  let ps=book.getSheetByName('OHLC_PLAN'), s=null, plan=[], planIndices=new Map(), active=null, networkStop=null,responseEvidence=null;
+  const readControl=()=>{const raw=props.getProperty(key);return raw===null?null:JSON.parse(raw);};
+- function save(next){
++ function save(next,prefetchedFresh){
+    oaValidateControl_(next);
+    if(!lock.hasLock())throw Error('LOCK_REQUIRED');
+-   const fresh=readControl();
++   const fresh=prefetchedFresh===undefined?readControl():prefetchedFresh;
+    if(oaCanonical_(fresh)!==oaCanonical_(s))throw Error('CONTROL_CHANGED');
+    if(fresh)for(const k of Object.keys(fresh.used))if(next.used[k]<fresh.used[k])throw Error('LEDGER_ROLLBACK');
+    const raw=JSON.stringify(next);
+@@ -34,17 +36,22 @@
+    props.setProperty(key,raw);
+    const actual=readControl();if(oaCanonical_(actual)!==oaCanonical_(next))throw Error('CONTROL_READBACK');s=actual;
+  }
++ let nextStagingRow=2;
+  function staging(){
+    const data=sh.getDataRange().getValues();
+    if(oaCanonical_(data[0])!==oaCanonical_(columns))throw Error('STAGING_SCHEMA');
+    const out=new Map();
++   let nextRow=2;
+    for(let i=1;i<data.length;i++){
+      const r=data[i];if(r.every(x=>x===''))continue;
+      if(!/^[A-Z][A-Z0-9]{2,13}$/.test(r[0])||!['HOSE','HNX','UPCOM'].includes(r[1])||out.has(r[0])||typeof r[5]!=='string')throw Error('STAGING_SCHEMA');
+      const qs=JSON.parse(r[5]);if(!Array.isArray(qs))throw Error('STAGING_QUOTES_SCHEMA');
+      const candles=new Map();for(const q of qs){if(!oaDay_(q.day)||q.day>targetSession||candles.has(q.day)||q.id!=='SSI-V3:'+q.day+':'+r[0]+':1D')throw Error('STAGING_INTEGRITY');candles.set(q.day,q);}
+      out.set(r[0],{index:i+1,row:r,candles});
+-   }return out;
++     nextRow=i+2;
++   }
++   nextStagingRow=nextRow;
++   return out;
+  }
+  let rows=staging();
+  function readStaging(symbol){const rec=rows.get(symbol);return rec?rec.row:null;} // rec.row = fresh full-range read (staging()) or post-write readback (update); never a pre-write value
+@@ -85,8 +92,9 @@
+      const symbol=decodeURIComponent(/[?&]symbol=([^&]+)/.exec(url)?.[1]||'');
+      if(symbol!==active.symbol)throw Error('REQUEST_SYMBOL');inflight={seq:active.seq,symbol,page};
+    }
++   if(!lock.hasLock())throw Error('LOCK_REQUIRED');
+    const fresh=readControl();if(oaCanonical_(fresh)!==oaCanonical_(s))throw Error('CONTROL_CHANGED');
+-   save(oaReserve_(fresh,auth?'auth':ohlc?'ohlc':'directory',inflight,plan,digest,readStaging));
++   save(oaReserve_(fresh,auth?'auth':ohlc?'ohlc':'directory',inflight,plan,digest,readStaging),fresh);
+    const at=Date.now(), response=UrlFetchApp.fetch(url,{...opts,followRedirects:false,muteHttpExceptions:true});
+    const httpMs=Date.now()-at;if(ohlc)activeHttpMs+=httpMs;
+    const http=response.getResponseCode();const quota=Object.fromEntries(Object.entries(response.getAllHeaders()).filter(([k])=>/^x-ratelimit-/i.test(k)).map(([k,v])=>[k.toLowerCase(),v]));
+@@ -402,7 +410,8 @@
+    const values=[symbol,board,'D:'+targetSession,stamp,status,JSON.stringify(quotes),'D:'+targetSession,
+      mode,filter,metrics.medianVolume??''];
+    if(values[5].length>50000)throw Error('STAGING_CELL_LIMIT:'+symbol);
+-   const index=record?.index||sh.getLastRow()+1;
++   const isNewStagingRow=!record;
++   const index=record?record.index:nextStagingRow;
+    const range=sh.getRange(index,1,1,10);
+    const stageStart=Date.now();
+    range.setValues([values]);
+@@ -410,6 +419,7 @@
+    const actual=range.getValues()[0];
+    if(JSON.stringify(actual)!==JSON.stringify(values))throw Error('READBACK '+symbol);
+    rows.set(symbol,{index,row:actual,candles:new Map(quotes.map(q=>[q.day,q]))});
++   if(isNewStagingRow)nextStagingRow=index+1;
+    const stagingMs=Date.now()-stageStart;
+    if(s.used.executions===1&&(task.interruptSeq===item.seq||(task.interruptAfterMs!==undefined&&Date.now()-start>=task.interruptAfterMs))){
+      Logger.log(JSON.stringify({event:'TEST_P4_AFTER_STAGING_READBACK',seq:item.seq,symbol,used:s.used,httpMs:activeHttpMs,stagingMs,commitMs:null,symbolMs:Date.now()-symbolStart,runtimeMs:Date.now()-start}));

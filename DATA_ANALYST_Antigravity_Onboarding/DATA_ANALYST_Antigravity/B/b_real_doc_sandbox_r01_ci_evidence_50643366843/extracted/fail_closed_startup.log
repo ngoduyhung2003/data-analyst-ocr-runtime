@@ -1,0 +1,8 @@
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+    import app; app.load_config()
+                ~~~~~~~~~~~~~~~^^
+  File "/app/app.py", line 41, in load_config
+    if not re.fullmatch(r'[a-f0-9]{64}',key): raise RuntimeError('SECRET_CONFIG_INVALID')
+                                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+RuntimeError: SECRET_CONFIG_INVALID

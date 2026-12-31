@@ -1,0 +1,262 @@
+--- a/AB84D_R05_1_CUTOVER_CLOSURE_R02/generate_cutover_evidence.py
++++ b/AB84D_R05_1_CUTOVER_CLOSURE_R02_1/generate_cutover_evidence.py
+@@ -1,14 +1,16 @@
+-"""Isolated Fresh Cutover Evidence Producer & Validator (`generate_cutover_evidence.py`).
+-
+-Derives `RuntimeCutoverEvidence` strictly from authoritative verified state:
+-- `session_id`: cross-checked between `session_bundle_meta.json` and `authority.db` (`mode=ro`, `READY_NO_DISPATCH`, `permit=None`).
+-- `candidate_sha256`: independently verified via R05.1 `verify_extracted_candidate_manifest()` (`SHA-256(SHA256SUMS.txt)`),
+-  cross-checked against `manifest['candidate_sha256']` and `authority.db`.
+-- `cutover_lock_gate_sha256`: computed directly from verified canonical `cutover_lock_gate.py` bytes in the R05.1 directory.
+-- `legacy_halt_disposition`: `'EXPLICIT_OWNER_CUTOVER_APPROVED'` only after explicit approval flag AND live workspace quiescence check.
+-- `verified_at`: fresh UTC timestamp bounded by `plan['created_at'] <= verified_at < plan['expires_at']`.
+-
+-Zero R05.1 modifications, zero Permit issuance, zero network/AgentAPI/OneDrive operations.
++"""Isolated Fresh Cutover Evidence Producer & Pre-Registration Gate R02.1 (`generate_cutover_evidence.py`).
++
++Remediation R02.1 (closes WORKSPACE_LEGACY_HALT_PRESENT without weakening safety):
++- Distinguishes the authoritative protective legacy fixture HALT
++  (`{"fixture_marker": "DISPOSABLE_SYNTHETIC_FIXTURE", "reason": "REVIEW_REQUIRED_NO_RETRY"}`)
++  from active operational HALTs or unknown/altered HALT files (which ALWAYS fail closed).
++- Reuses unmodified R05.1 `cutover_lock_gate.dual_lease()` to verify both canonical physical locks
++  (`state/AB7_slot_recycle.lock` and `state/AB74_runtime_service/watch.lock`) exist, are non-symlink
++  regular files with >=1 byte, and are FREE (non-busy) without mutating them.
++- Provides `verify_pre_registration_cutover_prerequisites()` (`--pre-registration-check`) so all
++  session-independent cutover prerequisites are enforced BEFORE canonical `RESERVED` registration.
++
++Zero R04/R05.1 modifications, zero HALT/lock mutation, zero Permit issuance, zero network operations.
+ """
+ from __future__ import annotations
+ 
+@@ -22,9 +24,15 @@
+ from typing import Any
+ 
+ DEFAULT_R05_1_CANDIDATE_DIR = Path(r'D:\AI-SYSTEM\AB84D_D36C3B_PROVENANCE_LAUNCH_GATE_R05_1')
++DEFAULT_WORKSPACE_DIR = Path(r'D:\AI-SYSTEM\AB84D_B42C_READY_FIXTURE_01\AI_AGENT_BRIDGE_AB1_1A')
+ PINNED_R05_1_MANIFEST_SHA256 = 'bf46c4342760d984e79b43eac2f560cce5d7074be1f2bbf095a64598724db3da'
+ REQUIRED_LEGACY_HALT_DISPOSITION = 'EXPLICIT_OWNER_CUTOVER_APPROVED'
+ DEFAULT_MAX_CUTOVER_AGE_SECONDS = 600.0
++
++PROTECTIVE_LEGACY_FIXTURE_HALT_CONTRACT = {
++    'fixture_marker': 'DISPOSABLE_SYNTHETIC_FIXTURE',
++    'reason': 'REVIEW_REQUIRED_NO_RETRY',
++}
+ 
+ ACTIVE_SLOT_RELATIVE_PATHS = (
+     'inbox/AB7-SLOT.task.json',
+@@ -40,6 +48,7 @@
+ if str(DEFAULT_R05_1_CANDIDATE_DIR) not in sys.path:
+     sys.path.insert(0, str(DEFAULT_R05_1_CANDIDATE_DIR))
+ 
++from cutover_lock_gate import dual_lease
+ from https_rehearsal import utc_text
+ from launch_operational_controller import (
+     CANONICAL_TRUSTED_AUTHORITY_ROOT,
+@@ -73,14 +82,82 @@
+     return rec
+ 
+ 
+-def _verify_workspace_quiescent(workspace_path: Path) -> None:
++def _verify_workspace_quiescent_and_locks(
++    workspace_path: Path,
++    *,
++    owner_cutover_approved: bool,
++) -> dict[str, Any]:
++    """Verify workspace quiescence, dual physical lock availability via `cutover_lock_gate.dual_lease()`,
++    and protective legacy HALT contract (fail-closed on active operational, unknown, or altered HALTs).
++    """
+     ws = verify_canonical_path(workspace_path, must_exist=True, is_dir=True)
++
++    # 1. Reject any active slot file or staging directory
+     for rel in ACTIVE_SLOT_RELATIVE_PATHS:
+         need(not (ws / rel).exists(), f'WORKSPACE_ACTIVE_SLOT_FILE_PRESENT:{rel}')
+     loop_state = ws / 'state' / 'AB84_loop_service'
+     if loop_state.exists():
+-        need(not (loop_state / 'halt.json').exists(), 'WORKSPACE_LEGACY_HALT_PRESENT')
+         need(not (loop_state / 'staging').exists(), 'WORKSPACE_LEGACY_STAGING_PRESENT')
++
++    # 2. Probe BOTH canonical physical locks via unmodified R05.1 `cutover_lock_gate.dual_lease`
++    with dual_lease(ws, lambda: None) as recheck:
++        recheck()
++
++    # 3. Inspect legacy halt.json strictly (never whitelist blindly, never remove/mutate)
++    halt_path = loop_state / 'halt.json'
++    halt_status = 'ABSENT'
++    halt_sha256: str | None = None
++    if halt_path.exists() or halt_path.is_symlink():
++        hp = verify_canonical_path(halt_path, must_exist=True, is_dir=False)
++        raw_bytes = hp.read_bytes()
++        halt_sha256 = hashlib.sha256(raw_bytes).hexdigest()
++        try:
++            halt_obj = json.loads(raw_bytes.decode('utf-8'))
++        except (UnicodeDecodeError, ValueError):
++            raise Invalid('WORKSPACE_HALT_INVALID_JSON') from None
++        need(isinstance(halt_obj, dict), 'WORKSPACE_HALT_NOT_DICT')
++        need(
++            halt_obj == PROTECTIVE_LEGACY_FIXTURE_HALT_CONTRACT,
++            'WORKSPACE_UNEXPECTED_OR_OPERATIONAL_HALT',
++        )
++        need(owner_cutover_approved is True, 'PROTECTIVE_HALT_REQUIRES_OWNER_CUTOVER_APPROVAL')
++        halt_status = 'PROTECTIVE_LEGACY_FIXTURE_HALT_VERIFIED'
++
++    return {
++        'workspace_path': str(ws),
++        'active_slots_empty': True,
++        'staging_absent': True,
++        'dual_locks_verified_free': True,
++        'halt_status': halt_status,
++        'halt_sha256': halt_sha256,
++    }
++
++
++def verify_pre_registration_cutover_prerequisites(
++    *,
++    expected_candidate_manifest_sha256: str,
++    workspace_dir: Path | str = DEFAULT_WORKSPACE_DIR,
++    candidate_dir: Path | str = DEFAULT_R05_1_CANDIDATE_DIR,
++    owner_cutover_approved: bool = False,
++) -> dict[str, Any]:
++    """Verify all session-independent cutover prerequisites BEFORE canonical RESERVED registration
++    so known prerequisite failures never consume a proposal or operational session.
++    """
++    need(owner_cutover_approved is True, 'OWNER_CUTOVER_APPROVAL_REQUIRED')
++    cand_dir = verify_canonical_path(candidate_dir, must_exist=True, is_dir=True)
++    verified_cand_sha = verify_extracted_candidate_manifest(cand_dir, expected_candidate_manifest_sha256)
++    clg_path = verify_canonical_path(cand_dir / 'cutover_lock_gate.py', must_exist=True, is_dir=False)
++    clg_sha = hashlib.sha256(clg_path.read_bytes()).hexdigest()
++    ws_summary = _verify_workspace_quiescent_and_locks(
++        Path(workspace_dir),
++        owner_cutover_approved=owner_cutover_approved,
++    )
++    return {
++        'status': 'PRE_REGISTRATION_CUTOVER_PREREQUISITES_PASS',
++        'candidate_sha256': verified_cand_sha,
++        'cutover_lock_gate_sha256': clg_sha,
++        'workspace': ws_summary,
++    }
+ 
+ 
+ def _load_and_cross_check_session(
+@@ -139,8 +216,12 @@
+         verified_cand_sha=verified_cand_sha,
+     )
+ 
++    ws_summary = None
+     if verify_workspace_quiescence:
+-        _verify_workspace_quiescent(Path(manifest['workspace_path']))
++        ws_summary = _verify_workspace_quiescent_and_locks(
++            Path(manifest['workspace_path']),
++            owner_cutover_approved=owner_cutover_approved,
++        )
+ 
+     now = now_fn()
+     t_now = timestamp(now)
+@@ -173,6 +254,7 @@
+         'output_path': str(out_canonical),
+         'output_sha256': hashlib.sha256(payload_bytes).hexdigest(),
+         'cutover_evidence': ce.__dict__,
++        'workspace_check': ws_summary,
+     }
+ 
+ 
+@@ -225,11 +307,13 @@
+ 
+ 
+ def _build_parser() -> argparse.ArgumentParser:
+-    p = argparse.ArgumentParser(description='Generate fresh authoritative RuntimeCutoverEvidence JSON for an R05.1 session.')
+-    p.add_argument('--session-dir', required=True, help='Prepared R05.1 session directory inside trusted authority root.')
++    p = argparse.ArgumentParser(description='R02.1 Cutover Prerequisite Gate & Fresh RuntimeCutoverEvidence Producer.')
++    p.add_argument('--pre-registration-check', action='store_true', help='Verify session-independent cutover prerequisites BEFORE canonical registration.')
++    p.add_argument('--session-dir', default=None, help='Prepared R05.1 session directory (required unless --pre-registration-check).')
+     p.add_argument('--expected-candidate-manifest-sha256', required=True, help='Independently pinned SHA-256 of R05.1 SHA256SUMS.txt.')
+     p.add_argument('--confirm-owner-cutover-approved', action='store_true', help='Explicit Owner approval for legacy halt cutover disposition.')
+-    p.add_argument('--output-path', default=None, help='Optional explicit output path (default: <session_dir>/cutover_evidence.json).')
++    p.add_argument('--workspace-dir', default=str(DEFAULT_WORKSPACE_DIR))
++    p.add_argument('--output-path', default=None)
+     p.add_argument('--candidate-dir', default=str(DEFAULT_R05_1_CANDIDATE_DIR))
+     p.add_argument('--trusted-authority-root', default=str(CANONICAL_TRUSTED_AUTHORITY_ROOT))
+     return p
+@@ -238,14 +322,23 @@
+ def main(argv: list[str] | None = None) -> int:
+     args = _build_parser().parse_args(argv)
+     try:
+-        res = generate_cutover_evidence(
+-            session_dir=args.session_dir,
+-            expected_candidate_manifest_sha256=args.expected_candidate_manifest_sha256,
+-            output_path=args.output_path,
+-            candidate_dir=args.candidate_dir,
+-            trusted_authority_root=args.trusted_authority_root,
+-            owner_cutover_approved=bool(args.confirm_owner_cutover_approved),
+-        )
++        if args.pre_registration_check:
++            res = verify_pre_registration_cutover_prerequisites(
++                expected_candidate_manifest_sha256=args.expected_candidate_manifest_sha256,
++                workspace_dir=args.workspace_dir,
++                candidate_dir=args.candidate_dir,
++                owner_cutover_approved=bool(args.confirm_owner_cutover_approved),
++            )
++        else:
++            need(bool(args.session_dir), 'SESSION_DIR_REQUIRED')
++            res = generate_cutover_evidence(
++                session_dir=args.session_dir,
++                expected_candidate_manifest_sha256=args.expected_candidate_manifest_sha256,
++                output_path=args.output_path,
++                candidate_dir=args.candidate_dir,
++                trusted_authority_root=args.trusted_authority_root,
++                owner_cutover_approved=bool(args.confirm_owner_cutover_approved),
++            )
+     except (Invalid, ProvenanceAnchorError) as exc:
+         print(f'CUTOVER_GEN_BLOCKED:{exc}', file=sys.stderr)
+         return 2
+--- a/AB84D_R05_1_CUTOVER_CLOSURE_R02/run_r05_1_pilot_foreground.ps1
++++ b/AB84D_R05_1_CUTOVER_CLOSURE_R02_1/run_r05_1_pilot_foreground.ps1
+@@ -1,9 +1,10 @@
+ <#
+ .SYNOPSIS
+-  Continuous foreground execution script for AB84D R05.1 Integrated Bounded LIVE Pilot.
++  Continuous foreground execution script R02.1 for AB84D R05.1 Integrated Bounded LIVE Pilot.
+   Task: AB84D-R05-1-INTEGRATED-PILOT-R01 | Session: live_r05_1_pilot_01 | Permit: PRM-R051PILOT001
++  Enforces ALL cutover prerequisites (dual locks + protective HALT contract + candidate manifest)
++  BEFORE canonical RESERVED registration so prerequisite failures never consume a proposal/session.
+   Zero automatic retry, zero TTL extension, fail-closed exit-code & semantic gates on every step.
+-  MUST ONLY BE EXECUTED BY OWNER IN FOREGROUND POWERSHELL AFTER EXPLICIT OWNER AUTHORIZATION.
+ #>
+ [CmdletBinding()]
+ param(
+@@ -39,7 +40,7 @@
+ $PythonExe      = 'C:\Users\Asus-FPT\AppData\Local\Python\pythoncore-3.15-64\python.exe'
+ $R05Dir         = 'D:\AI-SYSTEM\AB84D_D36C3B_PROVENANCE_LAUNCH_GATE_R05_1'
+ $PrepAdapter    = 'D:\AI-SYSTEM\AB84D_R05_1_SESSION_PREP_R01\prepare_proposal_bound_r05_session.py'
+-$CutoverGen     = 'D:\AI-SYSTEM\AB84D_R05_1_CUTOVER_CLOSURE_R02\generate_cutover_evidence.py'
++$CutoverGen     = 'D:\AI-SYSTEM\AB84D_R05_1_CUTOVER_CLOSURE_R02_1\generate_cutover_evidence.py'
+ $PostCtrl       = 'D:\AI-SYSTEM\AB84D_R05_1_CUTOVER_CLOSURE_R02\run_post_controller_completion.py'
+ $TrustedRoot    = 'D:\AI-SYSTEM\AB84D_OPERATIONAL_SESSIONS'
+ $SessionDir     = Join-Path $TrustedRoot $SessionName
+@@ -54,7 +55,7 @@
+     throw "BLOCKED: PERMIT_ID_REGEX_INVALID:$PermitId"
+ }
+ 
+-Write-Host '=== STEP 1 & 2: VOLATILE PREFLIGHT & IDENTITY UNIQUENESS ==='
++Write-Host '=== STEP 1 & 2: VOLATILE PREFLIGHT, UNIQUENESS & PRE-REGISTRATION CUTOVER GATE ==='
+ $pyProcs = Get-Process python* -ErrorAction SilentlyContinue
+ if ($pyProcs) {
+     throw "BLOCKED: COMPETING_PYTHON_PROCESSES_DETECTED:$($pyProcs.Count)"
+@@ -100,6 +101,18 @@
+ $pfJson = $pfOut | ConvertFrom-Json
+ if ($pfJson.preflight -ne 'PASS' -or $pfJson.duplicate_check -ne 'PASS') { throw 'STEP1_PREFLIGHT_SEMANTIC_FAILED' }
+ 
++# R02.1 Pre-registration cutover gate (must PASS BEFORE canonical RESERVED registration)
++$preCutOut = & $PythonExe -B $CutoverGen `
++    --pre-registration-check `
++    --expected-candidate-manifest-sha256 $ManifestSha `
++    --confirm-owner-cutover-approved
++if ($LASTEXITCODE -ne 0) { throw "STEP2_PRE_REGISTRATION_CUTOVER_GATE_FAILED:$LASTEXITCODE" }
++$preCutJson = ($preCutOut -join "`n") | ConvertFrom-Json
++if ($preCutJson.status -ne 'PRE_REGISTRATION_CUTOVER_PREREQUISITES_PASS' -or $preCutJson.workspace.dual_locks_verified_free -ne $true) {
++    throw 'STEP2_PRE_REGISTRATION_CUTOVER_SEMANTIC_FAILED'
++}
++Write-Host "PRE_REG_GATE_PASS: halt_status=$($preCutJson.workspace.halt_status)"
++
+ Write-Host '=== STEP 3: CANONICAL RESERVED REGISTRATION (TTL 30m) ==='
+ $regCode = @'
+ import datetime as dt, hashlib, json, sys

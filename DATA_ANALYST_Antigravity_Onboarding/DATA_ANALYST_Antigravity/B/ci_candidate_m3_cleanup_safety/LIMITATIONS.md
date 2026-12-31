@@ -1,0 +1,15 @@
+# Các Giới Hạn Còn Tồn Tại — M3 Cleanup & Evidence Safety Candidate
+
+1. **Giới hạn thực thi cục bộ trên máy Windows phát triển (`BLOCKED_NO_BASH_POSIX_HOST`):**
+   - Máy Windows cục bộ chỉ có `Python 3.15.2`, **không** có `bash`, không có bản phân phối Linux trên WSL, không có Git Bash/MSYS2/POSIX coreutils (`grep`, `du`, `sha256sum`, `rm`, `mktemp`) và **không** có `docker`. Theo quy tắc `AGENTS.md`, không tự cài đặt phần mềm hoặc thay đổi cấu hình hệ thống.
+   - Do đó, lệnh chạy trực tiếp nguyên bản `python3 check_cleanup.py <source_root>` (vốn gọi `subprocess.run(['bash', ...])` và các mock `#!/bin/bash` trỏ `/usr/bin/python3`, `/bin/rm`, `/bin/grep`) ở trạng thái **`BLOCKED`** trên máy Windows cục bộ; tuyệt đối không giả lập kết quả Bash thành `PASS`.
+   - Phần động cơ kiểm tra cấu trúc, quét byte nhị phân/văn bản, sinh/đối chiếu biên nhận `SECRET_SCAN_RECEIPT.json` + `SCANNED_FILES_SHA256SUMS.txt` và đóng gói manifest nhúng trong hai script đã được trích xuất nguyên văn và chạy thực tế 20/20 kịch bản ở mức **`PASS_ISOLATED`** trên `Python 3.15.2` Windows. Việc chạy nghiệm thu đầu-cuối Bash 11/11 (`check_cleanup.py`) và 22/22 (`check_cleanup_extended.py`) cần được thực hiện trên môi trường Linux của ChatGPT Master Supervisor trước khi quyết định có xin phép Owner chạy 1 lượt GitHub Actions CI hay không.
+
+2. **Chính sách thận trọng khi lỗi sớm trước bước Runtime (`no_runtime` / Early Build Failure):**
+   - Theo đúng yêu cầu thiết kế thận trọng của Master Supervisor: nếu `verify_container_runtime.sh` chưa từng chạy (ví dụ bước `build_image` thất bại nên `runtime_verify` bị bỏ qua), sẽ không tồn tại biên nhận `SECRET_SCAN_RECEIPT.json` hợp lệ và `package_evidence.sh` sẽ chặn đóng gói/upload (`fail-closed`). Nếu sau này cần xuất log chẩn đoán cho lỗi build sớm, cần thiết kế một cổng chứng minh "chưa sinh secret" riêng biệt và tường minh.
+
+3. **Các điểm mở bảo mật & kiểm định M3 giữ nguyên theo chỉ đạo (ngoài phạm vi bản vá này):**
+   - **55 HIGH findings / 15 CVE hệ điều hành Debian (`libleptonica6`, `libgomp1`, v.v., 0 CRITICAL):** Giữ nguyên theo quyết định của ChatGPT Master Supervisor (chưa triển khai M4 Hardening, không tự biên dịch Leptonica, không áp dụng OpenVEX, không dùng `--ignore-unfixed`). Cổng kiểm toán `audit_sbom` và bước cuối `Enforce mandatory audit and runtime gates (fail-closed)` tiếp tục chặn nghiệm thu cuối cùng như thiết kế.
+   - **Truy xuất nhị phân PDFium (`pypdfium2==5.15.2`):** Metadata native `159.0.8149.0@sourcebuild-toolchained` vẫn có `hash: null`; source ancestry tới nhánh `8149` không chứng minh hoàn toàn binary-to-commit identity.
+   - **Hồi quy BCTC thực tế AAN (`BLOCKED_FIXTURE` / `NOT_RUN`):** Chưa chạy trích xuất trên PDF gốc AAN (`42.856.038` byte, SHA-256 `e808ff98...`); `VERIFIED = 0`. Kết quả synthetic chỉ phục vụ kiểm chứng kỹ thuật container/HTTP.
+   - **LIVE CI & Triển khai Cloud:** Chưa push GitHub, chưa chạy GitHub Actions cho bản ứng viên này (`NOT_RUN`), chưa triển khai Render hay tích hợp Worker Apps Script (`NOT_STARTED`).

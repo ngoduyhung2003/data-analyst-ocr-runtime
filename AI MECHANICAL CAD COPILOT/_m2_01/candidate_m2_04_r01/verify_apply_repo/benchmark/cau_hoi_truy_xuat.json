@@ -1,0 +1,18 @@
+[
+  {"question":"Cạnh ngoài nhìn thấy bị ghi HIDDEN thì có đúng quy ước không?", "expected_id":"VKT1-NET-01"},
+  {"question":"Chiều rộng nét đậm 0,35 và nét mảnh 0,25 có đúng tỷ lệ không?", "expected_id":"VKT1-NET-02"},
+  {"question":"Bắt buộc cấm nét 0,18 mm năm 2026 hay không?", "expected_id":"VKT1-NET-03"},
+  {"question":"Cạnh khuất và đường bao thấy trùng nhau thì ưu tiên nét nào?", "expected_id":"VKT1-NET-04"},
+  {"question":"Vẽ tỷ lệ 1:2 thì kích thước thật ghi 100 có sai không?", "expected_id":"VKT1-TL-01"},
+  {"question":"Kích thước 50 ghi hai lần ở hai hình chiếu có cần kiểm tra không?", "expected_id":"VKT1-KT-01"},
+  {"question":"Vị trí 1 2 3 và bảng kê bản vẽ lắp cần đối chiếu như thế nào?", "expected_id":"VKT2-LAP-01"},
+  {"question":"Bản vẽ lắp có bắt buộc ghi tất cả kích thước gia công từng chi tiết không?", "expected_id":"VKT2-LAP-02"},
+  {"question":"Cho D=25, ES=0,021, EI=0 thì Dmax Dmin và dung sai là bao nhiêu?", "expected_id":"DS-LAP-01"},
+  {"question":"Chỉ có Ø25H7 có đủ để kết luận kiểu lắp lỏng không?", "expected_id":"DS-LAP-02"},
+  {"question":"Vật rắn có sáu bậc tự do và nguyên tắc định vị là gì?", "expected_id":"DGA-DV-01"},
+  {"question":"Tỳ phụ điều chỉnh có tự cộng thêm bậc tự do khi đã định vị đủ không?", "expected_id":"DGA-TY-01"},
+  {"question":"Lực kẹp W có được tính thành bậc tự do định vị không?", "expected_id":"DGA-W-01"},
+  {"question":"Trong atlas có những loại chốt tỳ cố định và điều chỉnh nào?", "expected_id":"ATLAS-DG-01"},
+  {"question":"Khi lập quy trình nguyên công cần chọn chuẩn định vị theo yêu cầu gì?", "expected_id":"CN1-CN-01"},
+  {"question":"Trình tự thiết kế đồ án từ phôi đến chế độ cắt đồ gá gồm những gì?", "expected_id":"TD-01"}
+]

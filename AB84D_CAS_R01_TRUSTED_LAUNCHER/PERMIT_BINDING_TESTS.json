@@ -1,0 +1,122 @@
+{
+  "task_id": "AB84D-CAS-R01-TRUSTED-LAUNCHER",
+  "checkpoint": "D3.6c3b / M8 PARTIAL / LIVE DISABLED",
+  "baseline_zip_sha256": "011e95181048c0c5d900634419f12790cdb839deecee0fc3e88ab6098edaf5bd",
+  "baseline_64_64_preserved": true,
+  "status_summary": {
+    "isolated_trusted_launcher_and_permit_binding": "PASS_ISOLATED",
+    "same_host_windows_identity_and_ntfs_acl": "PASS_WINDOWS_SCOPED",
+    "cross_account_os_identity_isolation": "BLOCKED_OS_IDENTITY_ISOLATION",
+    "unanchored_local_rollback_protection": "UNVERIFIED",
+    "overall_status": "PARTIAL"
+  },
+  "test_runs": {
+    "test_trusted_launcher.py": {
+      "ran": 12,
+      "passed": 12,
+      "failed": 0,
+      "errors": 0,
+      "exit_code": 0,
+      "log": "trusted_launcher_tests.log"
+    },
+    "test_security.py": {
+      "ran": 10,
+      "passed": 10,
+      "failed": 0,
+      "errors": 0,
+      "exit_code": 0,
+      "log": "targeted_security_regression.log"
+    }
+  },
+  "acceptance_criteria": [
+    {
+      "id": "TL01",
+      "test": "test_tl01_valid_permit_accepted",
+      "result": "PASS",
+      "scope": "PASS_ISOLATED"
+    },
+    {
+      "id": "TL02",
+      "test": "test_tl02_tampered_payload_or_permit_rejected_before_put",
+      "result": "PASS",
+      "scope": "PASS_ISOLATED"
+    },
+    {
+      "id": "TL03",
+      "test": "test_tl03_wrong_repository_branch_or_path_rejected",
+      "result": "PASS",
+      "scope": "PASS_ISOLATED"
+    },
+    {
+      "id": "TL04",
+      "test": "test_tl04_wrong_expected_blob_sha_rejected",
+      "result": "PASS",
+      "scope": "PASS_ISOLATED"
+    },
+    {
+      "id": "TL05",
+      "test": "test_tl05_expired_permit_rejected",
+      "result": "PASS",
+      "scope": "PASS_ISOLATED"
+    },
+    {
+      "id": "TL06",
+      "test": "test_tl06_consumed_permit_reused_lost_ack_crash_and_concurrent",
+      "result": "PASS",
+      "scope": "PASS_ISOLATED"
+    },
+    {
+      "id": "TL07",
+      "test": "test_tl07_missing_or_tampered_journal_fails_closed",
+      "result": "PASS",
+      "scope": "PASS_ISOLATED"
+    },
+    {
+      "id": "TL08",
+      "test": "test_tl08_journal_rollback_detection_and_honest_limitation",
+      "result": "PASS",
+      "scope": "PASS_ISOLATED"
+    },
+    {
+      "id": "TL09",
+      "test": "test_tl09_queue_credentials_not_inherited",
+      "result": "PASS",
+      "scope": "PASS_ISOLATED"
+    },
+    {
+      "id": "TL10",
+      "test": "test_tl10_windows_process_identity_verified_and_invalid_rejected",
+      "result": "PASS",
+      "scope": "PASS_WINDOWS_SCOPED"
+    },
+    {
+      "id": "TL11",
+      "test": "test_tl11_real_windows_ntfs_acl_enforcement_and_os_isolation_status",
+      "result": "PASS_SAME_ACCOUNT / BLOCKED_OS_IDENTITY_ISOLATION",
+      "scope": "PASS_WINDOWS_SCOPED / BLOCKED"
+    },
+    {
+      "id": "TL12",
+      "test": "test_tl12_zero_real_network_and_immutable_pins",
+      "result": "PASS",
+      "scope": "PASS_ISOLATED"
+    }
+  ],
+  "windows_process_context": {
+    "user_account": "LAPTOP-TC7CENAI\\Asus-FPT",
+    "user_sid": "S-1-5-21-4289134530-110986745-2926543397-1001",
+    "integrity_level": "MEDIUM",
+    "integrity_sid": "S-1-16-8192",
+    "is_elevated": false,
+    "platform": "win32"
+  },
+  "windows_ntfs_acl_probe": {
+    "tested_under_account": "LAPTOP-TC7CENAI\\Asus-FPT",
+    "tested_under_sid": "S-1-5-21-4289134530-110986745-2926543397-1001",
+    "readonly_ace_blocked_write": true,
+    "deny_ace_blocked_read": true,
+    "same_account_ntfs_acl_status": "PASS_WINDOWS_SCOPED",
+    "cross_account_os_identity_status": "BLOCKED_OS_IDENTITY_ISOLATION",
+    "cross_account_reason": "No independent second Windows OS user credential/session is provisioned for cross-account access testing; creating Windows accounts or elevating privileges is prohibited. Cross-account ACL isolation is NOT claimed as PASS."
+  }
+}

@@ -1,0 +1,8 @@
+DA-A2-R02-GAS-FIXTURE-R01 - CHECKPOINT (2026-12-26)
+Status: BLOCKED / NOT_READY_FOR_APPROVAL. This is a checkpoint, NOT an executable GAS fixture or integration pass.
+ZIP in Downloads: DATA_ANALYST_A2_OHLC_SESSION_RECOVERY_R02_CANDIDATE.zip
+SHA-256: 43921E01D3CAC3308E667FF49429B5DCE7820A6DC8D4062EE4E3F2685DDA0BC1
+Search D:\ and user profile found no exact baseline names; inaccessible paths were suppressed. No baseline hashes or source binding could be verified. Nine candidate manifest entries match; this is internal consistency, not SANDBOX binding. See extended_discovery.log.
+New tests: 0. Historical 35/35 retained without rerun. No fixture, rollback, real GAS or Sheets readback built/run; no SANDBOX or production changes. Required baseline Mã.gs and SangLocThiTruong.gs and trusted hashes are missing. Obtain them before deriving complete closure and implementing.
+Partial map only: da5PersistDirectoryR02_/da5LoadDirectoryR02_ depend on DA5.boards, DA5_DIR_R02, Utilities digest and Properties methods. Snapshot/resume/receipt and Sheets paths require baseline validation/store, da5DataSheet_, daAiDate_, da5MergeMarketQuotes_ and range/flush/readback. Full transitive closure remains unverified.
+Before later acceptance: verify target, namespace/capacity, existing scratch range and backups; implement and test rollback for fixture-owned data only. No SSI/Gemini calls, installs, new Worker, trigger or spreadsheet.

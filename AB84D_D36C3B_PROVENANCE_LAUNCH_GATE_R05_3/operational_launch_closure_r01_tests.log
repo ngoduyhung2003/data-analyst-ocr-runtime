@@ -1,0 +1,16 @@
+test_OC_E02_operational_watcher_accepts_pinned_sidecar_id_and_rejects_mismatch (test_operational_launch_closure_r01.TestOperationalLaunchClosureR01.test_OC_E02_operational_watcher_accepts_pinned_sidecar_id_and_rejects_mismatch) ... ok
+test_OC_E03_operational_session_prep_and_pinned_wrapper_crlf_and_exit_code (test_operational_launch_closure_r01.TestOperationalLaunchClosureR01.test_OC_E03_operational_session_prep_and_pinned_wrapper_crlf_and_exit_code) ... ok
+test_OC_E04_E05_agentapi_prompt_matches_lifecycle_probe_v32_contract (test_operational_launch_closure_r01.TestOperationalLaunchClosureR01.test_OC_E04_E05_agentapi_prompt_matches_lifecycle_probe_v32_contract) ... ok
+test_OC_E05_operational_require_controller_ready_does_not_consume_watcher_slot (test_operational_launch_closure_r01.TestOperationalLaunchClosureR01.test_OC_E05_operational_require_controller_ready_does_not_consume_watcher_slot) ... ok
+test_OC_E05_operational_single_use_admission_rejects_duplicate_watcher (test_operational_launch_closure_r01.TestOperationalLaunchClosureR01.test_OC_E05_operational_single_use_admission_rejects_duplicate_watcher) ... ok
+test_1_two_process_integrated_A_to_B_through_real_entrypoints (test_runtime_assembly_r01.TestRuntimeAssemblyR01.test_1_two_process_integrated_A_to_B_through_real_entrypoints) ... CONTROLLER_WAITING_FOR_READY_15S
+ok
+test_2_public_issuance_blocked_and_fixture_origin_rejected_by_operational (test_runtime_assembly_r01.TestRuntimeAssemblyR01.test_2_public_issuance_blocked_and_fixture_origin_rejected_by_operational) ... ok
+test_3_stale_evidence_rejected (test_runtime_assembly_r01.TestRuntimeAssemblyR01.test_3_stale_evidence_rejected) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 3.855s
+
+OK
+
+ACTUAL_EXIT_CODE=0

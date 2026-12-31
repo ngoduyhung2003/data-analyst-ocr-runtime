@@ -1,0 +1,5 @@
+--- recovery/registry-r01.json@412e8633fa1bf7ec12c0e0f1f907860333fb7c56
++++ recovery/registry-r01.json@22db911137174123d455aefaf06fd216498d0951
+@@ -1 +1 @@
+-{"hash_contract":"SHA256_UTF8_CANONICAL_JSON_V1","records":[],"revision":0,"schema_version":1,"scope":"AB84D_RECOVERY_METADATA_ONLY"}
++{"hash_contract":"SHA256_UTF8_CANONICAL_JSON_V1","records":[{"classification":"SYNTHETIC_PERSISTENCE_TEST","dispatch_authorized":false,"live_authorized":false,"record_id":"AB84D-PERSISTENT-REGISTRY-AUTOMATION-R01","synthetic":true,"payload_sha256":"4f51a3f575ae7c076f21d0575ce0971844d2c8b364d7c27cc5cd387a1db0f611"}],"revision":1,"schema_version":1,"scope":"AB84D_RECOVERY_METADATA_ONLY"}

@@ -1,0 +1,249 @@
+--- ACK_R02/unified_live_candidate.py
++++ INV_R01/unified_live_candidate.py
+@@ -48,4 +48,8 @@
+ from github_publisher import Publisher
+ from owner_review import check_inventory
++from operational_inventory_baseline import (
++    OPERATIONAL_MIN_NEW_ISSUE_EXCLUSIVE,
++    check_operational_inventory,
++)
+ from https_rehearsal import utc_text
+ from live_publisher_candidate import wire_task
+@@ -60,4 +64,9 @@
+ LIVE_BOUNDED_MODE = 'LIVE_BOUNDED'
+ REHEARSAL_BOUNDED_MODE = 'REHEARSAL_BOUNDED_ONLY'
++
++
++def _is_live_session_state(state_obj) -> bool:
++    permit = (state_obj or {}).get('permit') or {}
++    return permit.get('mode') == LIVE_BOUNDED_MODE or permit.get('live_authorized') is True
+ CANDIDATE_MANIFEST_MODE = 'UNIFIED_LIVE_CANDIDATE_READY'
+ REPO_ID = 1476547815
+@@ -1077,5 +1086,6 @@
+             if kind == 'create':
+                 n, iid = Publisher._identity(obj)
+-                need(n > 16 and 'pull_request' not in obj and obj.get('state') == 'open' and obj.get('user', {}).get('login') == LOGIN, 'RECEIPT_ISSUE_POLICY')
++                min_issue = OPERATIONAL_MIN_NEW_ISSUE_EXCLUSIVE if _is_live_session_state(s) else 16
++                need(n > min_issue and 'pull_request' not in obj and obj.get('state') == 'open' and obj.get('user', {}).get('login') == LOGIN, 'RECEIPT_ISSUE_POLICY')
+                 exp = _expected_issue_body(task)
+                 need(obj.get('title') == exp['title'] and obj.get('body') == exp['body'], 'RECEIPT_ISSUE_BODY_MISMATCH')
+@@ -1270,5 +1280,6 @@
+             need(isinstance(res, dict) and res.get('kind') == 'ISSUE_POST' and res.get('consumed') is True, 'ISSUE_POST_NOT_CONSUMED')
+             issue, iid, created = upd['issue'], upd['issue_id'], upd['issue_created_at']
+-            need(type(issue) is int and issue > 16 and type(iid) is int and iid > 0, 'ISSUE_IDENTITY_TYPE')
++            min_issue = OPERATIONAL_MIN_NEW_ISSUE_EXCLUSIVE if _is_live_session_state(s) else 16
++            need(type(issue) is int and issue > min_issue and type(iid) is int and iid > 0, 'ISSUE_IDENTITY_TYPE')
+             need(timestamp(self.plan['created_at']) <= timestamp(created) <= timestamp(now), 'ISSUE_TIME_INVALID')
+             if step == 'B':
+@@ -1793,5 +1804,6 @@
+     def _issue_check(self, row, task, *, n=None, issue_id=None, count=0):
+         a, b = Publisher._identity(row)
+-        need(a > 16 and (n is None or a == n) and (issue_id is None or b == issue_id), 'ISSUE_IDENTITY')
++        min_issue = OPERATIONAL_MIN_NEW_ISSUE_EXCLUSIVE if _is_live_session_state(self.store.snapshot()) else 16
++        need(a > min_issue and (n is None or a == n) and (issue_id is None or b == issue_id), 'ISSUE_IDENTITY')
+         need('pull_request' not in row and row['state'] == 'open' and row.get('user', {}).get('login') == LOGIN, 'ISSUE_AUTHOR_STATE')
+         exp = _expected_issue_body(task)
+@@ -1827,5 +1839,8 @@
+         prior = self.t.metered_get()
+         if step == 'A':
+-            check_inventory(prior, self.plan)
++            if _is_live_session_state(snap):
++                check_operational_inventory(prior, self.plan)
++            else:
++                check_inventory(prior, self.plan)
+         prior_ids = [Publisher._identity(x) for x in prior]
+         for row in prior:
+--- ACK_R02/test_http_ack_recovery_r02.py
++++ INV_R01/test_http_ack_recovery_r02.py
+@@ -177,4 +177,26 @@
+         )
+ 
++    def _make_prior_17_patch(self, tmp):
++        import hashlib, operational_inventory_baseline as oib
++        task_id = oib.ISSUE_17_PIN['task_id']
++        title = oib.ISSUE_17_PIN['title']
++        body = f'```agent-bridge-task\n{{"task_id": "{task_id}", "nonce": "{"deadbeef" * 4}"}}\n```'
++        r17 = {
++            'number': 17, 'id': oib.ISSUE_17_PIN['id'], 'repository_url': BASE,
++            'url': f'{BASE}/issues/17', 'state': 'open', 'user': {'login': ulc.LOGIN},
++            'title': title, 'body': body, 'comments': 0, 'created_at': oib.ISSUE_17_PIN['created_at'],
++        }
++        pin_ov = {
++            **oib.ISSUE_17_PIN,
++            'body_sha256': hashlib.sha256(body.encode('utf-8')).hexdigest(),
++            'canonical_title_body_digest': digest({'title': title, 'body': body}),
++        }
++        bpath = Path(tmp) / 'operational_inventory_baseline.json'
++        data = json.loads(oib.OPERATIONAL_BASELINE_PATH.read_text(encoding='utf-8'))
++        data['reconciled_historical_artifacts'][0]['body_sha256'] = pin_ov['body_sha256']
++        data['reconciled_historical_artifacts'][0]['canonical_title_body_digest'] = pin_ov['canonical_title_body_digest']
++        bpath.write_text(json.dumps(data, indent=2) + '\n', encoding='utf-8')
++        return _prior_16_issues() + [r17], bpath, pin_ov, oib
++
+     def test_1_ack_e01_real_controller_begin_step_a_with_201_location_reaches_dispatch_armed(self):
+         """ACK-E01: Real UnifiedController.begin_step('A') runs real ack_check,
+@@ -185,6 +207,6 @@
+             )
+             try:
+-                prior = _prior_16_issues()
+-                created_issue = _issue_obj(plan, 'A', 17, 900017, T1, comments=0)
++                prior, bpath, pin_ov, oib = self._make_prior_17_patch(tmp)
++                created_issue = _issue_obj(plan, 'A', 18, 900018, T1, comments=0)
+                 factory = _ScriptedHTTPSConnectionFactory([
+                     self._repo_resp(plan),
+@@ -193,18 +215,20 @@
+                         201,
+                         json.dumps(created_issue).encode('utf-8'),
+-                        {'Location': f'{BASE}/issues/17', 'Content-Encoding': 'identity'},
++                        {'Location': f'{BASE}/issues/18', 'Content-Encoding': 'identity'},
+                     ),
+                     _FakeHTTPResponse(200, json.dumps(created_issue).encode('utf-8'), {}),
+                     _FakeHTTPResponse(200, b'[]', {}),
+                 ])
+-                with mock.patch('http.client.HTTPSConnection', side_effect=factory):
++                with mock.patch.object(oib, 'OPERATIONAL_BASELINE_PATH', bpath), \
++                     mock.patch.dict(oib.ISSUE_17_PIN, pin_ov), \
++                     mock.patch('http.client.HTTPSConnection', side_effect=factory):
+                     res = ctrl.begin_step('A')
+ 
+-                self.assertEqual(res, {'step': 'A', 'issue': 17, 'issue_id': 900017, 'created_at': T1})
++                self.assertEqual(res, {'step': 'A', 'issue': 18, 'issue_id': 900018, 'created_at': T1})
+                 snap = store.snapshot()
+                 self.assertEqual(snap['status'], 'ACTIVE')
+                 self.assertEqual(snap['steps'][0]['phase'], 'DISPATCH_ARMED')
+-                self.assertEqual(snap['steps'][0]['issue'], 17)
+-                self.assertEqual(snap['steps'][0]['issue_id'], 900017)
++                self.assertEqual(snap['steps'][0]['issue'], 18)
++                self.assertEqual(snap['steps'][0]['issue_id'], 900018)
+                 self.assertIsNone(snap['active_reservation'])
+                 self.assertEqual(journal.status()['counts']['ISSUE_POST'], 1)
+@@ -224,7 +248,7 @@
+             )
+             try:
+-                prior = _prior_16_issues()
+-                # Issue #17 with issue_id=6693800912 collides with prior issue #16's ID
+-                replayed_issue = _issue_obj(plan, 'A', 17, 6693800912, T1, comments=0)
++                prior, bpath, pin_ov, oib = self._make_prior_17_patch(tmp)
++                # Issue #18 with issue_id=6693800912 collides with prior issue #16's ID
++                replayed_issue = _issue_obj(plan, 'A', 18, 6693800912, T1, comments=0)
+                 factory = _ScriptedHTTPSConnectionFactory([
+                     self._repo_resp(plan),
+@@ -233,8 +257,10 @@
+                         201,
+                         json.dumps(replayed_issue).encode('utf-8'),
+-                        {'Location': f'{BASE}/issues/17'},
+-                    ),
+-                ])
+-                with mock.patch('http.client.HTTPSConnection', side_effect=factory):
++                        {'Location': f'{BASE}/issues/18'},
++                    ),
++                ])
++                with mock.patch.object(oib, 'OPERATIONAL_BASELINE_PATH', bpath), \
++                     mock.patch.dict(oib.ISSUE_17_PIN, pin_ov), \
++                     mock.patch('http.client.HTTPSConnection', side_effect=factory):
+                     with self.assertRaises(Invalid) as ctx:
+                         ctrl.begin_step('A')
+@@ -257,10 +283,10 @@
+             )
+             try:
+-                prior = _prior_16_issues()
+-                iss0 = _issue_obj(plan, 'A', 17, 900017, T1, comments=0)
+-                iss1 = _issue_obj(plan, 'A', 17, 900017, T1, comments=1)
++                prior, bpath, pin_ov, oib = self._make_prior_17_patch(tmp)
++                iss0 = _issue_obj(plan, 'A', 18, 900018, T1, comments=0)
++                iss1 = _issue_obj(plan, 'A', 18, 900018, T1, comments=1)
+                 result_obj = expected_wire(plan['steps'][0], T1)
+                 c_body = ulc.ResultPublisher(None, ulc.Redactor(), {}, ulc.LOGIN).render(result_obj)
+-                com = _comment_obj(17, 990017, c_body, T1)
++                com = _comment_obj(18, 990018, c_body, T1)
+ 
+                 factory = _ScriptedHTTPSConnectionFactory([
+@@ -271,5 +297,5 @@
+                         201,
+                         json.dumps(iss0).encode('utf-8'),
+-                        {'Location': f'{BASE}/issues/17', 'Content-Encoding': 'identity'},
++                        {'Location': f'{BASE}/issues/18', 'Content-Encoding': 'identity'},
+                     ),
+                     _FakeHTTPResponse(200, json.dumps(iss0).encode('utf-8'), {}),
+@@ -281,5 +307,5 @@
+                         201,
+                         json.dumps(com).encode('utf-8'),
+-                        {'Location': f'{BASE}/issues/comments/990017', 'Content-Encoding': 'identity'},
++                        {'Location': f'{BASE}/issues/comments/990018', 'Content-Encoding': 'identity'},
+                     ),
+                     _FakeHTTPResponse(200, json.dumps(prior + [iss1]).encode('utf-8'), {}),
+@@ -291,5 +317,7 @@
+                 ])
+ 
+-                with mock.patch('http.client.HTTPSConnection', side_effect=factory), \
++                with mock.patch.object(oib, 'OPERATIONAL_BASELINE_PATH', bpath), \
++                     mock.patch.dict(oib.ISSUE_17_PIN, pin_ov), \
++                     mock.patch('http.client.HTTPSConnection', side_effect=factory), \
+                      mock.patch.object(ulc.slot, 'now', return_value=ulc.timestamp(T1)):
+                     ctrl.begin_step('A')
+@@ -297,8 +325,8 @@
+                     # then execute REAL UnifiedController.finish_step('A') with 201 Location.
+                     task = ulc.wire_task(plan, 'A')
+-                    claim = {'issue': 17, 'task_id': task['task_id'], 'nonce': task['nonce']}
++                    claim = {'issue': 18, 'task_id': task['task_id'], 'nonce': task['nonce']}
+                     store.transition_step('A', 'DISPATCH_ARMED', 'DISPATCH_RESERVED', T1, lease=w_lease, reservation={
+-                        'kind': 'DISPATCH', 'step': 'A', 'issue': 17, 'task_id': task['task_id'],
+-                        'nonce': task['nonce'], 'target_issue': 17, 'body_sha256': digest(claim),
++                        'kind': 'DISPATCH', 'step': 'A', 'issue': 18, 'task_id': task['task_id'],
++                        'nonce': task['nonce'], 'target_issue': 18, 'body_sha256': digest(claim),
+                         'consumed': True, 'receipt_sha256': None,
+                     })
+@@ -317,6 +345,6 @@
+ 
+                 self.assertEqual(fin['step'], 'A')
+-                self.assertEqual(fin['issue'], 17)
+-                self.assertEqual(fin['comment_id'], 990017)
++                self.assertEqual(fin['issue'], 18)
++                self.assertEqual(fin['comment_id'], 990018)
+                 snap = store.snapshot()
+                 self.assertEqual(snap['steps'][0]['phase'], 'RELEASED')
+--- ACK_R02/test_http_ack_recovery_r01.py
++++ INV_R01/test_http_ack_recovery_r01.py
+@@ -156,8 +156,8 @@
+                 )
+                 gh_resp_obj = {
+-                    'number': 17, 'id': 900017, 'state': 'open',
++                    'number': 18, 'id': 900018, 'state': 'open',
+                     'repository_url': BASE,
+-                    'url': f'{BASE}/issues/17',
+-                    'html_url': 'https://github.com/ngoduyhung2003/ai-agent-bridge-queue/issues/17',
++                    'url': f'{BASE}/issues/18',
++                    'html_url': 'https://github.com/ngoduyhung2003/ai-agent-bridge-queue/issues/18',
+                     'user': {'login': ulc.LOGIN},
+                     'title': body['title'], 'body': body['body'],
+@@ -167,9 +167,9 @@
+                     201,
+                     json.dumps(gh_resp_obj).encode('utf-8'),
+-                    {'Location': f'{BASE}/issues/17', 'Content-Encoding': 'identity'},
++                    {'Location': f'{BASE}/issues/18', 'Content-Encoding': 'identity'},
+                 )
+                 with mock.patch('http.client.HTTPSConnection', return_value=_FakeHTTPSConnection(fake_resp)):
+                     ack = transport.request('create', body=body)
+-                self.assertEqual(ack['number'], 17)
++                self.assertEqual(ack['number'], 18)
+                 self.assertEqual(journal.status()['counts']['ISSUE_POST'], 1)
+                 self.assertIsNotNone(store.snapshot()['active_reservation']['receipt_sha256'])
+@@ -239,8 +239,8 @@
+                 )
+                 gh_resp_future = {
+-                    'number': 17, 'id': 900017, 'state': 'open',
++                    'number': 18, 'id': 900018, 'state': 'open',
+                     'repository_url': BASE,
+-                    'url': f'{BASE}/issues/17',
+-                    'html_url': 'https://github.com/ngoduyhung2003/ai-agent-bridge-queue/issues/17',
++                    'url': f'{BASE}/issues/18',
++                    'html_url': 'https://github.com/ngoduyhung2003/ai-agent-bridge-queue/issues/18',
+                     'user': {'login': ulc.LOGIN},
+                     'title': body['title'], 'body': body['body'],
+@@ -250,5 +250,5 @@
+                     201,
+                     json.dumps(gh_resp_future).encode('utf-8'),
+-                    {'Location': f'{BASE}/issues/17'},
++                    {'Location': f'{BASE}/issues/18'},
+                 )
+                 ctrl = ulc.UnifiedController(manifest, plan, store=store, transport=transport, lease=c_lease, clock=lambda: T1)

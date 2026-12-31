@@ -1,0 +1,80 @@
+test_01_actual_entrypoint_gate_failure_causes_zero_dispatch (test_r05_actual_entrypoint.TestR05ActualEntrypointAndTrustConfig.test_01_actual_entrypoint_gate_failure_causes_zero_dispatch) ... CONTROLLER_WAITING_FOR_READY_15S
+ok
+test_02_actual_entrypoint_valid_gate_reaches_mocked_dispatch_after_durable_provenance (test_r05_actual_entrypoint.TestR05ActualEntrypointAndTrustConfig.test_02_actual_entrypoint_valid_gate_reaches_mocked_dispatch_after_durable_provenance) ... CONTROLLER_WAITING_FOR_READY_15S
+ok
+test_03_actual_entrypoint_crash_during_gate_halts_zero_dispatch (test_r05_actual_entrypoint.TestR05ActualEntrypointAndTrustConfig.test_03_actual_entrypoint_crash_during_gate_halts_zero_dispatch) ... CONTROLLER_WAITING_FOR_READY_15S
+ok
+test_04_task_a_independent_trust_config_rejects_tampered_pin_and_candidate (test_r05_actual_entrypoint.TestR05ActualEntrypointAndTrustConfig.test_04_task_a_independent_trust_config_rejects_tampered_pin_and_candidate) ... ok
+test_OC_E02_operational_watcher_accepts_pinned_sidecar_id_and_rejects_mismatch (test_operational_launch_closure_r01.TestOperationalLaunchClosureR01.test_OC_E02_operational_watcher_accepts_pinned_sidecar_id_and_rejects_mismatch) ... ok
+test_OC_E03_operational_session_prep_and_pinned_wrapper_crlf_and_exit_code (test_operational_launch_closure_r01.TestOperationalLaunchClosureR01.test_OC_E03_operational_session_prep_and_pinned_wrapper_crlf_and_exit_code) ... FAIL
+test_OC_E04_E05_agentapi_prompt_matches_lifecycle_probe_v32_contract (test_operational_launch_closure_r01.TestOperationalLaunchClosureR01.test_OC_E04_E05_agentapi_prompt_matches_lifecycle_probe_v32_contract) ... ok
+test_OC_E05_operational_require_controller_ready_does_not_consume_watcher_slot (test_operational_launch_closure_r01.TestOperationalLaunchClosureR01.test_OC_E05_operational_require_controller_ready_does_not_consume_watcher_slot) ... ok
+test_OC_E05_operational_single_use_admission_rejects_duplicate_watcher (test_operational_launch_closure_r01.TestOperationalLaunchClosureR01.test_OC_E05_operational_single_use_admission_rejects_duplicate_watcher) ... ok
+test_1_op_e01_residual_cross_process_durable_authority_verification (test_final_runtime_v1.TestFinalRuntimeV1.test_1_op_e01_residual_cross_process_durable_authority_verification)
+Process 1 persists durable consent issuance in IndependentAnchor SQLite DB; ... ERROR
+test_2_op_e03_rejects_faked_cryptographic_true_and_missing_pins (test_final_runtime_v1.TestFinalRuntimeV1.test_2_op_e03_rejects_faked_cryptographic_true_and_missing_pins) ... ok
+test_3_op_e04_blocks_generic_callback_even_with_operational_mode_false (test_final_runtime_v1.TestFinalRuntimeV1.test_3_op_e04_blocks_generic_callback_even_with_operational_mode_false)
+When AuthorityStore holds an active LIVE_BOUNDED permit, passing ... ERROR
+test_4_agentapi_adapter_sanitizes_env_and_fails_closed_by_default (test_final_runtime_v1.TestFinalRuntimeV1.test_4_agentapi_adapter_sanitizes_env_and_fails_closed_by_default) ... ok
+test_5_final_entrypoints_fail_closed_when_evidence_missing (test_final_runtime_v1.TestFinalRuntimeV1.test_5_final_entrypoints_fail_closed_when_evidence_missing) ... ERROR
+
+======================================================================
+ERROR: test_1_op_e01_residual_cross_process_durable_authority_verification (test_final_runtime_v1.TestFinalRuntimeV1.test_1_op_e01_residual_cross_process_durable_authority_verification)
+Process 1 persists durable consent issuance in IndependentAnchor SQLite DB;
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "D:\AI-SYSTEM\AB84D_D36C3B_PROVENANCE_LAUNCH_GATE_R05_3\test_final_runtime_v1.py", line 161, in test_1_op_e01_residual_cross_process_durable_authority_verification
+    seal = record_durable_consent_issuance(
+        anchor=anchor,
+    ...<5 lines>...
+        watcher_lease_evidence_sha256='b' * 64,
+    )
+  File "D:\AI-SYSTEM\AB84D_D36C3B_PROVENANCE_LAUNCH_GATE_R05_3\operational_authority.py", line 160, in record_durable_consent_issuance
+    raise Invalid('PUBLIC_OPERATIONAL_ISSUANCE_FORBIDDEN')
+plan_protocol.Invalid: PUBLIC_OPERATIONAL_ISSUANCE_FORBIDDEN
+
+======================================================================
+ERROR: test_3_op_e04_blocks_generic_callback_even_with_operational_mode_false (test_final_runtime_v1.TestFinalRuntimeV1.test_3_op_e04_blocks_generic_callback_even_with_operational_mode_false)
+When AuthorityStore holds an active LIVE_BOUNDED permit, passing
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "D:\AI-SYSTEM\AB84D_D36C3B_PROVENANCE_LAUNCH_GATE_R05_3\test_final_runtime_v1.py", line 236, in test_3_op_e04_blocks_generic_callback_even_with_operational_mode_false
+    seal = record_durable_consent_issuance(
+        anchor=anchor, permit=permit, owner_account_id='OwnerUser',
+        console_session_id=1, platform_evidence=ev, cutover_evidence=cutover,
+        watcher_lease_evidence_sha256='b' * 64,
+    )
+  File "D:\AI-SYSTEM\AB84D_D36C3B_PROVENANCE_LAUNCH_GATE_R05_3\operational_authority.py", line 160, in record_durable_consent_issuance
+    raise Invalid('PUBLIC_OPERATIONAL_ISSUANCE_FORBIDDEN')
+plan_protocol.Invalid: PUBLIC_OPERATIONAL_ISSUANCE_FORBIDDEN
+
+======================================================================
+ERROR: test_5_final_entrypoints_fail_closed_when_evidence_missing (test_final_runtime_v1.TestFinalRuntimeV1.test_5_final_entrypoints_fail_closed_when_evidence_missing)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "D:\AI-SYSTEM\AB84D_D36C3B_PROVENANCE_LAUNCH_GATE_R05_3\test_final_runtime_v1.py", line 278, in test_5_final_entrypoints_fail_closed_when_evidence_missing
+    run_operational_controller(
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        manifest={}, plan={}, anchor_path=Path('a'), journal_path=Path('j'),
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        token='x', watcher_lease_evidence={}, expected_owner_account='u',
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        platform_evidence=None, platform_pins=None, cutover_evidence=None, permit_id='PRM-1',
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+TypeError: run_operational_controller() got an unexpected keyword argument 'watcher_lease_evidence'
+
+======================================================================
+FAIL: test_OC_E03_operational_session_prep_and_pinned_wrapper_crlf_and_exit_code (test_operational_launch_closure_r01.TestOperationalLaunchClosureR01.test_OC_E03_operational_session_prep_and_pinned_wrapper_crlf_and_exit_code)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "D:\AI-SYSTEM\AB84D_D36C3B_PROVENANCE_LAUNCH_GATE_R05_3\test_operational_launch_closure_r01.py", line 148, in test_OC_E03_operational_session_prep_and_pinned_wrapper_crlf_and_exit_code
+    self.assertIn('MISSING_AB84D_GITHUB_TOKEN', out)
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'MISSING_AB84D_GITHUB_TOKEN' not found in 'Usage: launch_operational_controller.py <session_dir> <cutover_evidence_json> <owner_account> <permit_id> <proposal_task_id> <expected_candidate_manifest_sha256>\n'
+
+----------------------------------------------------------------------
+Ran 14 tests in 1.975s
+
+FAILED (failures=1, errors=3)

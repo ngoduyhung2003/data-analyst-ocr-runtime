@@ -1,0 +1,60 @@
+'use strict';
+const fs=require('node:fs'),os=require('node:os'),path=require('node:path'),a=require('node:assert/strict');
+const {DatabaseSync}=require('node:sqlite');
+const {createSnapshot,readSnapshot,sha}=require('../src/proof_store');
+const {openProvider,run}=require('../src/provider');
+const {canonical,legacy}=require('../r02/src/registry');
+const {makeEnv,mockRow}=require('../r02/test/legacy_fakes/fakes');
+const t=Date.UTC(2026,0,2,12,15);
+const tests=[];
+function test(name,fn){try{const detail=fn();tests.push({name,status:'PASS',detail});console.log('PASS',name,detail||'');}catch(e){tests.push({name,status:'FAIL',error:String(e.stack)});console.error('FAIL',name,e.stack);}}
+const root=path.join(__dirname,'..');
+const history=path.join(root,'evidence/HISTORICAL_PROOF_STORE.sqlite');
+const hr=JSON.parse(fs.readFileSync(path.join(root,'results/history_create.json')));
+const hist=()=>readSnapshot(history,hr.snapshotSha256);
+function fixture(fn,edit=(x)=>x){
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'irx03-'));
+ const i={symbol:'XQZ',exchange:'HNX',issuerId:'SYN-01',name:'Synthetic issuer'};
+ const u='https://xqz.example.invalid/ir',html='<a href="/reports/bctc-q3.pdf">Báo cáo tài chính hợp nhất</a>';
+ const d={schema:'IRX_SYNTH_DIRECTORY_R02',identity:i,observedAt:t-1000,origin:'FIXTURE_DIRECTORY'};
+ const s={schema:'IRX_SYNTH_SOURCE_R02',identity:i,observedAt:t-500,origin:'FIXTURE_SOURCE',url:u,finalUrl:u,status:200,contentType:'text/html; charset=utf-8',redirect:false,irState:'LINK_OBSERVED',irUrl:u,irRef:sha(html),html};
+ const obj=(x,role)=>{const bytes=Buffer.from(canonical(x));return {digest:sha(bytes),bytes,role};};
+ const objects=[obj(d,'SYNTH_DIRECTORY'),obj(s,'SYNTH_SOURCE')];
+ const rows=[{...i,state:'SYNTHETIC',profileRef:null,directoryRef:objects[0].digest,sourceRef:objects[1].digest,captureAt:t-1000}];
+ try{
+  const f=edit({objects,rows,dir})||{objects,rows,dir};
+  const db=path.join(dir,'test.sqlite'),r=createSnapshot(db,f.objects,f.rows,'SYNTHETIC_OFFLINE'),clock={t};
+  return fn({db,pin:r.snapshotSha256,mode:'SYNTHETIC_OFFLINE',ttlMs:10000,now:()=>clock.t,clock,objects:f.objects,rows:f.rows});
+ }finally{fs.rmSync(dir,{recursive:true,force:true});}
+}
+const no=p=>{a.equal(p.ok,false);a.equal(p.provider.readiness().ready,false);a.equal(p.provider.resolve('XQZ').type,'UNAVAILABLE');return p.reason;};
+const mutate=(db,sql,...args)=>{const x=new DatabaseSync(db);try{x.prepare(sql).run(...args);}finally{x.close();}};
+const bind=p=>({...p.records[0].identity,registryVersion:p.version,proofRef:p.records[0].ref});
+const env=(p,changes={})=>makeEnv({start:t,rows:[mockRow('XQZ',{exchange:'HNX',details:{board:'HNX',irx:bind(p)},...changes})]});
+const noClaim=(f,e)=>{const b=e.snapshotAll();const out=run(f,e.deps,e.policy);a.equal(out.cacheReads,0);a.equal(e.book.allWrites().length,0);a.equal(e.snapshotAll(),b);return out.code;};
+test('real historical DB reopened, 9 objects / 3 exact profiles',()=>{const x=hist();a.equal(x.objects.size,9);a.equal(x.manifest.records.length,3);a.deepEqual(x.manifest.records.map(r=>r.symbol),['CEO','TIG','VHE']);a.ok(x.manifest.records.every(r=>r.state==='QUARANTINE'&&r.issuerId===null&&sha(x.objects.get(r.sourceRef).bytes)===r.sourceRef));return '9/9 readback';});
+test('real historical DB file unchanged after read',()=>{hist();a.equal(sha(fs.readFileSync(history)),hr.fileSha256);});
+test('real historical provider always unavailable even in synthetic mode',()=>{const p=openProvider({db:history,pin:hr.snapshotSha256,mode:'SYNTHETIC_OFFLINE',now:()=>t,ttlMs:10000});a.equal(p.provider.resolve('CEO').type,'UNAVAILABLE');return no(p);});
+test('missing external pin refuses',()=>a.throws(()=>readSnapshot(history,undefined),/EXTERNAL_PIN_REQUIRED/));
+test('wrong external pin refuses',()=>a.throws(()=>readSnapshot(history,'0'.repeat(64)),/SNAPSHOT_PIN_MISMATCH/));
+test('history promotion refused at DB creation',()=>{const h=hist(),dir=fs.mkdtempSync(path.join(os.tmpdir(),'irx03-'));try{const rows=h.manifest.records.map(r=>({...r,state:'SYNTHETIC',issuerId:'false'}));a.throws(()=>createSnapshot(path.join(dir,'bad.sqlite'),[...h.objects.values()],rows,'HISTORICAL_QUARANTINE'),/HISTORY_CANNOT_PROMOTE/);}finally{fs.rmSync(dir,{recursive:true,force:true});}});
+test('existing snapshot never overwritten',()=>fixture(f=>{const before=sha(fs.readFileSync(f.db));a.throws(()=>createSnapshot(f.db,f.objects,f.rows,f.mode),/EEXIST/);a.equal(sha(fs.readFileSync(f.db)),before);}));
+test('database missing after readiness yields unavailable',()=>fixture(f=>{const p=openProvider(f);a.equal(p.provider.readiness().ready,true);fs.unlinkSync(f.db);a.equal(p.provider.readiness().ready,false);a.equal(p.provider.resolve('XQZ').type,'UNAVAILABLE');}));
+test('tamper raw bytes after readiness invalidates readback',()=>fixture(f=>{const p=openProvider(f);a.equal(p.provider.readiness().ready,true);mutate(f.db,'UPDATE objects SET bytes=? WHERE digest=?',Buffer.from('bad'),f.objects[0].digest);a.equal(p.provider.readiness().ready,false);a.equal(p.provider.resolve('XQZ').type,'UNAVAILABLE');}));
+test('delete object refuses snapshot',()=>fixture(f=>{mutate(f.db,'DELETE FROM objects WHERE digest=?',f.objects[0].digest);return no(openProvider(f));}));
+test('add unlisted object refuses snapshot',()=>fixture(f=>{const b=Buffer.from('extra');mutate(f.db,'INSERT INTO objects VALUES (?,?,?)',sha(b),'SYNTH_SOURCE',b);return no(openProvider(f));}));
+test('manifest tamper refuses',()=>fixture(f=>{mutate(f.db,'UPDATE manifest SET bytes=?',Buffer.from('{}'));return no(openProvider(f));}));
+test('role tamper refuses snapshot',()=>fixture(f=>{mutate(f.db,'UPDATE objects SET role=? WHERE digest=?','HISTORICAL_PROFILE',f.objects[0].digest);return no(openProvider(f));}));
+test('journal sidecar means unsafe and no repair',()=>fixture(f=>{fs.writeFileSync(f.db+'-journal','unexpected');return no(openProvider(f));}));
+test('external pin cannot be replaced by current row',()=>fixture(f=>no(openProvider({...f,pin:'1'.repeat(64)}))));
+test('persisted identity mismatches proof despite valid snapshot hash',()=>fixture(f=>no(openProvider(f)),x=>{x.rows[0].name='Unrelated issuer';return x}));
+test('synthetic provider R01A shape and actual R02 cloned adapter with DB readback',()=>fixture(f=>{const p=openProvider(f),ready=legacy.daG2B1Readiness_(p.provider);a.equal(ready.ready,true);const typed=legacy.daG2B1ValidateOutcome_(p.provider.resolve('XQZ'),{symbol:'XQZ'},ready);a.equal(typed.type,'FOUND');a.equal(typed.source.provenance.registryVersion,p.version);const e=env(p),out=run(f,e.deps,e.policy);a.equal(out.code,'FINISHED',JSON.stringify(out));a.equal(out.status,'NEEDS_REVIEW');a.equal(out.cacheReads,1);a.equal(e.evidenceObjects()[0].verification_status,'PENDING');a.equal(JSON.parse(e.receipts()[0].details).provenance.registry,p.version);a.equal(e.http.calls.length,0);return JSON.stringify(out);}));
+test('wrong board cannot claim DB-backed registry',()=>fixture(f=>{const p=openProvider(f);return noClaim(f,env(p,{exchange:'UPCOM',details:{board:'UPCOM',irx:{...bind(p),exchange:'UPCOM'}}}));}));
+test('stale registry pin/version cannot claim',()=>fixture(f=>{const p=openProvider(f);return noClaim(f,env(p,{details:{board:'HNX',irx:{...bind(p),registryVersion:'IRX-R03-old'}}}));}));
+test('missing binding after DB ready cannot claim',()=>fixture(f=>{const p=openProvider(f);return noClaim(f,env(p,{details:{board:'HNX'}}));}));
+test('TTL expiry revokes ready',()=>fixture(f=>{const p=openProvider(f);a.equal(p.provider.readiness().ready,true);f.clock.t=t+9000;a.equal(p.provider.readiness().ready,false);}));
+test('production mode refuses',()=>fixture(f=>{const p=openProvider(f),e=env(p);e.policy.mode='PRODUCTION';return noClaim(f,e);}));
+test('DB tamper after claim, no evidence',()=>fixture(f=>{const p=openProvider(f),e=env(p),flush=e.deps.flush;let changed=false;e.deps.flush=()=>{flush();if(!changed&&e.scanStatus(2)==='PROCESSING'){changed=true;mutate(f.db,'DELETE FROM objects WHERE digest=?',f.objects[1].digest);}};const out=run(f,e.deps,e.policy);a.equal(out.cacheReads,0);a.equal(e.evidenceObjects().length,0);a.equal(e.receipts().length,0);return out.code;}));
+test('historical DB run does not resolve or claim',()=>{const e=makeEnv({start:t,rows:[mockRow('CEO',{exchange:'HNX',details:{board:'HNX'}})]});const out=run({db:history,pin:hr.snapshotSha256,mode:'SYNTHETIC_OFFLINE',now:()=>t,ttlMs:10000},e.deps,e.policy);a.equal(out.code,'PROVIDER_NOT_READY');a.equal(e.book.allWrites().length,0);a.equal(out.cacheReads,0);});
+const passed=tests.filter(x=>x.status==='PASS').length;
+console.log(JSON.stringify({total:tests.length,pass:passed,fail:tests.length-passed,tests},null,2));if(passed!==tests.length)process.exitCode=1;

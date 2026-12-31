@@ -1,0 +1,372 @@
+diff --git a/mechcad/geometry_analyzer.py b/mechcad/geometry_analyzer.py
+index cd3a188..0ac0704 100644
+--- a/mechcad/geometry_analyzer.py
++++ b/mechcad/geometry_analyzer.py
+@@ -91,6 +91,47 @@ def _resolve_units(units_header) -> dict:
+     return {"insunits_code": None, "units_name": "unspecified_or_invalid", "units_specified": False}
+ 
+ 
++def _resolve_effective_lineweight(raw_lw, layer_name: str, layer_by_name: dict) -> dict:
++    """Resolve effective DXF lineweight preserving raw value, effective value, source, and status."""
++    if type(raw_lw) is not int:
++        return {"raw": raw_lw, "effective": None, "source": "INVALID", "status": "INVALID"}
++    if raw_lw >= 0:
++        return {"raw": raw_lw, "effective": raw_lw, "source": "ENTITY_EXPLICIT", "status": "RESOLVED"}
++    if raw_lw == -1:  # BYLAYER
++        lyr = layer_by_name.get(layer_name)
++        if lyr is None:
++            return {"raw": raw_lw, "effective": None, "source": "BYLAYER_LAYER_NOT_FOUND", "status": "UNRESOLVED_MISSING_CONTEXT"}
++        lyr_lw = lyr.get("lineweight")
++        if type(lyr_lw) is int and lyr_lw >= 0:
++            return {"raw": raw_lw, "effective": lyr_lw, "source": "LAYER_EXPLICIT", "status": "RESOLVED"}
++        if lyr_lw == -3:
++            return {"raw": raw_lw, "effective": None, "source": "LAYER_DEFAULT", "status": "UNRESOLVED_DEFAULT"}
++        return {"raw": raw_lw, "effective": None, "source": "LAYER_INVALID_OR_SPECIAL", "status": "UNRESOLVED_MISSING_CONTEXT"}
++    if raw_lw == -2:  # BYBLOCK
++        return {"raw": raw_lw, "effective": None, "source": "BYBLOCK_NO_INSERT_CONTEXT", "status": "UNRESOLVED_BYBLOCK"}
++    if raw_lw == -3:  # DEFAULT
++        return {"raw": raw_lw, "effective": None, "source": "ENTITY_DEFAULT", "status": "UNRESOLVED_DEFAULT"}
++    return {"raw": raw_lw, "effective": None, "source": "INVALID", "status": "INVALID"}
++
++
++def _resolve_effective_linetype(raw_lt, layer_name: str, layer_by_name: dict) -> dict:
++    """Resolve effective DXF linetype preserving raw value, effective value, source, and status."""
++    if not isinstance(raw_lt, str) or not raw_lt.strip():
++        return {"raw": raw_lt, "effective": None, "source": "INVALID", "status": "INVALID"}
++    norm = raw_lt.strip().upper()
++    if norm == "BYLAYER":
++        lyr = layer_by_name.get(layer_name)
++        if lyr is None:
++            return {"raw": raw_lt, "effective": None, "source": "BYLAYER_LAYER_NOT_FOUND", "status": "UNRESOLVED_MISSING_CONTEXT"}
++        lyr_lt = lyr.get("linetype")
++        if isinstance(lyr_lt, str) and lyr_lt.strip() and lyr_lt.strip().upper() not in ("BYLAYER", "BYBLOCK"):
++            return {"raw": raw_lt, "effective": lyr_lt.strip(), "source": "LAYER_EXPLICIT", "status": "RESOLVED"}
++        return {"raw": raw_lt, "effective": None, "source": "LAYER_UNRESOLVED_LINETYPE", "status": "UNRESOLVED_MISSING_CONTEXT"}
++    if norm == "BYBLOCK":
++        return {"raw": raw_lt, "effective": None, "source": "BYBLOCK_NO_INSERT_CONTEXT", "status": "UNRESOLVED_BYBLOCK"}
++    return {"raw": raw_lt, "effective": raw_lt.strip(), "source": "ENTITY_EXPLICIT", "status": "RESOLVED"}
++
++
+ def analyze_report(
+     parser_report: dict,
+     *,
+@@ -110,6 +151,11 @@ def analyze_report(
+     layers_table = parser_report.get("layers")
+     if not isinstance(layers_table, list):
+         layers_table = []
++    layer_by_name = {
++        lyr["name"]: lyr
++        for lyr in layers_table
++        if isinstance(lyr, dict) and isinstance(lyr.get("name"), str)
++    }
+ 
+     units_info = _resolve_units(source.get("units_header", 0))
+ 
+@@ -134,6 +180,8 @@ def analyze_report(
+     all_circle_rels = []
+     skipped_degenerate_lines = 0
+     skipped_missing_plane_circles = 0
++    eff_attr_by_entity = []
++    eff_attr_by_layout = {}
+ 
+     for layout_name in sorted(by_layout.keys()):
+         ents = by_layout[layout_name]
+@@ -151,6 +199,10 @@ def analyze_report(
+             "invalid_count": 0,
+         })
+         layout_explicit_positive = set()
++        layout_effective_positive_lw = set()
++        layout_lw_res_counts = Counter()
++        layout_lt_res_counts = Counter()
++        layout_effective_lts = Counter()
+ 
+         # Circles with verified WCS center + unit normal for concentricity check
+         valid_plane_circles = []
+@@ -191,6 +243,23 @@ def analyze_report(
+             else:
+                 lrec["invalid_count"] += 1
+ 
++            # 2b. Effective CAD attributes (raw + effective + resolution source)
++            eff_lw = _resolve_effective_lineweight(lw, layer, layer_by_name)
++            eff_lt = _resolve_effective_linetype(ent.get("linetype"), layer, layer_by_name)
++            layout_lw_res_counts[eff_lw["status"]] += 1
++            layout_lt_res_counts[eff_lt["status"]] += 1
++            if eff_lw["status"] == "RESOLVED" and eff_lw["effective"] > 0:
++                layout_effective_positive_lw.add(eff_lw["effective"])
++            if eff_lt["status"] == "RESOLVED":
++                layout_effective_lts[eff_lt["effective"]] += 1
++            eff_attr_by_entity.append({
++                "handle": handle,
++                "layout": layout_name,
++                "layer": layer,
++                "lineweight": eff_lw,
++                "linetype": eff_lt,
++            })
++
+             # 3. Geometry metrics (LINE & CIRCLE)
+             geom = ent.get("geometry") if isinstance(ent.get("geometry"), dict) else {}
+             if etype == "LINE":
+@@ -313,6 +382,16 @@ def analyze_report(
+         skipped_degenerate_lines += layout_rels["skipped"]["degenerate_lines"]
+         skipped_missing_plane_circles += layout_rels["skipped"]["circles_missing_plane"]
+ 
++        sorted_eff_pos_lw = sorted(layout_effective_positive_lw)
++        eff_lw_ratio = round(sorted_eff_pos_lw[-1] / sorted_eff_pos_lw[0], 4) if len(sorted_eff_pos_lw) >= 2 else None
++        eff_attr_by_layout[layout_name] = {
++            "resolved_positive_lineweights_hundredths_mm": sorted_eff_pos_lw,
++            "effective_max_to_min_ratio": eff_lw_ratio,
++            "lineweight_resolution_counts": dict(sorted(layout_lw_res_counts.items())),
++            "linetype_resolution_counts": dict(sorted(layout_lt_res_counts.items())),
++            "effective_linetypes_observed": dict(sorted(layout_effective_lts.items())),
++        }
++
+     # Layer-table lineweights summary from Parser M0
+     layer_table_lw = {}
+     for lyr in layers_table:
+@@ -355,6 +434,11 @@ def analyze_report(
+                 "by_layout": lineweight_stats,
+                 "layer_table_lineweights": dict(sorted(layer_table_lw.items())),
+             },
++            "effective_attributes": {
++                "by_layout": eff_attr_by_layout,
++                "by_entity": eff_attr_by_entity,
++                "note": "Effective DXF attributes only; CTB/STB plot styles may override plotted output.",
++            },
+         },
+         "geometric_relationships": {
+             "line_relationships": all_line_rels,
+diff --git a/mechcad/knowledge_retrieval.py b/mechcad/knowledge_retrieval.py
+new file mode 100644
+index 0000000..1e62517
+--- /dev/null
++++ b/mechcad/knowledge_retrieval.py
+@@ -0,0 +1,113 @@
++#!/usr/bin/env python3
++# -*- coding: utf-8 -*-
++"""AI CAD Copilot M2-03A: Vietnamese technical knowledge card retrieval.
++
++General phrase, term, and Vietnamese spelling-variant retrieval over kien_thuc/the_tri_thuc.json.
++Never hardcodes card IDs for specific questions; preserves card source and scope metadata.
++"""
++from __future__ import annotations
++
++import re
++import unicodedata
++
++_TOKEN_RE = re.compile(r"[a-zA-ZÀ-ỹ0-9]+(?:[.,:/-][a-zA-ZÀ-ỹ0-9]+)*")
++
++_STOPWORDS = frozenset({
++    "cua", "cac", "va", "la", "co", "khong", "cho", "tu", "tren", "trong",
++    "voi", "duoc", "theo", "mot", "nhung", "khi", "nay", "hay", "de", "ve",
++    "nhu", "phai", "can", "chi", "du", "lieu", "ban", "ve", "danh", "gia",
++    "ngan", "gon", "ket", "luan", "thong", "tin", "doi", "tuong", "quan", "he",
++    "deu", "dung", "don", "vi", "layout", "model", "dxf",
++})
++
++# General Vietnamese orthography variants (i/y)
++_ORTHO_MAP = {
++    "ti": "ty",
++    "ki": "ky",
++    "li": "ly",
++    "qui": "quy",
++}
++
++# General mechanical CAD bilingual/synonym term expansions (no card IDs)
++_TERM_EXPANSIONS = {
++    "ty le": ("ty so", "ti so"),
++    "ty so": ("ty le", "ti le"),
++    "lineweight": ("chieu rong net", "net dam", "net manh"),
++    "linetype": ("kieu net", "net dut", "net lien"),
++    "tolerance": ("dung sai", "gioi han kich thuoc"),
++    "fit": ("kieu lap", "lap long", "lap chat"),
++    "clamp": ("luc kep", "kep chat"),
++}
++
++
++def strip_accents(text: str) -> str:
++    text = text.replace("đ", "d").replace("Đ", "D")
++    decomposed = unicodedata.normalize("NFKD", text)
++    return "".join(ch for ch in decomposed if not unicodedata.combining(ch))
++
++
++def normalize_tokens(text: str) -> list[str]:
++    raw = strip_accents(text.lower())
++    toks = []
++    for tok in _TOKEN_RE.findall(raw):
++        norm = _ORTHO_MAP.get(tok, tok)
++        if len(norm) >= 2 and norm not in _STOPWORDS:
++            toks.append(norm)
++    return toks
++
++
++def extract_ngrams(tokens: list[str], n: int = 2) -> set[str]:
++    if len(tokens) < n:
++        return set()
++    return {" ".join(tokens[i:i + n]) for i in range(len(tokens) - n + 1)}
++
++
++def _expand_query(tokens: list[str]) -> tuple[set[str], set[str]]:
++    unigrams = set(tokens)
++    bigrams = extract_ngrams(tokens, 2)
++    extra_u = set()
++    extra_b = set()
++    for term in list(unigrams) + list(bigrams):
++        for exp in _TERM_EXPANSIONS.get(term, ()):
++            exp_toks = normalize_tokens(exp)
++            extra_u.update(exp_toks)
++            extra_b.update(extract_ngrams(exp_toks, 2))
++    return unigrams | extra_u, bigrams | extra_b
++
++
++def score_card(question: str, card: dict) -> float:
++    q_tokens = normalize_tokens(question)
++    if not q_tokens:
++        return 0.0
++    q_uni, q_bi = _expand_query(q_tokens)
++
++    field_weights = (
++        ("title", 3.0),
++        ("keywords", 2.5),
++        ("rule", 1.5),
++        ("scope", 0.8),
++    )
++    score = 0.0
++    matched_uni = set()
++    matched_bi = set()
++    for field, weight in field_weights:
++        ftoks = normalize_tokens(str(card.get(field, "")))
++        f_uni = set(ftoks)
++        f_bi = extract_ngrams(ftoks, 2)
++        u_hits = (q_uni & f_uni) - matched_uni
++        b_hits = (q_bi & f_bi) - matched_bi
++        score += len(u_hits) * weight
++        score += len(b_hits) * (weight * 2.5)
++        matched_uni.update(u_hits)
++        matched_bi.update(b_hits)
++    return round(score, 4)
++
++
++def retrieve_cards(question: str, cards: list[dict], limit: int = 3, min_score: float = 2.0) -> list[dict]:
++    scored = []
++    for idx, card in enumerate(cards):
++        sc = score_card(question, card)
++        if sc >= min_score:
++            scored.append((sc, -idx, card))
++    scored.sort(key=lambda x: (-x[0], -x[1]))
++    return [c for _, _, c in scored[:limit]]
+diff --git a/mechcad/ollama_lab.py b/mechcad/ollama_lab.py
+index 18f0258..c28c68c 100644
+--- a/mechcad/ollama_lab.py
++++ b/mechcad/ollama_lab.py
+@@ -644,18 +644,9 @@ def parse_questions(content):
+     return result
+ 
+ def cards_for(question, limit=3):
++    from .knowledge_retrieval import retrieve_cards
+     cards=json.loads((ROOT/'kien_thuc'/'the_tri_thuc.json').read_text(encoding='utf-8'))
+-    def tok(s):
+-        return set(re.findall(r'[a-zA-ZÀ-ỹ0-9]{2,}',s.lower()))
+-    q=tok(question)
+-    found=[]
+-    for c in cards:
+-        s=' '.join(str(c.get(k,'')) for k in ('title','keywords','rule','scope'))
+-        score=len(q & tok(s))
+-        if score>=2:
+-            found.append((score,c))
+-    found.sort(key=lambda x:-x[0])
+-    return [c for _,c in found[:limit]]
++    return retrieve_cards(question, cards, limit=limit)
+ 
+ def evidence(question):
+     selected=cards_for(question)
+diff --git a/tests/test_geometry_analyzer.py b/tests/test_geometry_analyzer.py
+index ba7cc41..ad45de7 100644
+--- a/tests/test_geometry_analyzer.py
++++ b/tests/test_geometry_analyzer.py
+@@ -290,6 +290,40 @@ class TestGeometryAnalyzer(unittest.TestCase):
+         self.assertNotIn("COLLINEAR", types)
+         self.assertIn("SHARED_ENDPOINT", types)
+ 
++    def test_10_effective_cad_attributes_bylayer_byblock_default_and_missing(self):
++        report = {
++            "source": {"units_header": 4},
++            "layers": [
++                {"name": "L_THICK", "lineweight": 50, "linetype": "Continuous"},
++                {"name": "L_THIN", "lineweight": 25, "linetype": "HIDDEN"},
++                {"name": "L_DEF", "lineweight": -3, "linetype": "Continuous"},
++            ],
++            "entities": [
++                {"handle": "H1", "layout": "Model", "type": "LINE", "layer": "L_THICK", "lineweight": -1, "linetype": "BYLAYER", "bbox": None, "geometry": {"start": [0, 0, 0], "end": [10, 0, 0]}},
++                {"handle": "H2", "layout": "Model", "type": "LINE", "layer": "L_THIN", "lineweight": -1, "linetype": "BYLAYER", "bbox": None, "geometry": {"start": [0, 5, 0], "end": [10, 5, 0]}},
++                {"handle": "H3", "layout": "Model", "type": "LINE", "layer": "L_DEF", "lineweight": -1, "linetype": "BYBLOCK", "bbox": None, "geometry": {"start": [0, 10, 0], "end": [10, 10, 0]}},
++                {"handle": "H4", "layout": "Model", "type": "LINE", "layer": "NO_SUCH_LAYER", "lineweight": -1, "linetype": "BYLAYER", "bbox": None, "geometry": {"start": [0, 15, 0], "end": [10, 15, 0]}},
++                {"handle": "H5", "layout": "Model", "type": "LINE", "layer": "L_THICK", "lineweight": -2, "linetype": "CENTER", "bbox": None, "geometry": {"start": [0, 20, 0], "end": [10, 20, 0]}},
++            ],
++        }
++        res = ga.analyze_report(report)
++        eff = res["metrics"]["effective_attributes"]
++        by_h = {e["handle"]: e for e in eff["by_entity"]}
++
++        self.assertEqual(by_h["H1"]["lineweight"], {"raw": -1, "effective": 50, "source": "LAYER_EXPLICIT", "status": "RESOLVED"})
++        self.assertEqual(by_h["H1"]["linetype"], {"raw": "BYLAYER", "effective": "Continuous", "source": "LAYER_EXPLICIT", "status": "RESOLVED"})
++        self.assertEqual(by_h["H2"]["lineweight"], {"raw": -1, "effective": 25, "source": "LAYER_EXPLICIT", "status": "RESOLVED"})
++        self.assertEqual(by_h["H2"]["linetype"], {"raw": "BYLAYER", "effective": "HIDDEN", "source": "LAYER_EXPLICIT", "status": "RESOLVED"})
++        self.assertEqual(by_h["H3"]["lineweight"]["status"], "UNRESOLVED_DEFAULT")
++        self.assertEqual(by_h["H3"]["linetype"]["status"], "UNRESOLVED_BYBLOCK")
++        self.assertEqual(by_h["H4"]["lineweight"]["status"], "UNRESOLVED_MISSING_CONTEXT")
++        self.assertEqual(by_h["H5"]["lineweight"]["status"], "UNRESOLVED_BYBLOCK")
++        self.assertEqual(by_h["H5"]["linetype"], {"raw": "CENTER", "effective": "CENTER", "source": "ENTITY_EXPLICIT", "status": "RESOLVED"})
++
++        m_eff = eff["by_layout"]["Model"]
++        self.assertEqual(m_eff["resolved_positive_lineweights_hundredths_mm"], [25, 50])
++        self.assertEqual(m_eff["effective_max_to_min_ratio"], 2.0)
++
+ 
+ if __name__ == "__main__":
+     unittest.main()
+diff --git a/tests/test_knowledge_retrieval.py b/tests/test_knowledge_retrieval.py
+new file mode 100644
+index 0000000..ef0ddf8
+--- /dev/null
++++ b/tests/test_knowledge_retrieval.py
+@@ -0,0 +1,40 @@
++import unittest
++
++import mechcad.ollama_lab as lab
++
++
++class TestKnowledgeRetrieval(unittest.TestCase):
++    def test_01_pilot_question_retrieves_lineweight_ratio_and_visible_hidden_cards(self):
++        pilot_q = (
++            "Dữ liệu DXF MAU_KIEM_TRA (layout Model, đơn vị mm): 9 đối tượng "
++            "(LINE 4: handles 8C=100, 8D=100, 8E=40, 8F=100; CIRCLE 1; ARC 1; LWPOLYLINE 1; INSERT 1; TEXT 1). "
++            "Quan hệ LINE: PARALLEL=2, PERPENDICULAR=3, SHARED_ENDPOINT=4, COLLINEAR=1. "
++            "Nét vẽ: layer NET_THAY và NET_KHUAT đều dùng lineweight BYLAYER (-1). "
++            "Hãy đánh giá ngắn gọn: có đủ dữ liệu để kết luận tỷ lệ nét đậm/nét mảnh và chức năng cơ khí của các nét không?"
++        )
++        ids = [c["id"] for c in lab.cards_for(pilot_q, limit=3)]
++        self.assertIn("VKT1-NET-02", ids)
++        self.assertIn("VKT1-NET-01", ids)
++        self.assertNotIn("ATLAS-DG-01", ids)
++
++    def test_02_vietnamese_diacritic_and_iy_variants(self):
++        # Accent-free + i/y variant
++        ids_no_acc = [c["id"] for c in lab.cards_for("ti so chieu rong net dam va net manh", limit=3)]
++        self.assertEqual(ids_no_acc[0], "VKT1-NET-02")
++
++        ids_fit = [c["id"] for c in lab.cards_for("kieu lap H7 giua lo va truc", limit=3)]
++        self.assertIn("DS-LAP-02", ids_fit)
++
++        ids_clamp = [c["id"] for c in lab.cards_for("luc kep W co phai bac tu do dinh vi khong", limit=3)]
++        self.assertIn("DGA-W-01", ids_clamp)
++
++    def test_03_source_and_scope_preserved(self):
++        cards = lab.cards_for("tỷ số nét đậm và nét mảnh 0,35 và 0,25", limit=3)
++        self.assertTrue(len(cards) >= 1)
++        for c in cards:
++            self.assertTrue(c.get("source_id"))
++            self.assertTrue(c.get("scope"))
++
++
++if __name__ == "__main__":
++    unittest.main()

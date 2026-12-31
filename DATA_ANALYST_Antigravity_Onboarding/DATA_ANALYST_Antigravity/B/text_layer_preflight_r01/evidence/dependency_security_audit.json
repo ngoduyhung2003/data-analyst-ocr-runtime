@@ -1,0 +1,132 @@
+{
+  "audit_timestamp_utc": "2026-12-19",
+  "installed_runtime_package": {
+    "name": "pypdf",
+    "version": "7.4.2",
+    "license_expression": "BSD-3-Clause",
+    "requires_python": ">=3.10",
+    "requires_dist": [
+      "typing_extensions >= 4.0; python_version < '3.11'",
+      "brotli>=1.2.0 ; extra == \"brotli\"",
+      "cryptography>=43 ; extra == \"crypto\"",
+      "pycryptodome ; extra == \"cryptodome\"",
+      "flit ; extra == \"dev\"",
+      "pip-tools ; extra == \"dev\"",
+      "pre-commit ; extra == \"dev\"",
+      "pytest-cov ; extra == \"dev\"",
+      "pytest-socket ; extra == \"dev\"",
+      "pytest-timeout ; extra == \"dev\"",
+      "pytest-xdist ; extra == \"dev\"",
+      "wheel ; extra == \"dev\"",
+      "myst-parser ; extra == \"docs\"",
+      "sphinx ; extra == \"docs\"",
+      "sphinx-rtd-theme ; extra == \"docs\"",
+      "fonttools ; extra == \"fonts\"",
+      "arabic-reshaper ; extra == \"full\"",
+      "brotli>=1.2.0 ; extra == \"full\"",
+      "cryptography>=43 ; extra == \"full\"",
+      "fonttools ; extra == \"full\"",
+      "pillow>=8.0.0 ; extra == \"full\"",
+      "python-bidi ; extra == \"full\"",
+      "pillow>=8.0.0 ; extra == \"image\"",
+      "arabic-reshaper ; extra == \"rtl-text\"",
+      "python-bidi ; extra == \"rtl-text\""
+    ],
+    "license_files_in_wheel": [
+      "pypdf-7.4.2.dist-info/licenses/LICENSE"
+    ]
+  },
+  "pypi_comparison": {
+    "pypdf": {
+      "latest_version": "7.4.2",
+      "license": "BSD-3-Clause",
+      "requires_python": ">=3.10",
+      "mandatory_deps_py311_plus": [],
+      "mandatory_deps_py310": [
+        "typing_extensions>=4.0"
+      ],
+      "wheel": [
+        "pypdf-7.4.2-py3-none-any.whl"
+      ],
+      "wheel_sha256": [
+        "50c057d2928b337757944aff50d9da4f72666381f9f94f3684f490f1380bd3f7"
+      ],
+      "osv_pypi_query_vulns_count": 0
+    },
+    "pdfminer.six": {
+      "latest_version": "20260107",
+      "license": "MIT",
+      "requires_python": ">=3.10",
+      "mandatory_deps": [
+        "charset-normalizer>=2.0.0",
+        "cryptography>=36.0.0"
+      ],
+      "wheel": [
+        "pdfminer_six-20260107-py3-none-any.whl"
+      ],
+      "wheel_sha256": [
+        "366585ba97e80dffa8f00cebe303d2f381884d8637af4ce422f1df3ef38111a9"
+      ],
+      "osv_pypi_query_vulns_count": 0,
+      "osv_direct_cve_unpatched_in_20260107": [
+        "CVE-2026-148941",
+        "CVE-2026-148942",
+        "CVE-2026-152863"
+      ]
+    }
+  },
+  "osv_direct_cve_evidence": {
+    "CVE-2026-148941": {
+      "summary": "pdfminer.six through 20260107 Path Traversal via Image XObject Name in ImageWriter",
+      "aliases": null,
+      "published": "2026-12-09T18:37:35.491Z",
+      "modified": "2026-12-17T19:45:29.720287172Z"
+    },
+    "CVE-2026-148942": {
+      "summary": "pdfminer.six through 20260107 Denial of Service via Self-Referencing Indirect Object",
+      "aliases": null,
+      "published": "2026-12-09T18:37:34.366Z",
+      "modified": "2026-12-17T19:46:02.697149986Z"
+    },
+    "CVE-2026-152863": {
+      "summary": "pdfminer.six through 20260107 ReDoS in ascii85decode via Crafted PDF",
+      "aliases": null,
+      "published": "2026-12-15T19:37:21.002Z",
+      "modified": "2026-12-18T19:46:16.541114543Z"
+    },
+    "CVE-2025-64512": {
+      "summary": "pdfminer.six vulnerable to Arbitrary Code Execution via Crafted PDF Input",
+      "aliases": [
+        "GHSA-wf5f-4jwr-ppcp",
+        "PYSEC-2026-1762"
+      ],
+      "published": "2025-11-10T21:58:37.950Z",
+      "modified": "2026-12-08T05:45:43.723043737Z"
+    },
+    "CVE-2025-70559": {
+      "summary": null,
+      "aliases": [
+        "GHSA-f83h-ghpp-7wcc",
+        "PYSEC-2026-1761"
+      ],
+      "published": "2026-02-03T00:00:00Z",
+      "modified": "2026-12-08T06:45:47.067051142Z"
+    },
+    "CVE-2026-150310": {
+      "summary": "pypdf before 7.2.0 Memory Exhaustion via /Indexed Color Space Lookup Tables",
+      "aliases": [
+        "GHSA-q8xc-gmv4-62h9"
+      ],
+      "published": "2026-12-11T19:46:25.521Z",
+      "modified": "2026-12-17T20:03:12.464673263Z"
+    },
+    "CVE-2026-150311": {
+      "summary": "pypdf before 7.2.0 Excessive Memory Usage via Embedded File Attachments",
+      "aliases": [
+        "GHSA-8228-3pmm-p2wh"
+      ],
+      "published": "2026-12-11T19:46:24.370Z",
+      "modified": "2026-12-18T12:13:31.934965162Z"
+    }
+  }
+}

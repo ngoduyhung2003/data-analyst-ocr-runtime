@@ -1,0 +1,9 @@
+{
+  "run_id": "diag_01_20261201_1949",
+  "task_id": "CAD-M1.3-DIAG-01",
+  "python_executable": "C:\\Users\\Asus-FPT\\AppData\\Local\\Python\\pythoncore-3.15-64\\python.exe",
+  "python_version": "3.15.2 (tags/v3.15.2:5e58eaa, Oct 25 2026, 17:27:03) [MSC v.1951 64 bit (AMD64)]",
+  "git_executable": "C:\\Program Files\\Git\\cmd\\git.exe",
+  "work_dir": "D:\\AI-SYSTEM\\AI MECHANICAL CAD COPILOT\\_diag_01\\work\\AI_MECHANICAL_CAD_COPILOT",
+  "evidence_dir": "D:\\AI-SYSTEM\\AI MECHANICAL CAD COPILOT\\_diag_01\\evidence"
+}

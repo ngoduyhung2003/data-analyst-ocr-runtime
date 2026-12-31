@@ -1,0 +1,63 @@
+{
+  "anchor_info": {
+    "anchor_path": "C:\\Users\\Asus-FPT\\AppData\\Local\\Temp\\tmpko0rk929\\PROVENANCE_ANCHOR.json",
+    "anchor_sha256": "78b535a5cae8d0cbfec59c6c032764df9cca4999daa1bce08c730b5e51ba51d8",
+    "db_path": "C:\\Users\\Asus-FPT\\AppData\\Local\\Temp\\tmpko0rk929\\provenance.db",
+    "initialized_at": "2026-12-24T06:00:00Z",
+    "provenance_db_uuid": "91bc006b-6144-4338-ad52-3c9043c03818"
+  },
+  "guard_proof": {
+    "agentapi_blocked": true,
+    "guard_path": "D:\\AI-SYSTEM\\AB84D_PROVENANCE_STORE_V3_R01_1\\offline_test_guard\\sitecustomize.py",
+    "guard_sha256": "7a1c2b28fc82a4847d9f3b7aacdd417220d8126c672dc37521347a8b203ecab7",
+    "guard_verified": true,
+    "socket_blocked": true
+  },
+  "readonly_readback": {
+    "admission": {
+      "admitted_at": "2026-12-24T06:00:00Z",
+      "authorization_origin": "TEST_OWNER_ORIGIN",
+      "canonical_digest": "2222222222222222222222222222222222222222222222222222222222222222",
+      "id": 1,
+      "payload_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "permit_id": "PRM-PROVSTOREV3001",
+      "proposal_id": 1,
+      "state": "HANDOFF_RESERVED",
+      "task_id": "SYNTH-V3-001",
+      "updated_at": "2026-12-24T06:00:00Z"
+    },
+    "anchor_sha256": "78b535a5cae8d0cbfec59c6c032764df9cca4999daa1bce08c730b5e51ba51d8",
+    "canonical_db_path": "C:\\Users\\Asus-FPT\\AppData\\Local\\Temp\\tmpko0rk929\\provenance.db",
+    "handoff": {
+      "admission_id": 1,
+      "authority_db_uuid": "acd33af9-9be9-49a7-bada-0d5c7e65f9e8",
+      "candidate_sha256": "4444444444444444444444444444444444444444444444444444444444444444",
+      "created_at": "2026-12-24T06:00:00Z",
+      "execution_mode": "R04_LIVE_BOUNDED",
+      "id": 1,
+      "permit_id": "PRM-PROVSTOREV3001",
+      "plan_sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+      "reason": null,
+      "session_id": "223837a8-d2f9-4f13-b588-1e252e539eb7",
+      "state": "COMPLETE",
+      "task_id": "SYNTH-V3-001",
+      "updated_at": "2026-12-24T06:00:00Z"
+    },
+    "max_handoff_seq": 1,
+    "proposal": {
+      "canonical_digest": "2222222222222222222222222222222222222222222222222222222222222222",
+      "created_at": "2026-12-24T06:00:00Z",
+      "expires_at": "2026-12-24T06:30:00Z",
+      "id": 1,
+      "issue_id": 101,
+      "issue_number": 101,
+      "payload_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "repository_id": 1507366094,
+      "state": "ADMITTED",
+      "task_id": "SYNTH-V3-001",
+      "updated_at": "2026-12-24T06:00:00Z"
+    },
+    "provenance_db_uuid": "91bc006b-6144-4338-ad52-3c9043c03818",
+    "verified": true
+  }
+}

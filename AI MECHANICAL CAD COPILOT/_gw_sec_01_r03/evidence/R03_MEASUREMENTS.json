@@ -1,0 +1,44 @@
+{
+  "upstream_deadlines": {
+    "slow_headers": {
+      "configured_deadline_s": 0.25,
+      "actual_elapsed_s": 0.26,
+      "tolerance_s": [
+        0.2,
+        0.48
+      ],
+      "exception": "UpstreamTimeoutError"
+    },
+    "slow_body": {
+      "configured_deadline_s": 0.25,
+      "actual_elapsed_s": 0.252,
+      "tolerance_s": [
+        0.2,
+        0.48
+      ],
+      "exception": "UpstreamTimeoutError"
+    },
+    "slow_error": {
+      "configured_deadline_s": 0.25,
+      "actual_elapsed_s": 0.254,
+      "tolerance_s": [
+        0.2,
+        0.48
+      ],
+      "exception": "UpstreamTimeoutError"
+    }
+  },
+  "concurrent_quarantine": {
+    "test": "test_14_concurrent_quarantine_atomicity",
+    "req_a_status": 504,
+    "req_b_status": 503,
+    "req_c_status": 503,
+    "mock_inference_calls": 1
+  },
+  "e2e_client_timeout_quarantine": {
+    "test": "test_16_quarantine_after_actual_http_client_timeout",
+    "req_1_status": 504,
+    "req_2_status": 503,
+    "upstream_hits": 1
+  }
+}

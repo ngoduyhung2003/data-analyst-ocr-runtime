@@ -1,0 +1,12 @@
+{
+  "component_name": "AB84D_RECOVERY_PROJECTION_COMPONENT_R01",
+  "component_version": "0.1.0-r01",
+  "schema_version": 2,
+  "external_dependencies": [],
+  "python_stdlib_only": true,
+  "core_baseline_pins": {
+    "runtime_r053_projection_adapter.py": "208ba05d79eaffc4bc6e40f6ab65adefefa3be0bcdce79fe89085f6c0c450d9a",
+    "registry_schema_v2.py": "18c3018e2dc1126454be81936244e02b999796629800a709e49baf4f2ca41c85"
+  },
+  "core_modified": false
+}

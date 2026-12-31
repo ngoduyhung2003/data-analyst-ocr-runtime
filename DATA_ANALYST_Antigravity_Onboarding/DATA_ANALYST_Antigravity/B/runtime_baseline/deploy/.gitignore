@@ -1,0 +1,9 @@
+# Deployment repository: explicit file allowlist; review files are not for upload.
+*
+!.gitignore
+!.dockerignore
+!app.py
+!page_ocr.py
+!coordinate_binder.py
+!Dockerfile
+!requirements.txt

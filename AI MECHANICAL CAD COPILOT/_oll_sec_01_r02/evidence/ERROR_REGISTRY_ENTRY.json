@@ -1,0 +1,6 @@
+{
+  "error_id": "OLL-SEC-ERR-01",
+  "title": "False-positive port 11434 conflict on TIME_WAIT socket (State=11, OwningProcess=0)",
+  "root_cause": "run_oll_sec_01.py checked any(p['LocalPort'] == 11434) without filtering State==11/OwningProcess==0.",
+  "fix": "Added classify_port_11434_state() distinguishing READY vs BLOCKED across IPv4/IPv6 and query failures."
+}

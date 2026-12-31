@@ -1,0 +1,13 @@
+test_01_accepted_21_issue_inventory_passes (test_r05_2_inventory_recovery.TestR052InventoryRecovery.test_01_accepted_21_issue_inventory_passes) ... ok
+test_02_missing_issue_fails_closed (test_r05_2_inventory_recovery.TestR052InventoryRecovery.test_02_missing_issue_fails_closed) ... ok
+test_03_unexpected_extra_issue_fails_closed (test_r05_2_inventory_recovery.TestR052InventoryRecovery.test_03_unexpected_extra_issue_fails_closed) ... ok
+test_04_incorrect_issue_identity_fails_closed (test_r05_2_inventory_recovery.TestR052InventoryRecovery.test_04_incorrect_issue_identity_fails_closed) ... ok
+test_05_incorrect_comment_binding_fails_closed (test_r05_2_inventory_recovery.TestR052InventoryRecovery.test_05_incorrect_comment_binding_fails_closed) ... ok
+test_06_malformed_response_fails_closed (test_r05_2_inventory_recovery.TestR052InventoryRecovery.test_06_malformed_response_fails_closed) ... ok
+test_07_disposable_pilot02_canonical_reconciliation_to_halted (test_r05_2_inventory_recovery.TestR052InventoryRecovery.test_07_disposable_pilot02_canonical_reconciliation_to_halted) ... ok
+test_08_r05_2_manifest_consistency_ps1_ast_and_r05_1_immutability (test_r05_2_inventory_recovery.TestR052InventoryRecovery.test_08_r05_2_manifest_consistency_ps1_ast_and_r05_1_immutability) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.877s
+
+OK

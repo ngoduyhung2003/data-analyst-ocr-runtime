@@ -1,0 +1,280 @@
+{
+  "input_archives_verified": {
+    "M4_R1_CI_artifact.zip": {
+      "bytes": 711073,
+      "sha256": "4b9eeda8b85afd489f520ad453ff0f4d6dca70cf706e717db1a2bda254372e88",
+      "inner_ci_evidence_zip_sha256": "83d5ce334cca15156949dba9304a15a31ceab3d08dccf27562f73c9f3e183c7d",
+      "final_manifest": "25/25",
+      "scanned_receipt_manifest": "22/22"
+    },
+    "DATA_ANALYST_M4_AUDIT_APPLICABILITY_REVIEW_R1.zip": {
+      "bytes": 48732,
+      "sha256": "089bedcafdc20019aa48cfd24bac38296404abef70ee791b4c7c1e681e1ca37c",
+      "manifest": "3/3"
+    },
+    "DATA_ANALYST_M4_AUDIT_SCOPE_R2.zip": {
+      "bytes": 14029,
+      "sha256": "ed0b9f6bfd723e1ae22274acde5a7ac080272adc6c1136caa35197120f3715e9",
+      "manifest": "4/4",
+      "reproduced_assertions": 532
+    }
+  },
+  "debian_repositories_verified": [
+    {
+      "suite": "trixie",
+      "inrelease_url": "https://deb.debian.org/debian/dists/trixie/InRelease",
+      "inrelease_sha256": "bfacad4ca61899ce20d4a0d439f29339f66541561b67506364efb88e27dee870",
+      "packages_xz_url": "https://deb.debian.org/debian/dists/trixie/main/binary-amd64/Packages.xz",
+      "packages_xz_sha256": "be3d7d96a040eda0505c1808cccc67f183bbc05dff0842c50f88e6c396557412",
+      "packages_xz_bytes": 9679304
+    },
+    {
+      "suite": "trixie-updates",
+      "inrelease_url": "https://deb.debian.org/debian/dists/trixie-updates/InRelease",
+      "inrelease_sha256": "f42116d3b62118a4c27a999b29b9a13f7a01d99e2877a46fcf42ea2a29546382",
+      "packages_xz_url": "https://deb.debian.org/debian/dists/trixie-updates/main/binary-amd64/Packages.xz",
+      "packages_xz_sha256": "eea860c5dea11680e64299adb2736c2367c4235763a66f2b70ca61ce1b51978a",
+      "packages_xz_bytes": 1108
+    },
+    {
+      "suite": "trixie-security",
+      "inrelease_url": "https://deb.debian.org/debian-security/dists/trixie-security/InRelease",
+      "inrelease_sha256": "55c0a971d1b9fabf2752ed1436456f9492061740e5e613c58299299cf25ee5c3",
+      "packages_xz_url": "https://deb.debian.org/debian-security/dists/trixie-security/main/binary-amd64/Packages.xz",
+      "packages_xz_sha256": "b83501b54782a8b273148798c429537fdd804d755ae76782117feb2e6dbdc9e4",
+      "packages_xz_bytes": 312784
+    }
+  ],
+  "debian_binary_packages_verified": {
+    "bsdutils": {
+      "version": "1:2.41.5-0+deb13u1",
+      "arch": "amd64",
+      "suite": "trixie",
+      "url": "https://deb.debian.org/debian/pool/main/u/util-linux/bsdutils_2.41.5-0+deb13u1_amd64.deb",
+      "size": 110208,
+      "sha256": "d935a5102752a1108bdf1e815c89a84ac88d1949bf049a784178f946a09b14da"
+    },
+    "libblkid1": {
+      "version": "2.41.5-0+deb13u1",
+      "arch": "amd64",
+      "suite": "trixie",
+      "url": "https://deb.debian.org/debian/pool/main/u/util-linux/libblkid1_2.41.5-0+deb13u1_amd64.deb",
+      "size": 171612,
+      "sha256": "81535f3c2c0efc732965907c8749103a0a26377c761622c9ce39b4c92dcde52f"
+    },
+    "liblastlog2-2": {
+      "version": "2.41.5-0+deb13u1",
+      "arch": "amd64",
+      "suite": "trixie",
+      "url": "https://deb.debian.org/debian/pool/main/u/util-linux/liblastlog2-2_2.41.5-0+deb13u1_amd64.deb",
+      "size": 28772,
+      "sha256": "abb76aecbf51479e6e193873dfddaa1b88667dc0b1db82a11286a67550ba1557"
+    },
+    "libmount1": {
+      "version": "2.41.5-0+deb13u1",
+      "arch": "amd64",
+      "suite": "trixie",
+      "url": "https://deb.debian.org/debian/pool/main/u/util-linux/libmount1_2.41.5-0+deb13u1_amd64.deb",
+      "size": 210408,
+      "sha256": "6d00f45f2e80e078e906e3eedecd3ba6913e39fef49bff361ee583f17f00ec05"
+    },
+    "libncursesw6": {
+      "version": "6.5+20250216-2",
+      "arch": "amd64",
+      "suite": "trixie",
+      "url": "https://deb.debian.org/debian/pool/main/n/ncurses/libncursesw6_6.5+20250216-2_amd64.deb",
+      "size": 135484,
+      "sha256": "47baa2e11579583654583a066b69bd5a5d2f22423081f707ed6c0c3ba6d538b7"
+    },
+    "libsmartcols1": {
+      "version": "2.41.5-0+deb13u1",
+      "arch": "amd64",
+      "suite": "trixie",
+      "url": "https://deb.debian.org/debian/pool/main/u/util-linux/libsmartcols1_2.41.5-0+deb13u1_amd64.deb",
+      "size": 143216,
+      "sha256": "d96bac9c8805685f2734885098a214b82950da6ebb182c27a6b7a124a0323392"
+    },
+    "libssl3t64": {
+      "version": "3.5.9-1~deb13u1",
+      "arch": "amd64",
+      "suite": "trixie",
+      "url": "https://deb.debian.org/debian/pool/main/o/openssl/libssl3t64_3.5.9-1~deb13u1_amd64.deb",
+      "size": 2464736,
+      "sha256": "ffefb9af363e0e4592251b2533eb06453c8e470f7772e40263c4b2129251a6d5"
+    },
+    "libsystemd0": {
+      "version": "257.13-1~deb13u1",
+      "arch": "amd64",
+      "suite": "trixie",
+      "url": "https://deb.debian.org/debian/pool/main/s/systemd/libsystemd0_257.13-1~deb13u1_amd64.deb",
+      "size": 454648,
+      "sha256": "ab0d4127b5e46e6f8c015a1db15a62ba9ae274cdefa150083adf90ada0600ea1"
+    },
+    "libtiff-tools": {
+      "version": "4.7.0-3+deb13u3",
+      "arch": "amd64",
+      "suite": "trixie",
+      "url": "https://deb.debian.org/debian/pool/main/t/tiff/libtiff-tools_4.7.0-3+deb13u3_amd64.deb",
+      "size": 359688,
+      "sha256": "8f8028c123973249ec8928b1c081e103dab0b83d3339276df8dcfc1581d84cb1"
+    },
+    "libtiff6": {
+      "version": "4.7.0-3+deb13u3",
+      "arch": "amd64",
+      "suite": "trixie",
+      "url": "https://deb.debian.org/debian/pool/main/t/tiff/libtiff6_4.7.0-3+deb13u3_amd64.deb",
+      "size": 345492,
+      "sha256": "6bb2038f36817ae1ee6d33df03917b21835dcc2e0f3e3e80a71390e83c171173"
+    },
+    "libtinfo6": {
+      "version": "6.5+20250216-2",
+      "arch": "amd64",
+      "suite": "trixie",
+      "url": "https://deb.debian.org/debian/pool/main/n/ncurses/libtinfo6_6.5+20250216-2_amd64.deb",
+      "size": 348380,
+      "sha256": "8b9f6a7983e9418564e48a627518de4c03917b56efe68d7f3e93bd8fffa1cc10"
+    },
+    "libudev1": {
+      "version": "257.13-1~deb13u1",
+      "arch": "amd64",
+      "suite": "trixie",
+      "url": "https://deb.debian.org/debian/pool/main/s/systemd/libudev1_257.13-1~deb13u1_amd64.deb",
+      "size": 152300,
+      "sha256": "5d41c284f5a93b05bc7d648b61a02dd2bb9ff05b2261ad1a8b7d96044a0cfa88"
+    },
+    "libuuid1": {
+      "version": "2.41.5-0+deb13u1",
+      "arch": "amd64",
+      "suite": "trixie",
+      "url": "https://deb.debian.org/debian/pool/main/u/util-linux/libuuid1_2.41.5-0+deb13u1_amd64.deb",
+      "size": 37848,
+      "sha256": "c1bf4c4c3ff48c57fabf93307dfb56996b60cfa33927afc4158b5db36fb2721e"
+    },
+    "login": {
+      "version": "1:4.16.0-2+really2.41.5-0+deb13u1",
+      "arch": "amd64",
+      "suite": "trixie",
+      "url": "https://deb.debian.org/debian/pool/main/u/util-linux/login_4.16.0-2+really2.41.5-0+deb13u1_amd64.deb",
+      "size": 114952,
+      "sha256": "8fc5869532a73d577c4abb5ed917e048bbd72148702ea1dcadd3817064f3e887"
+    },
+    "mount": {
+      "version": "2.41.5-0+deb13u1",
+      "arch": "amd64",
+      "suite": "trixie",
+      "url": "https://deb.debian.org/debian/pool/main/u/util-linux/mount_2.41.5-0+deb13u1_amd64.deb",
+      "size": 163208,
+      "sha256": "eb70a615114ac40123768beb20e302554d5cb7edb33290be7e418ebe1075c878"
+    },
+    "ncurses-base": {
+      "version": "6.5+20250216-2",
+      "arch": "all",
+      "suite": "trixie",
+      "url": "https://deb.debian.org/debian/pool/main/n/ncurses/ncurses-base_6.5+20250216-2_all.deb",
+      "size": 273216,
+      "sha256": "190e775260a38973c415a36ae99f33ad1b37ea6ca99929d7c5d53843fc23e914"
+    },
+    "ncurses-bin": {
+      "version": "6.5+20250216-2",
+      "arch": "amd64",
+      "suite": "trixie",
+      "url": "https://deb.debian.org/debian/pool/main/n/ncurses/ncurses-bin_6.5+20250216-2_amd64.deb",
+      "size": 438372,
+      "sha256": "40a525f4761e9ed4b8adcd1783cb9a6467ff8008215ae99b3597825bdefc61e4"
+    },
+    "openssl": {
+      "version": "3.5.9-1~deb13u1",
+      "arch": "amd64",
+      "suite": "trixie",
+      "url": "https://deb.debian.org/debian/pool/main/o/openssl/openssl_3.5.9-1~deb13u1_amd64.deb",
+      "size": 1518324,
+      "sha256": "faf53a993766c81f94f35b6a31202f0dcd936e1529791790a393aa59f41c0993"
+    },
+    "openssl-provider-legacy": {
+      "version": "3.5.9-1~deb13u1",
+      "arch": "amd64",
+      "suite": "trixie",
+      "url": "https://deb.debian.org/debian/pool/main/o/openssl/openssl-provider-legacy_3.5.9-1~deb13u1_amd64.deb",
+      "size": 322440,
+      "sha256": "67c70904c8d494b4631e136a6bdb692cbb44515757d63c55e7bd1d2016f9f09f"
+    },
+    "perl-base": {
+      "version": "5.40.1-6+deb13u1",
+      "arch": "amd64",
+      "suite": "trixie",
+      "url": "https://deb.debian.org/debian/pool/main/p/perl/perl-base_5.40.1-6+deb13u1_amd64.deb",
+      "size": 1666320,
+      "sha256": "b795464137a0f4d443fc9284f4b93e883fb83883cb533adf300ac660807a352a"
+    },
+    "perl-modules-5.40": {
+      "version": "5.40.1-6+deb13u1",
+      "arch": "all",
+      "suite": "trixie",
+      "url": "https://deb.debian.org/debian/pool/main/p/perl/perl-modules-5.40_5.40.1-6+deb13u1_all.deb",
+      "size": 3013728,
+      "sha256": "4c46cdd8f3135aa1c95f07e817f8e5d9be590687441ac1c27e3a8c49400f35ce"
+    },
+    "systemd-homed": {
+      "version": "257.13-1~deb13u1",
+      "arch": "amd64",
+      "suite": "trixie",
+      "url": "https://deb.debian.org/debian/pool/main/s/systemd/systemd-homed_257.13-1~deb13u1_amd64.deb",
+      "size": 468288,
+      "sha256": "8057d41992ef5da6344e19ec73411e451533b258102621556655780c1975a461"
+    },
+    "util-linux": {
+      "version": "2.41.5-0+deb13u1",
+      "arch": "amd64",
+      "suite": "trixie",
+      "url": "https://deb.debian.org/debian/pool/main/u/util-linux/util-linux_2.41.5-0+deb13u1_amd64.deb",
+      "size": 1242392,
+      "sha256": "7d5b1176cc3d8cc6b290b3ec17af458f362d9200845f30da22057a8198744430"
+    }
+  },
+  "debian_source_packages_verified": {
+    "ncurses": {
+      "Package": "ncurses",
+      "Version": "6.5+20250216-2",
+      "Directory": "pool/main/n/ncurses",
+      "Checksums-Sha256": "\n 00539cc2bc6bb84be1b8a8a5decf606682e14b6f39b76b9aa090e65d2c2d4580 3890 ncurses_6.5+20250216-2.dsc\n b37baafa436e7133bb12a185cb8f60e1599b1947e9f0181c76f3190acf28b6eb 3774714 ncurses_6.5+20250216.orig.tar.gz\n 64f4d17923322176c44079f18f170e2164a59d551d7e4e9c1a6e4eebedc5dd6f 729 ncurses_6.5+20250216.orig.tar.gz.asc\n 546930a8992ae3325d8c38378f290265d969cf6333cfae9648ac6d69e1e8a8a6 50420 ncurses_6.5+20250216-2.debian.tar.xz"
+    },
+    "openssl": {
+      "Package": "openssl",
+      "Version": "3.5.9-1~deb13u1",
+      "Directory": "pool/main/o/openssl",
+      "Checksums-Sha256": "\n b038dfab5ee111242b7439e07c820d228519273e7fd1f514014b039e929aad9f 2707 openssl_3.5.9-1~deb13u1.dsc\n 603f5602e2eef00d77fbd429d34dcd5822bb301757a1bc9cdb24c670f1eb859a 53279637 openssl_3.5.9.orig.tar.gz\n bdccf2057a7c4ae377b40e832cb8c632ae8b532d4fb64cc7b843066eee748f89 931 openssl_3.5.9.orig.tar.gz.asc\n 7d5158a87cd24641316b050de419be4ebddb1f180afd7ebaa3bc990036c38ec6 54612 openssl_3.5.9-1~deb13u1.debian.tar.xz"
+    },
+    "perl": {
+      "Package": "perl",
+      "Version": "5.40.1-6+deb13u1",
+      "Directory": "pool/main/p/perl",
+      "Checksums-Sha256": "\n 92d1cfb32167d77fada7284f1c291de72f93eb896f5cfd58247d020182b403a8 2404 perl_5.40.1-6+deb13u1.dsc\n 4ea023d08101443f6ed9dc3bdd9bb5f5e08087678dc9e443d195df22da36209a 421056 perl_5.40.1.orig-regen-configure.tar.xz\n dfa20c2eef2b4af133525610bbb65dd13777ecf998c9c5b1ccf0d308e732ee3f 13930924 perl_5.40.1.orig.tar.xz\n 5ee76db601d6f4638433ab9b0f5bd5cfb15b102a79d902ff282e762becb7e724 186360 perl_5.40.1-6+deb13u1.debian.tar.xz"
+    },
+    "systemd": {
+      "Package": "systemd",
+      "Version": "257.13-1~deb13u1",
+      "Directory": "pool/main/s/systemd",
+      "Checksums-Sha256": "\n 1b3405d671a82d1e20c9d99f52d4336aafe8543b28d04e91b7f1f586d3a667c7 8696 systemd_257.13-1~deb13u1.dsc\n 1eb7d5f9ff8a426ff880a3cded9ce819613ba8003ac5ddde9eca162f14ddabe7 16543653 systemd_257.13.orig.tar.gz\n 9c6e435d613b996efcdb3b7dd9a4cebaa745333a3f64dc722f3fad646f1fdc1a 183128 systemd_257.13-1~deb13u1.debian.tar.xz"
+    },
+    "tiff": {
+      "Package": "tiff",
+      "Version": "4.7.0-3+deb13u3",
+      "Directory": "pool/main/t/tiff",
+      "Checksums-Sha256": "\n 51cdbd32322b5d35ef35677ace1cb7cd6591325da4ecd470ec6ccefab47d6a29 2442 tiff_4.7.0-3+deb13u3.dsc\n 2b8b5c4e79cb2a4651796602e45d6179b7f18bc283feab417b8e881ef7e81862 2111254 tiff_4.7.0.orig.tar.bz2\n c0cbcb717e20a69964bfa7471cbb0137dd39a451434932972bc7fbcdb86345f8 28212 tiff_4.7.0-3+deb13u3.debian.tar.xz"
+    },
+    "util-linux": {
+      "Package": "util-linux",
+      "Version": "2.41.5-0+deb13u1",
+      "Directory": "pool/main/u/util-linux",
+      "Checksums-Sha256": "\n 43e9b2cbebd10fdc598c4ad10217c8202c28de53af6eafc892c8e9b5cbf3a3a5 4988 util-linux_2.41.5-0+deb13u1.dsc\n f586e35d320ff537aab3ffeca37e9ecd482ccbe013590db4429a414d8aa6a728 9474992 util-linux_2.41.5.orig.tar.xz\n 5b327ccd22f0f4ed28a389870aa51d04ecedb8693e52a1d122850f2b3188cbf6 107604 util-linux_2.41.5-0+deb13u1.debian.tar.xz"
+    }
+  },
+  "trivy_v0762_go_sources_verified": {
+    "pkg_purl_purl.go": "eb27f53fcc411faab91b8ffff69d85145bfae2623816dd38088d9d06ab36f6a7",
+    "pkg_sbom_io_encode.go": "06b1524f041b9a29a98e19711b923c86eeea4ee5c47b72b069b8990734312868",
+    "pkg_vex_csaf.go": "766e4dc6a61968a45d2e7a9ff149ecc49bdd2881d9d2a3f959f64e85de364254",
+    "pkg_vex_cyclonedx.go": "7e1ec3a3aaee5a562927872c77c3d8472a622e5cf19986f5629b3ba090f7257f",
+    "pkg_vex_openvex.go": "35ad850d5b290f1698b5a98dd2c8c7359a961e660b07a68edb7e1c32b4c8e845",
+    "pkg_vex_vex.go": "63b80548c4a901aa4c55f1cb7508c979ed7ba12d5ebb2cb3fce11fd82e7027ab"
+  }
+}

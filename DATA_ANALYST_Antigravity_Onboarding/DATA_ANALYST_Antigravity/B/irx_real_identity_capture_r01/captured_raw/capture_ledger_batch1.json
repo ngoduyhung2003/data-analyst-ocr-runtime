@@ -1,0 +1,58 @@
+[
+  {
+    "key": "01_hnx_profile_ceo",
+    "role": "HNX_DIRECTORY",
+    "request_url": "https://hnx.vn/cophieu-etfs/chi-tiet-chung-khoan-ny-ceo.html",
+    "timestamp": "2026-12-24T22:38:41.578475+07:00",
+    "ok": false,
+    "error": "URLError: <urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1147)>",
+    "elapsed_seconds": 0.125
+  },
+  {
+    "key": "02_vsdc_ad1_196270",
+    "role": "VSDC_DEPOSITORY",
+    "request_url": "https://vsdc.vn/vi/ad1/196270",
+    "timestamp": "2026-12-24T22:38:41.704107+07:00",
+    "ok": false,
+    "error": "URLError: <urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1147)>",
+    "elapsed_seconds": 0.089
+  },
+  {
+    "key": "03_ssc_notice_ceo",
+    "role": "SSC_REGULATOR",
+    "request_url": "https://ssc.gov.vn/webcenter/portal/ubck/pages_r/l/chitit?dDocName=APPSSCGOVVN1620168217",
+    "timestamp": "2026-12-24T22:38:41.793001+07:00",
+    "ok": false,
+    "error": "URLError: <urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1147)>",
+    "elapsed_seconds": 0.454
+  },
+  {
+    "key": "04_issuer_ir_ceo",
+    "role": "ISSUER_IR_PORTAL",
+    "request_url": "https://ceogroup.com.vn/thong-tin-tai-chinh/",
+    "timestamp": "2026-12-24T22:38:42.247391+07:00",
+    "ok": true,
+    "http_status": 200,
+    "final_url": "https://ceogroup.com.vn/thong-tin-tai-chinh/",
+    "redirected": false,
+    "content_type": "text/html; charset=UTF-8",
+    "headers": {
+      "content-type": "text/html; charset=UTF-8",
+      "date": "Thu, 24 Dec 2026 15:38:42 GMT",
+      "server": "LiteSpeed"
+    },
+    "bytes": 2174106,
+    "sha256": "46dfdf29e4aad454148a9c6d2971a09df89a292ab6b979e6674ab50d4adf73a7",
+    "raw_file": "04_issuer_ir_ceo.html",
+    "elapsed_seconds": 0.848,
+    "signals": {
+      "has_0101183550": false,
+      "has_CEO": true,
+      "has_HNX": true,
+      "has_VN000000CEO3": false,
+      "has_ceogroup": true,
+      "has_legal_name": false,
+      "pdf_links_count": 540
+    }
+  }
+]

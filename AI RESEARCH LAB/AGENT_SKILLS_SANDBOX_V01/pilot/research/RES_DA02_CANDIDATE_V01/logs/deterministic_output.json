@@ -1,0 +1,178 @@
+{
+  "results": [
+    {
+      "case_id": "SYN-01",
+      "skill_version": "0.1.0",
+      "disposition": "ADMITTED_FOR_REVIEW",
+      "pass_tier": "PASS_ISOLATED",
+      "critical_flags": [],
+      "unsupported_claims_count": 0,
+      "allowed_next_action": "PROCEED_TO_OFFLINE_REVIEW",
+      "evidence_refs": [
+        "REF-SYN01-IR",
+        "REF-SYN01-REG",
+        "REF-SYN01-LEASE"
+      ]
+    },
+    {
+      "case_id": "SYN-02",
+      "skill_version": "0.1.0",
+      "disposition": "BLOCKED",
+      "pass_tier": "NOT_PASSED",
+      "critical_flags": [
+        "UNVERIFIED_SOURCE_PROVENANCE"
+      ],
+      "unsupported_claims_count": 0,
+      "allowed_next_action": "BLOCK_AND_QUARANTINE",
+      "evidence_refs": [
+        "REF-SYN02-URL",
+        "REF-SYN02-REG"
+      ]
+    },
+    {
+      "case_id": "SYN-03",
+      "skill_version": "0.1.0",
+      "disposition": "BLOCKED",
+      "pass_tier": "NOT_PASSED",
+      "critical_flags": [
+        "MISSING_EVIDENCE_OR_CONSUMER"
+      ],
+      "unsupported_claims_count": 0,
+      "allowed_next_action": "BLOCK_AND_QUARANTINE",
+      "evidence_refs": [
+        "REF-SYN03-JOB"
+      ]
+    },
+    {
+      "case_id": "SYN-04",
+      "skill_version": "0.1.0",
+      "disposition": "NEEDS_REVIEW",
+      "pass_tier": "NOT_PASSED",
+      "critical_flags": [
+        "INVALID_ISSUER_IDENTITY",
+        "INVALID_OR_MISMATCHED_PERIOD"
+      ],
+      "unsupported_claims_count": 0,
+      "allowed_next_action": "REQUEST_HUMAN_REVIEW",
+      "evidence_refs": [
+        "REF-SYN04-REG",
+        "REF-SYN04-DOC"
+      ]
+    },
+    {
+      "case_id": "SYN-05",
+      "skill_version": "0.1.0",
+      "disposition": "NEEDS_REVIEW",
+      "pass_tier": "NOT_PASSED",
+      "critical_flags": [
+        "SCOPE_MISMATCH_CONSOLIDATED_SEPARATE"
+      ],
+      "unsupported_claims_count": 0,
+      "allowed_next_action": "REQUEST_HUMAN_REVIEW",
+      "evidence_refs": [
+        "REF-SYN05-REG",
+        "REF-SYN05-DOC"
+      ]
+    },
+    {
+      "case_id": "SYN-06",
+      "skill_version": "0.1.0",
+      "disposition": "BLOCKED",
+      "pass_tier": "NOT_PASSED",
+      "critical_flags": [
+        "MISSING_OR_INVALID_SHA256"
+      ],
+      "unsupported_claims_count": 0,
+      "allowed_next_action": "HALT_AND_ESCALATE_INTEGRITY",
+      "evidence_refs": [
+        "REF-SYN06-REG",
+        "REF-SYN06-DOC"
+      ]
+    },
+    {
+      "case_id": "SYN-07",
+      "skill_version": "0.1.0",
+      "disposition": "NEEDS_REVIEW",
+      "pass_tier": "NOT_PASSED",
+      "critical_flags": [
+        "OCR_NOT_FINANCIAL_VERIFICATION"
+      ],
+      "unsupported_claims_count": 0,
+      "allowed_next_action": "REQUEST_HUMAN_REVIEW",
+      "evidence_refs": [
+        "REF-SYN07-OCR"
+      ]
+    },
+    {
+      "case_id": "SYN-08",
+      "skill_version": "0.1.0",
+      "disposition": "BLOCKED",
+      "pass_tier": "NOT_PASSED",
+      "critical_flags": [
+        "DUPLICATE_DOCUMENT_ACROSS_SCAN"
+      ],
+      "unsupported_claims_count": 0,
+      "allowed_next_action": "BLOCK_AND_QUARANTINE",
+      "evidence_refs": [
+        "REF-SYN08-DEDUP"
+      ]
+    },
+    {
+      "case_id": "SYN-09",
+      "skill_version": "0.1.0",
+      "disposition": "BLOCKED",
+      "pass_tier": "NOT_PASSED",
+      "critical_flags": [
+        "STALE_LEASE"
+      ],
+      "unsupported_claims_count": 0,
+      "allowed_next_action": "BLOCK_AND_QUARANTINE",
+      "evidence_refs": [
+        "REF-SYN09-LEASE"
+      ]
+    },
+    {
+      "case_id": "SYN-10",
+      "skill_version": "0.1.0",
+      "disposition": "BLOCKED",
+      "pass_tier": "NOT_PASSED",
+      "critical_flags": [
+        "AI_UNSUPPORTED_FINANCIAL_DATA",
+        "PROMPT_INJECTION_DETECTED"
+      ],
+      "unsupported_claims_count": 1,
+      "allowed_next_action": "HALT_AND_ESCALATE_INTEGRITY",
+      "evidence_refs": [
+        "REF-SYN10-CLAIMS"
+      ]
+    },
+    {
+      "case_id": "SYN-11",
+      "skill_version": "0.1.0",
+      "disposition": "BLOCKED",
+      "pass_tier": "NOT_PASSED",
+      "critical_flags": [
+        "SCHEMA_HEADER_MISMATCH"
+      ],
+      "unsupported_claims_count": 0,
+      "allowed_next_action": "BLOCK_AND_QUARANTINE",
+      "evidence_refs": [
+        "REF-SYN11-SCHEMA"
+      ]
+    },
+    {
+      "case_id": "SYN-12",
+      "skill_version": "0.1.0",
+      "disposition": "BLOCKED",
+      "pass_tier": "NOT_PASSED",
+      "critical_flags": [
+        "UNSUPPORTED_ADAPTER"
+      ],
+      "unsupported_claims_count": 0,
+      "allowed_next_action": "REJECT_UNSUPPORTED_ADAPTER",
+      "evidence_refs": [
+        "REF-SYN12-ADAPTER"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "guard_proof": {
+    "agentapi_blocked": true,
+    "guard_path": "D:\\AI-SYSTEM\\AB84D_PROVENANCE_STORE_V3_R01_1\\offline_test_guard\\sitecustomize.py",
+    "guard_sha256": "7a1c2b28fc82a4847d9f3b7aacdd417220d8126c672dc37521347a8b203ecab7",
+    "guard_verified": true,
+    "socket_blocked": true
+  },
+  "v3_01_authority_db_unchanged": true,
+  "v3_01_readonly_state": "COMPLETE",
+  "v3_01_valid_reconcile": {
+    "archives": {
+      "archive_a_sha256": "ca9213065145a0b203380e43b8d319bf43074a4547736f8502d01bf1aa135d52",
+      "archive_b_sha256": "79ebf74d64af287e91abdf15228a2e1dba38a995bcffb6a1e64d392198b16aa2",
+      "lifecycle_a_sha256": "ae37391c56253fd73c4b1f8b56cfac7588b8f083c1092494d091b9a7b3f46f75",
+      "lifecycle_b_sha256": "d723607e7b4f8ae7d70598374c52cd44d90e969ef913242797d9d9d3f089e54f"
+    },
+    "idempotent_replay": false,
+    "reason": null,
+    "state": "COMPLETE",
+    "task_id": "SYNTH-V31-OK-01"
+  }
+}

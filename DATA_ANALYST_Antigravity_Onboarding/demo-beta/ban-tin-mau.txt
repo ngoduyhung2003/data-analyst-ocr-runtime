@@ -1,0 +1,8 @@
+Tiêu đề: [DATA ANALYST] Bản tin mẫu · Báo cáo tài chính
+
+Dữ liệu minh họa đã lưu từ lần chạy R17.3b.
+
+1. FPT — Báo cáo tài chính hợp nhất quý III/2026
+   Nguồn: website công bố của FPT
+   https://fpt.com/api/media/20261028_FPT_BCTC_hop_nhat_Quy_3_nam_2026_5cc2369cdd.pdf
+   Kết quả OCR R17.3b: 3 chỉ tiêu chờ xác minh, 3 cần rà soát, 0 đã xác minh.

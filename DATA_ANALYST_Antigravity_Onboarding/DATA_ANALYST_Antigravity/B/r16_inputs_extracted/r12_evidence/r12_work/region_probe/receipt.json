@@ -1,0 +1,42 @@
+[
+  {
+    "target": "missing_asset_code",
+    "page": 7,
+    "bbox": [
+      1078,
+      2671,
+      1211,
+      2723
+    ],
+    "tokens": [
+      {
+        "text": "280",
+        "confidence": 95.884933
+      }
+    ],
+    "elapsed_seconds": 0.227,
+    "crop_sha256": "a5cae3ffb47a72e016eeebde33bfd2a2a905b7b97d8d2a5aa63733d933a023bc",
+    "tsv_sha256": "93966d6a91f33a51e74defb34a93f6e4875bf9a091c8111aa712b412ff6371fa",
+    "verification": "NOT_PERFORMED"
+  },
+  {
+    "target": "invalid_equity_amount",
+    "page": 8,
+    "bbox": [
+      1388,
+      1835,
+      1767,
+      1895
+    ],
+    "tokens": [
+      {
+        "text": "5.810.316.325.342",
+        "confidence": 88.605774
+      }
+    ],
+    "elapsed_seconds": 0.157,
+    "crop_sha256": "c8bd8a233b7c1f688596462008724781d521ca5582e561f042df310a078b22c0",
+    "tsv_sha256": "a976908d83ce6d0bd3ca3c9a49421933d06c628036c9b79ab7a3db7f8707d23e",
+    "verification": "NOT_PERFORMED"
+  }
+]

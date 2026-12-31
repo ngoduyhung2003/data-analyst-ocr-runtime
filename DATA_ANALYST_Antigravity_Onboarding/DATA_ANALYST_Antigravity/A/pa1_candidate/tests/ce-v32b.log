@@ -1,0 +1,6 @@
+PASS P1 two-page row commits; next row reserves; run completes with exact ledger  -> used.ohlc=193 (expect 193)
+PASS P2 kill on page-2 request then resume (attempt 2, page 1)  -> exec2 ok; used.ohlc=195 exec=2
+FAIL B1 directory transient failure on 3rd board is recoverable in execution 2  -> {"d":3,"a":1,"e":1,"phase":"BUILDING"} then BLOCKED:ACTIVE_TASK_OR_PLAN_NOT_RECOVERABLE
+FAIL B2 kill while writing OHLC_PLAN is recoverable in execution 2  -> BLOCKED:ACTIVE_TASK_OR_PLAN_NOT_RECOVERABLE phase=PLAN_WRITING dirUsed=3
+PASS R1 operation counts per full run (capacity evidence, not timing)  -> exec1 stageGet=59 planGet=58 stageSet=58 planSet=59 flush=116 propGet=196 propSet=65 | total stageGet=196 planGet=195 stageSet=193 planSet=194 flush=386 propGet=611 propSet=203 http=198
+PASS R2 where do staging reads come from in execution 2 (admission + final validation)  -> exec2 stageGet=137 for 135 rows (reads per row ~ 1.01)

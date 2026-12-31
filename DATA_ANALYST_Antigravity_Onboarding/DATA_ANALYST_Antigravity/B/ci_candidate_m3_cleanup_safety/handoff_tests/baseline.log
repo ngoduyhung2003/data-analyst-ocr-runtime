@@ -1,0 +1,102 @@
+[
+  {
+    "case": "clean",
+    "runtime_rc": 0,
+    "package_rc": 0,
+    "exact_scan": true,
+    "blocked": false,
+    "token_in_output": false,
+    "acceptance": "PASS"
+  },
+  {
+    "case": "leak",
+    "runtime_rc": 1,
+    "package_rc": 1,
+    "exact_scan": true,
+    "blocked": true,
+    "token_in_output": false,
+    "acceptance": "PASS"
+  },
+  {
+    "case": "binary_leak",
+    "runtime_rc": 1,
+    "package_rc": 1,
+    "exact_scan": true,
+    "blocked": true,
+    "token_in_output": false,
+    "acceptance": "PASS"
+  },
+  {
+    "case": "cleanup_leak",
+    "runtime_rc": 1,
+    "package_rc": 0,
+    "exact_scan": false,
+    "blocked": false,
+    "token_in_output": false,
+    "acceptance": "FAIL"
+  },
+  {
+    "case": "scan_error_leak",
+    "runtime_rc": 0,
+    "package_rc": 0,
+    "exact_scan": true,
+    "blocked": false,
+    "token_in_output": false,
+    "acceptance": "FAIL"
+  },
+  {
+    "case": "scan_error_clean",
+    "runtime_rc": 0,
+    "package_rc": 0,
+    "exact_scan": true,
+    "blocked": false,
+    "token_in_output": false,
+    "acceptance": "FAIL"
+  },
+  {
+    "case": "post_scan_leak",
+    "runtime_rc": 0,
+    "package_rc": 0,
+    "exact_scan": true,
+    "blocked": false,
+    "token_in_output": false,
+    "acceptance": "FAIL"
+  },
+  {
+    "case": "no_runtime",
+    "runtime_rc": null,
+    "package_rc": 0,
+    "exact_scan": false,
+    "blocked": false,
+    "token_in_output": false,
+    "acceptance": "FAIL"
+  },
+  {
+    "case": "forbidden_type",
+    "runtime_rc": null,
+    "package_rc": 1,
+    "exact_scan": false,
+    "blocked": false,
+    "token_in_output": false,
+    "acceptance": "PASS"
+  },
+  {
+    "case": "named_secret",
+    "runtime_rc": null,
+    "package_rc": 1,
+    "exact_scan": false,
+    "blocked": false,
+    "token_in_output": false,
+    "acceptance": "PASS"
+  },
+  {
+    "case": "symlink",
+    "runtime_rc": 0,
+    "package_rc": 0,
+    "exact_scan": true,
+    "blocked": false,
+    "token_in_output": false,
+    "acceptance": "FAIL"
+  }
+]
+SUMMARY 5 / 11 acceptance cases passed

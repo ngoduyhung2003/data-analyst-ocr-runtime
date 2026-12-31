@@ -1,0 +1,42 @@
+{
+  "task_id": "AB84D-R053-RECOVERY-CLI-PACKAGING-R01",
+  "component_name": "AB84D_RECOVERY_PROJECTION_COMPONENT_R01",
+  "component_version": "0.1.0-r01",
+  "final_recommendation": "PASS_ISOLATED",
+  "self_promoted_to_level_b": false,
+  "cli_test_exit_code": 0,
+  "cli_test_summary": [
+    "Ran 8 tests in 2.152s",
+    "",
+    "OK"
+  ],
+  "real_issue6_cli_projection": {
+    "exit_code": 0,
+    "two_run_stdout_byte_exact_match": true,
+    "execution_status": "PROJECTED_PARTIAL",
+    "record_id": "a9bff5486385e5c391334f227754700d30f3ba31caba2edb28cf9155669f76ce",
+    "payload_sha256": "9606a37aa0c89b70e4dbeaa360bbd6aaebb574a37e76e81401cd5aa189e9278b",
+    "classification": "POST_OUTCOME_UNRESOLVED",
+    "recovery_decision": "HOLD_NO_POST",
+    "comment_id_status": "MISSING_OR_NOT_ESTABLISHED",
+    "missing_sources": [
+      "diagnostic_journal_db",
+      "inspector_report_json"
+    ],
+    "authority_flags": {
+      "authority_granted": false,
+      "dispatch_authorized": false,
+      "executable": false,
+      "live_authorized": false,
+      "synthetic": false
+    }
+  },
+  "immutability_verified": {
+    "core_adapter_unchanged": true,
+    "schema_v2_unchanged": true,
+    "repair01_workspace_unchanged": true,
+    "runtime_r053_unchanged": true,
+    "real_databases_unchanged": true,
+    "pycache_absent": true
+  }
+}

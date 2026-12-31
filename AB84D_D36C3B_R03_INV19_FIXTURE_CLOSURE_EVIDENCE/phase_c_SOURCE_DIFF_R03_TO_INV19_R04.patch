@@ -1,0 +1,506 @@
+--- R03/operational_inventory_baseline.json
++++ R04/operational_inventory_baseline.json
+@@ -1,5 +1,5 @@
+ {
+-  "baseline_id": "AB84D-D36C3B-OPERATIONAL-INVENTORY-V3",
++  "baseline_id": "AB84D-D36C3B-OPERATIONAL-INVENTORY-V4",
+   "repository": "ngoduyhung2003/ai-agent-bridge-queue",
+   "repository_url": "https://api.github.com/repos/ngoduyhung2003/ai-agent-bridge-queue",
+   "historical_range": {
+@@ -8,8 +8,8 @@
+     "checkpoint_16_id": 6693800912,
+     "validator": "owner_review.check_inventory"
+   },
+-  "expected_issue_count": 18,
+-  "min_new_issue_exclusive": 18,
++  "expected_issue_count": 19,
++  "min_new_issue_exclusive": 19,
+   "reconciled_historical_artifacts": [
+     {
+       "number": 17,
+@@ -48,6 +48,25 @@
+       "origin_session": "live_inv_r01_04c",
+       "origin_session_id": "5bc14812-657d-48a3-be82-da1c1ed3f7fd",
+       "evidence_scope": "connector normalized readback; reservation digest matched; raw REST fields not captured"
++    },
++    {
++      "number": 19,
++      "id": 7155373302,
++      "url": "https://api.github.com/repos/ngoduyhung2003/ai-agent-bridge-queue/issues/19",
++      "repository_url": "https://api.github.com/repos/ngoduyhung2003/ai-agent-bridge-queue",
++      "author_login": "ngoduyhung2003",
++      "state": "open",
++      "comments": 0,
++      "is_pull_request": false,
++      "created_at": "2026-12-21T11:55:16Z",
++      "title": "[TASK] AB7-AB84D-LIVE-D4A8E9F0DDE7C76A-A",
++      "task_id": "AB7-AB84D-LIVE-D4A8E9F0DDE7C76A-A",
++      "body_sha256": "38611be85e487dfc0c5732f47668958828a30a06c50d7c53e760a00366b2e0aa",
++      "canonical_title_body_digest": "7baceae74b0d8c0a7138596e7319d037f9b9077087ea5ee34d07feceacaf3af2",
++      "classification": "HISTORICAL_HALTED_ARTIFACT_LIVE_05_NON_DISPATCHABLE",
++      "origin_session": "live_inv_r02_05",
++      "origin_session_id": "4c4d43dd-ebac-4647-8b43-38614d64fb6e",
++      "evidence_scope": "raw GitHub REST GET /issues?state=all&per_page=100; verified against LIVE05 authority.db & journal.db"
+     }
+   ]
+ }
+--- R03/operational_inventory_baseline.py
++++ R04/operational_inventory_baseline.py
+@@ -1,6 +1,6 @@
+ """Operational Inventory Baseline for LIVE_BOUNDED sessions.
+ Preserves historical owner_review.check_inventory() for Issues #1-#16 verbatim,
+-and strictly validates reconciled Issues #17 and #18 (non-dispatchable historical HALT artifacts)
++and strictly validates reconciled Issues #17, #18, and #19 (non-dispatchable historical HALT artifacts)
+ against pinned identity, state, and canonical content digests.
+ """
+ import hashlib
+@@ -12,8 +12,8 @@
+ from plan_protocol import digest, need
+ 
+ OPERATIONAL_BASELINE_PATH = Path(__file__).resolve().parent / 'operational_inventory_baseline.json'
+-OPERATIONAL_ISSUE_COUNT = 18
+-OPERATIONAL_MIN_NEW_ISSUE_EXCLUSIVE = 18
++OPERATIONAL_ISSUE_COUNT = 19
++OPERATIONAL_MIN_NEW_ISSUE_EXCLUSIVE = 19
+ 
+ ISSUE_17_PIN = {
+     'number': 17,
+@@ -35,6 +35,8 @@
+ 
+ ISSUE_18_PIN = {'number': 18, 'id': 7147732332, 'url': 'https://api.github.com/repos/ngoduyhung2003/ai-agent-bridge-queue/issues/18', 'repository_url': 'https://api.github.com/repos/ngoduyhung2003/ai-agent-bridge-queue', 'author_login': 'ngoduyhung2003', 'state': 'open', 'comments': 0, 'is_pull_request': False, 'created_at': '2026-12-21T03:59:35Z', 'title': '[TASK] AB7-AB84D-LIVE-7555A2FB91581287-A', 'task_id': 'AB7-AB84D-LIVE-7555A2FB91581287-A', 'body_sha256': '4b8299dbc0c559f6125cda23e130471fef6172b782ee316e205f1d7d486bc03b', 'canonical_title_body_digest': '839c926cee9e3f416f818f2b64b9064247838ab44cd0232bf5784d26c06409b3', 'classification': 'HISTORICAL_HALTED_ARTIFACT_LIVE_04C_NON_DISPATCHABLE'}
+ 
++ISSUE_19_PIN = {'number': 19, 'id': 7155373302, 'url': 'https://api.github.com/repos/ngoduyhung2003/ai-agent-bridge-queue/issues/19', 'repository_url': 'https://api.github.com/repos/ngoduyhung2003/ai-agent-bridge-queue', 'author_login': 'ngoduyhung2003', 'state': 'open', 'comments': 0, 'is_pull_request': False, 'created_at': '2026-12-21T11:55:16Z', 'title': '[TASK] AB7-AB84D-LIVE-D4A8E9F0DDE7C76A-A', 'task_id': 'AB7-AB84D-LIVE-D4A8E9F0DDE7C76A-A', 'body_sha256': '38611be85e487dfc0c5732f47668958828a30a06c50d7c53e760a00366b2e0aa', 'canonical_title_body_digest': '7baceae74b0d8c0a7138596e7319d037f9b9077087ea5ee34d07feceacaf3af2', 'classification': 'HISTORICAL_HALTED_ARTIFACT_LIVE_05_NON_DISPATCHABLE'}
++
+ def load_operational_inventory_baseline() -> dict:
+     need(OPERATIONAL_BASELINE_PATH.is_file(), 'OPERATIONAL_BASELINE_MISSING')
+     data = json.loads(OPERATIONAL_BASELINE_PATH.read_text(encoding='utf-8'))
+@@ -46,17 +48,19 @@
+         'OPERATIONAL_BASELINE_SCHEMA',
+     )
+     arts = data.get('reconciled_historical_artifacts')
+-    need(type(arts) is list and len(arts) == 2 and all(type(a) is dict for a in arts), 'OPERATIONAL_BASELINE_ARTIFACTS')
++    need(type(arts) is list and len(arts) == 3 and all(type(a) is dict for a in arts), 'OPERATIONAL_BASELINE_ARTIFACTS')
+     a17 = arts[0]
+     for k, v in ISSUE_17_PIN.items():
+         need(a17.get(k) == v, 'OPERATIONAL_BASELINE_PIN_MISMATCH')
+     for k, v in ISSUE_18_PIN.items():
+         need(arts[1].get(k) == v, 'OPERATIONAL_BASELINE_PIN_MISMATCH')
++    for k, v in ISSUE_19_PIN.items():
++        need(arts[2].get(k) == v, 'OPERATIONAL_BASELINE_PIN_MISMATCH')
+     return data
+ 
+ 
+ def check_operational_inventory(rows, plan) -> dict:
+-    """Validate live operational repository inventory (Issues #1-#16 + reconciled Issues #17 and #18)."""
++    """Validate live operational repository inventory (Issues #1-#16 + reconciled Issues #17, #18, and #19)."""
+     baseline = load_operational_inventory_baseline()
+     need(type(rows) is list and len(rows) == OPERATIONAL_ISSUE_COUNT, 'OPERATIONAL_CHECKPOINT_COUNT_CHANGED')
+     nums = [x.get('number') for x in rows if type(x) is dict]
+@@ -66,7 +70,7 @@
+     hist_16 = [x for x in rows if x['number'] <= 16]
+     check_historical_inventory_16(hist_16, plan)
+ 
+-    for pin in (ISSUE_17_PIN, ISSUE_18_PIN):
++    for pin in (ISSUE_17_PIN, ISSUE_18_PIN, ISSUE_19_PIN):
+         # 2. Strictly validate each reconciled non-dispatchable HALT artifact.
+         row = next(x for x in rows if x['number'] == pin['number'])
+         need(
+@@ -113,4 +117,5 @@
+         'min_new_issue_exclusive': OPERATIONAL_MIN_NEW_ISSUE_EXCLUSIVE,
+         'issue_17_classification': ISSUE_17_PIN['classification'],
+         'issue_18_classification': ISSUE_18_PIN['classification'],
++        'issue_19_classification': ISSUE_19_PIN['classification'],
+     }
+--- R03/test_http_ack_recovery_r01.py
++++ R04/test_http_ack_recovery_r01.py
+@@ -155,10 +155,10 @@
+                     },
+                 )
+                 gh_resp_obj = {
+-                    'number': 19, 'id': 900019, 'state': 'open',
++                    'number': 20, 'id': 900020, 'state': 'open',
+                     'repository_url': BASE,
+-                    'url': f'{BASE}/issues/19',
+-                    'html_url': 'https://github.com/ngoduyhung2003/ai-agent-bridge-queue/issues/19',
++                    'url': f'{BASE}/issues/20',
++                    'html_url': 'https://github.com/ngoduyhung2003/ai-agent-bridge-queue/issues/20',
+                     'user': {'login': ulc.LOGIN},
+                     'title': body['title'], 'body': body['body'],
+                     'comments': 0, 'created_at': T1,
+@@ -166,11 +166,11 @@
+                 fake_resp = _FakeHTTPResponse(
+                     201,
+                     json.dumps(gh_resp_obj).encode('utf-8'),
+-                    {'Location': f'{BASE}/issues/19', 'Content-Encoding': 'identity'},
++                    {'Location': f'{BASE}/issues/20', 'Content-Encoding': 'identity'},
+                 )
+                 with mock.patch('http.client.HTTPSConnection', return_value=_FakeHTTPSConnection(fake_resp)):
+                     ack = transport.request('create', body=body)
+-                self.assertEqual(ack['number'], 19)
++                self.assertEqual(ack['number'], 20)
+                 self.assertEqual(journal.status()['counts']['ISSUE_POST'], 1)
+                 self.assertIsNotNone(store.snapshot()['active_reservation']['receipt_sha256'])
+             finally:
+@@ -238,10 +238,10 @@
+                     },
+                 )
+                 gh_resp_future = {
+-                    'number': 19, 'id': 900019, 'state': 'open',
++                    'number': 20, 'id': 900020, 'state': 'open',
+                     'repository_url': BASE,
+-                    'url': f'{BASE}/issues/19',
+-                    'html_url': 'https://github.com/ngoduyhung2003/ai-agent-bridge-queue/issues/19',
++                    'url': f'{BASE}/issues/20',
++                    'html_url': 'https://github.com/ngoduyhung2003/ai-agent-bridge-queue/issues/20',
+                     'user': {'login': ulc.LOGIN},
+                     'title': body['title'], 'body': body['body'],
+                     'comments': 0, 'created_at': '2099-01-01T00:00:00Z',
+@@ -249,7 +249,7 @@
+                 fake_resp = _FakeHTTPResponse(
+                     201,
+                     json.dumps(gh_resp_future).encode('utf-8'),
+-                    {'Location': f'{BASE}/issues/19'},
++                    {'Location': f'{BASE}/issues/20'},
+                 )
+                 ctrl = ulc.UnifiedController(manifest, plan, store=store, transport=transport, lease=c_lease, clock=lambda: T1)
+                 with mock.patch('http.client.HTTPSConnection', return_value=_FakeHTTPSConnection(fake_resp)):
+--- R03/test_http_ack_recovery_r02.py
++++ R04/test_http_ack_recovery_r02.py
+@@ -197,9 +197,12 @@
+         data = json.loads(oib.OPERATIONAL_BASELINE_PATH.read_text(encoding='utf-8'))
+         data['reconciled_historical_artifacts'][0]['body_sha256'] = pin_ov['body_sha256']
+         data['reconciled_historical_artifacts'][0]['canonical_title_body_digest'] = pin_ov['canonical_title_body_digest']
++        synthetic19 = dict(r17, number=19, id=oib.ISSUE_19_PIN['id'], url=f'{BASE}/issues/19', title=oib.ISSUE_19_PIN['title'], created_at=oib.ISSUE_19_PIN['created_at'], body='```agent-bridge-task\n' + json.dumps({'task_id':oib.ISSUE_19_PIN['task_id'],'nonce':'feedface'*4}) + '\n```')
++        pin19 = dict(oib.ISSUE_19_PIN, body_sha256=hashlib.sha256(synthetic19['body'].encode()).hexdigest(), canonical_title_body_digest=digest({'title':synthetic19['title'],'body':synthetic19['body']}))
+         data['reconciled_historical_artifacts'][1].update(pin18)
++        data['reconciled_historical_artifacts'][2].update(pin19)
+         bpath.write_text(json.dumps(data, indent=2) + '\n', encoding='utf-8')
+-        return _prior_16_issues() + [r17, synthetic18], bpath, (pin_ov, pin18), oib
++        return _prior_16_issues() + [r17, synthetic18, synthetic19], bpath, (pin_ov, pin18, pin19), oib
+ 
+     def test_1_ack_e01_real_controller_begin_step_a_with_201_location_reaches_dispatch_armed(self):
+         """ACK-E01: Real UnifiedController.begin_step('A') runs real ack_check,
+@@ -210,29 +213,29 @@
+             )
+             try:
+                 prior, bpath, pin_ov, oib = self._make_prior_18_patch(tmp)
+-                created_issue = _issue_obj(plan, 'A', 19, 900019, T1, comments=0)
++                created_issue = _issue_obj(plan, 'A', 20, 900020, T1, comments=0)
+                 factory = _ScriptedHTTPSConnectionFactory([
+                     self._repo_resp(plan),
+                     _FakeHTTPResponse(200, json.dumps(prior).encode('utf-8'), {}),
+                     _FakeHTTPResponse(
+                         201,
+                         json.dumps(created_issue).encode('utf-8'),
+-                        {'Location': f'{BASE}/issues/19', 'Content-Encoding': 'identity'},
++                        {'Location': f'{BASE}/issues/20', 'Content-Encoding': 'identity'},
+                     ),
+                     _FakeHTTPResponse(200, json.dumps(created_issue).encode('utf-8'), {}),
+                     _FakeHTTPResponse(200, b'[]', {}),
+                 ])
+                 with mock.patch.object(oib, 'OPERATIONAL_BASELINE_PATH', bpath), \
+-                     mock.patch.dict(oib.ISSUE_17_PIN, pin_ov[0]), mock.patch.dict(oib.ISSUE_18_PIN, pin_ov[1]), \
++                     mock.patch.dict(oib.ISSUE_17_PIN, pin_ov[0]), mock.patch.dict(oib.ISSUE_18_PIN, pin_ov[1]), mock.patch.dict(oib.ISSUE_19_PIN, pin_ov[2]), \
+                      mock.patch('http.client.HTTPSConnection', side_effect=factory):
+                     res = ctrl.begin_step('A')
+ 
+-                self.assertEqual(res, {'step': 'A', 'issue': 19, 'issue_id': 900019, 'created_at': T1})
++                self.assertEqual(res, {'step': 'A', 'issue': 20, 'issue_id': 900020, 'created_at': T1})
+                 snap = store.snapshot()
+                 self.assertEqual(snap['status'], 'ACTIVE')
+                 self.assertEqual(snap['steps'][0]['phase'], 'DISPATCH_ARMED')
+-                self.assertEqual(snap['steps'][0]['issue'], 19)
+-                self.assertEqual(snap['steps'][0]['issue_id'], 900019)
++                self.assertEqual(snap['steps'][0]['issue'], 20)
++                self.assertEqual(snap['steps'][0]['issue_id'], 900020)
+                 self.assertIsNone(snap['active_reservation'])
+                 self.assertEqual(journal.status()['counts']['ISSUE_POST'], 1)
+                 self.assertEqual(journal.status()['counts']['GET'], 4)
+@@ -252,18 +255,18 @@
+             try:
+                 prior, bpath, pin_ov, oib = self._make_prior_18_patch(tmp)
+                 # Issue #19 with issue_id=6693800912 collides with prior issue #16's ID
+-                replayed_issue = _issue_obj(plan, 'A', 19, 6693800912, T1, comments=0)
++                replayed_issue = _issue_obj(plan, 'A', 20, 6693800912, T1, comments=0)
+                 factory = _ScriptedHTTPSConnectionFactory([
+                     self._repo_resp(plan),
+                     _FakeHTTPResponse(200, json.dumps(prior).encode('utf-8'), {}),
+                     _FakeHTTPResponse(
+                         201,
+                         json.dumps(replayed_issue).encode('utf-8'),
+-                        {'Location': f'{BASE}/issues/19'},
++                        {'Location': f'{BASE}/issues/20'},
+                     ),
+                 ])
+                 with mock.patch.object(oib, 'OPERATIONAL_BASELINE_PATH', bpath), \
+-                     mock.patch.dict(oib.ISSUE_17_PIN, pin_ov[0]), mock.patch.dict(oib.ISSUE_18_PIN, pin_ov[1]), \
++                     mock.patch.dict(oib.ISSUE_17_PIN, pin_ov[0]), mock.patch.dict(oib.ISSUE_18_PIN, pin_ov[1]), mock.patch.dict(oib.ISSUE_19_PIN, pin_ov[2]), \
+                      mock.patch('http.client.HTTPSConnection', side_effect=factory):
+                     with self.assertRaises(Invalid) as ctx:
+                         ctrl.begin_step('A')
+@@ -286,11 +289,11 @@
+             )
+             try:
+                 prior, bpath, pin_ov, oib = self._make_prior_18_patch(tmp)
+-                iss0 = _issue_obj(plan, 'A', 19, 900019, T1, comments=0)
+-                iss1 = _issue_obj(plan, 'A', 19, 900019, T1, comments=1)
++                iss0 = _issue_obj(plan, 'A', 20, 900020, T1, comments=0)
++                iss1 = _issue_obj(plan, 'A', 20, 900020, T1, comments=1)
+                 result_obj = expected_wire(plan['steps'][0], T1)
+                 c_body = ulc.ResultPublisher(None, ulc.Redactor(), {}, ulc.LOGIN).render(result_obj)
+-                com = _comment_obj(19, 990019, c_body, T1)
++                com = _comment_obj(20, 990020, c_body, T1)
+ 
+                 factory = _ScriptedHTTPSConnectionFactory([
+                     # begin_step('A'): repo, inventory, create(201+Location), issue readback, comments readback
+@@ -299,7 +302,7 @@
+                     _FakeHTTPResponse(
+                         201,
+                         json.dumps(iss0).encode('utf-8'),
+-                        {'Location': f'{BASE}/issues/19', 'Content-Encoding': 'identity'},
++                        {'Location': f'{BASE}/issues/20', 'Content-Encoding': 'identity'},
+                     ),
+                     _FakeHTTPResponse(200, json.dumps(iss0).encode('utf-8'), {}),
+                     _FakeHTTPResponse(200, b'[]', {}),
+@@ -309,7 +312,7 @@
+                     _FakeHTTPResponse(
+                         201,
+                         json.dumps(com).encode('utf-8'),
+-                        {'Location': f'{BASE}/issues/comments/990019', 'Content-Encoding': 'identity'},
++                        {'Location': f'{BASE}/issues/comments/990020', 'Content-Encoding': 'identity'},
+                     ),
+                     _FakeHTTPResponse(200, json.dumps(prior + [iss1]).encode('utf-8'), {}),
+                     _FakeHTTPResponse(200, json.dumps([com]).encode('utf-8'), {}),
+@@ -320,17 +323,17 @@
+                 ])
+ 
+                 with mock.patch.object(oib, 'OPERATIONAL_BASELINE_PATH', bpath), \
+-                     mock.patch.dict(oib.ISSUE_17_PIN, pin_ov[0]), mock.patch.dict(oib.ISSUE_18_PIN, pin_ov[1]), \
++                     mock.patch.dict(oib.ISSUE_17_PIN, pin_ov[0]), mock.patch.dict(oib.ISSUE_18_PIN, pin_ov[1]), mock.patch.dict(oib.ISSUE_19_PIN, pin_ov[2]), \
+                      mock.patch('http.client.HTTPSConnection', side_effect=factory), \
+                      mock.patch.object(ulc.slot, 'now', return_value=ulc.timestamp(T1)):
+                     ctrl.begin_step('A')
+                     # Simulate Watcher dispatch + lifecycle evidence in isolated fixture,
+                     # then execute REAL UnifiedController.finish_step('A') with 201 Location.
+                     task = ulc.wire_task(plan, 'A')
+-                    claim = {'issue': 19, 'task_id': task['task_id'], 'nonce': task['nonce']}
++                    claim = {'issue': 20, 'task_id': task['task_id'], 'nonce': task['nonce']}
+                     store.transition_step('A', 'DISPATCH_ARMED', 'DISPATCH_RESERVED', T1, lease=w_lease, reservation={
+-                        'kind': 'DISPATCH', 'step': 'A', 'issue': 19, 'task_id': task['task_id'],
+-                        'nonce': task['nonce'], 'target_issue': 19, 'body_sha256': digest(claim),
++                        'kind': 'DISPATCH', 'step': 'A', 'issue': 20, 'task_id': task['task_id'],
++                        'nonce': task['nonce'], 'target_issue': 20, 'body_sha256': digest(claim),
+                         'consumed': True, 'receipt_sha256': None,
+                     })
+                     _synthetic_dispatch_adapter(plan, T1)(ws, 'A', claim, task, T1)
+@@ -347,8 +350,8 @@
+                     fin = ctrl.finish_step('A')
+ 
+                 self.assertEqual(fin['step'], 'A')
+-                self.assertEqual(fin['issue'], 19)
+-                self.assertEqual(fin['comment_id'], 990019)
++                self.assertEqual(fin['issue'], 20)
++                self.assertEqual(fin['comment_id'], 990020)
+                 snap = store.snapshot()
+                 self.assertEqual(snap['steps'][0]['phase'], 'RELEASED')
+                 self.assertEqual(journal.status()['counts']['ISSUE_POST'], 1)
+@@ -373,7 +376,7 @@
+                     'body_sha256': digest(body), 'consumed': False, 'receipt_sha256': None,
+                 })
+                 # Response says issue #19, but Location claims issue #99 (ID mismatch)
+-                mismatched_issue = {'number': 19, 'id': 900019}
++                mismatched_issue = {'number': 20, 'id': 900020}
+                 factory = _ScriptedHTTPSConnectionFactory([
+                     _FakeHTTPResponse(
+                         201,
+--- R03/test_inventory_reconciliation_r01.py
++++ R04/test_inventory_reconciliation_r01.py
+@@ -21,15 +21,18 @@
+ def synthetic_inventory(tmp):
+     rows, path, pins, _ = harness.TestHttpAckRecoveryR02()._make_prior_18_patch(tmp)
+     with mock.patch.object(oib,'OPERATIONAL_BASELINE_PATH',path), \
+-         mock.patch.dict(oib.ISSUE_17_PIN,pins[0]), mock.patch.dict(oib.ISSUE_18_PIN,pins[1]):
++         mock.patch.dict(oib.ISSUE_17_PIN,pins[0]), mock.patch.dict(oib.ISSUE_18_PIN,pins[1]), mock.patch.dict(oib.ISSUE_19_PIN,pins[2]):
+         yield rows
+ 
+ class TestInventoryReconciliationR01(unittest.TestCase):
+     def test_1_production_baseline_preserves_17_and_binds_18(self):
+         data=oib.load_operational_inventory_baseline()
+-        self.assertEqual(data['expected_issue_count'],18)
+-        self.assertEqual(data['min_new_issue_exclusive'],18)
+-        a,b=data['reconciled_historical_artifacts']
++        self.assertEqual(data['expected_issue_count'],19)
++        self.assertEqual(data['min_new_issue_exclusive'],19)
++        a,b,c=data['reconciled_historical_artifacts']
++        self.assertEqual((c['number'],c['id'],c['task_id']), (19,7155373302,'AB7-AB84D-LIVE-D4A8E9F0DDE7C76A-A'))
++        self.assertEqual(c['classification'],'HISTORICAL_HALTED_ARTIFACT_LIVE_05_NON_DISPATCHABLE')
++        self.assertEqual(c['canonical_title_body_digest'],'7baceae74b0d8c0a7138596e7319d037f9b9077087ea5ee34d07feceacaf3af2')
+         self.assertEqual((a['number'],a['id'],a['task_id']), (17,7139564745,'AB7-AB84D-LIVE-658A09B64CE499E9-A'))
+         self.assertEqual(a['classification'],'HISTORICAL_HALTED_ARTIFACT_LIVE_03_NON_DISPATCHABLE')
+         self.assertEqual(a['canonical_title_body_digest'],'8a009f8b0c94609f201b3dad72b3768d1d3c775b5ab283e315b0ee1953a78ac4')
+@@ -43,18 +46,18 @@
+             _,_,plan,_,store,journal,_,_,ctrl,cl,wl,*_=helper._make_active_controller_env(tmp)
+             try:
+                 with synthetic_inventory(tmp) as rows:
+-                    issue=_issue_obj(plan,'A',19,900019,T1,comments=0)
++                    issue=_issue_obj(plan,'A',20,900020,T1,comments=0)
+                     factory=harness._ScriptedHTTPSConnectionFactory([
+                         helper._repo_resp(plan),
+                         harness._FakeHTTPResponse(200,json.dumps(rows).encode(),{}),
+-                        harness._FakeHTTPResponse(201,json.dumps(issue).encode(),{'Location':f'{BASE}/issues/19'}),
++                        harness._FakeHTTPResponse(201,json.dumps(issue).encode(),{'Location':f'{BASE}/issues/20'}),
+                         harness._FakeHTTPResponse(200,json.dumps(issue).encode(),{}),
+                         harness._FakeHTTPResponse(200,b'[]',{}),
+                     ])
+                     with mock.patch('http.client.HTTPSConnection',side_effect=factory):
+                         res=ctrl.begin_step('A')
+-                    self.assertEqual(res['issue'],19)
+-                    self.assertEqual(res['issue_id'],900019)
++                    self.assertEqual(res['issue'],20)
++                    self.assertEqual(res['issue_id'],900020)
+                     self.assertEqual(store.snapshot()['steps'][0]['phase'],'DISPATCH_ARMED')
+             finally:
+                 wl.release();cl.release()
+@@ -66,7 +69,7 @@
+                ('created_at',T1,'STATE'),('body','tampered','CONTENT'),('title','tampered','CONTENT')]
+         with tempfile.TemporaryDirectory() as tmp, synthetic_inventory(tmp) as rows:
+             plan=make_plan(T0,'1'*64)
+-            for num in (17,18):
++            for num in (17,18,19):
+                 for key,val,code in cases:
+                     with self.subTest(issue=num,field=key):
+                         tampered=copy.deepcopy(rows)
+@@ -77,7 +80,7 @@
+     def test_4_missing_extra_duplicate_inventory_rejected(self):
+         with tempfile.TemporaryDirectory() as tmp, synthetic_inventory(tmp) as rows:
+             plan=make_plan(T0,'1'*64)
+-            for bad in (rows[:-2],rows[:-1],rows+[dict(rows[-1],number=19,id=900019)]):
++            for bad in (rows[:-2],rows[:-1],rows+[dict(rows[-1],number=20,id=900020)]):
+                 with self.assertRaisesRegex(Invalid,'OPERATIONAL_CHECKPOINT_COUNT_CHANGED'):
+                     oib.check_operational_inventory(bad,plan)
+             with self.assertRaisesRegex(Invalid,'OPERATIONAL_CHECKPOINT_SEQUENCE_CHANGED'):
+@@ -85,8 +88,8 @@
+ 
+     def test_5_each_historical_task_and_nonce_replay_rejected(self):
+         with tempfile.TemporaryDirectory() as tmp, synthetic_inventory(tmp) as rows:
+-            for n,nonce in [(17,'deadbeef'*4),(18,'cafebabe'*4)]:
+-                pin=oib.ISSUE_17_PIN if n==17 else oib.ISSUE_18_PIN
++            for n,nonce in [(17,'deadbeef'*4),(18,'cafebabe'*4),(19,'feedface'*4)]:
++                pin={17:oib.ISSUE_17_PIN,18:oib.ISSUE_18_PIN,19:oib.ISSUE_19_PIN}[n]
+                 for key,val in [('task_id',pin['task_id']),('nonce',nonce)]:
+                     with self.subTest(issue=n,field=key):
+                         plan=make_plan(T0,'1'*64);plan['steps'][0][key]=val
+@@ -95,7 +98,7 @@
+ 
+     def test_6_each_historical_issue_reuse_rejected_before_dispatch(self):
+         helper=harness.TestHttpAckRecoveryR02()
+-        for n in (17,18):
++        for n in (17,18,19):
+             with self.subTest(issue=n), tempfile.TemporaryDirectory() as tmp:
+                 _,_,plan,_,store,journal,_,_,ctrl,cl,wl,*_=helper._make_active_controller_env(tmp)
+                 try:
+--- R03/test_inventory_reconciliation_r02.py
++++ R04/test_inventory_reconciliation_r02.py
+@@ -7,17 +7,19 @@
+ from plan_protocol import Invalid
+ class TestInventoryR02(unittest.TestCase):
+  def test_pins(self):
+-  self.assertEqual(o.load_operational_inventory_baseline()['expected_issue_count'],18)
++  self.assertEqual(o.load_operational_inventory_baseline()['expected_issue_count'],19)
+   self.assertEqual(o.ISSUE_18_PIN['canonical_title_body_digest'],'839c926cee9e3f416f818f2b64b9064247838ab44cd0232bf5784d26c06409b3')
++  self.assertEqual(o.ISSUE_19_PIN['canonical_title_body_digest'],'7baceae74b0d8c0a7138596e7319d037f9b9077087ea5ee34d07feceacaf3af2')
++  self.assertEqual(o.ISSUE_19_PIN['classification'],'HISTORICAL_HALTED_ARTIFACT_LIVE_05_NON_DISPATCHABLE')
+  def test_inventory(self):
+   with tempfile.TemporaryDirectory() as tmp:
+    rows,path,pins,_=harness.TestHttpAckRecoveryR02()._make_prior_18_patch(tmp)
+    plan=make_plan(T0,'1'*64)
+-   with mock.patch.object(o,'OPERATIONAL_BASELINE_PATH',path),mock.patch.dict(o.ISSUE_17_PIN,pins[0]),mock.patch.dict(o.ISSUE_18_PIN,pins[1]):
+-    self.assertEqual(o.check_operational_inventory(rows,plan)['issue_count'],18)
++   with mock.patch.object(o,'OPERATIONAL_BASELINE_PATH',path),mock.patch.dict(o.ISSUE_17_PIN,pins[0]),mock.patch.dict(o.ISSUE_18_PIN,pins[1]),mock.patch.dict(o.ISSUE_19_PIN,pins[2]):
++    self.assertEqual(o.check_operational_inventory(rows,plan)['issue_count'],19)
+     for bad in (rows[:-1],rows+[rows[-1]]):
+      with self.assertRaisesRegex(Invalid,'OPERATIONAL_CHECKPOINT_COUNT_CHANGED'): o.check_operational_inventory(bad,plan)
+-    for n in (17,18):
++    for n in (17,18,19):
+      for key,val,err in [('id',1,'IDENTITY'),('comments',1,'STATE'),('body','tampered','CONTENT')]:
+       bad=copy.deepcopy(rows); bad[n-1][key]=val
+       with self.assertRaisesRegex(Invalid,f'OPERATIONAL_CHECKPOINT_{n}_{err}'): o.check_operational_inventory(bad,plan)
+--- R03/test_post_link_full_path.py
++++ R04/test_post_link_full_path.py
+@@ -33,8 +33,8 @@
+             _, ws, plan, manifest, store, journal, wire, transport, ctrl, cl, wl, _, pdir, pins, env = harness._make_active_controller_env(tmp)
+             try:
+                 prior, bpath, pin, oib = harness._make_prior_18_patch(tmp)
+-                a, a_done = _step_wire_replies(plan, 'A', 19, 900019, 990019, prior, T1, T1, T1)
+-                b, _ = _step_wire_replies(plan, 'B', 20, 900020, 990020, prior+[a_done], T1, T1, T1)
++                a, a_done = _step_wire_replies(plan, 'A', 20, 900020, 990020, prior, T1, T1, T1)
++                b, _ = _step_wire_replies(plan, 'B', 21, 900021, 990021, prior+[a_done], T1, T1, T1)
+                 responses, expected_calls = [], []
+                 for status, url, raw, _ in a+b:
+                     headers = {'Content-Encoding': 'identity'}
+@@ -70,7 +70,7 @@
+                     self.assertEqual(hooks.stop({**event,'fullyIdle':True,'terminationReason':life.DONE,'continuationActive':False}, ws), 'STOP_ACCEPTED')
+                     simulated_dispatches.append(step)
+                     return subprocess.CompletedProcess(cmd, 0)
+-                with mock.patch.object(oib, 'OPERATIONAL_BASELINE_PATH', bpath), mock.patch.dict(oib.ISSUE_17_PIN, pin[0]), mock.patch.dict(oib.ISSUE_18_PIN, pin[1]), \
++                with mock.patch.object(oib, 'OPERATIONAL_BASELINE_PATH', bpath), mock.patch.dict(oib.ISSUE_17_PIN, pin[0]), mock.patch.dict(oib.ISSUE_18_PIN, pin[1]), mock.patch.dict(oib.ISSUE_19_PIN, pin[2]), \
+                      mock.patch('http.client.HTTPSConnection', side_effect=factory), \
+                      mock.patch('socket.create_connection', side_effect=AssertionError('REAL_NETWORK_FORBIDDEN')), \
+                      mock.patch.dict(os.environ, env, clear=True), \
+@@ -102,10 +102,10 @@
+             _, ws, plan, _, store, journal, _, transport, ctrl, cl, wl, *_ = harness._make_active_controller_env(tmp)
+             try:
+                 prior, bpath, pin, oib = harness._make_prior_18_patch(tmp)
+-                a, _ = _step_wire_replies(plan, 'A', 19, 900019, 990019, prior, T1, T1, T1)
+-                responses = [_FakeHTTPResponse(code, raw, {'Location':ulc.BASE+'/issues/19', 'Link':'<https://example.invalid/never>; rel="related"'} if code==201 else {}) for code, _, raw, _ in a[:3]]
++                a, _ = _step_wire_replies(plan, 'A', 20, 900020, 990020, prior, T1, T1, T1)
++                responses = [_FakeHTTPResponse(code, raw, {'Location':ulc.BASE+'/issues/20', 'Link':'<https://example.invalid/never>; rel="related"'} if code==201 else {}) for code, _, raw, _ in a[:3]]
+                 factory = _ScriptedHTTPSConnectionFactory(responses)
+-                with mock.patch.object(oib, 'OPERATIONAL_BASELINE_PATH', bpath), mock.patch.dict(oib.ISSUE_17_PIN, pin[0]), mock.patch.dict(oib.ISSUE_18_PIN, pin[1]), \
++                with mock.patch.object(oib, 'OPERATIONAL_BASELINE_PATH', bpath), mock.patch.dict(oib.ISSUE_17_PIN, pin[0]), mock.patch.dict(oib.ISSUE_18_PIN, pin[1]), mock.patch.dict(oib.ISSUE_19_PIN, pin[2]), \
+                      mock.patch('http.client.HTTPSConnection', side_effect=factory), \
+                      mock.patch('socket.create_connection', side_effect=AssertionError('REAL_NETWORK_FORBIDDEN')), \
+                      mock.patch.object(store, 'record_post_receipt', side_effect=Invalid('JOURNAL_RESPONSE_HASH_MISMATCH')):
+--- R03/test_runtime_assembly_r01.py
++++ R04/test_runtime_assembly_r01.py
+@@ -174,9 +174,9 @@
+             shared_clock.write_text(T1, encoding='ascii')
+             def test_clock():
+                 return shared_clock.read_text(encoding='ascii')
+-            replies_a, iss_a_done = _step_wire_replies(plan, 'A', 19, 7001, 8001, prior_a, T1, a_done_at, a_done_at)
++            replies_a, iss_a_done = _step_wire_replies(plan, 'A', 20, 7001, 8001, prior_a, T1, a_done_at, a_done_at)
+             prior_b = prior_a + [iss_a_done]
+-            replies_b, _ = _step_wire_replies(plan, 'B', 20, 7002, 8002, prior_b, a_done_at, b_done_at, b_done_at)
++            replies_b, _ = _step_wire_replies(plan, 'B', 21, 7002, 8002, prior_b, a_done_at, b_done_at, b_done_at)
+             wire = ScriptedWire(replies_a + replies_b)
+ 
+             # Write config for separate OS Watcher subprocess
+@@ -276,7 +276,7 @@
+                     return permit, bundle
+ 
+                 with patch.object(oib, 'OPERATIONAL_BASELINE_PATH', baseline_path), \
+-                     patch.dict(oib.ISSUE_17_PIN, baseline_pins[0]), patch.dict(oib.ISSUE_18_PIN, baseline_pins[1]):
++                     patch.dict(oib.ISSUE_17_PIN, baseline_pins[0]), patch.dict(oib.ISSUE_18_PIN, baseline_pins[1]), patch.dict(oib.ISSUE_19_PIN, baseline_pins[2]):
+                     ctrl_res = run_operational_controller(
+                         session_dir=sdir,
+                         manifest=manifest,
+--- R03/test_temporal_recovery_r03.py
++++ R04/test_temporal_recovery_r03.py
+@@ -47,7 +47,7 @@
+                 ctrl.clock = transport.clock = clock
+                 completed_at = shifted(T1, 2)
+                 prior, bpath, pin, oib = h._make_prior_18_patch(tmp)
+-                replies, _ = _step_wire_replies(plan, 'A', 19, 900019, 990019, prior, T1, completed_at, shifted(T1, 5))
++                replies, _ = _step_wire_replies(plan, 'A', 20, 900020, 990020, prior, T1, completed_at, shifted(T1, 5))
+                 if mode != 'success':
+                     replies = replies[:5]
+                 responses = []
+@@ -79,7 +79,7 @@
+                     elif mode == 'expired':
+                         clock.value = shifted(store.snapshot()['permit']['expires_at'], -20)
+                     return subprocess.CompletedProcess(cmd, 0)
+-                with mock.patch.object(oib, 'OPERATIONAL_BASELINE_PATH', bpath), mock.patch.dict(oib.ISSUE_17_PIN, pin[0]), mock.patch.dict(oib.ISSUE_18_PIN, pin[1]), \
++                with mock.patch.object(oib, 'OPERATIONAL_BASELINE_PATH', bpath), mock.patch.dict(oib.ISSUE_17_PIN, pin[0]), mock.patch.dict(oib.ISSUE_18_PIN, pin[1]), mock.patch.dict(oib.ISSUE_19_PIN, pin[2]), \
+                      mock.patch('http.client.HTTPSConnection', side_effect=factory), \
+                      mock.patch('socket.create_connection', side_effect=AssertionError('REAL_NETWORK_FORBIDDEN')), \
+                      mock.patch.dict(os.environ, env, clear=True), \

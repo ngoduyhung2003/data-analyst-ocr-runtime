@@ -1,0 +1,9 @@
+# DATA ANALYST — MASTER TIMELINE V2.0
+Bản tách từ Instructions V3.3 và MASTER HANDOVER ngày 30/11/2026. Không phải roadmap mới.
+1. Luồng A: danh mục động, giá/khối lượng HOSE/HNX/UPCoM toàn thị trường, lịch sử và EOD đúng phiên.
+2. Sàng lọc động từ rộng đến hẹp và tạo hàng đợi ứng viên.
+3. Luồng B: tự khám phá BCTC chính thức, đọc, trích xuất, kiểm chứng, lưu chứng cứ.
+4. Nối chuỗi tự động phân tích tài chính, định giá, rủi ro, báo cáo/cảnh báo.
+5. AI kiểm định bổ sung khi có căn cứ, quyền và chi phí phù hợp.
+6. Tối ưu vận hành/lưu trữ sau cùng, bảo toàn dữ liệu.
+Ưu tiên A từ checkpoint OHLC. Khi A chờ hoặc đang được Agent thực thi, nghiên cứu B nếu không xung đột. Gemini Research Agent nghiên cứu, không thay Worker hoặc quyết định triển khai. ChatGPT Master Supervisor kiểm định, Antigravity phát triển, Work tích hợp LIVE, Claude phản biện độc lập. Không tự giao dịch, không Billing, không production khi chưa được duyệt.

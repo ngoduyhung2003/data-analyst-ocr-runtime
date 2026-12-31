@@ -1,0 +1,30 @@
+[
+  {
+    "suite": "RES_DA03_30_TESTS",
+    "expected_cases": 30,
+    "returncode": 0,
+    "status": "PASS_ISOLATED",
+    "log": "evidence/test_logs/test_da03_patch.log"
+  },
+  {
+    "suite": "R06_REGRESSION_17_TESTS",
+    "expected_cases": 17,
+    "returncode": 0,
+    "status": "PASS_ISOLATED",
+    "log": "evidence/test_logs/regression_r06_port.log"
+  },
+  {
+    "suite": "R07_RECOVERY_22_TESTS",
+    "expected_cases": 22,
+    "returncode": 0,
+    "status": "PASS_ISOLATED",
+    "log": "evidence/test_logs/test_r07_recovery.log"
+  },
+  {
+    "suite": "SANDBOX_ADAPTER_R01_5_TESTS",
+    "expected_cases": 5,
+    "returncode": 0,
+    "status": "PASS_ISOLATED",
+    "log": "evidence/test_logs/test_sandbox_adapter_r01.log"
+  }
+]

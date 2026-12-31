@@ -1,0 +1,91 @@
+======================================================================
+ERROR: test_corruption (test_guard.GuardTests.test_corruption)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\Asus-FPT\AppData\Local\Python\pythoncore-3.15-64\Lib\shutil.py", line 701, in _rmtree_unsafe
+    os.unlink(fullname)
+    ~~~~~~~~~^^^^^^^^^^
+PermissionError: [WinError 32] The process cannot access the file because it is being used by another process: 'C:\\Users\\Asus-FPT\\AppData\\Local\\Temp\\tmpciu1osnk\\guard.db'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\Asus-FPT\AppData\Local\Python\pythoncore-3.15-64\Lib\tempfile.py", line 1055, in cleanup
+    self._rmtree(self.name, ignore_errors=self._ignore_cleanup_errors)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Asus-FPT\AppData\Local\Python\pythoncore-3.15-64\Lib\tempfile.py", line 1035, in _rmtree
+    _shutil.rmtree(name, onexc=onexc, dir_fd=dir_fd, _onexc_kwargs=True)
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Asus-FPT\AppData\Local\Python\pythoncore-3.15-64\Lib\shutil.py", line 859, in rmtree
+    _rmtree_impl(path, dir_fd, onexc)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Asus-FPT\AppData\Local\Python\pythoncore-3.15-64\Lib\shutil.py", line 705, in _rmtree_unsafe
+    onexc(os.unlink, fullname, err)
+    ~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Asus-FPT\AppData\Local\Python\pythoncore-3.15-64\Lib\tempfile.py", line 1002, in onexc
+    _os.unlink(base, dir_fd=dir_fd)
+    ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+PermissionError: [WinError 32] The process cannot access the file because it is being used by another process: 'C:\\Users\\Asus-FPT\\AppData\\Local\\Temp\\tmpciu1osnk\\guard.db'
+
+======================================================================
+ERROR: test_corrupt_ledger (test_integration.IntegrationTests.test_corrupt_ledger)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\Asus-FPT\AppData\Local\Python\pythoncore-3.15-64\Lib\shutil.py", line 701, in _rmtree_unsafe
+    os.unlink(fullname)
+    ~~~~~~~~~^^^^^^^^^^
+PermissionError: [WinError 32] The process cannot access the file because it is being used by another process: 'C:\\Users\\Asus-FPT\\AppData\\Local\\Temp\\tmpmit1uuq0\\ledger.db'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\Asus-FPT\AppData\Local\Python\pythoncore-3.15-64\Lib\tempfile.py", line 1055, in cleanup
+    self._rmtree(self.name, ignore_errors=self._ignore_cleanup_errors)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Asus-FPT\AppData\Local\Python\pythoncore-3.15-64\Lib\tempfile.py", line 1035, in _rmtree
+    _shutil.rmtree(name, onexc=onexc, dir_fd=dir_fd, _onexc_kwargs=True)
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Asus-FPT\AppData\Local\Python\pythoncore-3.15-64\Lib\shutil.py", line 859, in rmtree
+    _rmtree_impl(path, dir_fd, onexc)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Asus-FPT\AppData\Local\Python\pythoncore-3.15-64\Lib\shutil.py", line 705, in _rmtree_unsafe
+    onexc(os.unlink, fullname, err)
+    ~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Asus-FPT\AppData\Local\Python\pythoncore-3.15-64\Lib\tempfile.py", line 1002, in onexc
+    _os.unlink(base, dir_fd=dir_fd)
+    ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+PermissionError: [WinError 32] The process cannot access the file because it is being used by another process: 'C:\\Users\\Asus-FPT\\AppData\\Local\\Temp\\tmpmit1uuq0\\ledger.db'
+
+======================================================================
+ERROR: test_authority_corruption (test_local_authorization.AuthorizationTests.test_authority_corruption)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\Asus-FPT\AppData\Local\Python\pythoncore-3.15-64\Lib\shutil.py", line 701, in _rmtree_unsafe
+    os.unlink(fullname)
+    ~~~~~~~~~^^^^^^^^^^
+PermissionError: [WinError 32] The process cannot access the file because it is being used by another process: 'C:\\Users\\Asus-FPT\\AppData\\Local\\Temp\\tmp8c78yxh3\\authority.db'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\Asus-FPT\AppData\Local\Python\pythoncore-3.15-64\Lib\tempfile.py", line 1055, in cleanup
+    self._rmtree(self.name, ignore_errors=self._ignore_cleanup_errors)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Asus-FPT\AppData\Local\Python\pythoncore-3.15-64\Lib\tempfile.py", line 1035, in _rmtree
+    _shutil.rmtree(name, onexc=onexc, dir_fd=dir_fd, _onexc_kwargs=True)
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Asus-FPT\AppData\Local\Python\pythoncore-3.15-64\Lib\shutil.py", line 859, in rmtree
+    _rmtree_impl(path, dir_fd, onexc)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Asus-FPT\AppData\Local\Python\pythoncore-3.15-64\Lib\shutil.py", line 705, in _rmtree_unsafe
+    onexc(os.unlink, fullname, err)
+    ~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Asus-FPT\AppData\Local\Python\pythoncore-3.15-64\Lib\tempfile.py", line 1002, in onexc
+    _os.unlink(base, dir_fd=dir_fd)
+    ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+PermissionError: [WinError 32] The process cannot access the file because it is being used by another process: 'C:\\Users\\Asus-FPT\\AppData\\Local\\Temp\\tmp8c78yxh3\\authority.db'
+
+----------------------------------------------------------------------
+Ran 312 tests in 28.929s
+
+FAILED (errors=3)

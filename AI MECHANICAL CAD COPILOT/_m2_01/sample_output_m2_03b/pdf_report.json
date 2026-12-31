@@ -1,0 +1,798 @@
+{
+  "schema_version": "1.0.0",
+  "representation": "drawing_pdf_v1",
+  "source": {
+    "file_name": "sample_drawing_m2_03b.pdf",
+    "file_size_bytes": 1167,
+    "sha256": "102e2fda889a4546f1e9e3a0cfd04940fb633be02593e984fd2ea7d622e335de",
+    "format": "PDF",
+    "page_count": 2,
+    "parser_backend": "pdfplumber",
+    "parser_backend_version": "0.11.11"
+  },
+  "coordinate_system": {
+    "space": "pdf_paper_space",
+    "origin": "top_left_upright_page",
+    "x_axis": "right",
+    "y_axis": "down",
+    "rotation_normalized": true,
+    "raw_unit": "pt",
+    "normalized_unit": "mm_paper",
+    "pt_to_mm_factor": 0.35277778,
+    "scale_to_cad_model_known": false,
+    "note": "Coordinates are normalized to upright PDF paper space (pt and paper mm). They are NOT CAD model coordinates and must NOT be converted into manufacturing dimensions without verified drawing scale and engineering context."
+  },
+  "document_classification": {
+    "kind": "vector",
+    "page_counts_by_kind": {
+      "vector": 2
+    },
+    "object_counts_by_kind": {
+      "text": 9,
+      "vector_line": 3,
+      "vector_rect": 1
+    },
+    "total_objects": 13
+  },
+  "pages": [
+    {
+      "page_number": 1,
+      "page_ref": "page:1",
+      "rotation_deg": 0,
+      "width_pt": 595.0,
+      "height_pt": 842.0,
+      "width_mm_paper": 209.9028,
+      "height_mm_paper": 297.0389,
+      "mediabox_pt": [
+        0.0,
+        0.0,
+        595.0,
+        842.0
+      ],
+      "cropbox_pt": [
+        0.0,
+        0.0,
+        595.0,
+        842.0
+      ],
+      "classification": "vector",
+      "observable_flags": {
+        "has_vector_geometry": true,
+        "has_selectable_text": true,
+        "has_raster_images": false
+      },
+      "counts": {
+        "vector_objects": 3,
+        "text_objects": 1,
+        "raster_images": 0,
+        "total_objects": 4
+      }
+    },
+    {
+      "page_number": 2,
+      "page_ref": "page:2",
+      "rotation_deg": 90,
+      "width_pt": 842.0,
+      "height_pt": 595.0,
+      "width_mm_paper": 297.0389,
+      "height_mm_paper": 209.9028,
+      "mediabox_pt": [
+        0.0,
+        0.0,
+        842.0,
+        595.0
+      ],
+      "cropbox_pt": [
+        0.0,
+        0.0,
+        842.0,
+        595.0
+      ],
+      "classification": "vector",
+      "observable_flags": {
+        "has_vector_geometry": true,
+        "has_selectable_text": true,
+        "has_raster_images": false
+      },
+      "counts": {
+        "vector_objects": 1,
+        "text_objects": 8,
+        "raster_images": 0,
+        "total_objects": 9
+      }
+    }
+  ],
+  "objects": [
+    {
+      "object_id": "p001_v00001",
+      "page_number": 1,
+      "page_ref": "page:1",
+      "kind": "vector_line",
+      "bbox_pt": {
+        "min": [
+          100.0,
+          142.0
+        ],
+        "max": [
+          300.0,
+          142.0
+        ]
+      },
+      "bbox_mm_paper": {
+        "min": [
+          35.2778,
+          50.0944
+        ],
+        "max": [
+          105.8333,
+          50.0944
+        ]
+      },
+      "geometry": {
+        "start_pt": [
+          100.0,
+          142.0
+        ],
+        "end_pt": [
+          300.0,
+          142.0
+        ],
+        "length_pt": 200.0,
+        "length_mm_paper": 70.5556
+      },
+      "attributes": {
+        "stroke": true,
+        "fill": false,
+        "linewidth_pt": 2.0,
+        "linewidth_mm_paper": 0.7056,
+        "stroking_color": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "non_stroking_color": [
+          0.0
+        ],
+        "dash": null
+      },
+      "evidence": {
+        "source_type": "pdf",
+        "page_number": 1,
+        "page_ref": "page:1",
+        "object_id": "p001_v00001",
+        "bbox_pt": [
+          100.0,
+          142.0,
+          300.0,
+          142.0
+        ],
+        "rotation_deg": 0
+      }
+    },
+    {
+      "object_id": "p001_v00002",
+      "page_number": 1,
+      "page_ref": "page:1",
+      "kind": "vector_line",
+      "bbox_pt": {
+        "min": [
+          100.0,
+          182.0
+        ],
+        "max": [
+          300.0,
+          182.0
+        ]
+      },
+      "bbox_mm_paper": {
+        "min": [
+          35.2778,
+          64.2056
+        ],
+        "max": [
+          105.8333,
+          64.2056
+        ]
+      },
+      "geometry": {
+        "start_pt": [
+          100.0,
+          182.0
+        ],
+        "end_pt": [
+          300.0,
+          182.0
+        ],
+        "length_pt": 200.0,
+        "length_mm_paper": 70.5556
+      },
+      "attributes": {
+        "stroke": true,
+        "fill": false,
+        "linewidth_pt": 0.5,
+        "linewidth_mm_paper": 0.1764,
+        "stroking_color": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "non_stroking_color": [
+          0.0
+        ],
+        "dash": {
+          "pattern_pt": [
+            6.0,
+            3.0
+          ],
+          "phase_pt": 0.0
+        }
+      },
+      "evidence": {
+        "source_type": "pdf",
+        "page_number": 1,
+        "page_ref": "page:1",
+        "object_id": "p001_v00002",
+        "bbox_pt": [
+          100.0,
+          182.0,
+          300.0,
+          182.0
+        ],
+        "rotation_deg": 0
+      }
+    },
+    {
+      "object_id": "p001_v00003",
+      "page_number": 1,
+      "page_ref": "page:1",
+      "kind": "vector_rect",
+      "bbox_pt": {
+        "min": [
+          100.0,
+          262.0
+        ],
+        "max": [
+          220.0,
+          342.0
+        ]
+      },
+      "bbox_mm_paper": {
+        "min": [
+          35.2778,
+          92.4278
+        ],
+        "max": [
+          77.6111,
+          120.65
+        ]
+      },
+      "geometry": {
+        "width_pt": 120.0,
+        "height_pt": 80.0,
+        "width_mm_paper": 42.3333,
+        "height_mm_paper": 28.2222
+      },
+      "attributes": {
+        "stroke": true,
+        "fill": false,
+        "linewidth_pt": 1.0,
+        "linewidth_mm_paper": 0.3528,
+        "stroking_color": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "non_stroking_color": [
+          0.0
+        ],
+        "dash": null
+      },
+      "evidence": {
+        "source_type": "pdf",
+        "page_number": 1,
+        "page_ref": "page:1",
+        "object_id": "p001_v00003",
+        "bbox_pt": [
+          100.0,
+          262.0,
+          220.0,
+          342.0
+        ],
+        "rotation_deg": 0
+      }
+    },
+    {
+      "object_id": "p001_t00001",
+      "page_number": 1,
+      "page_ref": "page:1",
+      "kind": "text",
+      "bbox_pt": {
+        "min": [
+          100.0,
+          92.484
+        ],
+        "max": [
+          185.992,
+          104.484
+        ]
+      },
+      "bbox_mm_paper": {
+        "min": [
+          35.2778,
+          32.6263
+        ],
+        "max": [
+          65.6138,
+          36.8596
+        ]
+      },
+      "geometry": {
+        "text": "MECH-DWG-01",
+        "upright": true
+      },
+      "attributes": {
+        "fontname": "Helvetica",
+        "size_pt": 12.0
+      },
+      "evidence": {
+        "source_type": "pdf",
+        "page_number": 1,
+        "page_ref": "page:1",
+        "object_id": "p001_t00001",
+        "bbox_pt": [
+          100.0,
+          92.484,
+          185.992,
+          104.484
+        ],
+        "rotation_deg": 0
+      }
+    },
+    {
+      "object_id": "p002_v00001",
+      "page_number": 2,
+      "page_ref": "page:2",
+      "kind": "vector_line",
+      "bbox_pt": {
+        "min": [
+          100.0,
+          100.0
+        ],
+        "max": [
+          300.0,
+          100.0
+        ]
+      },
+      "bbox_mm_paper": {
+        "min": [
+          35.2778,
+          35.2778
+        ],
+        "max": [
+          105.8333,
+          35.2778
+        ]
+      },
+      "geometry": {
+        "start_pt": [
+          100.0,
+          100.0
+        ],
+        "end_pt": [
+          300.0,
+          100.0
+        ],
+        "length_pt": 200.0,
+        "length_mm_paper": 70.5556
+      },
+      "attributes": {
+        "stroke": true,
+        "fill": false,
+        "linewidth_pt": 1.0,
+        "linewidth_mm_paper": 0.3528,
+        "stroking_color": [
+          0.0
+        ],
+        "non_stroking_color": [
+          0.0
+        ],
+        "dash": null
+      },
+      "evidence": {
+        "source_type": "pdf",
+        "page_number": 2,
+        "page_ref": "page:2",
+        "object_id": "p002_v00001",
+        "bbox_pt": [
+          100.0,
+          100.0,
+          300.0,
+          100.0
+        ],
+        "rotation_deg": 90
+      }
+    },
+    {
+      "object_id": "p002_t00001",
+      "page_number": 2,
+      "page_ref": "page:2",
+      "kind": "text",
+      "bbox_pt": {
+        "min": [
+          117.93,
+          120.0
+        ],
+        "max": [
+          127.93,
+          133.34
+        ]
+      },
+      "bbox_mm_paper": {
+        "min": [
+          41.6031,
+          42.3333
+        ],
+        "max": [
+          45.1309,
+          47.0394
+        ]
+      },
+      "geometry": {
+        "text": "SE",
+        "upright": false
+      },
+      "attributes": {
+        "fontname": "Helvetica",
+        "size_pt": 6.67
+      },
+      "evidence": {
+        "source_type": "pdf",
+        "page_number": 2,
+        "page_ref": "page:2",
+        "object_id": "p002_t00001",
+        "bbox_pt": [
+          117.93,
+          120.0,
+          127.93,
+          133.34
+        ],
+        "rotation_deg": 90
+      }
+    },
+    {
+      "object_id": "p002_t00002",
+      "page_number": 2,
+      "page_ref": "page:2",
+      "kind": "text",
+      "bbox_pt": {
+        "min": [
+          117.93,
+          133.34
+        ],
+        "max": [
+          127.93,
+          140.56
+        ]
+      },
+      "bbox_mm_paper": {
+        "min": [
+          41.6031,
+          47.0394
+        ],
+        "max": [
+          45.1309,
+          49.5864
+        ]
+      },
+      "geometry": {
+        "text": "C",
+        "upright": false
+      },
+      "attributes": {
+        "fontname": "Helvetica",
+        "size_pt": 7.22
+      },
+      "evidence": {
+        "source_type": "pdf",
+        "page_number": 2,
+        "page_ref": "page:2",
+        "object_id": "p002_t00002",
+        "bbox_pt": [
+          117.93,
+          133.34,
+          127.93,
+          140.56
+        ],
+        "rotation_deg": 90
+      }
+    },
+    {
+      "object_id": "p002_t00003",
+      "page_number": 2,
+      "page_ref": "page:2",
+      "kind": "text",
+      "bbox_pt": {
+        "min": [
+          117.93,
+          140.56
+        ],
+        "max": [
+          127.93,
+          146.67
+        ]
+      },
+      "bbox_mm_paper": {
+        "min": [
+          41.6031,
+          49.5864
+        ],
+        "max": [
+          45.1309,
+          51.7419
+        ]
+      },
+      "geometry": {
+        "text": "T",
+        "upright": false
+      },
+      "attributes": {
+        "fontname": "Helvetica",
+        "size_pt": 6.11
+      },
+      "evidence": {
+        "source_type": "pdf",
+        "page_number": 2,
+        "page_ref": "page:2",
+        "object_id": "p002_t00003",
+        "bbox_pt": [
+          117.93,
+          140.56,
+          127.93,
+          146.67
+        ],
+        "rotation_deg": 90
+      }
+    },
+    {
+      "object_id": "p002_t00004",
+      "page_number": 2,
+      "page_ref": "page:2",
+      "kind": "text",
+      "bbox_pt": {
+        "min": [
+          117.93,
+          146.67
+        ],
+        "max": [
+          127.93,
+          149.45
+        ]
+      },
+      "bbox_mm_paper": {
+        "min": [
+          41.6031,
+          51.7419
+        ],
+        "max": [
+          45.1309,
+          52.7226
+        ]
+      },
+      "geometry": {
+        "text": "I",
+        "upright": false
+      },
+      "attributes": {
+        "fontname": "Helvetica",
+        "size_pt": 2.78
+      },
+      "evidence": {
+        "source_type": "pdf",
+        "page_number": 2,
+        "page_ref": "page:2",
+        "object_id": "p002_t00004",
+        "bbox_pt": [
+          117.93,
+          146.67,
+          127.93,
+          149.45
+        ],
+        "rotation_deg": 90
+      }
+    },
+    {
+      "object_id": "p002_t00005",
+      "page_number": 2,
+      "page_ref": "page:2",
+      "kind": "text",
+      "bbox_pt": {
+        "min": [
+          117.93,
+          149.45
+        ],
+        "max": [
+          127.93,
+          157.23
+        ]
+      },
+      "bbox_mm_paper": {
+        "min": [
+          41.6031,
+          52.7226
+        ],
+        "max": [
+          45.1309,
+          55.4672
+        ]
+      },
+      "geometry": {
+        "text": "O",
+        "upright": false
+      },
+      "attributes": {
+        "fontname": "Helvetica",
+        "size_pt": 7.78
+      },
+      "evidence": {
+        "source_type": "pdf",
+        "page_number": 2,
+        "page_ref": "page:2",
+        "object_id": "p002_t00005",
+        "bbox_pt": [
+          117.93,
+          149.45,
+          127.93,
+          157.23
+        ],
+        "rotation_deg": 90
+      }
+    },
+    {
+      "object_id": "p002_t00006",
+      "page_number": 2,
+      "page_ref": "page:2",
+      "kind": "text",
+      "bbox_pt": {
+        "min": [
+          117.93,
+          157.23
+        ],
+        "max": [
+          127.93,
+          164.45
+        ]
+      },
+      "bbox_mm_paper": {
+        "min": [
+          41.6031,
+          55.4672
+        ],
+        "max": [
+          45.1309,
+          58.0143
+        ]
+      },
+      "geometry": {
+        "text": "N",
+        "upright": false
+      },
+      "attributes": {
+        "fontname": "Helvetica",
+        "size_pt": 7.22
+      },
+      "evidence": {
+        "source_type": "pdf",
+        "page_number": 2,
+        "page_ref": "page:2",
+        "object_id": "p002_t00006",
+        "bbox_pt": [
+          117.93,
+          157.23,
+          127.93,
+          164.45
+        ],
+        "rotation_deg": 90
+      }
+    },
+    {
+      "object_id": "p002_t00007",
+      "page_number": 2,
+      "page_ref": "page:2",
+      "kind": "text",
+      "bbox_pt": {
+        "min": [
+          117.93,
+          164.45
+        ],
+        "max": [
+          127.93,
+          167.78
+        ]
+      },
+      "bbox_mm_paper": {
+        "min": [
+          41.6031,
+          58.0143
+        ],
+        "max": [
+          45.1309,
+          59.1891
+        ]
+      },
+      "geometry": {
+        "text": "-",
+        "upright": false
+      },
+      "attributes": {
+        "fontname": "Helvetica",
+        "size_pt": 3.33
+      },
+      "evidence": {
+        "source_type": "pdf",
+        "page_number": 2,
+        "page_ref": "page:2",
+        "object_id": "p002_t00007",
+        "bbox_pt": [
+          117.93,
+          164.45,
+          127.93,
+          167.78
+        ],
+        "rotation_deg": 90
+      }
+    },
+    {
+      "object_id": "p002_t00008",
+      "page_number": 2,
+      "page_ref": "page:2",
+      "kind": "text",
+      "bbox_pt": {
+        "min": [
+          117.93,
+          167.78
+        ],
+        "max": [
+          127.93,
+          174.45
+        ]
+      },
+      "bbox_mm_paper": {
+        "min": [
+          41.6031,
+          59.1891
+        ],
+        "max": [
+          45.1309,
+          61.5421
+        ]
+      },
+      "geometry": {
+        "text": "A",
+        "upright": false
+      },
+      "attributes": {
+        "fontname": "Helvetica",
+        "size_pt": 6.67
+      },
+      "evidence": {
+        "source_type": "pdf",
+        "page_number": 2,
+        "page_ref": "page:2",
+        "object_id": "p002_t00008",
+        "bbox_pt": [
+          117.93,
+          167.78,
+          127.93,
+          174.45
+        ],
+        "rotation_deg": 90
+      }
+    }
+  ],
+  "limitations": [
+    "PDF paper coordinates are distinct from CAD model coordinates; distances are paper measurements, NOT manufacturing dimensions.",
+    "No OCR is performed; raster-only pages report raster_image metadata without text recognition.",
+    "Vector/raster/mixed classification reflects observable PDF stream objects only.",
+    "Stroke width, color, and dash attributes are raw PDF drawing properties and do not imply engineering function."
+  ]
+}

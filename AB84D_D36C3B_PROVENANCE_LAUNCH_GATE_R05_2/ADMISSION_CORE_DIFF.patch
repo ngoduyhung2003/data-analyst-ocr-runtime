@@ -1,0 +1,40 @@
+--- R03/unified_live_candidate.py
++++ admission/unified_live_candidate.py
+@@ -40,6 +40,7 @@
+ )
+ from live_plan_proposal import validate_proposal, SOURCE_HASHES, LIMITS
+ from live_boundary_contract import AttemptJournal, ScriptedWire, route, CAPS
++from admitted_loopback_wire import AdmittedLoopbackWire
+ from live_read_preflight import BASE, LOGIN, MAX_BYTES, strict_json
+ from github_publisher import Publisher
+ from owner_review import check_inventory
+@@ -1471,12 +1472,14 @@
+     def __init__(self, store, journal, wire, token, lease, *, clock=utc_text):
+         need(isinstance(store, AuthorityStore), 'STORE_REQUIRED')
+         need(type(journal) is AttemptJournal, 'JOURNAL_TYPE')
+-        need(type(wire) is ScriptedWire, 'TEST_DOUBLE_WIRE_ONLY')
++        need(type(wire) in (ScriptedWire, AdmittedLoopbackWire), 'TEST_DOUBLE_WIRE_ONLY')
+         need(isinstance(lease, LiveRoleLease), 'CONTROLLER_LEASE_REQUIRED')
+         need(type(token) is str and re.fullmatch(r'github_pat_[A-Za-z0-9_]{20,500}', token), 'TOKEN_FORMAT')
+         need(journal.plan_hash == store.manifest['plan_sha256'] and journal.expiry == store.plan['expires_at'], 'JOURNAL_BINDING_MISMATCH')
+         lease.verify(expected_role='controller', expected_store=store)
+         store.bind_journal_path(journal.path)
++        if type(wire) is AdmittedLoopbackWire:
++            wire.bind(store, journal, lease, token)
+         self.store = store
+         self.j = journal
+         self.w = wire
+@@ -1534,7 +1537,12 @@
+                 self.store.verify_get_allowed(kind, self.clock(), lease=self.lease)
+             else:
+                 self.lease.verify(expected_role='controller', expected_store=self.store)
+-            status, final, raw, link = self.w.exchange(req)
++            if type(self.w) is AdmittedLoopbackWire:
++                status, final, raw, link = self.w.exchange_reserved(
++                    req, store=self.store, journal=self.j, lease=self.lease,
++                    seq=seq, kind=kind, issue=issue, page=page, now=self.clock())
++            else:
++                status, final, raw, link = self.w.exchange(req)
+             need(type(status) is int and status == (200 if method == 'GET' else 201), 'HTTP_STATUS')
+             need(final == url, 'HTTP_URL_MISMATCH')
+             need(link == '', 'PAGINATION_NOT_SUPPORTED_IN_THIS_PILOT')

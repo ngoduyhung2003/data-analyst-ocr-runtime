@@ -1,0 +1,10 @@
+{
+  "binding_mode": "FULL_ARTIFACT_CONTENT_BINDING_V1",
+  "image_config_id": "sha256:e270ec3b152b505b4758abea4ba239f36dc4b41f7863840875c0a0e30cc3d9b4",
+  "diff_ids": [
+    "sha256:cd0e2cbf87bf07fb287ef2ea2907f8647ed5391c06ec2f0e9f2116bc21a7dec2"
+  ],
+  "full_rootfs_file_count": 3,
+  "full_rootfs_manifest_sha256": "54cb8fe40c3e1773cd5728267c7dfa47b9c5fddad64ffe61982e38a018771e7b",
+  "package_file_hashes_sha256": "5f1891d138c030292e17eb96d564fb7ee242dd4ad25f548e870153224ed355a2"
+}

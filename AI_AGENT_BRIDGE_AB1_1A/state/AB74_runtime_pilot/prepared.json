@@ -1,0 +1,5 @@
+{
+  "max_tasks": 2,
+  "mode": "bounded_echo",
+  "version": 1
+}

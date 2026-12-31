@@ -1,0 +1,39 @@
+{
+  "req1_unauth_health": {
+    "status": 401,
+    "duration_s": 0.009
+  },
+  "req2_auth_health": {
+    "status": 200,
+    "body": {
+      "service": "AI Mechanical CAD Copilot",
+      "scope": "local-read-only",
+      "model": "qwen3:1.7b",
+      "quarantined": false
+    },
+    "duration_s": 0.009
+  },
+  "req3_auth_models": {
+    "status": 200,
+    "body": {
+      "models": [
+        "qwen3:1.7b"
+      ]
+    },
+    "duration_s": 0.033
+  },
+  "req4_invalid_ask": {
+    "status": 400,
+    "body": {
+      "error": "mode must be baseline or rag"
+    },
+    "duration_s": 0.002
+  },
+  "req5_valid_ask": {
+    "status": 200,
+    "model": "qwen3:1.7b",
+    "status_label": "unverified_ai_response",
+    "answer_len": 413,
+    "duration_s": 6.645
+  }
+}

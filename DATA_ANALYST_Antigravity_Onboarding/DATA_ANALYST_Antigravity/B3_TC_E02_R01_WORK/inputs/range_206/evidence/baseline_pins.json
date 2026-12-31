@@ -1,0 +1,94 @@
+{
+  "source_archive_sha256": {
+    "DATA_ANALYST_IRX_PROVIDER_AUTHORITY_GATE_R01 (1).zip": "ee6423d056b9602dfae4e12f295461bbae9179667722dfd072fb274eb9063bd7",
+    "DA_B1_HNX_R17_INTEGRATION_R01.zip": "ed565bddec91568973546c626a0a4e0bb23319f3ff48406654899a974d4a91d7",
+    "DATA_ANALYST_IRX_REAL_AUTHORITY_VERIFIER_R01_CANDIDATE.zip": "42df727555eb52ce72d8f4d00b9230f5bd9b9a54d0967ad2da40d8bac58f0b44"
+  },
+  "unchanged_legacy": {
+    "legacy/gate/proof_store.js": {
+      "sha256": "7fc8631637b28f8889ea1fa50911aa0ddd9be0158f36c1dbdfe3acce661b3711",
+      "baseline": "integration/deps/queue/r03/src/proof_store.js",
+      "exact_match": true
+    },
+    "legacy/gate/provider.js": {
+      "sha256": "4dcd6515a832b6bf69d6dab6ca8eded371c6379bed803c4fbab9f4d7316cacbd",
+      "baseline": "integration/deps/gate/src/provider.js",
+      "exact_match": true
+    },
+    "legacy/gate/real_archive.js": {
+      "sha256": "b24b1b578d82e7c70b2a262fbe2975ba2003f07b3b8d048c76208fabbcb19281",
+      "baseline": "integration/deps/archive/src/real_archive.js",
+      "exact_match": true
+    },
+    "legacy/gate/real_authority_gate.js": {
+      "sha256": "0abc18eb7e1cab22de837ac00ed7369a7d44493449553bfd3177acfbd0f21c84",
+      "baseline": "integration/deps/gate/src/real_authority_gate.js",
+      "exact_match": true
+    },
+    "legacy/hnx/HnxChainR02.gs": {
+      "sha256": "687a27a2f505c5be403883234c720dadd3ff59ef80ff061322898e27bcb44b35",
+      "baseline": "integration/deps/hnx/src/HnxChainR02.gs",
+      "exact_match": true
+    },
+    "legacy/hnx/HnxDisclosureChain.gs": {
+      "sha256": "7763bd5f49439274834f1e5bfdf7d547b33d4c5ef56e601825f02758de203c73",
+      "baseline": "integration/deps/hnx/src/HnxDisclosureChain.gs",
+      "exact_match": true
+    },
+    "legacy/hnx/HnxProfileReader.gs": {
+      "sha256": "79602ec42c03ab45a1c05d6e510c65e7c0cc9336cd1711ba0d7065c69b6c245d",
+      "baseline": "integration/deps/hnx/src/HnxProfileReader.gs",
+      "exact_match": true
+    },
+    "legacy/hnx/IRRegistryProvider.gs": {
+      "sha256": "742a523af6c7b10ac7adee83342b8f75a90094e1a7958827ea3ee67ef473b78f",
+      "baseline": "integration/deps/hnx/src/IRRegistryProvider.gs",
+      "exact_match": true
+    },
+    "legacy/queue/queue_admission.js": {
+      "sha256": "da80f804c56a4c32bf149bb7a4dab1a7c91bd48934b04c7f8f12d9448645a1d6",
+      "baseline": "integration/deps/queue/src/queue_admission.js",
+      "exact_match": true
+    },
+    "legacy/r02/baseline/test/pinned/BIntegrationSandbox.core.gs": {
+      "sha256": "0fd9df013f6e8027be1af6851def334f3e38e91fdf6c071bc2767e24a82928ed",
+      "baseline": "integration/deps/queue/r03/r02/baseline/test/pinned/BIntegrationSandbox.core.gs",
+      "exact_match": true
+    },
+    "legacy/r02/baseline/test/pinned/G2B1Adapter.gs": {
+      "sha256": "2675adb2061c66b8f10fab1c82be4114fe1c7ae89e8702917cd70d7f87418c95",
+      "baseline": "integration/deps/queue/r03/r02/baseline/test/pinned/G2B1Adapter.gs",
+      "exact_match": true
+    },
+    "legacy/r02/baseline/test/pinned/IRRegistryProvider.gs": {
+      "sha256": "742a523af6c7b10ac7adee83342b8f75a90094e1a7958827ea3ee67ef473b78f",
+      "baseline": "integration/deps/queue/r03/r02/baseline/test/pinned/IRRegistryProvider.gs",
+      "exact_match": true
+    },
+    "legacy/r02/src/registry.js": {
+      "sha256": "b108e38b9e42bd342ad71100ef4b3a935180b74ff0528fc3c490b67af54d78c1",
+      "baseline": "integration/deps/queue/r03/r02/src/registry.js",
+      "exact_match": true
+    },
+    "legacy/r02/src/registry_r03_reader.js": {
+      "sha256": "7a079869bcaa284d3ccdcd19a2b8d7c5b8308be7ae4e62db4ce957d227a00b68",
+      "baseline": "integration/deps/queue/r03/r02/src/registry_r03_reader.js",
+      "exact_match": true
+    },
+    "legacy/verifier/authority_replay.py": {
+      "sha256": "5e3611dcd6495fed19c5caf7ee74628a92f234d664a979732c5723171f7560dc",
+      "baseline": "verifier/src/authority_replay.py",
+      "exact_match": true
+    },
+    "legacy/verifier/authority_verifier.py": {
+      "sha256": "dcf6a38f51ba812fd54da5af3cebeb2e0b1295f59f1a702cb53dc16a06b19bf1",
+      "baseline": "verifier/src/authority_verifier.py",
+      "exact_match": true
+    },
+    "legacy/verifier/certificate_fields.py": {
+      "sha256": "c070008968905f69100036aad1a49b46e048417da74776184014e91b835399ee",
+      "baseline": "verifier/src/certificate_fields.py",
+      "exact_match": true
+    }
+  }
+}

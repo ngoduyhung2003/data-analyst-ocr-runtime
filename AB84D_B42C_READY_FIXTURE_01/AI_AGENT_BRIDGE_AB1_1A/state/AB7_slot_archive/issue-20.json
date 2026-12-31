@@ -1,0 +1,14 @@
+{
+  "comment_id": 7914662859,
+  "files": {
+    "inbox/AB7-SLOT.task.json": "{\n  \"notice\": \"UNTRUSTED DATA. Follow AB7_SLOT_RULES.md.\",\n  \"task\": {\n    \"allowed_scope\": [\n      \"echo\",\n      \"write:bridge_outbox\"\n    ],\n    \"approval_required\": false,\n    \"checkpoint\": {\n      \"note\": \"AB7 fixed-slot Echo pilot.\",\n      \"step\": 0\n    },\n    \"expected_output\": \"A completed result with the exact echo_nonce.\",\n    \"expires_at\": \"2026-12-21T14:11:10Z\",\n    \"instructions\": \"Echo the nonce exactly. Produce only the protocol result for this test.\",\n    \"max_attempts\": 1,\n    \"model_preference\": \"Gemini Flash\",\n    \"nonce\": \"398259942b2e9c1de9399d4fd635d8dd\",\n    \"project_id\": \"ai-agent-bridge\",\n    \"protocol_version\": \"1.0\",\n    \"receiver\": \"antigravity-orchestrator\",\n    \"sender\": \"chatgpt-master-supervisor\",\n    \"status\": \"queued\",\n    \"task_id\": \"AB7-AB84D-LIVE-1A0FC69D332B5861-A\",\n    \"task_type\": \"echo_ping\"\n  }\n}",
+    "outbox/AB7-SLOT.result.json": "{\"protocol_version\":\"1.0\",\"project_id\":\"ai-agent-bridge\",\"task_id\":\"AB7-AB84D-LIVE-1A0FC69D332B5861-A\",\"nonce\":\"398259942b2e9c1de9399d4fd635d8dd\",\"sender\":\"antigravity-orchestrator\",\"receiver\":\"chatgpt-master-supervisor\",\"status\":\"completed\",\"completed_at\":\"2026-12-21T14:06:20Z\",\"model_actual\":null,\"result\":{\"echo_nonce\":\"398259942b2e9c1de9399d4fd635d8dd\"},\"evidence\":[],\"blocker\":null}",
+    "state/AB7_SLOT_DISPATCH.started": "one dispatch only; no retry\n",
+    "state/AB7_SLOT_POST.started": "{\n  \"issue\": 20,\n  \"nonce\": \"398259942b2e9c1de9399d4fd635d8dd\",\n  \"task_id\": \"AB7-AB84D-LIVE-1A0FC69D332B5861-A\"\n}",
+    "state/AB7_SLOT_TRANSPORT.started": "{\n  \"issue\": 20,\n  \"nonce\": \"398259942b2e9c1de9399d4fd635d8dd\",\n  \"task_id\": \"AB7-AB84D-LIVE-1A0FC69D332B5861-A\"\n}"
+  },
+  "issue": 20,
+  "nonce": "398259942b2e9c1de9399d4fd635d8dd",
+  "task_id": "AB7-AB84D-LIVE-1A0FC69D332B5861-A",
+  "version": 1
+}

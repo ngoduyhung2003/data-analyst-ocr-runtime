@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "mode": "FIXTURE_ONLY",
+  "plan_id": "AB84D-FIXTURE-TEST0001",
+  "repository": "ngoduyhung2003/ai-agent-bridge-queue",
+  "runtime_sha256": "8055025fd22e45367b9a5b9d188c4c8609399ffddfa10993811cd598c5413d26",
+  "created_at": "2020-01-01T00:00:00Z",
+  "expires_at": "2020-01-01T02:00:00Z",
+  "limits": {
+    "max_tasks": 2,
+    "max_issue_posts": 2,
+    "max_result_posts": 2,
+    "max_dispatches": 2,
+    "max_attempts_per_action": 1
+  },
+  "steps": [
+    {
+      "step": "A",
+      "task_id": "AB7-AB84D-FIXTURE-TEST0001-A",
+      "nonce": "11111111111111111111111111111111",
+      "task_type": "echo_ping",
+      "allowed_scope": [
+        "echo",
+        "write:bridge_outbox"
+      ],
+      "model_preference": "Gemini Flash",
+      "after": "START"
+    },
+    {
+      "step": "B",
+      "task_id": "AB7-AB84D-FIXTURE-TEST0001-B",
+      "nonce": "22222222222222222222222222222222",
+      "task_type": "echo_ping",
+      "allowed_scope": [
+        "echo",
+        "write:bridge_outbox"
+      ],
+      "model_preference": "Gemini Flash",
+      "after": "A_VERIFIED_AND_RELEASED"
+    }
+  ]
+}

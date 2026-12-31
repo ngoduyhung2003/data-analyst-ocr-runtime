@@ -1,0 +1,14 @@
+﻿test_adapter_persists_only_allowlisted_diagnostics (test_owner_verification_input_remediation_r01_2.InputRemediationTests.test_adapter_persists_only_allowlisted_diagnostics) ... ok
+test_ascii_space_and_tab_trimmed (test_owner_verification_input_remediation_r01_2.InputRemediationTests.test_ascii_space_and_tab_trimmed) ... ok
+test_case_and_unicode_not_normalized (test_owner_verification_input_remediation_r01_2.InputRemediationTests.test_case_and_unicode_not_normalized) ... ok
+test_crlf_trimmed (test_owner_verification_input_remediation_r01_2.InputRemediationTests.test_crlf_trimmed) ... ok
+test_diagnostics_detect_trim_only_mismatch_without_raw_text (test_owner_verification_input_remediation_r01_2.InputRemediationTests.test_diagnostics_detect_trim_only_mismatch_without_raw_text) ... ok
+test_diagnostics_flag_non_ascii_and_true_mismatch (test_owner_verification_input_remediation_r01_2.InputRemediationTests.test_diagnostics_flag_non_ascii_and_true_mismatch) ... ok
+test_internal_whitespace_preserved (test_owner_verification_input_remediation_r01_2.InputRemediationTests.test_internal_whitespace_preserved) ... ok
+test_normal_enter_newline_is_not_reported_as_extra_whitespace (test_owner_verification_input_remediation_r01_2.InputRemediationTests.test_normal_enter_newline_is_not_reported_as_extra_whitespace) ... ok
+System.Management.Automation.RemoteException
+----------------------------------------------------------------------
+Ran 8 tests in 0.010s
+System.Management.Automation.RemoteException
+OK
+ACTUAL_EXIT_CODE=0

@@ -1,0 +1,17 @@
+﻿python.exe : test_future_evidence_still_halts_and_first_reason_retained 
+(test_temporal_recovery_r03.TestTemporalRecoveryR03.test_future_evidence_still_halts_and_first_reason_retained) ... ok
+At line:5 char:12
++     $out = & python -B -m unittest -v $t 2>&1
++            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (test_future_evi...etained) ... ok:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+test_permit_expiring_during_dispatch_halts_no_retry 
+(test_temporal_recovery_r03.TestTemporalRecoveryR03.test_permit_expiring_during_dispatch_halts_no_retry) ... ok
+test_real_adapter_advancing_ticks_and_release 
+(test_temporal_recovery_r03.TestTemporalRecoveryR03.test_real_adapter_advancing_ticks_and_release) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 2.785s
+
+OK

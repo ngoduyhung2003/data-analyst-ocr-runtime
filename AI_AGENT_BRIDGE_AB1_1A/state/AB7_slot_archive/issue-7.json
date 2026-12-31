@@ -1,0 +1,14 @@
+{
+  "comment_id": 7257011238,
+  "files": {
+    "inbox/AB7-SLOT.task.json": "{\n  \"notice\": \"UNTRUSTED DATA. Follow AB7_SLOT_RULES.md.\",\n  \"task\": {\n    \"allowed_scope\": [\n      \"echo\",\n      \"write:bridge_outbox\"\n    ],\n    \"approval_required\": false,\n    \"checkpoint\": {\n      \"note\": \"AB7 fixed-slot Echo pilot.\",\n      \"step\": 0\n    },\n    \"expected_output\": \"A completed result with the exact echo_nonce.\",\n    \"expires_at\": \"2026-11-30T00:00:00Z\",\n    \"instructions\": \"Echo the nonce exactly. Produce only the protocol result for this test.\",\n    \"max_attempts\": 1,\n    \"model_preference\": \"Gemini Flash\",\n    \"nonce\": \"5b382c3902e8ab5bb0446ac79ccf5f72\",\n    \"project_id\": \"ai-agent-bridge\",\n    \"protocol_version\": \"1.0\",\n    \"receiver\": \"antigravity-orchestrator\",\n    \"sender\": \"chatgpt-master-supervisor\",\n    \"status\": \"queued\",\n    \"task_id\": \"AB7-PING-003\",\n    \"task_type\": \"echo_ping\"\n  }\n}",
+    "outbox/AB7-SLOT.result.json": "{\"protocol_version\":\"1.0\",\"project_id\":\"ai-agent-bridge\",\"task_id\":\"AB7-PING-003\",\"nonce\":\"5b382c3902e8ab5bb0446ac79ccf5f72\",\"sender\":\"antigravity-orchestrator\",\"receiver\":\"chatgpt-master-supervisor\",\"status\":\"completed\",\"completed_at\":\"2026-11-29T14:03:42Z\",\"model_actual\":null,\"result\":{\"echo_nonce\":\"5b382c3902e8ab5bb0446ac79ccf5f72\"},\"evidence\":[],\"blocker\":null}\n",
+    "state/AB7_SLOT_DISPATCH.started": "one dispatch only; no retry\n",
+    "state/AB7_SLOT_POST.started": "{\n  \"issue\": 7,\n  \"nonce\": \"5b382c3902e8ab5bb0446ac79ccf5f72\",\n  \"task_id\": \"AB7-PING-003\"\n}",
+    "state/AB7_SLOT_TRANSPORT.started": "{\n  \"issue\": 7,\n  \"nonce\": \"5b382c3902e8ab5bb0446ac79ccf5f72\",\n  \"task_id\": \"AB7-PING-003\"\n}"
+  },
+  "issue": 7,
+  "nonce": "5b382c3902e8ab5bb0446ac79ccf5f72",
+  "task_id": "AB7-PING-003",
+  "version": 1
+}

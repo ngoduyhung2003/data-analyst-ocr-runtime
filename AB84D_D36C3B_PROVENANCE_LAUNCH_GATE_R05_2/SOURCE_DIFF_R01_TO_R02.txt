@@ -1,0 +1,159 @@
+--- R01/final_runtime_entrypoints.py
++++ R02/final_runtime_entrypoints.py
+@@ -249,6 +249,46 @@
+ # RA-E03 / B1-B5: Dedicated, Structurally Isolated READY-Only Entrypoints
+ # (NO permit issuance, NO HTTP transport, NO dispatch reservation, NO AgentAPI)
+ # ---------------------------------------------------------------------------
++def _verify_controller_ready_for_watcher_admission(
++    store: AuthorityStore,
++    manifest: dict[str, Any],
++    *,
++    process_inspector=None,
++    lock_prober=None,
++) -> dict[str, Any]:
++    """LH-E03: Native launch sequencing gate.
++    Watcher MUST NOT be admitted before Controller is genuinely admitted in
++    Authority DB, holds an active Controller DB lease, holds the physical
++    controller lock (BUSY), and is alive at the OS process level.
++    """
++    ctrl_adm = _get_ready_admission(store, 'controller')
++    need(isinstance(ctrl_adm, dict), 'CONTROLLER_NOT_READY_FOR_WATCHER_ADMISSION')
++
++    ctrl_db = store.get_lease('controller')
++    need(
++        isinstance(ctrl_db, dict)
++        and ctrl_db.get('active') is True
++        and ctrl_db.get('pid') == ctrl_adm['pid']
++        and ctrl_db.get('lease_id') == ctrl_adm['lease_id']
++        and ctrl_db.get('role_id') == manifest['controller_role_id'],
++        'CONTROLLER_NOT_READY_FOR_WATCHER_ADMISSION',
++    )
++
++    ctrl_lock_path = canonical_role_lock_path(store.workspace, 'controller')
++    l_prob = _probe_physical_lock_busy if lock_prober is None else lock_prober
++    need(l_prob(ctrl_lock_path) == 'BUSY', 'CONTROLLER_NOT_READY_FOR_WATCHER_ADMISSION')
++
++    p_insp = _inspect_windows_process if process_inspector is None else process_inspector
++    proc_info = p_insp(ctrl_adm['pid'])
++    need(
++        isinstance(proc_info, dict)
++        and proc_info.get('inspection_verified') is True
++        and proc_info.get('alive') is True,
++        'CONTROLLER_NOT_READY_FOR_WATCHER_ADMISSION',
++    )
++    return ctrl_adm
++
++
+ def run_ready_only_watcher(
+     *,
+     session_dir: Path,
+@@ -262,20 +302,24 @@
+     which=None,
+     now_fn=utc_text,
+     expected_sidecar_id: str | None = None,
++    require_controller_ready: bool = True,
++    process_inspector=None,
++    lock_prober=None,
+ ) -> dict[str, Any]:
+-    """Hardened READY-only Watcher entrypoint (B1-B3).
+-    1. Durable single-use admission in Authority DB (`ready_admissions`) BEFORE
+-       acquiring physical lease or touching receipts.
+-    2. Acquires physical `watcher` lease in READY_NO_DISPATCH.
+-    3. Publishes no-overwrite `watcher.ready.json` bound to attempt_id + nonce.
+-    4. Awaits verified session/attempt/nonce-bound `watcher.stop` within <=15s.
+-    5. Releases physical lease and publishes no-overwrite `watcher.exit.json`.
+-    """
++    """Hardened READY-only Watcher entrypoint (B1-B3 + LH-E02/LH-E03)."""
+     need(type(hold_seconds) in (int, float) and 1.0 <= hold_seconds <= 15.0, 'READY_HOLD_BOUNDS_INVALID')
+     sdir = Path(session_dir)
+     need(sdir.is_dir(), 'SESSION_DIR_MISSING')
+     anchor = IndependentAnchor(anchor_path)
+     store = AuthorityStore(manifest, plan, anchor=anchor)
++
++    # LH-E03: Verify Controller is genuinely ready BEFORE consuming Watcher admission
++    ctrl_adm = None
++    if require_controller_ready:
++        ctrl_adm = _verify_controller_ready_for_watcher_admission(
++            store, manifest, process_inspector=process_inspector, lock_prober=lock_prober,
++        )
++
+     watch_lease = LiveRoleLease(
+         canonical_role_lock_path(store.workspace, 'watcher'),
+         'watcher',
+@@ -340,8 +384,18 @@
+             if stop_path.is_file():
+                 raw_stop = stop_path.read_bytes()
+                 stop_obj = _read_receipt_strict(stop_path)
++                # LH-E02: Verify STOP is bound to BOTH Watcher attempt AND admitted Controller attempt
++                cur_ctrl = ctrl_adm if ctrl_adm is not None else _get_ready_admission(store, 'controller')
++                ctrl_match = (
++                    isinstance(cur_ctrl, dict)
++                    and stop_obj.get('controller_attempt_id') == cur_ctrl['attempt_id']
++                    and stop_obj.get('controller_pid') == cur_ctrl['pid']
++                    and stop_obj.get('controller_lease_id') == cur_ctrl['lease_id']
++                    and stop_obj.get('controller_nonce') == cur_ctrl['nonce']
++                )
+                 if (
+-                    stop_obj.get('action') == 'STOP_READY_HANDSHAKE'
++                    ctrl_match
++                    and stop_obj.get('action') == 'STOP_READY_HANDSHAKE'
+                     and stop_obj.get('session_id') == manifest['session_id']
+                     and stop_obj.get('authority_db_uuid') == manifest['authority_db_uuid']
+                     and stop_obj.get('attempt_id') == attempt_id
+@@ -493,6 +547,10 @@
+             'nonce': w_adm['nonce'],
+             'watcher_pid': watcher_ready['pid'],
+             'watcher_lease_id': watcher_ready['lease_id'],
++            'controller_attempt_id': ctrl_attempt_id,
++            'controller_pid': os.getpid(),
++            'controller_lease_id': ctrl_lease.lease_id,
++            'controller_nonce': ctrl_nonce,
+             'issued_at': now_fn(),
+         }
+         stop_path = sdir / STOP_FILE
+
+--- R01/ERROR_REGISTRY_DISPOSITION.md
++++ R02/ERROR_REGISTRY_DISPOSITION.md
+@@ -1,8 +1,14 @@
+-# ERROR_REGISTRY_DISPOSITION — READY LIFECYCLE HARDENING R01
++# ERROR_REGISTRY_DISPOSITION — READY LIFECYCLE HARDENING R02
+ 
+-- **P02-E01 (Receipt identity mismatch):** `RESOLVED_PASS_ISOLATED` — READY/STOP/EXIT bind `session_id`, `authority_db_uuid`, `attempt_id`, `nonce`, `pid`, `lease_id`, `stop_file_sha256` against durable `ready_admissions`.
+-- **P02-E02 (Stale active Authority lease):** `RESOLVED_PASS_ISOLATED` — Controller detects physical `watch.lock == FREE` while DB `leases['watcher']['active'] is True`, persists `HALT_RECONCILE_REQUIRED`, and raises `STALE_AUTHORITY_LEASE_RECONCILE_REQUIRED`.
+-- **P02-E03 (Single-use admission violation):** `RESOLVED_PASS_ISOLATED` — Serialized durable `ready_admissions(role PRIMARY KEY)` in `authority.db` (`BEGIN IMMEDIATE` + `PRAGMA synchronous=FULL`).
+-- **P02-E04 (Incomplete closure evidence):** `RESOLVED_PASS_ISOLATED` — Full candidate evidence package with raw logs, diff, manifest, and safety readback.
+-- **P02-E05 (Admission race):** `RESOLVED_PASS_ISOLATED` — Verified by `T04` concurrent 2-Watcher race (exactly 1 wins, 1 fails closed).
+-- **P02-E06 (Receipt crash inconsistency / overwrite):** `RESOLVED_PASS_ISOLATED` — `_publish_receipt_once()` uses unique `.tmp` + `flush()` + `os.fsync()` + atomic `os.link(tmp, path)` (never overwrites via `os.replace`); partial/malformed JSON fails closed (`RECEIPT_MALFORMED_OR_PARTIAL`).
++## Historical PILOT-02 Findings
++- **P02-E01 (Receipt identity mismatch):** `RESOLVED_PASS_ISOLATED` — READY/STOP/EXIT bind session, Authority DB, attempt_id, nonce, Watcher PID/lease, Controller PID/lease/attempt/nonce, and `stop_file_sha256`.
++- **P02-E02 (Stale active Authority lease):** `RESOLVED_PASS_ISOLATED` — Verified with real OS subprocess kill after READY before EXIT (`STALE_AUTHORITY_LEASE_RECONCILE_REQUIRED` + `HALT_RECONCILE_REQUIRED`).
++- **P02-E03 (Single-use admission violation):** `RESOLVED_PASS_ISOLATED` — Durable `ready_admissions(role PRIMARY KEY)` in `authority.db` (`BEGIN IMMEDIATE` + `synchronous=FULL`).
++- **P02-E04 (Incomplete historical PILOT-02 closure evidence):** `HISTORICAL_EVIDENCE_INCOMPLETE_IMMUTABLE` — Preserved as historical record; NOT closed retroactively by new candidate docs.
++- **P02-E05 (Admission race):** `RESOLVED_PASS_ISOLATED` — Verified by concurrent 2-Watcher race (`T04`).
++- **P02-E06 (Receipt crash inconsistency / overwrite):** `RESOLVED_PASS_ISOLATED` — `_publish_receipt_once()` uses `os.fsync` + `os.link` (NTFS atomic, no overwrite).
++
++## R01 Audit Findings (`LH-E01` .. `LH-E03`)
++- **LH-E01 (Launcher integration & double-click wrapper):** `RESOLVED_PASS_ISOLATED` — `prepare_ready_session.py`, `launch_ready_controller.py`, `launch_ready_watcher.py`, `make_session_wrapper.py` integrated self-contained in R02; end-to-end wrapper exit-code preservation verified.
++- **LH-E02 (Missing targeted coverage):** `RESOLVED_PASS_ISOLATED` — Real OS kill after READY before EXIT, forged STOP without admitted Controller identity, and STOP/EXIT mismatch verified.
++- **LH-E03 (Native launch sequencing):** `RESOLVED_PASS_ISOLATED` — `_verify_controller_ready_for_watcher_admission()` enforces Controller durable admission + active DB lease + physical lock `BUSY` + OS process alive BEFORE Watcher admission (without consuming Watcher slot on failure).
+
+--- R01/WINDOWS_PILOT_RUNBOOK_DRAFT.md
++++ R02/WINDOWS_PILOT_RUNBOOK_DRAFT.md
+@@ -1,8 +1,10 @@
+-# WINDOWS_PILOT_RUNBOOK_DRAFT (PROPOSED PILOT-03 — NOT DEPLOYED)
++# WINDOWS_PILOT_RUNBOOK_DRAFT (DOUBLE-CLICK WRAPPER — NOT DEPLOYED)
+ 
+-1. Owner approves a fresh session path (not yet created) and temporary Sidecar update for `ab84d-ready-probe-once`.
+-2. Prepare fresh session once with `prepare_ready_session.py <approved_session_dir>`.
+-3. Owner double-clicks or runs `run_controller_ready.cmd <approved_session_dir>`.
+-4. Owner waits until console prints `CONTROLLER_WAITING_FOR_READY_15S` (emitted ONLY after Controller durable admission and `controller` lease acquisition).
+-5. Owner clicks Enable/Run on `AB84D Ready Probe Once` once within 15s, waits for `READY_ONLY_COMPLETE_CLOSED`, then Pauses Sidecar immediately.
+-6. Verify OS PID termination (`Get-CimInstance Win32_Process`), `ABANDONED` DB readback, both physical locks `FREE`, and rollback `sidecar.json` (`fe1a501e...`).
++1. After Owner approval of a fresh session path (not yet created):
++   - Prepare session once: `python -B prepare_ready_session.py <approved_session_dir>`
++   - Generate session-pinned double-click wrapper: `python -B make_session_wrapper.py <approved_session_dir> <output_cmd_path>`
++2. Owner double-clicks `<output_cmd_path>` (invokes `run_controller_ready.cmd` → `launch_ready_controller.py`).
++3. Wait for `CONTROLLER_WAITING_FOR_READY_15S` (emitted ONLY after Controller durable admission and `controller` lock acquisition).
++4. Within 15s, Owner enables `AB84D Ready Probe Once` once on Automations Dashboard (`sidecar://dashboard`).
++   - If Watcher starts prematurely before Controller is ready, `LH-E03` rejects it cleanly with `CONTROLLER_NOT_READY_FOR_WATCHER_ADMISSION` without consuming the Watcher admission slot.
++5. Wait for `READY_ONLY_COMPLETE_CLOSED`, then Pause Sidecar immediately and verify OS PID exit + `ABANDONED` DB + both physical locks `FREE` + rollback `sidecar.json` (`fe1a501e...`).

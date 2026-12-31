@@ -1,0 +1,229 @@
+--- a/supervisor_callback_adapter.py (R01)
++++ b/supervisor_callback_adapter.py (R01.1)
+@@ -1,12 +1,8 @@
+-"""AB84D Supervisor Result Callback Adapter R01 (Isolated, Non-Executable).
+-
+-Closes the Supervisor Result Callback gap without modifying Runtime R04 or Bridge R02:
+-- Binds unique TASK_ID + Session ID + canonical result SHA-256 + 4 verified R04 archive hashes.
+-- Persists durable callback receipts and journal in SQLite (survives process restarts).
+-- Provides independent read-only Supervisor readback + SHA-256 verification.
+-- Provides idempotent acknowledgment and crash-before-ack recovery.
+-- Rejects duplicate callbacks, out-of-order callbacks, digest/session mismatches, and uncertain states fail-closed.
+-- Guarantees callback failure NEVER causes duplicate Worker re-execution (handoff_sessions remains terminal).
++"""AB84D Supervisor Result Callback Adapter R01.1 (CB-01 & CB-02 Remediated, Isolated, Non-Executable).
++
++Closes CB-01 (atomic, concurrency-safe acknowledgment with exactly one durable ACK and no duplicate
++terminal journal events) and CB-02 (full independent binding verification inside acknowledge() without
++relying on prior readback_and_verify() calls).
+ """
+ from __future__ import annotations
+ 
+@@ -108,6 +104,28 @@
+     return hashlib.sha256(raw).hexdigest()
+ 
+ 
++def _verify_callback_bindings(task_id: str, cdict: dict[str, Any], hdict: dict[str, Any]) -> None:
++    """CB-02: Independently enforce all 8 callback-to-handoff bindings fail-closed."""
++    if cdict.get('task_id') != task_id or hdict.get('task_id') != task_id:
++        raise CallbackError('CALLBACK_TASK_MISMATCH')
++    if hdict.get('status') != 'COMPLETE_MOCKED':
++        raise CallbackError(f"CALLBACK_HANDOFF_STATE_INVALID:{hdict.get('status')}")
++    if cdict.get('session_id') != hdict.get('session_id'):
++        raise CallbackError('CALLBACK_SESSION_MISMATCH')
++    if cdict.get('plan_sha256') != hdict.get('plan_sha256'):
++        raise CallbackError('CALLBACK_PLAN_MISMATCH')
++    if cdict.get('live_authorized') != 0 or hdict.get('live_authorized') != 0:
++        raise CallbackError('CALLBACK_LIVE_AUTHORIZED_VIOLATION')
++    if cdict.get('dispatch_authorized') != 0 or hdict.get('dispatch_authorized') != 0:
++        raise CallbackError('CALLBACK_DISPATCH_AUTHORIZED_VIOLATION')
++    recomputed_sha = hashlib.sha256(str(cdict['result_json']).encode('utf-8')).hexdigest()
++    if not hmac.compare_digest(recomputed_sha, str(cdict['result_sha256'])):
++        raise CallbackError('CALLBACK_STORED_DIGEST_TAMPERED')
++    expected_bundle_sha = compute_archive_bundle_sha256(hdict)
++    if not hmac.compare_digest(expected_bundle_sha, str(cdict['archive_bundle_sha256'])):
++        raise CallbackError('CALLBACK_ARCHIVE_BUNDLE_MISMATCH')
++
++
+ class SupervisorCallbackAdapter:
+     """Minimal isolated durable callback adapter layered on ProposalHandoffAdapter."""
+ 
+@@ -182,9 +200,7 @@
+         expected_result_sha256: str,
+         callback_id: str | None = None,
+     ) -> dict[str, Any]:
+-        """Persist a verified Worker result callback bound to a completed handoff_sessions row.
+-        Rejects out-of-order, duplicate, digest-mismatched, or session-mismatched callbacks fail-closed.
+-        """
++        """Persist a verified Worker result callback bound to a completed handoff_sessions row."""
+         if not isinstance(expected_result_sha256, str) or not HEX64_RE.fullmatch(expected_result_sha256):
+             raise CallbackError('EXPECTED_RESULT_SHA256_INVALID')
+         raw_bytes = canonical_result_bytes(result_payload)
+@@ -271,7 +287,7 @@
+         }
+ 
+     def readback_and_verify(self, task_id: str) -> dict[str, Any]:
+-        """Independent SQLite read-only Supervisor readback + SHA-256 + session verification."""
++        """Independent SQLite read-only Supervisor readback + full CB-02 binding verification."""
+         uri = f'file:{self.db_path.as_posix()}?mode=ro'
+         conn = sqlite3.connect(uri, uri=True, timeout=10.0)
+         try:
+@@ -290,17 +306,7 @@
+ 
+         if cdict['state'] == 'UNCERTAIN_CALLBACK':
+             raise CallbackError('CALLBACK_UNCERTAIN_FAIL_CLOSED')
+-        if cdict['session_id'] != hdict['session_id'] or cdict['plan_sha256'] != hdict['plan_sha256']:
+-            raise CallbackError('CALLBACK_READBACK_BINDING_MISMATCH')
+-        if cdict['live_authorized'] != 0 or cdict['dispatch_authorized'] != 0:
+-            raise CallbackError('CALLBACK_AUTHORIZATION_FLAG_VIOLATION')
+-
+-        recomputed_sha = hashlib.sha256(cdict['result_json'].encode('utf-8')).hexdigest()
+-        if not hmac.compare_digest(recomputed_sha, cdict['result_sha256']):
+-            raise CallbackError('CALLBACK_STORED_DIGEST_TAMPERED')
+-        expected_bundle_sha = compute_archive_bundle_sha256(hdict)
+-        if not hmac.compare_digest(expected_bundle_sha, cdict['archive_bundle_sha256']):
+-            raise CallbackError('CALLBACK_ARCHIVE_BUNDLE_MISMATCH')
++        _verify_callback_bindings(task_id, cdict, hdict)
+ 
+         return {
+             'verified': True,
+@@ -319,23 +325,36 @@
+         }
+ 
+     def acknowledge(self, task_id: str, *, _fault: str | None = None) -> dict[str, Any]:
+-        """Verify stored callback and perform idempotent acknowledgment.
+-        Supports crash-before-ack recovery without Worker re-execution.
++        """CB-01 & CB-02: Atomic, concurrency-safe acknowledgment enforcing all 8 bindings inside
++        BEGIN IMMEDIATE. Exactly one durable ACK and one CALLBACK_ACKNOWLEDGED journal event per
++        TASK_ID; concurrent callers return the same persisted ACK idempotently.
+         """
+         now = self._clock.now_utc()
+-        # Phase 1: verify & transition CALLBACK_RECEIVED -> CALLBACK_VERIFIED (or return idempotent ACK)
+         conn = self.handoff.gate.registry._connect()
+         try:
+             conn.row_factory = sqlite3.Row
+             conn.execute('BEGIN IMMEDIATE;')
+             self._verify_callback_schema(conn)
++
+             crow = conn.execute('SELECT * FROM supervisor_callbacks WHERE task_id = ?;', (task_id,)).fetchone()
+             if crow is None:
+                 raise CallbackError('CALLBACK_MISSING')
+             cdict = dict(crow)
+             if cdict['state'] == 'UNCERTAIN_CALLBACK':
+                 raise CallbackError('CALLBACK_UNCERTAIN_FAIL_CLOSED')
++
++            hrow = conn.execute('SELECT * FROM handoff_sessions WHERE task_id = ?;', (task_id,)).fetchone()
++            if hrow is None:
++                raise CallbackError('CALLBACK_HANDOFF_MISSING')
++            hdict = dict(hrow)
++
++            # CB-02: Always verify all 8 bindings unconditionally inside acknowledge()
++            _verify_callback_bindings(task_id, cdict, hdict)
++
++            # CB-01: Idempotent replay if already ACKNOWLEDGED (returns exact winning ACK)
+             if cdict['state'] == 'ACKNOWLEDGED':
++                if not cdict.get('ack_id') or not cdict.get('acknowledged_at'):
++                    raise CallbackDatabaseError('CALLBACK_ACK_METADATA_MISSING')
+                 self._log(conn, task_id, cdict['callback_id'], 'ACK_IDEMPOTENT_REPLAY', now, cdict['ack_id'])
+                 conn.execute('COMMIT;')
+                 return {
+@@ -346,24 +365,36 @@
+                     'state': 'ACKNOWLEDGED',
+                     'idempotent_replay': True,
+                     'result_sha256': cdict['result_sha256'],
++                    'archive_bundle_sha256': cdict['archive_bundle_sha256'],
++                    'live_authorized': False,
++                    'dispatch_authorized': False,
+                 }
+-
+-            hrow = conn.execute('SELECT * FROM handoff_sessions WHERE task_id = ?;', (task_id,)).fetchone()
+-            if hrow is None or hrow['session_id'] != cdict['session_id']:
+-                raise CallbackError('CALLBACK_SESSION_MISMATCH')
+-            recomputed = hashlib.sha256(cdict['result_json'].encode('utf-8')).hexdigest()
+-            if not hmac.compare_digest(recomputed, cdict['result_sha256']):
+-                raise CallbackError('CALLBACK_STORED_DIGEST_TAMPERED')
+ 
+             if cdict['state'] == 'CALLBACK_RECEIVED':
+                 cur = conn.execute(
+                     "UPDATE supervisor_callbacks SET state='CALLBACK_VERIFIED', updated_at=? "
+-                    "WHERE task_id=? AND state='CALLBACK_RECEIVED';",
++                    "WHERE task_id=? AND state='CALLBACK_RECEIVED' AND ack_id IS NULL;",
+                     (now, task_id),
+                 )
+                 if cur.rowcount != 1:
+                     raise CallbackDatabaseError('CALLBACK_VERIFY_ROWCOUNT_MISMATCH')
+                 self._log(conn, task_id, cdict['callback_id'], 'CALLBACK_VERIFIED', now, cdict['result_sha256'])
++
++            if _fault == 'CRASH_BEFORE_ACK':
++                conn.execute('COMMIT;')
++                raise RuntimeError('INJECTED_CRASH_BEFORE_ACK')
++
++            # Complete ACK atomically within the same BEGIN IMMEDIATE transaction (zero race window)
++            ack_id = 'ACK-' + secrets.token_hex(12)
++            ack_at = self._clock.now_utc()
++            cur2 = conn.execute(
++                "UPDATE supervisor_callbacks SET state='ACKNOWLEDGED', ack_id=?, acknowledged_at=?, updated_at=? "
++                "WHERE task_id=? AND state='CALLBACK_VERIFIED' AND ack_id IS NULL;",
++                (ack_id, ack_at, ack_at, task_id),
++            )
++            if cur2.rowcount != 1:
++                raise CallbackDatabaseError('CALLBACK_ACK_ROWCOUNT_MISMATCH')
++            self._log(conn, task_id, cdict['callback_id'], 'CALLBACK_ACKNOWLEDGED', ack_at, ack_id)
+             conn.execute('COMMIT;')
+         except (CallbackError, CallbackDatabaseError, HandoffDatabaseError):
+             try:
+@@ -371,36 +402,16 @@
+             except sqlite3.Error:
+                 pass
+             raise
+-        finally:
+-            conn.close()
+-
+-        if _fault == 'CRASH_BEFORE_ACK':
+-            raise RuntimeError('INJECTED_CRASH_BEFORE_ACK')
+-
+-        # Phase 2: transition CALLBACK_VERIFIED -> ACKNOWLEDGED
+-        ack_id = 'ACK-' + secrets.token_hex(12)
+-        ack_at = self._clock.now_utc()
+-        conn2 = self.handoff.gate.registry._connect()
+-        try:
+-            conn2.execute('BEGIN IMMEDIATE;')
+-            self._verify_callback_schema(conn2)
+-            cur = conn2.execute(
+-                "UPDATE supervisor_callbacks SET state='ACKNOWLEDGED', ack_id=?, acknowledged_at=?, updated_at=? "
+-                "WHERE task_id=? AND state='CALLBACK_VERIFIED';",
+-                (ack_id, ack_at, ack_at, task_id),
+-            )
+-            if cur.rowcount != 1:
+-                raise CallbackDatabaseError('CALLBACK_ACK_ROWCOUNT_MISMATCH')
+-            self._log(conn2, task_id, cdict['callback_id'], 'CALLBACK_ACKNOWLEDGED', ack_at, ack_id)
+-            conn2.execute('COMMIT;')
+-        except (CallbackError, CallbackDatabaseError, HandoffDatabaseError):
+-            try:
+-                conn2.execute('ROLLBACK;')
+-            except sqlite3.Error:
+-                pass
++        except RuntimeError:
+             raise
+-        finally:
+-            conn2.close()
++        except sqlite3.Error as exc:
++            try:
++                conn.execute('ROLLBACK;')
++            except sqlite3.Error:
++                pass
++            raise CallbackDatabaseError(f'CALLBACK_ACK_FAILED:{type(exc).__name__}') from None
++        finally:
++            conn.close()
+ 
+         return {
+             'task_id': task_id,
+@@ -410,6 +421,9 @@
+             'state': 'ACKNOWLEDGED',
+             'idempotent_replay': False,
+             'result_sha256': cdict['result_sha256'],
++            'archive_bundle_sha256': cdict['archive_bundle_sha256'],
++            'live_authorized': False,
++            'dispatch_authorized': False,
+         }
+ 
+     def mark_uncertain(self, task_id: str, reason: str) -> str:

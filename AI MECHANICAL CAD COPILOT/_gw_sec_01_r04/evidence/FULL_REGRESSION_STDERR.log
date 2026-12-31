@@ -1,0 +1,57 @@
+test_bbox_and_coords (test_cad_copilot.TestReader.test_bbox_and_coords) ... ok
+test_count_and_handle (test_cad_copilot.TestReader.test_count_and_handle) ... ok
+test_duplicate_candidate_not_error (test_cad_copilot.TestReader.test_duplicate_candidate_not_error) ... ok
+test_no_source_modification (test_cad_copilot.TestReader.test_no_source_modification) ... ok
+test_output_files (test_cad_copilot.TestReader.test_output_files) ... ok
+test_unsupported_dwg (test_cad_copilot.TestReader.test_unsupported_dwg) ... ok
+test_answer_is_unverified (test_gateway.TestGateway.test_answer_is_unverified) ... ok
+test_health (test_gateway.TestGateway.test_health) ... ok
+test_no_file_or_command_endpoint (test_gateway.TestGateway.test_no_file_or_command_endpoint) ... ok
+test_no_weak_static_token (test_gateway.TestGateway.test_no_weak_static_token) ... ok
+test_ollama_error_not_success (test_gateway.TestGateway.test_ollama_error_not_success) ... ok
+test_reject_bad_request (test_gateway.TestGateway.test_reject_bad_request) ... ok
+test_unauthorized (test_gateway.TestGateway.test_unauthorized) ... ok
+test_01_fail_closed_missing_and_weak_token (test_gateway_security.TestGatewaySecurity.test_01_fail_closed_missing_and_weak_token) ... ok
+test_02_no_credential_printed_on_startup (test_gateway_security.TestGatewaySecurity.test_02_no_credential_printed_on_startup) ... ok
+test_03_auth_negative_cases (test_gateway_security.TestGatewaySecurity.test_03_auth_negative_cases) ... ok
+test_04_host_origin_framing_and_json_validation (test_gateway_security.TestGatewaySecurity.test_04_host_origin_framing_and_json_validation) ... ok
+test_05_allowlists_and_body_size (test_gateway_security.TestGatewaySecurity.test_05_allowlists_and_body_size) ... ok
+test_06_ollama_client_network_hardening (test_gateway_security.TestGatewaySecurity.test_06_ollama_client_network_hardening) ... ok
+test_07_request_read_timeout (test_gateway_security.TestGatewaySecurity.test_07_request_read_timeout) ... ok
+test_08_concurrency_limit_and_error_sanitization (test_gateway_security.TestGatewaySecurity.test_08_concurrency_limit_and_error_sanitization) ... ok
+test_09_pre_thread_admission_control_saturation (test_gateway_security.TestGatewaySecurity.test_09_pre_thread_admission_control_saturation) ... ok
+test_10_hard_deadline_slow_headers_slow_body_and_incomplete (test_gateway_security.TestGatewaySecurity.test_10_hard_deadline_slow_headers_slow_body_and_incomplete) ... ok
+test_11_strict_done_and_legacy_compatibility (test_gateway_security.TestGatewaySecurity.test_11_strict_done_and_legacy_compatibility) ... ok
+test_12_inference_timeout_quarantine (test_gateway_security.TestGatewaySecurity.test_12_inference_timeout_quarantine) ... ok
+test_13_additional_validation_and_endpoint_allowlist (test_gateway_security.TestGatewaySecurity.test_13_additional_validation_and_endpoint_allowlist) ... ok
+test_14_concurrent_quarantine_atomicity (test_gateway_security.TestGatewaySecurity.test_14_concurrent_quarantine_atomicity)
+GW-SEC-08: Quarantine must activate BEFORE inference semaphore release. ... ok
+test_15_enforced_upstream_hard_deadline (test_gateway_security.TestGatewaySecurity.test_15_enforced_upstream_hard_deadline)
+GW-SEC-09: Hard monotonic deadline across slow headers, slow body, slow 500 error, and normal 200. ... ok
+test_16_quarantine_after_actual_http_client_timeout (test_gateway_security.TestGatewaySecurity.test_16_quarantine_after_actual_http_client_timeout)
+End-to-end: actual HTTP client timeout triggers quarantine without dispatching a 2nd upstream call. ... ok
+test_17_upstream_http_response_validation_positive (test_gateway_security.TestGatewaySecurity.test_17_upstream_http_response_validation_positive)
+GW-SEC-10 positive: valid Content-Length, valid chunked (single/multi/ext/trailer), HTTP/1.0, and 500. ... ok
+test_18_upstream_http_response_validation_negative (test_gateway_security.TestGatewaySecurity.test_18_upstream_http_response_validation_negative)
+GW-SEC-10 negative: reject non-200 success/304, malformed status/headers, framing conflicts, bad chunked, oversize, bad JSON. ... ok
+test_19_quarantine_on_unknown_completion_end_to_end (test_gateway_security.TestGatewaySecurity.test_19_quarantine_on_unknown_completion_end_to_end)
+GW-SEC-11: done=false, missing done, malformed/truncated response, and mid-response EOF must quarantine. ... ok
+test_20_terminal_error_normal_completion_and_unknown_atomicity (test_gateway_security.TestGatewaySecurity.test_20_terminal_error_normal_completion_and_unknown_atomicity)
+GW-SEC-11: normal done=true and known terminal errors do NOT quarantine; unknown completion quarantine is atomic. ... ok
+test_benchmark_retrieval (test_knowledge.TestKnowledge.test_benchmark_retrieval) ... ok
+test_cards_unique_and_source_grounded (test_knowledge.TestKnowledge.test_cards_unique_and_source_grounded) ... ok
+test_no_hallucinate_cad_data (test_knowledge.TestKnowledge.test_no_hallucinate_cad_data) ... ok
+test_25_questions (test_lab.TestLab.test_25_questions) ... ok
+test_evidence (test_lab.TestLab.test_evidence) ... ok
+test_failure_handling (test_lab.TestLab.test_failure_handling) ... ok
+test_no_answer_file_usage (test_lab.TestLab.test_no_answer_file_usage) ... ok
+test_retry (test_lab.TestLab.test_retry) ... ok
+test_deterministic_ratio (test_ollama_resilience.TestOllamaResilience.test_deterministic_ratio) ... ok
+test_retrieve_preserved (test_ollama_resilience.TestOllamaResilience.test_retrieve_preserved) ... ok
+test_retry_failure_keeps_message (test_ollama_resilience.TestOllamaResilience.test_retry_failure_keeps_message) ... ok
+test_retry_then_success (test_ollama_resilience.TestOllamaResilience.test_retry_then_success) ... ok
+
+----------------------------------------------------------------------
+Ran 45 tests in 23.062s
+
+OK

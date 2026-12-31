@@ -1,0 +1,41 @@
+﻿python.exe : test_01_e2e_authoritative_r04_session_plan_binding_complete_and_4_archives (test_proposal_controller_bridg
+e_r02.TestProposalControllerBridgeR02.test_01_e2e_authoritative_r04_session_plan_binding_complete_and_4_archives) ... 
+ok
+At line:15 char:7
++ $o2 = & python -B -m unittest -v test_proposal_controller_bridge_r02  ...
++       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (test_01_e2e_aut...rchives) ... ok:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+test_02_historical_orch07_rejected 
+(test_proposal_controller_bridge_r02.TestProposalControllerBridgeR02.test_02_historical_orch07_rejected) ... ok
+test_03_duplicate_proposal_admission_and_handoff_rejected (test_proposal_controller_bridge_r02.TestProposalControllerBr
+idgeR02.test_03_duplicate_proposal_admission_and_handoff_rejected) ... ok
+test_04_replay_after_restart_and_concurrent_handoff (test_proposal_controller_bridge_r02.TestProposalControllerBridgeR0
+2.test_04_replay_after_restart_and_concurrent_handoff) ... ok
+test_05_mutation_expiry_and_production_mode_rejected (test_proposal_controller_bridge_r02.TestProposalControllerBridgeR
+02.test_05_mutation_expiry_and_production_mode_rejected) ... ok
+test_06_crash_after_reserve_and_uncertain_controller_no_retry (test_proposal_controller_bridge_r02.TestProposalControll
+erBridgeR02.test_06_crash_after_reserve_and_uncertain_controller_no_retry) ... ok
+test_07_bridge01_different_controller_session_rejected_zero_dispatches (test_proposal_controller_bridge_r02.TestProposa
+lControllerBridgeR02.test_07_bridge01_different_controller_session_rejected_zero_dispatches) ... ok
+test_08_bridge01_different_controller_plan_rejected_zero_dispatches (test_proposal_controller_bridge_r02.TestProposalCo
+ntrollerBridgeR02.test_08_bridge01_different_controller_plan_rejected_zero_dispatches) ... ok
+test_09_bridge01_fabricated_caller_result_dict_cannot_satisfy_authority_readback (test_proposal_controller_bridge_r02.T
+estProposalControllerBridgeR02.test_09_bridge01_fabricated_caller_result_dict_cannot_satisfy_authority_readback) ... ok
+test_10_bridge01_missing_or_malformed_archive_hashes_cannot_complete (test_proposal_controller_bridge_r02.TestProposalC
+ontrollerBridgeR02.test_10_bridge01_missing_or_malformed_archive_hashes_cannot_complete) ... ok
+test_11_bridge01_tampered_archive_file_halts_no_reexecution (test_proposal_controller_bridge_r02.TestProposalController
+BridgeR02.test_11_bridge01_tampered_archive_file_halts_no_reexecution) ... ok
+test_12_bridge01_failed_terminal_update_rowcount_mismatch_cannot_report_success (test_proposal_controller_bridge_r02.Te
+stProposalControllerBridgeR02.test_12_bridge01_failed_terminal_update_rowcount_mismatch_cannot_report_success) ... ok
+test_13_bridge01_post_execution_binding_mismatch_halts_no_retry (test_proposal_controller_bridge_r02.TestProposalContro
+llerBridgeR02.test_13_bridge01_post_execution_binding_mismatch_halts_no_retry) ... ok
+test_14_offline_guard_blocks_real_network_and_agentapi (test_proposal_controller_bridge_r02.TestProposalControllerBridg
+eR02.test_14_offline_guard_blocks_real_network_and_agentapi) ... ok
+
+----------------------------------------------------------------------
+Ran 14 tests in 25.167s
+
+OK
+ACTUAL_EXIT_CODE=0

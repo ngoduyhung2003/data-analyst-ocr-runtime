@@ -1,0 +1,23 @@
+{
+  "target_pdf": {
+    "size_bytes": 7868701,
+    "sha256": "d1ad7df8fcee42331e9c0381ea568ad729e1d35dd503ebf53cb7f25f64c6a601",
+    "packaged_in_evidence_zip": false
+  },
+  "r01_candidate_zip": {
+    "filename": "DATA_ANALYST_B_TEXT_LAYER_PREFLIGHT_R01_CANDIDATE.zip",
+    "size_bytes": 48319,
+    "sha256": "063a287d0c5ca504844f18b73f5264a7165742c085a3adf9151a35fe1305df0a"
+  },
+  "r01_source_manifest_post_run_verified": "20/20",
+  "r01_source_hashes": {
+    "requirements.lock": "c0f84237217e4fdf65de1b5a9ecc322af1b30d59fb63650e7b2a548112100004",
+    "src/pdf_text_layer_preflight/__init__.py": "c3297d67d775465322c5688401074056ba1ef772892a76e46acf86e1e44fe87c",
+    "src/pdf_text_layer_preflight/classifier.py": "a4a63fd982ade857da1a4d3169e288ed9a424f2bed116d8297a478fc2cebb4b0",
+    "src/pdf_text_layer_preflight/config.py": "aada47d5143f35ddd6cb6525ca9d50aae9dd1c9ab867661d224800b58870d4b3",
+    "src/pdf_text_layer_preflight/extractor.py": "a2f21c17b05ee82aaa9c4d3640b294e456f89eab623c402d6d21ddee086955f1",
+    "src/pdf_text_layer_preflight/models.py": "70ca10c021fb543d6eff5be23766343b9d4c827f68b08bfb82a5a5e85fb79e13",
+    "src/pdf_text_layer_preflight/runner.py": "d6d5f919dbe9c92f8de0c45708537ccf6c06f13542544e5e47f2a2213764fed7",
+    "src/pdf_text_layer_preflight/structure.py": "80365b99f41add442e1b0c3948d29f35fbc2438dbe0cc19364e5d56bde6cfb5d"
+  }
+}

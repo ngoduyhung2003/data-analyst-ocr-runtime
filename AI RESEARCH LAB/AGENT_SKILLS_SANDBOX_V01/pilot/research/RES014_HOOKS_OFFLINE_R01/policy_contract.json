@@ -1,0 +1,40 @@
+{
+  "policyVersion": "1.1.0-r01-offline-candidate",
+  "baselineDoc": "agy-customizations/docs/hooks.md",
+  "baselineSha256": "2C3603854BCFD8E662CD44D2C1DDECB8621F2A65D5E823BAACE037588198DF5A",
+  "maxInputBytes": 65536,
+  "supportedEvents": ["PreToolUse", "PostToolUse"],
+  "requireExplicitHookEventName": true,
+  "rejectDuplicateJsonKeys": true,
+  "decisions": ["allow", "deny", "force_ask"],
+  "defaultDecision": "deny",
+  "forbiddenOutputFields": ["permissionOverrides", "overwrite"],
+  "toolAllowlist": {
+    "read_file": {
+      "requiredArgs": ["Path"],
+      "allowedArgs": ["Path"],
+      "allowedTargets": ["fixtures/sample_fixture.json"]
+    },
+    "write_file": {
+      "requiredArgs": ["Path", "Content"],
+      "allowedArgs": ["Path", "Content"],
+      "allowedTargets": [
+        "sandbox_out/out.txt",
+        "sandbox_out/owner_approval_required.txt"
+      ],
+      "ownerApprovalTargets": [
+        "sandbox_out/owner_approval_required.txt"
+      ]
+    }
+  },
+  "removedToolsFromV1": ["edit_file", "run_command"],
+  "evidenceLogFields": [
+    "timestamp",
+    "toolCallIdHash",
+    "toolName",
+    "decision",
+    "policyRuleId",
+    "reasonCode",
+    "policyVersion"
+  ]
+}

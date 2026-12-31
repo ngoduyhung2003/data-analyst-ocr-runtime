@@ -1,0 +1,293 @@
+{
+  "schema_version": "1.0.0",
+  "representation": "drawing_structure_v1",
+  "source_format": "dxf",
+  "source": {
+    "path": "D:\\AI-SYSTEM\\AI MECHANICAL CAD COPILOT\\_m2_01\\AI_MECHANICAL_CAD_COPILOT\\examples\\MAU_KIEM_TRA.dxf",
+    "sha256_before": "b4d562eb390cc7fb5b7fdabefe4ee22dea5848c70f422ffb3126a3ffa9e9e7ab",
+    "dxf_version": "AC1027",
+    "units_header": 4,
+    "mode": "read_only"
+  },
+  "summary": {
+    "scopes_count": 1,
+    "total_topology_chains": 1,
+    "topology_counts_by_classification": {
+      "branched_with_cycles_candidate": 1
+    },
+    "total_insufficient_topology_objects": 2,
+    "total_region_candidates": 1,
+    "total_annotations": 1,
+    "annotation_counts_by_status": {
+      "AMBIGUOUS_CANDIDATE_NEEDS_VERIFICATION": 1
+    }
+  },
+  "scopes": {
+    "Model": {
+      "geometric_objects_count": 8,
+      "topology_edges_count": 4,
+      "insufficient_topology_count": 2,
+      "topology_chains_count": 1,
+      "topology_counts_by_classification": {
+        "branched_with_cycles_candidate": 1
+      },
+      "region_candidates_count": 1,
+      "region_clustering_config": {
+        "characteristic_scale": 30.0,
+        "margin_factor": 0.5,
+        "merge_margin": 15.0
+      },
+      "annotations_count": 1,
+      "annotation_counts_by_status": {
+        "AMBIGUOUS_CANDIDATE_NEEDS_VERIFICATION": 1
+      }
+    }
+  },
+  "reused_dxf_relationships": {
+    "Model": {
+      "line_relationships_count": 10,
+      "circle_relationships_count": 0
+    }
+  },
+  "topology": {
+    "chains": [
+      {
+        "chain_id": "Model:topo:0001",
+        "scope_id": "Model",
+        "classification": "branched_with_cycles_candidate",
+        "edge_count": 4,
+        "vertex_count": 4,
+        "cycle_rank": 1,
+        "member_object_ids": [
+          "dxf:Model:8C",
+          "dxf:Model:8D",
+          "dxf:Model:8E",
+          "dxf:Model:8F"
+        ],
+        "member_handles": [
+          "8C",
+          "8D",
+          "8E",
+          "8F"
+        ],
+        "bbox_2d": [
+          0.0,
+          0.0,
+          100.0,
+          40.0
+        ],
+        "evidence": {
+          "scope_id": "Model",
+          "endpoint_tol": 0.001,
+          "sample_object_ids": [
+            "dxf:Model:8C",
+            "dxf:Model:8D",
+            "dxf:Model:8E",
+            "dxf:Model:8F"
+          ]
+        }
+      }
+    ],
+    "insufficient_geometry_objects": [
+      {
+        "object_id": "dxf:Model:91",
+        "handle": "91",
+        "kind": "ARC",
+        "reason": "vertex_or_arc_endpoint_geometry_not_in_parser_m0_report"
+      },
+      {
+        "object_id": "dxf:Model:93",
+        "handle": "93",
+        "kind": "LWPOLYLINE",
+        "reason": "vertex_or_arc_endpoint_geometry_not_in_parser_m0_report"
+      }
+    ]
+  },
+  "regions": [
+    {
+      "region_id": "Model:region:0001",
+      "scope_id": "Model",
+      "label": "UNLABELED_REGION_CANDIDATE",
+      "member_count": 8,
+      "member_object_ids": [
+        "dxf:Model:8C",
+        "dxf:Model:8D",
+        "dxf:Model:8E",
+        "dxf:Model:8F",
+        "dxf:Model:90",
+        "dxf:Model:91",
+        "dxf:Model:93",
+        "dxf:Model:98"
+      ],
+      "member_handles": [
+        "8C",
+        "8D",
+        "8E",
+        "8F",
+        "90",
+        "91",
+        "93",
+        "98"
+      ],
+      "topology_chain_ids": [
+        "Model:topo:0001"
+      ],
+      "bbox_2d": [
+        0.0,
+        0.0,
+        112.0,
+        42.0
+      ],
+      "evidence": {
+        "scope_id": "Model",
+        "merge_margin_used": 15.0,
+        "characteristic_scale": 30.0
+      }
+    }
+  ],
+  "annotations": [
+    {
+      "annotation_id": "dxf:Model:92",
+      "handle": "92",
+      "scope_id": "Model",
+      "kind": "TEXT",
+      "text": "MAU DXF — KHONG PHAI BAN VE CONG NGHE",
+      "paper_space_only": false,
+      "bbox_2d": [
+        0.0,
+        48.9886,
+        109.2699,
+        52.9556
+      ],
+      "evidence": {
+        "source_type": "dxf",
+        "layout": "Model",
+        "handle": "92",
+        "type": "TEXT"
+      },
+      "status": "AMBIGUOUS_CANDIDATE_NEEDS_VERIFICATION",
+      "candidate_object_ids": [
+        "dxf:Model:98",
+        "dxf:Model:8E",
+        "dxf:Model:8F"
+      ],
+      "candidate_region_ids": [
+        "Model:region:0001"
+      ],
+      "nearest_distance": 6.9886,
+      "adaptive_margin_used": 30.0,
+      "ambiguity_note": "Multiple geometric targets at comparable distance (nearest=6.9886, competing=8.9886); manual verification required."
+    }
+  ],
+  "query_index": {
+    "by_object_id": {
+      "dxf:Model:8C": {
+        "scope_id": "Model",
+        "handle": "8C",
+        "kind": "LINE",
+        "topology_chain_ids": [
+          "Model:topo:0001"
+        ],
+        "region_id": "Model:region:0001",
+        "linked_annotation_ids": []
+      },
+      "dxf:Model:8D": {
+        "scope_id": "Model",
+        "handle": "8D",
+        "kind": "LINE",
+        "topology_chain_ids": [
+          "Model:topo:0001"
+        ],
+        "region_id": "Model:region:0001",
+        "linked_annotation_ids": []
+      },
+      "dxf:Model:8E": {
+        "scope_id": "Model",
+        "handle": "8E",
+        "kind": "LINE",
+        "topology_chain_ids": [
+          "Model:topo:0001"
+        ],
+        "region_id": "Model:region:0001",
+        "linked_annotation_ids": [
+          "dxf:Model:92"
+        ]
+      },
+      "dxf:Model:8F": {
+        "scope_id": "Model",
+        "handle": "8F",
+        "kind": "LINE",
+        "topology_chain_ids": [
+          "Model:topo:0001"
+        ],
+        "region_id": "Model:region:0001",
+        "linked_annotation_ids": [
+          "dxf:Model:92"
+        ]
+      },
+      "dxf:Model:90": {
+        "scope_id": "Model",
+        "handle": "90",
+        "kind": "CIRCLE",
+        "topology_chain_ids": [],
+        "region_id": "Model:region:0001",
+        "linked_annotation_ids": []
+      },
+      "dxf:Model:91": {
+        "scope_id": "Model",
+        "handle": "91",
+        "kind": "ARC",
+        "topology_chain_ids": [],
+        "region_id": "Model:region:0001",
+        "linked_annotation_ids": []
+      },
+      "dxf:Model:93": {
+        "scope_id": "Model",
+        "handle": "93",
+        "kind": "LWPOLYLINE",
+        "topology_chain_ids": [],
+        "region_id": "Model:region:0001",
+        "linked_annotation_ids": []
+      },
+      "dxf:Model:98": {
+        "scope_id": "Model",
+        "handle": "98",
+        "kind": "INSERT",
+        "topology_chain_ids": [],
+        "region_id": "Model:region:0001",
+        "linked_annotation_ids": [
+          "dxf:Model:92"
+        ]
+      }
+    },
+    "by_region_id": {
+      "Model:region:0001": {
+        "scope_id": "Model",
+        "member_object_ids": [
+          "dxf:Model:8C",
+          "dxf:Model:8D",
+          "dxf:Model:8E",
+          "dxf:Model:8F",
+          "dxf:Model:90",
+          "dxf:Model:91",
+          "dxf:Model:93",
+          "dxf:Model:98"
+        ],
+        "topology_chain_ids": [
+          "Model:topo:0001"
+        ],
+        "linked_annotation_ids": [
+          "dxf:Model:92"
+        ]
+      }
+    }
+  },
+  "limitations": [
+    "Closed loop candidates are geometric cycles only; never inferred as solid material, holes, or pockets.",
+    "Region candidates are unlabeled spatial clusters; never inferred as Front/Top/Side/Section views without verified evidence.",
+    "DXF ARC, LWPOLYLINE, POLYLINE, and SPLINE vertex geometry are not exported by CAD Parser M0 and are flagged in insufficient_geometry_objects.",
+    "Spatial text associations are unverified candidates; ambiguous associations are explicitly flagged.",
+    "Missing dimension values are never fabricated; tolerances and engineering functions are never inferred from standalone text.",
+    "PDF paper distances are NOT manufacturing dimensions."
+  ]
+}

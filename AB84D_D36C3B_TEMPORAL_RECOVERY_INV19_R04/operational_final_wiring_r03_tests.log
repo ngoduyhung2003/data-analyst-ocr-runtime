@@ -1,0 +1,13 @@
+test_FIX1_post_consent_refresh_with_real_args_and_permit_activation (test_operational_final_wiring_r03.TestOperationalFinalWiringR03.test_FIX1_post_consent_refresh_with_real_args_and_permit_activation) ... ok
+test_FIX2_hook_cli_subprocess_stdout_and_malformed_rejection (test_operational_final_wiring_r03.TestOperationalFinalWiringR03.test_FIX2_hook_cli_subprocess_stdout_and_malformed_rejection) ... ok
+test_OC_R01_E01_E02_real_agentapi_adapter_fixture_prompt_literal_marker_and_real_hooks (test_operational_execution_closure_r02.TestOperationalExecutionClosureR02.test_OC_R01_E01_E02_real_agentapi_adapter_fixture_prompt_literal_marker_and_real_hooks) ... ok
+test_OC_R01_E03_freshness_refresh_rejects_identity_or_lock_mutation (test_operational_execution_closure_r02.TestOperationalExecutionClosureR02.test_OC_R01_E03_freshness_refresh_rejects_identity_or_lock_mutation) ... ok
+test_OC_R01_E04_consent_sequencing_bypasses_fail_closed (test_operational_execution_closure_r02.TestOperationalExecutionClosureR02.test_OC_R01_E04_consent_sequencing_bypasses_fail_closed) ... ok
+test_allowlist_outbound_plan_uses_echo_ping_and_no_secrets (test_operational_execution_closure_r02.TestOperationalExecutionClosureR02.test_allowlist_outbound_plan_uses_echo_ping_and_no_secrets) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 1.355s
+
+OK
+
+ACTUAL_EXIT_CODE=0

@@ -1,0 +1,57 @@
+{
+  "git_apply_rc": 0,
+  "git_apply_stderr": "",
+  "line_ending_policy": "LF normalized on candidate files",
+  "all_exact_match": true,
+  "all_lf_match": true,
+  "files": [
+    {
+      "path": "mechcad/local_gateway.py",
+      "candidate_sha256": "08373EBB32F9B69348F5096C83AE3581C640C0BF70A8B230C84E5FF13681B408",
+      "reconstructed_sha256": "08373EBB32F9B69348F5096C83AE3581C640C0BF70A8B230C84E5FF13681B408",
+      "reconstructed_lf_sha256": "08373EBB32F9B69348F5096C83AE3581C640C0BF70A8B230C84E5FF13681B408",
+      "exact_match": true,
+      "lf_match": true
+    },
+    {
+      "path": "mechcad/ollama_lab.py",
+      "candidate_sha256": "50795FD0C0DF9DEFE948EC587275E63800442D73C6299B91A2B770CE064A5E82",
+      "reconstructed_sha256": "50795FD0C0DF9DEFE948EC587275E63800442D73C6299B91A2B770CE064A5E82",
+      "reconstructed_lf_sha256": "50795FD0C0DF9DEFE948EC587275E63800442D73C6299B91A2B770CE064A5E82",
+      "exact_match": true,
+      "lf_match": true
+    },
+    {
+      "path": "tests/test_gateway.py",
+      "candidate_sha256": "2AD5B0F755579DC1E0F706FC9BA14250BBF09D11623BA368DEDA4768250412AE",
+      "reconstructed_sha256": "2AD5B0F755579DC1E0F706FC9BA14250BBF09D11623BA368DEDA4768250412AE",
+      "reconstructed_lf_sha256": "2AD5B0F755579DC1E0F706FC9BA14250BBF09D11623BA368DEDA4768250412AE",
+      "exact_match": true,
+      "lf_match": true
+    },
+    {
+      "path": "tests/test_ollama_resilience.py",
+      "candidate_sha256": "01BA2ECD8EDA9CE679C6D9700AD88C9E9C8E8292C035016F6658DEE03931BFD0",
+      "reconstructed_sha256": "01BA2ECD8EDA9CE679C6D9700AD88C9E9C8E8292C035016F6658DEE03931BFD0",
+      "reconstructed_lf_sha256": "01BA2ECD8EDA9CE679C6D9700AD88C9E9C8E8292C035016F6658DEE03931BFD0",
+      "exact_match": true,
+      "lf_match": true
+    },
+    {
+      "path": "tests/test_gateway_security.py",
+      "candidate_sha256": "E3ECD644DD55A8713CDED6979C70D8537A08A39F20F1015CAF25408934E71224",
+      "reconstructed_sha256": "E3ECD644DD55A8713CDED6979C70D8537A08A39F20F1015CAF25408934E71224",
+      "reconstructed_lf_sha256": "E3ECD644DD55A8713CDED6979C70D8537A08A39F20F1015CAF25408934E71224",
+      "exact_match": true,
+      "lf_match": true
+    },
+    {
+      "path": "docs/SECURITY.md",
+      "candidate_sha256": "2C26D5DB0B4710757713C997E80F6E929CBBBC119DE2EB599E87386942E85163",
+      "reconstructed_sha256": "2C26D5DB0B4710757713C997E80F6E929CBBBC119DE2EB599E87386942E85163",
+      "reconstructed_lf_sha256": "2C26D5DB0B4710757713C997E80F6E929CBBBC119DE2EB599E87386942E85163",
+      "exact_match": true,
+      "lf_match": true
+    }
+  ]
+}

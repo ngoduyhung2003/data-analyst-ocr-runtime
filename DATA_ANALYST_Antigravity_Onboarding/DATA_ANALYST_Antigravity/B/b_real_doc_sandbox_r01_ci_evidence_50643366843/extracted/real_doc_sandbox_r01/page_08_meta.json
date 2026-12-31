@@ -1,0 +1,43 @@
+{
+  "page": 8,
+  "pdf_rotate_deg": 270,
+  "pdfium_applied_pdf_rotate": true,
+  "pixel_orientation_correction_ccw_deg": 0,
+  "binder_coordinate_rotation_deg": 0,
+  "page_rect_pt": [
+    0,
+    0,
+    595.4400024414062,
+    842.0399780273438
+  ],
+  "render_dimensions": [
+    2482,
+    3509
+  ],
+  "render_sha256": "8176923294faef792a1aeab82d02c3a7c15e147edacb97e10bea107db9933b37",
+  "tsv_sha256": "54d512af4d4d777788cb4b51c932d3e0539c2a89051569bfa0378901d496e919",
+  "ocr_seconds": 3.065,
+  "elapsed_seconds": 4.056,
+  "self_vmhwm_kib": 105408,
+  "tesseract_vmhwm_kib": 151648,
+  "traineddata_sha256": {
+    "vie": "79df64caf7bcfb2a27df5042ecb6121e196eada34da774956995747636d5bfa1",
+    "eng": "7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2"
+  },
+  "tesseract": "tesseract 5.5.5",
+  "pypdfium2": "5.15.2",
+  "pdfium": "159.0.8149.0@sourcebuild-toolchained",
+  "readability": {
+    "word_count": 700,
+    "conf60_count": 685,
+    "bctc_cue_count": 2,
+    "bctc_cues": [
+      "doanh thu",
+      "thuyet minh"
+    ],
+    "header_resolved": false,
+    "is_notes_start": true,
+    "score": 765
+  },
+  "orientation_fallback_attempted": false
+}

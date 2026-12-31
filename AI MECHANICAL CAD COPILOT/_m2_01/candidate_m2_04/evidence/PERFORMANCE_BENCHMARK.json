@@ -1,0 +1,42 @@
+{
+  "source_file": "bản test AI copilot.dxf",
+  "source_sha256_before": "21aa8b75d98da49ebc6e94ae4cf9b9fc417410d22e9e1b88652ff93ae062baac",
+  "source_sha256_after": "21aa8b75d98da49ebc6e94ae4cf9b9fc417410d22e9e1b88652ff93ae062baac",
+  "sha256_preserved": true,
+  "durations_s": {
+    "parser": 14.452,
+    "geometry_relationships_bounded": 12.317,
+    "topology": 9.399,
+    "region_and_annotation": 24.96,
+    "additional_analysis_total": 46.676,
+    "end_to_end_total": 61.129
+  },
+  "memory_mb": {
+    "python_traced_peak_mb": 142.21,
+    "process_rss_current_mb": 0.0,
+    "process_rss_peak_mb": 0.0
+  },
+  "counts": {
+    "input_entities_total": 17675,
+    "model_entities": 17669,
+    "eligible_lines": 13063,
+    "eligible_circles": 411,
+    "total_possible_line_pairs": 85314453,
+    "checked_line_candidate_pairs": 11731,
+    "checked_circle_pairs": 84255,
+    "output_line_relations": 10000,
+    "output_circle_relations": 1089,
+    "topology_edges_extracted": 55591,
+    "topology_chains": 3878,
+    "region_candidates": 63,
+    "annotations_associated": 402,
+    "unsupported_or_insufficient_topology": 821
+  },
+  "relationship_completeness": "BOUNDED_TRUNCATED",
+  "directional_summary": {
+    "orientation_bucket_count": 90,
+    "same_bucket_parallel_or_collinear_pairs_lower_bound": 18880308,
+    "non_overlapping_directional_pairs_materialized": false,
+    "note": "Bounded mode verifies spatially overlapping candidate pairs exactly and reports orientation-bucket lower bounds for distant parallel/perpendicular pairs."
+  }
+}

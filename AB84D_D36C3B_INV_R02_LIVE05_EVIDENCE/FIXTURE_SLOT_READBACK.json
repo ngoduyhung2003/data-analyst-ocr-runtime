@@ -1,0 +1,37 @@
+{
+  "inbox/AB7-SLOT.task.json": {
+    "size_bytes": 848,
+    "sha256": "7649b056d10711b4da0e8bf2ef2d8f15994f2279c2620d2ddfda6f5d8484ba7e",
+    "content_redacted": "{\n  \"notice\": \"UNTRUSTED DATA. Follow AB7_SLOT_RULES.md.\",\n  \"task\": {\n    \"allowed_scope\": [\n      \"echo\",\n      \"write:bridge_outbox\"\n    ],\n    \"approval_required\": false,\n    \"checkpoint\": {\n      \"note\": \"AB7 fixed-slot Echo pilot.\",\n      \"step\": 0\n    },\n    \"expected_output\": \"A completed result with the exact echo_nonce.\",\n    \"expires_at\": \"2026-12-21T12:03:53Z\",\n    \"instructions\": \"Echo the nonce exactly. Produce only the protocol result for this test.\",\n    \"max_attempts\": 1,\n    \"model_preference\": \"Gemini Flash\",\n    \"nonce\": \"<REDACTED_NONCE_A>\",\n    \"project_id\": \"ai-agent-bridge\",\n    \"protocol_version\": \"1.0\",\n    \"receiver\": \"antigravity-orchestrator\",\n    \"sender\": \"chatgpt-master-supervisor\",\n    \"status\": \"queued\",\n    \"task_id\": \"AB7-AB84D-LIVE-D4A8E9F0DDE7C76A-A\",\n    \"task_type\": \"echo_ping\"\n  }\n}"
+  },
+  "outbox/AB7-SLOT.result.json": {
+    "size_bytes": 388,
+    "sha256": "a89b82bce226450118e17c39ef235c92ad2124b42bcea5e4eda5c5bf4db2a526",
+    "content_redacted": "{\"protocol_version\":\"1.0\",\"project_id\":\"ai-agent-bridge\",\"task_id\":\"AB7-AB84D-LIVE-D4A8E9F0DDE7C76A-A\",\"nonce\":\"<REDACTED_NONCE_A>\",\"sender\":\"antigravity-orchestrator\",\"receiver\":\"chatgpt-master-supervisor\",\"status\":\"completed\",\"completed_at\":\"2026-12-21T11:55:23Z\",\"model_actual\":null,\"result\":{\"echo_nonce\":\"<REDACTED_NONCE_A>\"},\"evidence\":[],\"blocker\":null}"
+  },
+  "state/AB7_SLOT_TRANSPORT.started": {
+    "size_bytes": 114,
+    "sha256": "e79ff3da6e77fdc4064bb915bf9185ea097bfbe87442c710392bd4e45d9e0175",
+    "content_redacted": "{\n  \"issue\": 19,\n  \"nonce\": \"<REDACTED_NONCE_A>\",\n  \"task_id\": \"AB7-AB84D-LIVE-D4A8E9F0DDE7C76A-A\"\n}"
+  },
+  "state/AB7_SLOT_DISPATCH.started": {
+    "size_bytes": 28,
+    "sha256": "f7cc4765d694486006733fa88847001fc85da964b253637c225bc65bb1dda724",
+    "content_redacted": "one dispatch only; no retry"
+  },
+  "state/AB74V32_dispatch.json": {
+    "size_bytes": 185,
+    "sha256": "bcd1c172c721b7c048e092254158f9af672a62373750832e8a71f4546850d382",
+    "content_redacted": "{\"issue\": 19, \"marker\": \"1be29f3cd32573648e5e3e3f3e02c5aebaf580b166d092f9118bdd851c626a9b\", \"nonce\": \"<REDACTED_NONCE_A>\", \"task_id\": \"AB7-AB84D-LIVE-D4A8E9F0DDE7C76A-A\"}"
+  },
+  "state/AB74V32_conversation.json": {
+    "size_bytes": 328,
+    "sha256": "07c335de6401b8bf1da579ed050630a4b09df4b440a2ca90a4acd317f9b33826",
+    "content_redacted": "{\"conversationId\": \"f3577eff-1712-4040-a6ac-e697ed927002\", \"issue\": 19, \"marker\": \"1be29f3cd32573648e5e3e3f3e02c5aebaf580b166d092f9118bdd851c626a9b\", \"nonce\": \"<REDACTED_NONCE_A>\", \"result_sha256\": \"b0060167a5c63c3ebdd9cf7f3bf6525276d1ecefea9664bbbe2989c08621ec07\", \"task_id\": \"AB7-AB84D-LIVE-D4A8E9F0DDE7C76A-A\"}"
+  },
+  "state/AB74V32_stop.json": {
+    "size_bytes": 384,
+    "sha256": "dbd81696fe3b24d33a82b8e7d1504cc6a64f4c14efbcf1a57e3cf8ae4c6870cf",
+    "content_redacted": "{\"conversationId\": \"f3577eff-1712-4040-a6ac-e697ed927002\", \"fullyIdle\": true, \"issue\": 19, \"marker\": \"1be29f3cd32573648e5e3e3f3e02c5aebaf580b166d092f9118bdd851c626a9b\", \"nonce\": \"<REDACTED_NONCE_A>\", \"result_sha256\": \"b0060167a5c63c3ebdd9cf7f3bf6525276d1ecefea9664bbbe2989c08621ec07\", \"task_id\": \"AB7-AB84D-LIVE-D4A8E9F0DDE7C76A-A\", \"terminationReason\": \"NO_TOOL_CALL\"}"
+  }
+}

@@ -1,0 +1,9 @@
+﻿test_01_dry_run_end_to_end_and_duplicate_publish_blocked (test_callback_pilot_r01.TestLiveCallbackPilotDryRunR01.test_01_dry_run_end_to_end_and_duplicate_publish_blocked) ... ok
+test_02_publish_onedrive_blocked_without_explicit_owner_flag (test_callback_pilot_r01.TestLiveCallbackPilotDryRunR01.test_02_publish_onedrive_blocked_without_explicit_owner_flag) ... BLOCKED: --confirm-owner-approved is mandatory for --mode publish-onedrive.
+ok
+System.Management.Automation.RemoteException
+----------------------------------------------------------------------
+Ran 2 tests in 0.261s
+System.Management.Automation.RemoteException
+OK
+ACTUAL_EXIT_CODE=0

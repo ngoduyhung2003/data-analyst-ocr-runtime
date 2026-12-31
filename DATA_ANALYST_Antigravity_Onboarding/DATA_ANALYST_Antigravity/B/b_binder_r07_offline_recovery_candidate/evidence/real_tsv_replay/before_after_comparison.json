@@ -1,0 +1,643 @@
+{
+  "evaluation_scope": "OFFLINE_DEVELOPMENT_DOCUMENT_REPLAY_ONLY (CEO Q3/2026 Separate, 9 frozen TSVs from CI 50643366843)",
+  "generalization_note": "Results on these 9 frozen CEO TSVs are development-document evidence only and MUST NOT be extrapolated as proven generalization on unseen issuers/layouts.",
+  "verification_status": "NOT_PERFORMED",
+  "verified_count": 0,
+  "page_binding_summary": {
+    "R06": {
+      "pages_with_explicit_header": 1,
+      "pages_bound_by_continuation": 1,
+      "pages_unresolved": 7,
+      "per_page_status": [
+        {
+          "page": 1,
+          "status": "NEEDS_REVIEW",
+          "continuation": false,
+          "reason": "HEADER_UNRESOLVED",
+          "statement_type": null,
+          "columns": []
+        },
+        {
+          "page": 2,
+          "status": "NEEDS_REVIEW",
+          "continuation": false,
+          "reason": "HEADER_UNRESOLVED",
+          "statement_type": "BALANCE_SHEET",
+          "columns": []
+        },
+        {
+          "page": 3,
+          "status": "NEEDS_REVIEW",
+          "continuation": false,
+          "reason": "HEADER_UNRESOLVED",
+          "statement_type": "BALANCE_SHEET",
+          "columns": []
+        },
+        {
+          "page": 4,
+          "status": "PENDING",
+          "continuation": false,
+          "reason": null,
+          "statement_type": "BALANCE_SHEET",
+          "columns": [
+            "CLOSE",
+            "OPEN"
+          ]
+        },
+        {
+          "page": 5,
+          "status": "PENDING",
+          "continuation": true,
+          "reason": null,
+          "statement_type": "BALANCE_SHEET",
+          "columns": [
+            "CLOSE",
+            "OPEN"
+          ]
+        },
+        {
+          "page": 6,
+          "status": "NEEDS_REVIEW",
+          "continuation": false,
+          "reason": "CONTINUATION_EVIDENCE_INSUFFICIENT",
+          "statement_type": "INCOME_STATEMENT",
+          "columns": []
+        },
+        {
+          "page": 7,
+          "status": "NEEDS_REVIEW",
+          "continuation": false,
+          "reason": "HEADER_CODE_ANCHOR_MISSING",
+          "statement_type": "CASH_FLOW",
+          "columns": []
+        },
+        {
+          "page": 8,
+          "status": "NEEDS_REVIEW",
+          "continuation": false,
+          "reason": "HEADER_CODE_ANCHOR_MISSING",
+          "statement_type": null,
+          "columns": []
+        },
+        {
+          "page": 9,
+          "status": "NEEDS_REVIEW",
+          "continuation": false,
+          "reason": "HEADER_UNRESOLVED",
+          "statement_type": "INCOME_STATEMENT",
+          "columns": []
+        }
+      ]
+    },
+    "RES_DA03": {
+      "pages_with_explicit_header": 1,
+      "pages_bound_by_continuation": 1,
+      "pages_unresolved": 7,
+      "per_page_status": [
+        {
+          "page": 1,
+          "status": "NEEDS_REVIEW",
+          "continuation": false,
+          "reason": "HEADER_UNRESOLVED",
+          "statement_type": null,
+          "columns": []
+        },
+        {
+          "page": 2,
+          "status": "NEEDS_REVIEW",
+          "continuation": false,
+          "reason": "HEADER_UNRESOLVED",
+          "statement_type": "BALANCE_SHEET",
+          "columns": []
+        },
+        {
+          "page": 3,
+          "status": "NEEDS_REVIEW",
+          "continuation": false,
+          "reason": "HEADER_UNRESOLVED",
+          "statement_type": "BALANCE_SHEET",
+          "columns": []
+        },
+        {
+          "page": 4,
+          "status": "PENDING",
+          "continuation": false,
+          "reason": null,
+          "statement_type": "BALANCE_SHEET",
+          "columns": [
+            "CLOSE",
+            "OPEN"
+          ]
+        },
+        {
+          "page": 5,
+          "status": "PENDING",
+          "continuation": true,
+          "reason": null,
+          "statement_type": "BALANCE_SHEET",
+          "columns": [
+            "CLOSE",
+            "OPEN"
+          ]
+        },
+        {
+          "page": 6,
+          "status": "NEEDS_REVIEW",
+          "continuation": false,
+          "reason": "CONTINUATION_EVIDENCE_INSUFFICIENT",
+          "statement_type": "INCOME_STATEMENT",
+          "columns": []
+        },
+        {
+          "page": 7,
+          "status": "NEEDS_REVIEW",
+          "continuation": false,
+          "reason": "HEADER_CODE_ANCHOR_MISSING",
+          "statement_type": "CASH_FLOW",
+          "columns": []
+        },
+        {
+          "page": 8,
+          "status": "NEEDS_REVIEW",
+          "continuation": false,
+          "reason": "HEADER_CODE_ANCHOR_MISSING",
+          "statement_type": null,
+          "columns": []
+        },
+        {
+          "page": 9,
+          "status": "NEEDS_REVIEW",
+          "continuation": false,
+          "reason": "HEADER_UNRESOLVED",
+          "statement_type": "INCOME_STATEMENT",
+          "columns": []
+        }
+      ]
+    },
+    "R07": {
+      "pages_with_explicit_header": 4,
+      "pages_bound_by_continuation": 2,
+      "pages_unresolved": 3,
+      "per_page_status": [
+        {
+          "page": 1,
+          "status": "NEEDS_REVIEW",
+          "continuation": false,
+          "reason": "HEADER_UNRESOLVED",
+          "statement_type": null,
+          "columns": []
+        },
+        {
+          "page": 2,
+          "status": "PENDING",
+          "continuation": false,
+          "reason": null,
+          "statement_type": "BALANCE_SHEET",
+          "columns": [
+            "CLOSE",
+            "OPEN"
+          ]
+        },
+        {
+          "page": 3,
+          "status": "PENDING",
+          "continuation": true,
+          "reason": null,
+          "statement_type": "BALANCE_SHEET",
+          "columns": [
+            "CLOSE",
+            "OPEN"
+          ]
+        },
+        {
+          "page": 4,
+          "status": "PENDING",
+          "continuation": false,
+          "reason": null,
+          "statement_type": "BALANCE_SHEET",
+          "columns": [
+            "CLOSE",
+            "OPEN"
+          ]
+        },
+        {
+          "page": 5,
+          "status": "PENDING",
+          "continuation": true,
+          "reason": null,
+          "statement_type": "BALANCE_SHEET",
+          "columns": [
+            "CLOSE",
+            "OPEN"
+          ]
+        },
+        {
+          "page": 6,
+          "status": "PENDING",
+          "continuation": false,
+          "reason": null,
+          "statement_type": "INCOME_STATEMENT",
+          "columns": [
+            "QUARTER_CURRENT",
+            "QUARTER_PRIOR",
+            "YTD_CURRENT",
+            "YTD_PRIOR"
+          ]
+        },
+        {
+          "page": 7,
+          "status": "PENDING",
+          "continuation": false,
+          "reason": null,
+          "statement_type": "CASH_FLOW",
+          "columns": [
+            "YTD_CURRENT",
+            "YTD_PRIOR"
+          ]
+        },
+        {
+          "page": 8,
+          "status": "NEEDS_REVIEW",
+          "continuation": false,
+          "reason": "NOTES_PAGE_NON_PRIMARY_STATEMENT",
+          "statement_type": "NOTES",
+          "columns": []
+        },
+        {
+          "page": 9,
+          "status": "NEEDS_REVIEW",
+          "continuation": false,
+          "reason": "NOTES_PAGE_NON_PRIMARY_STATEMENT",
+          "statement_type": "NOTES",
+          "columns": []
+        }
+      ]
+    }
+  },
+  "table_binding_summary": {
+    "R06": {
+      "total_rows_bound": 46,
+      "pending_rows": 10,
+      "needs_review_rows": 36,
+      "statements_detected": [
+        "BALANCE_SHEET",
+        "CASH_FLOW",
+        "INCOME_STATEMENT"
+      ],
+      "document_scopes_observed": [
+        "SEPARATE"
+      ],
+      "document_units_observed": [
+        "VND"
+      ]
+    },
+    "RES_DA03": {
+      "total_rows_bound": 46,
+      "pending_rows": 10,
+      "needs_review_rows": 36,
+      "statements_detected": [
+        "BALANCE_SHEET",
+        "CASH_FLOW",
+        "INCOME_STATEMENT"
+      ],
+      "document_scopes_observed": [
+        "SEPARATE"
+      ],
+      "document_units_observed": [
+        "VND"
+      ]
+    },
+    "R07": {
+      "total_rows_bound": 152,
+      "pending_rows": 43,
+      "needs_review_rows": 109,
+      "statements_detected": [
+        "BALANCE_SHEET",
+        "CASH_FLOW",
+        "INCOME_STATEMENT",
+        "NOTES"
+      ],
+      "document_scopes_observed": [
+        "SEPARATE"
+      ],
+      "document_units_observed": [
+        "VND"
+      ]
+    }
+  },
+  "indicators_before_after": {
+    "TOTAL_ASSETS": {
+      "R06": {
+        "status": "NEEDS_REVIEW",
+        "page": null,
+        "raw_value": null,
+        "normalized_value_vnd": null,
+        "reasons": [
+          "INDICATOR_NOT_FOUND"
+        ]
+      },
+      "RES_DA03": {
+        "status": "NEEDS_REVIEW",
+        "page": null,
+        "raw_value": null,
+        "normalized_value_vnd": null,
+        "reasons": [
+          "INDICATOR_NOT_FOUND"
+        ]
+      },
+      "R07": {
+        "status": "PENDING",
+        "provenance_tier": "REPORTED",
+        "page": 3,
+        "row_code": "280",
+        "row_label": "TONG CONG TAI SAN (280=100+200)",
+        "column_role": "CLOSE",
+        "raw_value": "7.088.010.821.550",
+        "normalized_value_vnd": 7088010821550,
+        "confidence": 81.949997,
+        "unit_code": "VND",
+        "scope": "SEPARATE",
+        "scope_source": "DOCUMENT_LEVEL_INHERITED",
+        "period_start": null,
+        "period_date": "2026-09-30",
+        "period_basis": "POINT_IN_TIME",
+        "bbox_normalized": [
+          1521,
+          2937,
+          312,
+          32
+        ],
+        "reasons": [],
+        "rejected_cell_diagnostic": null
+      }
+    },
+    "TOTAL_LIABILITIES": {
+      "R06": {
+        "status": "NEEDS_REVIEW",
+        "page": 4,
+        "raw_value": "588.578.129.084",
+        "normalized_value_vnd": null,
+        "reasons": [
+          "ROW_STATUS_NEEDS_REVIEW",
+          "SCOPE_MISSING_SCOPE"
+        ]
+      },
+      "RES_DA03": {
+        "status": "NEEDS_REVIEW",
+        "page": 4,
+        "raw_value": "588.578.129.084",
+        "normalized_value_vnd": null,
+        "reasons": [
+          "ROW_STATUS_NEEDS_REVIEW",
+          "PERIOD_HEADER_EVIDENCE_INSUFFICIENT",
+          "SCOPE_MISSING_SCOPE"
+        ]
+      },
+      "R07": {
+        "status": "PENDING",
+        "provenance_tier": "REPORTED",
+        "page": 4,
+        "row_code": "300",
+        "row_label": "A. NO PHẢI TRA (300=310+330)",
+        "column_role": "CLOSE",
+        "raw_value": "588.578.129.084",
+        "normalized_value_vnd": 588578129084,
+        "confidence": 90.026779,
+        "unit_code": "VND",
+        "scope": "SEPARATE",
+        "scope_source": "DOCUMENT_LEVEL_INHERITED",
+        "period_start": null,
+        "period_date": "2026-09-30",
+        "period_basis": "POINT_IN_TIME",
+        "bbox_normalized": [
+          1554,
+          955,
+          281,
+          33
+        ],
+        "reasons": [],
+        "rejected_cell_diagnostic": null
+      }
+    },
+    "TOTAL_EQUITY": {
+      "R06": {
+        "status": "NEEDS_REVIEW",
+        "page": 5,
+        "raw_value": null,
+        "normalized_value_vnd": null,
+        "reasons": [
+          "ROW_STATUS_NEEDS_REVIEW",
+          "CELL_STATUS_TOKEN_AMBIGUOUS_OR_LOW_CONF",
+          "SCOPE_MISSING_SCOPE"
+        ]
+      },
+      "RES_DA03": {
+        "status": "NEEDS_REVIEW",
+        "page": 5,
+        "raw_value": null,
+        "normalized_value_vnd": null,
+        "reasons": [
+          "ROW_STATUS_NEEDS_REVIEW",
+          "CELL_STATUS_TOKEN_AMBIGUOUS_OR_LOW_CONF",
+          "PERIOD_HEADER_EVIDENCE_INSUFFICIENT",
+          "SCOPE_MISSING_SCOPE",
+          "VALUE_OR_UNIT_INVALID"
+        ]
+      },
+      "R07": {
+        "status": "NEEDS_REVIEW",
+        "provenance_tier": "UNVERIFIED",
+        "page": 5,
+        "row_code": "400",
+        "row_label": "B. VON CHỦ SỞ HỮU (400=410+430)",
+        "column_role": "CLOSE",
+        "raw_value": null,
+        "normalized_value_vnd": null,
+        "confidence": null,
+        "unit_code": "VND",
+        "scope": "SEPARATE",
+        "scope_source": "DOCUMENT_LEVEL_INHERITED",
+        "period_start": null,
+        "period_date": "2026-09-30",
+        "period_basis": "POINT_IN_TIME",
+        "bbox_normalized": null,
+        "reasons": [
+          "CELL_STATUS_TOKEN_AMBIGUOUS_OR_LOW_CONF",
+          "VALUE_OR_UNIT_INVALID"
+        ],
+        "rejected_cell_diagnostic": {
+          "raw_text": "6.499.432.692.466",
+          "confidence": 33.389496,
+          "bbox_raw": [
+            1514,
+            1100,
+            312,
+            30
+          ],
+          "bbox_normalized": [
+            1514,
+            1100,
+            312,
+            30
+          ],
+          "cell_reason": "TOKEN_AMBIGUOUS_OR_LOW_CONF"
+        }
+      }
+    },
+    "NET_REVENUE": {
+      "R06": {
+        "status": "NEEDS_REVIEW",
+        "page": null,
+        "raw_value": null,
+        "normalized_value_vnd": null,
+        "reasons": [
+          "INDICATOR_NOT_FOUND"
+        ]
+      },
+      "RES_DA03": {
+        "status": "NEEDS_REVIEW",
+        "page": null,
+        "raw_value": null,
+        "normalized_value_vnd": null,
+        "reasons": [
+          "INDICATOR_NOT_FOUND"
+        ]
+      },
+      "R07": {
+        "status": "NEEDS_REVIEW",
+        "provenance_tier": "UNVERIFIED",
+        "page": 6,
+        "row_code": "10",
+        "row_label": "3. Doanh thu thuần bán hàng và cung cấp dịch vụ",
+        "column_role": "YTD_CURRENT",
+        "raw_value": "130.391.979.624",
+        "normalized_value_vnd": null,
+        "confidence": 73.634636,
+        "unit_code": "VND",
+        "scope": "SEPARATE",
+        "scope_source": "DOCUMENT_LEVEL_INHERITED",
+        "period_start": null,
+        "period_date": null,
+        "period_basis": null,
+        "bbox_normalized": [
+          2496,
+          779,
+          274,
+          32
+        ],
+        "reasons": [
+          "PERIOD_RANGE_MISSING"
+        ],
+        "rejected_cell_diagnostic": null
+      }
+    },
+    "NET_PROFIT_AFTER_TAX": {
+      "R06": {
+        "status": "NEEDS_REVIEW",
+        "page": null,
+        "raw_value": null,
+        "normalized_value_vnd": null,
+        "reasons": [
+          "INDICATOR_NOT_FOUND"
+        ]
+      },
+      "RES_DA03": {
+        "status": "NEEDS_REVIEW",
+        "page": null,
+        "raw_value": null,
+        "normalized_value_vnd": null,
+        "reasons": [
+          "INDICATOR_NOT_FOUND"
+        ]
+      },
+      "R07": {
+        "status": "NEEDS_REVIEW",
+        "provenance_tier": "UNVERIFIED",
+        "page": 6,
+        "row_code": "60",
+        "row_label": "18. Lợi nhuận sau thuế thu nhập doanh nghiệp",
+        "column_role": "YTD_CURRENT",
+        "raw_value": null,
+        "normalized_value_vnd": null,
+        "confidence": null,
+        "unit_code": "VND",
+        "scope": "SEPARATE",
+        "scope_source": "DOCUMENT_LEVEL_INHERITED",
+        "period_start": null,
+        "period_date": null,
+        "period_basis": null,
+        "bbox_normalized": null,
+        "reasons": [
+          "CELL_STATUS_TOKEN_AMBIGUOUS_OR_LOW_CONF",
+          "PERIOD_RANGE_MISSING",
+          "VALUE_OR_UNIT_INVALID"
+        ],
+        "rejected_cell_diagnostic": {
+          "raw_text": "96.693.692.989",
+          "confidence": 36.073486,
+          "bbox_raw": [
+            2508,
+            1737,
+            256,
+            33
+          ],
+          "bbox_normalized": [
+            2508,
+            1737,
+            256,
+            33
+          ],
+          "cell_reason": "TOKEN_AMBIGUOUS_OR_LOW_CONF"
+        }
+      }
+    },
+    "OPERATING_CASH_FLOW": {
+      "R06": {
+        "status": "NEEDS_REVIEW",
+        "page": null,
+        "raw_value": null,
+        "normalized_value_vnd": null,
+        "reasons": [
+          "INDICATOR_NOT_FOUND"
+        ]
+      },
+      "RES_DA03": {
+        "status": "NEEDS_REVIEW",
+        "page": null,
+        "raw_value": null,
+        "normalized_value_vnd": null,
+        "reasons": [
+          "INDICATOR_NOT_FOUND"
+        ]
+      },
+      "R07": {
+        "status": "NEEDS_REVIEW",
+        "provenance_tier": "UNVERIFIED",
+        "page": 7,
+        "row_code": "20",
+        "row_label": "Luu chuyén tiền thuần từ hoạt động kinh doanh trước",
+        "column_role": "YTD_CURRENT",
+        "raw_value": "(4.880.610.655)",
+        "normalized_value_vnd": null,
+        "confidence": 88.231934,
+        "unit_code": "VND",
+        "scope": "SEPARATE",
+        "scope_source": "DOCUMENT_LEVEL_INHERITED",
+        "period_start": null,
+        "period_date": null,
+        "period_basis": null,
+        "bbox_normalized": [
+          1657,
+          1630,
+          255,
+          37
+        ],
+        "reasons": [
+          "SEMANTIC_LABEL_REVIEW_REQUIRED",
+          "PERIOD_HEADER_EVIDENCE_INSUFFICIENT"
+        ],
+        "rejected_cell_diagnostic": null
+      }
+    }
+  }
+}

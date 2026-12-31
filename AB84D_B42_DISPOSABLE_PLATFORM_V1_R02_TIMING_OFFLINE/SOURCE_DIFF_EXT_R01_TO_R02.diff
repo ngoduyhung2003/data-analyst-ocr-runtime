@@ -1,0 +1,338 @@
+--- a/external_watcher_adapter.py
++++ b/external_watcher_adapter.py
+@@ -511,6 +511,9 @@
+         observed_creation_time = None
+         observed_exe = None
+         observed_lease_id = None
++        # ADP-E03: Strictly separate unverified receipt fields from fully verified identity.
++        # Only set after OS PID+creation+exe, DB role/session/lease, and OS watch.lock checks ALL pass.
++        verified_identity = None
+ 
+         try:
+             _remaining_budget(session_deadline)
+@@ -622,6 +625,14 @@
+             need(_probe_lock_state(watch_lock_path) == 'BUSY', 'WATCHER_OS_LOCK_NOT_HELD')
+             controller_lease.verify(expected_role='controller', expected_store=store)
+             _verify_lock_identities(self.workspace, lock_before)
++
++            # ADP-E03: All OS, DB, and lock checks passed -> identity is now verified
++            verified_identity = {
++                'pid': observed_pid,
++                'creation_time_100ns': observed_creation_time,
++                'executable_path': observed_exe,
++                'lease_id': observed_lease_id,
++            }
+ 
+             if mid_session_hook is not None:
+                 mid_session_hook(
+@@ -848,22 +859,51 @@
+                 except Exception:
+                     cleanup_uncertain = True
+ 
+-                # Only send cooperative STOP to a READY-verified identity (never to unverified PID)
+-                if observed_pid is not None and not os.path.lexists(stop_path):
++                # ADP-E03: Never write targeted STOP unless identity was fully verified AND
++                # passes a fresh OS + DB re-verification right before writing STOP.
++                # Never overwrite an existing STOP file.
++                if verified_identity is not None and not os.path.lexists(stop_path):
++                    v_pid = verified_identity['pid']
++                    v_ct = verified_identity['creation_time_100ns']
++                    v_exe = self.expected_watcher_executable or verified_identity['executable_path']
++                    v_lid = verified_identity['lease_id']
+                     try:
+-                        with stop_path.open('xb') as f:
+-                            f.write(canonical({
+-                                'action': 'STOP_READY_HANDSHAKE',
+-                                'session_id': manifest['session_id'],
+-                                'handshake_nonce': contract['handshake_nonce'],
+-                                'watcher_pid': observed_pid,
+-                                'watcher_lease_id': observed_lease_id,
+-                                'issued_at': self.clock(),
+-                            }))
++                        fresh_proc = self.process_inspector(
++                            v_pid,
++                            expected_creation_time=v_ct,
++                            expected_executable=v_exe,
++                        )
++                        fresh_db_w = store.get_lease('watcher')
++                        can_issue_stop = (
++                            fresh_proc.get('inspection_verified') is True
++                            and fresh_proc.get('alive') is True
++                            and not fresh_proc.get('pid_reused')
++                            and not fresh_proc.get('executable_mismatch')
++                            and fresh_proc.get('creation_time_100ns') == v_ct
++                            and isinstance(fresh_db_w, dict)
++                            and fresh_db_w.get('pid') == v_pid
++                            and fresh_db_w.get('role_id') == manifest['watcher_role_id']
++                            and fresh_db_w.get('lease_id') == v_lid
++                        )
+                     except Exception:
+-                        cleanup_uncertain = True
+-
+-                # ADP-E02: Verify physical quiescence EVEN WHEN observed_pid is None!
++                        can_issue_stop = False
++                    if can_issue_stop:
++                        try:
++                            with stop_path.open('xb') as f:
++                                f.write(canonical({
++                                    'action': 'STOP_READY_HANDSHAKE',
++                                    'session_id': manifest['session_id'],
++                                    'handshake_nonce': contract['handshake_nonce'],
++                                    'watcher_pid': v_pid,
++                                    'watcher_lease_id': v_lid,
++                                    'issued_at': self.clock(),
++                                }))
++                        except FileExistsError:
++                            pass
++                        except Exception:
++                            cleanup_uncertain = True
++
++                # ADP-E02 / ADP-E03: Verify physical quiescence EVEN WHEN verified_identity is None!
+                 quiescent = False
+                 while time.monotonic() < cleanup_dl:
+                     # 1. Check OS watch.lock
+@@ -878,9 +918,18 @@
+                     except Exception:
+                         db_w = None
+                         db_inactive = False
+-                    # 3. Check external process exit (verified READY PID or active pre-READY DB Watcher PID)
+-                    if observed_pid is not None:
+-                        chk = self.process_inspector(observed_pid, expected_creation_time=observed_creation_time)
++                    # 3. Check external process exit (verified identity, observed PID, or active DB PID)
++                    if verified_identity is not None:
++                        chk = self.process_inspector(
++                            verified_identity['pid'],
++                            expected_creation_time=verified_identity['creation_time_100ns'],
++                        )
++                        proc_exited = bool(chk.get('inspection_verified') and not chk.get('alive'))
++                    elif observed_pid is not None:
++                        chk = self.process_inspector(
++                            observed_pid,
++                            expected_creation_time=observed_creation_time,
++                        )
+                         proc_exited = bool(chk.get('inspection_verified') and not chk.get('alive'))
+                     elif (
+                         isinstance(db_w, dict)
+@@ -902,8 +951,8 @@
+                         except Exception:
+                             fence_free = False
+ 
+-                    # Stale DB active flag after verified OS death of known READY PID is acceptable on HALT DB
+-                    db_ok = db_inactive or (observed_pid is not None and proc_exited)
++                    # Stale DB active flag after verified OS death of known verified PID is acceptable on HALT DB
++                    db_ok = db_inactive or (verified_identity is not None and proc_exited)
+                     if lock_free and db_ok and proc_exited and fence_free:
+                         quiescent = True
+                         break
+--- a/test_external_watcher_adapter.py
++++ b/test_external_watcher_adapter.py
+@@ -715,6 +715,176 @@
+                 '0edf48c33d3f42e10c4e4883ee5926051e838941b5656721e45ce8a01dfca286',
+             )
+ 
++    # ------------------------------------------------------------------
++    # 17. ADP-E03: OS query failure -> NO cleanup STOP written
++    # ------------------------------------------------------------------
++    def test_17_adp_e03_os_query_failure_no_stop_written(self):
++        with tempfile.TemporaryDirectory() as tmp:
++            t = Path(tmp).resolve()
++            fx = _build_fixture_env(t)
++            s = t / 'ext_s17'
++            c = ewa.prepare_external_ready_session(
++                session_dir=s, workspace=fx['ws'], candidate_sha256=CAND_HASH, now=T0
++            )
++            children = []
++            calls = []
++
++            def launch(**kw):
++                children.append(_spawn_external_watcher(s, fx, hold_seconds=8.0))
++
++            def inspect_fail_first(pid, **kw):
++                info = ewa.inspect_external_process(pid, **kw)
++                calls.append(pid)
++                if len(calls) == 1:
++                    return dict(info, inspection_verified=False)
++                return info
++
++            try:
++                with self.assertRaisesRegex(Invalid, 'EXTERNAL_PROCESS_INSPECTION_UNVERIFIED|BLOCKED_UNCERTAIN_NO_RETRY'):
++                    _make_ext_coordinator(fx, process_inspector=inspect_fail_first).run_handshake(
++                        session_dir=s, hold_seconds=8.0, session_timeout_seconds=15.0, on_handoff_armed=launch
++                    )
++                self.assertFalse((s / 'watcher.stop').exists())
++                self.assertTrue((s / 'handoff.revoked.json').is_file())
++                self.assertEqual(ulc.AuthorityStore(c['manifest'], c['plan']).snapshot()['status'], 'HALT_RECONCILE_REQUIRED')
++            finally:
++                for p in children:
++                    _close_proc(p)
++
++    # ------------------------------------------------------------------
++    # 18. ADP-E03: PID reuse, creation_time mismatch, executable mismatch -> NO STOP written
++    # ------------------------------------------------------------------
++    def test_18_adp_e03_pid_reuse_creation_and_exe_mismatch_no_stop(self):
++        for mode, expected_err in (
++            ('pid_reuse', 'EXTERNAL_WATCHER_NOT_ALIVE'),
++            ('creation_mismatch', 'EXTERNAL_WATCHER_CREATION_TIME_MISMATCH'),
++            ('exe_mismatch', 'EXTERNAL_WATCHER_EXECUTABLE_MISMATCH'),
++        ):
++            with tempfile.TemporaryDirectory() as tmp:
++                t = Path(tmp).resolve()
++                fx = _build_fixture_env(t)
++                s = t / f'ext_s18_{mode}'
++                c = ewa.prepare_external_ready_session(
++                    session_dir=s, workspace=fx['ws'], candidate_sha256=CAND_HASH, now=T0
++                )
++                children = []
++                first = {'done': False}
++
++                def launch(**kw):
++                    children.append(_spawn_external_watcher(s, fx, hold_seconds=8.0))
++
++                def custom_inspect(pid, **kw):
++                    info = ewa.inspect_external_process(pid, **kw)
++                    if not first['done']:
++                        first['done'] = True
++                        if mode == 'pid_reuse':
++                            return dict(info, alive=False, pid_reused=True)
++                        if mode == 'creation_mismatch':
++                            return dict(info, creation_time_100ns=(info.get('creation_time_100ns') or 1) + 999)
++                        if mode == 'exe_mismatch':
++                            return dict(info, executable_mismatch=True)
++                    return info
++
++                try:
++                    with self.assertRaisesRegex(Invalid, f'{expected_err}|BLOCKED_UNCERTAIN_NO_RETRY'):
++                        _make_ext_coordinator(fx, process_inspector=custom_inspect).run_handshake(
++                            session_dir=s, hold_seconds=8.0, session_timeout_seconds=15.0, on_handoff_armed=launch
++                        )
++                    self.assertFalse((s / 'watcher.stop').exists(), f'STOP written on {mode}')
++                    self.assertEqual(ulc.AuthorityStore(c['manifest'], c['plan']).snapshot()['status'], 'HALT_RECONCILE_REQUIRED')
++                finally:
++                    for p in children:
++                        _close_proc(p)
++
++    # ------------------------------------------------------------------
++    # 19. ADP-E03: DB lease mismatch -> verified_identity stays None -> NO STOP written
++    # ------------------------------------------------------------------
++    def test_19_adp_e03_db_lease_mismatch_no_stop_written(self):
++        with tempfile.TemporaryDirectory() as tmp:
++            t = Path(tmp).resolve()
++            fx = _build_fixture_env(t)
++            s = t / 'ext_s19'
++            c = ewa.prepare_external_ready_session(
++                session_dir=s, workspace=fx['ws'], candidate_sha256=CAND_HASH, now=T0
++            )
++            children = []
++
++            def launch(**kw):
++                children.append(_spawn_external_watcher(s, fx, hold_seconds=8.0))
++
++            orig_get_lease = ulc.AuthorityStore.get_lease
++            tampered = {'done': False}
++
++            def fake_get_lease(self_st, role):
++                rec = orig_get_lease(self_st, role)
++                if role == 'watcher' and isinstance(rec, dict) and rec.get('active') and rec.get('pid') != os.getpid() and not tampered['done']:
++                    tampered['done'] = True
++                    return dict(rec, lease_id='9' * 32)
++                return rec
++
++            from unittest.mock import patch
++            try:
++                with patch.object(ulc.AuthorityStore, 'get_lease', fake_get_lease):
++                    with self.assertRaisesRegex(Invalid, 'WATCHER_DB_LEASE_MISMATCH|BLOCKED_UNCERTAIN_NO_RETRY'):
++                        _make_ext_coordinator(fx).run_handshake(
++                            session_dir=s, hold_seconds=8.0, session_timeout_seconds=15.0, on_handoff_armed=launch
++                        )
++                self.assertFalse((s / 'watcher.stop').exists())
++                self.assertEqual(ulc.AuthorityStore(c['manifest'], c['plan']).snapshot()['status'], 'HALT_RECONCILE_REQUIRED')
++            finally:
++                for p in children:
++                    _close_proc(p)
++
++    # ------------------------------------------------------------------
++    # 20. ADP-E03: Cleanup re-verify failure omits STOP & never overwrites existing STOP
++    # ------------------------------------------------------------------
++    def test_20_adp_e03_cleanup_recheck_omits_stop_and_no_overwrite(self):
++        with tempfile.TemporaryDirectory() as tmp:
++            t = Path(tmp).resolve()
++            fx = _build_fixture_env(t)
++            s = t / 'ext_s20'
++            ewa.prepare_external_ready_session(
++                session_dir=s, workspace=fx['ws'], candidate_sha256=CAND_HASH, now=T0
++            )
++            children = []
++            inspect_count = {'n': 0}
++
++            def launch(**kw):
++                children.append(_spawn_external_watcher(s, fx, hold_seconds=8.0))
++
++            def fail_mid(**kw):
++                raise Invalid('SYNTHETIC_MID_ABORT')
++
++            def inspect_fail_on_cleanup_recheck(pid, **kw):
++                inspect_count['n'] += 1
++                info = ewa.inspect_external_process(pid, **kw)
++                # 1st call passes live verification; 2nd call (cleanup re-verify before STOP) fails
++                if inspect_count['n'] == 2:
++                    return dict(info, inspection_verified=False)
++                return info
++
++            try:
++                with self.assertRaisesRegex(Invalid, 'SYNTHETIC_MID_ABORT|BLOCKED_UNCERTAIN_NO_RETRY'):
++                    _make_ext_coordinator(fx, process_inspector=inspect_fail_on_cleanup_recheck).run_handshake(
++                        session_dir=s, hold_seconds=8.0, session_timeout_seconds=15.0,
++                        on_handoff_armed=launch, mid_session_hook=fail_mid,
++                    )
++                self.assertFalse((s / 'watcher.stop').exists())
++            finally:
++                for p in children:
++                    _close_proc(p)
++
++    # ------------------------------------------------------------------
++    # 21. Adapter R01 baseline preserved unmodified
++    # ------------------------------------------------------------------
++    def test_21_adapter_r01_baseline_preserved_unmodified(self):
++        r01_dir = Path(r'D:\AI-SYSTEM\AB84D_B42_EXTERNAL_WATCHER_ADAPTER_V1_R01')
++        if r01_dir.is_dir() and (r01_dir / 'SHA256SUMS.txt').is_file():
++            self.assertEqual(
++                owner_review.package_hash(r01_dir),
++                '1eebc45b951c3c011b8a72e4fe1295c0595daa6a87c6ae11e09acbd1d0e22c57',
++            )
++
+ 
+ if __name__ == '__main__':
+     unittest.main()
+--- a/EXTERNAL_WATCHER_ADAPTER_DESIGN.md
++++ b/EXTERNAL_WATCHER_ADAPTER_DESIGN.md
+@@ -1,21 +1,23 @@
+-# AB84D B4.2b-R01 — EXTERNAL WATCHER INTEGRATION ADAPTER (CORRECTIVE R01)
++# AB84D B4.2b-R02 — EXTERNAL WATCHER INTEGRATION ADAPTER (FINAL BOUNDED CORRECTION)
+ 
+ **Project:** `AI_AGENT_BRIDGE_RUNTIME`
+-**Task ID:** `AB84D-B42B-EXTERNAL-WATCHER-R01`
+-**Checkpoint:** `B4.2b` → `R01` (`PASS_ISOLATED` — OFFLINE PROTOTYPE ONLY; `PENDING_PLATFORM_HANDSHAKE`)
++**Task ID:** `AB84D-B42B-EXTERNAL-WATCHER-R02`
++**Checkpoint:** `B4.2b` → `R02` (`PASS_ISOLATED` — OFFLINE PROTOTYPE ONLY; `PENDING_PLATFORM_HANDSHAKE`)
+ **Baselines được bảo toàn 100% nguyên vẹn (0 byte thay đổi):**
+ - R03 Core (`129/129`): `ef0bc74114723e2c6f4b204c00f766ee1931749353eff18b6f91aa8e04f313af`
+ - Coordinator R02 (`143/143`): `fb44b75525e241a134323d361ff4c1c40673e87d283684dc0509b619c19afddc`
+ - Adapter V1 (`150/150`): `0edf48c33d3f42e10c4e4883ee5926051e838941b5656721e45ce8a01dfca286`
++- Adapter R01 (`153/153`): `1eebc45b951c3c011b8a72e4fe1295c0595daa6a87c6ae11e09acbd1d0e22c57`
+ 
+ ---
+ 
+-## 0. Error Registry — Khắc phục ADP-E01 & ADP-E02 (từ `AB84D_EXTERNAL_V1_SUPERVISOR_AUDIT.md`)
++## 0. Error Registry — Khắc phục ADP-E03 (residual ADP-E02) & ADP-E01/E02
+ 
+-| Mã lỗi | Phát hiện độc lập trên Adapter V1 | Khắc phục trong Adapter R01 (không sửa R02/R03 core) | Kiểm chứng (Probe + Regression) |
++| Mã lỗi | Phát hiện độc lập | Khắc phục trong Adapter R02 (không sửa R02/R03 core) | Kiểm chứng (Probe + Regression) |
+ |---|---|---|---|
+-| `ADP-E01` | Late admission race (`after_admission`): Watcher vượt qua admission, tạm dừng ở `check_watcher_context`; Controller timeout, revoke, persist HALT; Watcher resume vẫn chiếm `watch.lock`, ghi `watcher_active=True` và `watcher.ready.json` trên DB terminal. | Đồng bộ hóa admission/revocation bằng khóa phiên riêng `admission_fence.lock` (`admission_fence_lock()`). Watcher kiểm tra tươi revocation, `handoff.armed.json`, remaining deadline, DB `READY_NO_DISPATCH`, và Controller lease `active=True` **bên trong `admission_fence.lock`** trước khi chiếm `LiveRoleLease` VÀ lần nữa trước khi ghi `watcher.ready.json`. Controller revoke + nhả Controller lease + persist HALT bên trong cùng fence. | Probe `after_admission`: `watcher_active=False`, `lock=FREE`, `ready_exists=False`, child exit `3` (`HANDOFF_REVOKED_NO_LATE_LAUNCH`); `test_11` PASS. |
+-| `ADP-E02` | Pre-READY cleanup gap (`before_ready`): Watcher giữ `watch.lock` và `watcher_active=True` trước khi ghi READY (`observed_pid=None`); Controller bỏ qua kiểm tra cleanup và trả `EXTERNAL_WATCHER_READY_TIMEOUT` thường. | Cleanup trong `finally` kiểm tra physical quiescence **kể cả khi `observed_pid is None`**: kiểm tra OS `watch.lock == FREE`, DB `watcher` lease inactive, OS process exit (với PID active từ DB nếu có), và `admission_fence.lock` rảnh. Không gửi STOP tới PID chưa xác minh, không blind kill; nếu không chứng minh được quiescence → persist HALT và raise `BLOCKED_UNCERTAIN_NO_RETRY`. | Probe `before_ready`: `BLOCKED_UNCERTAIN_NO_RETRY`, DB `HALT_RECONCILE_REQUIRED`, không tạo `watcher.stop`, child khi resume thoát exit `3` không ghi READY; `test_12`, `test_13` PASS. |
++| `ADP-E03` | Trên R01, khi lần kiểm tra OS identity đầu tiên trả `inspection_verified=False`, Controller từ chối `EXTERNAL_PROCESS_INSPECTION_UNVERIFIED` nhưng khối `finally` vẫn kiểm tra `observed_pid is not None` và ghi `watcher.stop` tới PID chưa được xác minh. | Tách biệt hoàn toàn `observed_*` (dữ liệu thô từ receipt) khỏi `verified_identity` (chỉ được gán sau khi vượt qua đầy đủ OS PID + creation time + executable, DB role/session/lease và OS `watch.lock == BUSY`). Trước khi ghi cleanup STOP, bắt buộc re-verify tươi cả OS identity lẫn DB lease và không bao giờ ghi đè `watcher.stop` hiện hữu. Nếu chưa xác minh được → không ghi STOP, dựa vào `handoff.revoked.json` và kiểm tra physical quiescence (`BLOCKED_UNCERTAIN_NO_RETRY` nếu không chứng minh được). | Probe `AB84D_EXTERNAL_R01_SUPERVISOR_PROBE.py`: `PROBE_PASS`, `STOP_EXISTS=False`, exit `0`; `test_17`–`test_20` PASS. |
++| `ADP-E01` | Late admission race (`after_admission`) trên V1. | Giữ nguyên khóa đồng bộ `admission_fence.lock` từ R01 (lưu ý: nhánh emergency revocation khi `admission_fence.lock` đang bận luôn fail-closed bằng `BLOCKED_UNCERTAIN_NO_RETRY`, không tuyên bố atomicity tuyệt đối ngoài fence). | `test_11` PASS. |
++| `ADP-E02` | Pre-READY cleanup gap (`before_ready`) trên V1. | Giữ nguyên kiểm tra physical quiescence kể cả khi `verified_identity is None`, kết hợp `ADP-E03` không bao giờ gửi STOP tới PID chưa xác minh. | `test_12`, `test_13` PASS. |
+ 
+ ### Related Hardening trong R01
+ - **Arm deadline theo ngân sách còn lại:** `deadline_utc` và `bound_hold_seconds` được tính từ `rem_at_arm = session_deadline - time.monotonic()`, ràng buộc vào `external_session_contract.json` (`max_hold_seconds`) và `handoff.armed.json` (`test_14`).

@@ -1,0 +1,20 @@
+test_conflict (test_grid.GridTests.test_conflict) ... ok
+test_date (test_grid.GridTests.test_date) ... ok
+test_duration (test_grid.GridTests.test_duration) ... ok
+test_existing (test_grid.GridTests.test_existing) ... ok
+test_existing_page_gate (test_grid.GridTests.test_existing_page_gate) ... ok
+test_formula (test_grid.GridTests.test_formula) ... ok
+test_hash_mismatch (test_grid.GridTests.test_hash_mismatch) ... ok
+test_merge (test_grid.GridTests.test_merge) ... ok
+test_missing_period (test_grid.GridTests.test_missing_period) ... ok
+test_no_partial_month (test_grid.GridTests.test_no_partial_month) ... ok
+test_punctuation (test_grid.GridTests.test_punctuation) ... ok
+test_qualifier (test_grid.GridTests.test_qualifier) ... ok
+test_quarter (test_grid.GridTests.test_quarter) ... ok
+test_reject_corruption (test_grid.GridTests.test_reject_corruption) ... ok
+test_scope_conflict (test_grid.GridTests.test_scope_conflict) ... ok
+
+----------------------------------------------------------------------
+Ran 15 tests in 0.002s
+
+OK

@@ -1,0 +1,1 @@
+R14 development diagnostic PARTIAL. Five R13 regions replayed; standalone VND recognized on six KDC pages. All six facts NEEDS_REVIEW; header unresolved. No new OCR, no production. Inputs R12 and R13, R02 source. Replay script is diagnostic only, not production provenance validation.

@@ -1,0 +1,49 @@
+[
+  {
+    "archive": "irx_r01.zip",
+    "sha256": "fa2e5a599c17ca8d874ac968560919a18b099752bca317db3c5792732c63ef06",
+    "manifest": 12,
+    "byte_match": true
+  },
+  {
+    "archive": "irx_r01_audit.zip",
+    "sha256": "188ccfbbe18df7a9b477d339aae9f66af7e23bfa1008f4d71f92d35564ba7d45",
+    "manifest": 4,
+    "byte_match": true
+  },
+  {
+    "file": "baseline/test/pinned/G2B1Adapter.gs",
+    "sha256": "2675adb2061c66b8f10fab1c82be4114fe1c7ae89e8702917cd70d7f87418c95",
+    "match": true
+  },
+  {
+    "file": "baseline/test/pinned/BIntegrationSandbox.core.gs",
+    "sha256": "0fd9df013f6e8027be1af6851def334f3e38e91fdf6c071bc2767e24a82928ed",
+    "match": true
+  },
+  {
+    "file": "baseline/test/pinned/IRRegistryProvider.gs",
+    "sha256": "742a523af6c7b10ac7adee83342b8f75a90094e1a7958827ea3ee67ef473b78f",
+    "match": true
+  },
+  {
+    "file": "evidence/pinned/HnxProfileReader.gs",
+    "sha256": "79602ec42c03ab45a1c05d6e510c65e7c0cc9336cd1711ba0d7065c69b6c245d",
+    "match": true
+  },
+  {
+    "file": "evidence/pinned/HnxIntegratedR02.gs",
+    "sha256": "7c9feb3d3992ad15605fd13ddc01d14e5659c0754b127bfbdaa9049c73930836",
+    "match": true
+  },
+  {
+    "file": "evidence/pinned/HnxDisclosureChain.gs",
+    "sha256": "7763bd5f49439274834f1e5bfdf7d547b33d4c5ef56e601825f02758de203c73",
+    "match": true
+  },
+  {
+    "file": "evidence/pinned/HnxChainR02.gs",
+    "sha256": "687a27a2f505c5be403883234c720dadd3ff59ef80ff061322898e27bcb44b35",
+    "match": true
+  }
+]

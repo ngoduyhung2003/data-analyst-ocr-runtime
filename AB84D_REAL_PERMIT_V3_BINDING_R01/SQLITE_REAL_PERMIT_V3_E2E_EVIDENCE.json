@@ -1,0 +1,11 @@
+{
+  "ack_id": "ACK-112a5b057b92eced2d919ec0",
+  "authorization_origin": "R04_AUTHORITY_DB_LIVE_BOUNDED",
+  "dispatches": 1,
+  "elapsed_sec": 0.3745,
+  "ingress_status": "INGESTED_ACKED",
+  "permit_id": "PRM-REALV300000001",
+  "publisher_status": "PUBLISHED_VERIFIED",
+  "session_id": "4cab2bfa-e856-4b4a-aec3-fcb796118a7b",
+  "task_id": "SYNTH-RPRM-R01-001"
+}

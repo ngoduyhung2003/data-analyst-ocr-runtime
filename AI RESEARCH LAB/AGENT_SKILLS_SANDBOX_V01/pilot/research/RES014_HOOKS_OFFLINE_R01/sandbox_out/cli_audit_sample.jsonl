@@ -1,0 +1,1 @@
+{"decision": "allow", "policyRuleId": "RULE_ALLOW_FIXTURE_READ", "policyVersion": "1.1.0-r01-offline-candidate", "reasonCode": "FIXTURE_READ_ALLOWED", "timestamp": "2026-12-05T07:56:10.082498+00:00", "toolCallIdHash": "sha256:a1f31303c264a659", "toolName": "read_file"}

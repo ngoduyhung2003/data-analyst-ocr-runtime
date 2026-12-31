@@ -1,0 +1,2 @@
+# DATA ANALYST — Workspace onboarding
+Giải nén ZIP, mở thư mục DATA_ANALYST_Antigravity trong Antigravity dưới dạng project local. Chọn Request Review, không Turbo; không cấp quyền ngoài thư mục. Đọc AGENTS.md và CHECKPOINT.md trước. Đây là bản bàn giao tĩnh; không tự đồng bộ với ChatGPT/Work, không có API/secret, không chứa PDF gốc, không phải repository production hay gói deploy. Ba thư mục B chứa mã và chứng cứ có sẵn, không sửa nguyên bản. Chỉ onboarding đọc ở lượt đầu. Manifest WORKSPACE_SHA256SUMS.txt gồm toàn bộ tệp (trừ chính manifest).

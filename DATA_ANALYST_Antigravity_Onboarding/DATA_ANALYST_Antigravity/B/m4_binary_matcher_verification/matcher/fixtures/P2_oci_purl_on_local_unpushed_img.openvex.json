@@ -1,0 +1,26 @@
+{
+  "@context": "https://openvex.dev/ns/v0.2.0",
+  "@id": "https://example.invalid/openvex/P2_oci_purl_on_local_unpushed_img",
+  "author": "DataAnalyst-M4-Offline-Matcher-Test",
+  "timestamp": "2026-12-01T14:00:00Z",
+  "version": 1,
+  "statements": [
+    {
+      "vulnerability": {
+        "name": "CVE-2026-52490"
+      },
+      "products": [
+        {
+          "@id": "pkg:oci/ocr-sandbox@sha256:b59acd00b7c64600ddc04ae911388ee2f1027b5cf7ca2cfbe9b709f924d586c0",
+          "subcomponents": [
+            {
+              "@id": "pkg:deb/debian/libtiff6@4.7.0-3%2Bdeb13u3?arch=amd64&distro=debian-13.8"
+            }
+          ]
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_present"
+    }
+  ]
+}

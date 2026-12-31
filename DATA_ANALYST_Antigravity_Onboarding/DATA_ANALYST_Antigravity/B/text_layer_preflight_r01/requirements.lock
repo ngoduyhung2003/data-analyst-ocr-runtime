@@ -1,0 +1,7 @@
+# Isolated runtime dependency lockfile for PDF Text-Layer Preflight Core (R01)
+# Platform-independent pure-Python wheel (py3-none-any), Python >= 3.11 (0 transitive deps).
+# On Python 3.10, pypdf additionally requires typing_extensions>=4.0 (not installed on Python >= 3.11).
+# Verified against PyPI JSON API on 2026-12-19.
+# No OCR, OpenCV, Poppler, Ghostscript, JVM, Pillow, or cryptography extras included.
+pypdf==7.4.2 \
+    --hash=sha256:50c057d2928b337757944aff50d9da4f72666381f9f94f3684f490f1380bd3f7

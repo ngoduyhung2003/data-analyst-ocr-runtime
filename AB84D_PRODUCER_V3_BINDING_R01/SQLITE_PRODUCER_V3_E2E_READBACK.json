@@ -1,0 +1,123 @@
+{
+  "chain": "Proposal -> Admission (synthetic) -> V3 Handoff -> Synthetic R04 -> V3 Reconcile -> Adapter R02.2.1 -> Publisher R01 -> Transport -> Ingress R01 -> Verified ACK",
+  "fixture_metrics": {
+    "ADDITIONAL_COST": 0,
+    "DUPLICATE_DISPATCH_COUNT": 0,
+    "EXECUTION_SUCCESS": true,
+    "MANUAL_EVIDENCE_TRANSFER_COUNT": 0,
+    "MANUAL_PROMPT_TRANSFER_COUNT": 0,
+    "OWNER_INTERVENTION_COUNT": 0,
+    "TOTAL_EXECUTION_TIME_SEC": 0.7813
+  },
+  "ingress_receipt_ro": {
+    "ack_id": "ACK-4db719db2b633bc21ab2cfb8",
+    "acknowledged_at": "2026-12-24T22:40:00Z",
+    "callback_id": "CBK-5921b8845e7a1c18614aec57",
+    "created_at": "2026-12-24T22:40:00Z",
+    "envelope_filename": "SYNTH-CHAIN-R01-001.callback.json",
+    "envelope_sha256": "20ec9ab69af5e5199231bb7d261b74663b250743ddbe8e42b9b70a12427951e2",
+    "hwm_max_seq": 1,
+    "reason": null,
+    "receipt_id": 1,
+    "result_sha256": "39a5b9f8598edcd6824176c6e5a394ab566dbb2f52bea93a2b722f53cb6ee50f",
+    "session_id": "3f078eb9-bd00-4746-8896-4b29b1bd5833",
+    "sidecar_sha256": "5ac7663d6341d1d451692344d5689f4ff1c869a90390b3f8c905a83e91e31483",
+    "state": "INGESTED_ACKED",
+    "task_id": "SYNTH-CHAIN-R01-001",
+    "updated_at": "2026-12-24T22:40:00Z",
+    "worker_executions": 0
+  },
+  "ingress_result": {
+    "ack_id": "ACK-4db719db2b633bc21ab2cfb8",
+    "acknowledged_at": "2026-12-24T22:40:00Z",
+    "callback_id": "CBK-5921b8845e7a1c18614aec57",
+    "envelope_sha256": "20ec9ab69af5e5199231bb7d261b74663b250743ddbe8e42b9b70a12427951e2",
+    "high_water_mark": {
+      "anchor_sha256": "eac7272258840eb5dd69558363b0dab9ea75ad5aca682a8d23d0199db5dabef1",
+      "last_handoff_digest": "80ef426dd6d5ba4d32eae937be029d2292d57ee61e0c25af92bf5dc4acaa0d76",
+      "max_handoff_seq": 1,
+      "provenance_db_uuid": "1e55e4e1-a9ab-4a76-8d4f-7df854899526",
+      "updated_at": "2026-12-24T22:40:00Z"
+    },
+    "idempotent_ack_replay_verified": true,
+    "recovered_from_reserved": false,
+    "session_id": "3f078eb9-bd00-4746-8896-4b29b1bd5833",
+    "sidecar_sha256": "5ac7663d6341d1d451692344d5689f4ff1c869a90390b3f8c905a83e91e31483",
+    "status": "INGESTED_ACKED",
+    "task_id": "SYNTH-CHAIN-R01-001",
+    "worker_executions": 0
+  },
+  "provenance_ro": {
+    "admission": {
+      "admitted_at": "2026-12-24T22:40:00Z",
+      "authorization_origin": "OFFLINE_SYNTHETIC_MOCK_NOT_REAL_OWNER",
+      "canonical_digest": "8b535cc6048c262e548206607bd415efe4391c5630fe059976fb6cebe0dc22f0",
+      "id": 1,
+      "payload_sha256": "8b535cc6048c262e548206607bd415efe4391c5630fe059976fb6cebe0dc22f0",
+      "permit_id": "PRM-CHAINR01000001",
+      "proposal_id": 1,
+      "state": "HANDOFF_RESERVED",
+      "task_id": "SYNTH-CHAIN-R01-001",
+      "updated_at": "2026-12-24T22:40:00Z"
+    },
+    "handoff": {
+      "admission_id": 1,
+      "authority_db_uuid": "723cd52f-ff81-40c3-b705-294be92f22a3",
+      "candidate_sha256": "caded4cca55e3c3ce47e1a26c404ad041bb42a9ea86059dfa075b28ca9d4cce9",
+      "created_at": "2026-12-24T22:40:00Z",
+      "execution_mode": "R04_LIVE_BOUNDED",
+      "id": 1,
+      "permit_id": "PRM-CHAINR01000001",
+      "plan_sha256": "f4c6907394a9dab3c414713160c94604d9a4bc9a276440c34d59dec3e86c2046",
+      "reason": null,
+      "session_id": "3f078eb9-bd00-4746-8896-4b29b1bd5833",
+      "state": "COMPLETE",
+      "task_id": "SYNTH-CHAIN-R01-001",
+      "updated_at": "2026-12-24T22:40:00Z"
+    },
+    "journal": [
+      "PROPOSAL_RESERVED",
+      "ADMISSION_RECORDED",
+      "HANDOFF_RESERVED",
+      "HANDOFF_EXECUTING",
+      "RECONCILED_COMPLETE"
+    ],
+    "proposal": {
+      "canonical_digest": "8b535cc6048c262e548206607bd415efe4391c5630fe059976fb6cebe0dc22f0",
+      "created_at": "2026-12-24T22:40:00Z",
+      "expires_at": "2026-12-31T23:59:59Z",
+      "id": 1,
+      "issue_id": 97001,
+      "issue_number": 501,
+      "payload_sha256": "8b535cc6048c262e548206607bd415efe4391c5630fe059976fb6cebe0dc22f0",
+      "repository_id": 1507366094,
+      "state": "ADMITTED",
+      "task_id": "SYNTH-CHAIN-R01-001",
+      "updated_at": "2026-12-24T22:40:00Z"
+    }
+  },
+  "publisher_result": {
+    "ack_id": "ACK-6c4246e357240ca433314277",
+    "acknowledged_at": "2026-12-24T22:40:00Z",
+    "already_persisted_recovered": false,
+    "callback_id": "CBK-5921b8845e7a1c18614aec57",
+    "envelope_path": "C:\\Users\\Asus-FPT\\AppData\\Local\\Temp\\ab84d_prod_v3_r5nyzfua\\transport_outbox\\SYNTH-CHAIN-R01-001.callback.json",
+    "envelope_sha256": "20ec9ab69af5e5199231bb7d261b74663b250743ddbe8e42b9b70a12427951e2",
+    "high_water_mark": {
+      "anchor_sha256": "eac7272258840eb5dd69558363b0dab9ea75ad5aca682a8d23d0199db5dabef1",
+      "last_handoff_digest": "80ef426dd6d5ba4d32eae937be029d2292d57ee61e0c25af92bf5dc4acaa0d76",
+      "max_handoff_seq": 1,
+      "provenance_db_uuid": "1e55e4e1-a9ab-4a76-8d4f-7df854899526",
+      "updated_at": "2026-12-24T22:40:00Z"
+    },
+    "idempotent_ack_replay_verified": true,
+    "permit_id": "PRM-CHAINR01000001",
+    "session_id": "3f078eb9-bd00-4746-8896-4b29b1bd5833",
+    "sha256_path": "C:\\Users\\Asus-FPT\\AppData\\Local\\Temp\\ab84d_prod_v3_r5nyzfua\\transport_outbox\\SYNTH-CHAIN-R01-001.sha256",
+    "sidecar_ends_with_lf": true,
+    "sidecar_sha256": "5ac7663d6341d1d451692344d5689f4ff1c869a90390b3f8c905a83e91e31483",
+    "status": "PUBLISHED_VERIFIED",
+    "task_id": "SYNTH-CHAIN-R01-001",
+    "worker_executions": 0
+  }
+}

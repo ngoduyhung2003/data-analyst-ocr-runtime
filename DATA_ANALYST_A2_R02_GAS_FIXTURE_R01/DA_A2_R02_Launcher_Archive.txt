@@ -1,0 +1,32 @@
+const A2_ID = "1awaIB8ksA-qCaTaMO3zOoFFoSlmSLnl23peRPLsdZ24";
+const A2_NS = "DA_A2_R02_FIXTURE_R01_";
+const A2_CFG = {expectedSpreadsheetId:A2_ID, namespace:A2_NS, scratchBinding:{cache:{sheetName:"Trang tính1",startRow:2,startCol:1,maxRows:30,numCols:6},scan:{sheetName:"Trang tính1",startRow:2,startCol:8,maxRows:60,numCols:9}}};
+function A2_hash(v) { return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, JSON.stringify(v), Utilities.Charset.UTF_8).map(b => ("0"+(b & 255).toString(16)).slice(-2)).join(""); }
+function A2_overlap(a,b) { return a.getSheet().getSheetId() === b.getSheet().getSheetId() && a.getRow() <= b.getLastRow() && b.getRow() <= a.getLastRow() && a.getColumn() <= b.getLastColumn() && b.getColumn() <= a.getLastColumn(); }
+function A2_snapshot() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  if (!ss || ss.getId() !== A2_ID) throw new Error("IDENTITY");
+  const sh = ss.getSheetByName("Trang tính1");
+  if (!sh || sh.getSheetId() !== 0 || sh.getMaxRows() < 61 || sh.getMaxColumns() < 16 || !String(sh.getRange("A1").getValue()).startsWith("B_SANDBOX_")) throw new Error("SCRATCH_IDENTITY");
+  const ranges = [sh.getRange(2,1,30,6),sh.getRange(2,8,60,9)];
+  if (sh.getProtections(SpreadsheetApp.ProtectionType.SHEET).length || ranges.some(r => r.getMergedRanges().length)) throw new Error("PROTECTION_OR_MERGE");
+  if (sh.getProtections(SpreadsheetApp.ProtectionType.RANGE).some(p => ranges.some(r => A2_overlap(r,p.getRange()))) || ss.getNamedRanges().some(n => ranges.some(r => A2_overlap(r,n.getRange())))) throw new Error("PROTECTED_OR_NAMED");
+  const data = ranges.map(r => [r.getValues(),r.getFormulas(),r.getNotes()]);
+  const occupied = data.map(d => d.reduce((n,m) => n + m.reduce((s,row) => s + row.filter(v => v !== "").length,0),0));
+  const p = PropertiesService.getScriptProperties().getProperties(), keys = Object.keys(p).sort(), base = keys.filter(k => !k.startsWith(A2_NS));
+  const inventory = keys.map(k => [k,Utilities.newBlob(p[k]).getBytes().length]);
+  const meta = ss.getSheets().map(s => [s.getSheetId(),s.getName(),s.getMaxRows(),s.getMaxColumns()]);
+  return {occupied:occupied, rangeHashes:data.map(A2_hash), baseHash:A2_hash(base.map(k => [k,p[k]])), allHash:A2_hash(keys.map(k => [k,p[k]])), metaHash:A2_hash(meta), nsCount:keys.length-base.length, inventory:inventory};
+}
+function A2_Preflight() { const before=A2_snapshot(); Logger.log("A2_G0 "+JSON.stringify(before)); if (before.occupied.some(n => n !== 0) || before.nsCount !== 0) throw new Error("SCRATCH_OR_NAMESPACE_NOT_EMPTY"); const r=daA2R02FixturePreflight(A2_CFG); const after=A2_snapshot(); Logger.log("A2_G0_AFTER "+JSON.stringify(after)); if (before.allHash !== after.allHash || before.metaHash !== after.metaHash || JSON.stringify(before.rangeHashes) !== JSON.stringify(after.rangeHashes)) throw new Error("PREFLIGHT_CHANGED_STATE"); return r; }
+const A2_BASE = "4817fba411f6b36a192cfcebb47ab4a8ac9f4a4f211c3e051db826c7fadef9a3";
+const A2_META = "76f7132e4fc1c0b34ba473c39c2609656fffe9a4d0c834884eb066981a7a4881";
+function A2_Persist() { const before=A2_snapshot(); Logger.log("A2_PERSIST_BEFORE "+JSON.stringify(before)); if (before.baseHash !== A2_BASE || before.allHash !== A2_BASE || before.metaHash !== A2_META || before.nsCount !== 0 || before.occupied.some(n => n !== 0)) throw new Error("PRE_PERSIST_STATE_CHANGED"); const r=daA2R02FixturePersist(A2_CFG); const after=A2_snapshot(); Logger.log("A2_PERSIST_AFTER "+JSON.stringify(after)); if (after.baseHash !== A2_BASE || after.metaHash !== A2_META) throw new Error("POST_PERSIST_FOREIGN_STATE_CHANGED"); return r; }
+const A2_PERSIST_ALL = "d438681978d6090f4597b7ee925db524f19a77f779bd6f9f7139fa8197f0287f";
+const A2_PERSIST_R0 = "7f610d0b5f040f639a4a69b9a850e341f499951d84893714d73b6e765305c611";
+const A2_PERSIST_R1 = "c8f170577b41a7a944ff8156b9dc7e433bb2d6870e591787805d70ac6256f139";
+function A2_Resume() { const before=A2_snapshot(); Logger.log('A2_RESUME_BEFORE '+JSON.stringify(before)); if (before.baseHash !== A2_BASE || before.metaHash !== A2_META || before.allHash !== A2_PERSIST_ALL || before.rangeHashes[0] !== A2_PERSIST_R0 || before.rangeHashes[1] !== A2_PERSIST_R1) throw new Error('PRE_RESUME_STATE_CHANGED'); const r=daA2R02FixtureResume(A2_CFG); const after=A2_snapshot(); Logger.log('A2_RESUME_AFTER '+JSON.stringify(after)); if (after.baseHash !== A2_BASE || after.metaHash !== A2_META) throw new Error('POST_RESUME_FOREIGN_STATE_CHANGED'); return r; }
+const A2_RESUME_R0 = "94495e39954ef0e2c78adbf880babe37b5efd78594605b96c7e8d4546eadcfc2";
+const A2_RESUME_R1 = "3766f131bd7e70a6fbf5972816ed13420669c58e786b1964b4cf06cfbfdea92b";
+const A2_RESUME_ALL = "0c670b6c78505a6921f62d915dc2310c4da8a9a0a3800c58719367420ba0fe41";
+function A2_Rollback() { const before=A2_snapshot(); Logger.log('A2_ROLLBACK_BEFORE '+JSON.stringify(before)); if (before.baseHash !== A2_BASE || before.metaHash !== A2_META || before.allHash !== A2_RESUME_ALL || before.rangeHashes[0] !== A2_RESUME_R0 || before.rangeHashes[1] !== A2_RESUME_R1) throw new Error('PRE_ROLLBACK_STATE_CHANGED'); const r=daA2R02FixtureRollback(A2_CFG); const after=A2_snapshot(); Logger.log('A2_ROLLBACK_AFTER '+JSON.stringify(after)); if (after.baseHash !== A2_BASE || after.allHash !== A2_BASE || after.metaHash !== A2_META || after.nsCount !== 0 || after.occupied.some(n => n !== 0)) throw new Error('ROLLBACK_READBACK_MISMATCH'); return r; }

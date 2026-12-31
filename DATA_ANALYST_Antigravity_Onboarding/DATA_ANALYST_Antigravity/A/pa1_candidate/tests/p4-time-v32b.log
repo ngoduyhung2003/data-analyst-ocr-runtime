@@ -1,0 +1,2 @@
+{"event":"TEST_P4_AFTER_STAGING_READBACK","seq":97,"symbol":"CGA","used":{"executions":1,"auth":1,"ohlc":98,"directory":3},"httpMs":1500,"stagingMs":0,"commitMs":null,"symbolMs":1500,"runtimeMs":151000}
+{"processed":192,"used":{"executions":2,"auth":2,"ohlc":193,"directory":3},"historyPreserved":952}

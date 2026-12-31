@@ -1,0 +1,66 @@
+{
+  "schema": "cad-dimension-consistency-pilot/0.1",
+  "source_sha256_before": "43e519b963ec03eeef0a0a8b99007c6096de27849d1c7b040bca13cf73ea0956",
+  "source_sha256_after": "43e519b963ec03eeef0a0a8b99007c6096de27849d1c7b040bca13cf73ea0956",
+  "numeric_tol_mm": 1e-06,
+  "insunits": 4,
+  "results": [
+    {
+      "dimension_handle": "30",
+      "feature_handle": "2F",
+      "expected_mm": 160,
+      "findings": [],
+      "rendered_text_verified": false,
+      "dimension_type": 0,
+      "dimension_text_raw": "<>",
+      "feature_geometry_mm": 160.0,
+      "dimension_witness_mm": 160.0,
+      "witness_binding_matches": true,
+      "delta_design_mm": 0.0,
+      "delta_dimension_mm": 0.0,
+      "effective_style": {
+        "dimlfac": 1.0,
+        "dimpost": "",
+        "dimalt": 0,
+        "dimrnd": 0.0,
+        "dimtol": 0,
+        "dimlim": 0,
+        "dimlunit": 2
+      },
+      "status": "PASS_NUMERIC_SCOPE"
+    },
+    {
+      "dimension_handle": "45",
+      "feature_handle": "44",
+      "expected_mm": 160,
+      "findings": [
+        "GEOMETRY_DESIGN_MISMATCH",
+        "DIMENSION_DESIGN_MISMATCH",
+        "EXPLICIT_TEXT_OVERRIDE",
+        "OVERRIDE_NUMERIC_MISMATCH"
+      ],
+      "rendered_text_verified": false,
+      "dimension_type": 0,
+      "dimension_text_raw": "160",
+      "feature_geometry_mm": 158.0,
+      "dimension_witness_mm": 158.0,
+      "witness_binding_matches": true,
+      "delta_design_mm": -2.0,
+      "delta_dimension_mm": 0.0,
+      "effective_style": {
+        "dimlfac": 1.0,
+        "dimpost": "",
+        "dimalt": 0,
+        "dimrnd": 0.0,
+        "dimtol": 0,
+        "dimlim": 0,
+        "dimlunit": 2
+      },
+      "literal_override_mm": 160.0,
+      "status": "FAIL_NUMERIC_SCOPE"
+    }
+  ],
+  "unmapped_modelspace_dimensions": [],
+  "drawing_acceptance": "NOT_ASSESSED",
+  "mode": "READ_ONLY"
+}

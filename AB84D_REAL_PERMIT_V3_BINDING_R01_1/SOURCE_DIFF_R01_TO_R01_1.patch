@@ -1,0 +1,461 @@
+--- AB84D_REAL_PERMIT_V3_BINDING_R01/r04_live_permit_verifier.py
++++ AB84D_REAL_PERMIT_V3_BINDING_R01_1/r04_live_permit_verifier.py
+@@ -1,17 +1,17 @@
+-"""Thin R04 LIVE_BOUNDED Permit Verifier (`r04_live_permit_verifier.py`).
+-
+-Reuses the exact Runtime R04 `PERMIT_REQUIRED_FIELDS` and `AuthorityStore` lifecycle contract
+-(`unified_live_candidate.py:166-170`, `owner_permit_issuer.py:383-417`) without modifying Runtime R04
+-or creating a new authorization framework.
+-
+-Resolves the pre-execution provenance ordering cleanly:
+-  1. Register proposal in ProvenanceStoreV3 (`proposals.state = 'RESERVED'`).
+-  2. Prepare isolated R04 session (`READY_NO_DISPATCH`, zero execution).
+-  3. Activate foreground Owner LIVE_BOUNDED Permit in R04 `authority.db` (`LIVE_PERMIT_ACTIVE`,
+-     steps A/B still `NEW`, `active_reservation = None`, zero execution).
+-  4. Verify activated R04 Permit via `R04LivePermitVerifier` (`mode=ro`, `PRAGMA query_only=ON`)
+-     and persist `admissions` + `handoff_sessions` in ProvenanceStoreV3 BEFORE Controller dispatch.
+-  5. Execute Controller / synthetic fixture -> reconcile V3 -> publish -> ingress -> ACK.
++"""Thin R04 LIVE_BOUNDED Permit Verifier R01.1 (`r04_live_permit_verifier.py`).
++
++Closes:
++- PERMIT-V3-01: Authoritative cross-proposal binding via the exact R04 plan contract
++  (`plan_id = AB84D-LIVE-<TAG16>`, `steps[0/1].task_id = AB7-AB84D-LIVE-<TAG16>-A/B`,
++  where `<TAG16> = SHA-256(f'{proposal_task_id}:{proposal_canonical_digest}')[:16].upper()`,
++  and `digest(plan_obj) == authority.db.plan_sha256 == permit.plan_sha256`).
++  Zero invented R04 Permit fields; zero R04 source modifications; zero V3 schema migrations.
++- PERMIT-V3-03: Complete temporal contract:
++  `issued_at <= confirmed_at <= now_utc < expires_at` (rejects future-issued, future-confirmed,
++  exact expiry boundary `now_utc == expires_at`, and out-of-order timestamps).
++- Additional R04 contract checks: repository name & ID (`1476547815`), distinct role UUIDs,
++  operational ceilings, `ACTIVE` / `LIVE_PERMIT_ACTIVE` pre-dispatch lifecycle (`steps == NEW`),
++  and optional trusted `authority.db` root containment.
+ """
+ from __future__ import annotations
+ 
+@@ -20,6 +20,7 @@
+ import json
+ import re
+ import sqlite3
++import uuid
+ from pathlib import Path
+ from typing import Any
+ 
+@@ -27,8 +28,10 @@
+ from provenance_anchor import HEX64_RE, ProvenanceAnchorError, verify_canonical_path
+ from supervisor_callback_adapter import R04_LIVE_AUTH_ORIGIN
+ 
++OPERATIONAL_REPO = 'ngoduyhung2003/ai-agent-bridge-queue'
+ OPERATIONAL_REPO_ID = 1476547815
+ PERMIT_ID_RE = re.compile(r'^PRM-[A-Z0-9]{12,32}$')
++VALID_PRE_DISPATCH_STATUSES = frozenset({'ACTIVE', 'LIVE_PERMIT_ACTIVE'})
+ 
+ # Exact 16 fields from Runtime R04 `unified_live_candidate.py:166-170` (no invented fields)
+ R04_PERMIT_REQUIRED_FIELDS = frozenset({
+@@ -37,6 +40,13 @@
+     'issued_at', 'confirmed_at', 'expires_at', 'ceilings', 'consent_proof_sha256', 'live_authorized',
+ })
+ 
++MAX_OPERATIONAL_CEILINGS = {
++    'github_get': 32,
++    'issue_post': 2,
++    'comment_post': 2,
++    'agentapi_dispatch': 2,
++}
++
+ 
+ class R04PermitVerificationError(ValueError):
+     """Fail-closed error for R04 LIVE_BOUNDED Permit contract validation."""
+@@ -46,18 +56,97 @@
+     return json.dumps(obj, sort_keys=True, separators=(',', ':'), ensure_ascii=True, allow_nan=False).encode('utf-8')
+ 
+ 
++def compute_proposal_plan_tag(proposal_task_id: str, proposal_canonical_digest: str) -> str:
++    """Deterministic 16-char uppercase hex tag matching R04 `AB84D-LIVE-[A-Z0-9]{12,24}`
++    (`live_plan_proposal.py:26,44`), cryptographically binding an R04 Plan to one exact
++    registered Proposal `(task_id, canonical_digest)` without inventing unsupported fields.
++    """
++    if not isinstance(proposal_task_id, str) or not proposal_task_id.strip():
++        raise R04PermitVerificationError('PROPOSAL_TASK_ID_INVALID')
++    if not isinstance(proposal_canonical_digest, str) or not HEX64_RE.fullmatch(proposal_canonical_digest):
++        raise R04PermitVerificationError('PROPOSAL_CANONICAL_DIGEST_INVALID')
++    return hashlib.sha256(f'{proposal_task_id}:{proposal_canonical_digest}'.encode('utf-8')).hexdigest()[:16].upper()
++
++
++def compute_r04_plan_sha256(plan_obj: dict[str, Any]) -> str:
++    if not isinstance(plan_obj, dict):
++        raise R04PermitVerificationError('R04_PLAN_NOT_DICT')
++    return hashlib.sha256(_canonical_bytes(plan_obj)).hexdigest()
++
++
++def verify_plan_binds_proposal(
++    plan_obj: Any,
++    *,
++    proposal_task_id: str,
++    proposal_canonical_digest: str,
++    expected_plan_sha256: str,
++) -> str:
++    """PERMIT-V3-01: Verify that the Owner-approved R04 Plan cryptographically binds
++    `(proposal_task_id, proposal_canonical_digest)` -> `plan_sha256` -> activated R04 Permit.
++    """
++    if not isinstance(plan_obj, dict):
++        raise R04PermitVerificationError('R04_PLAN_MISSING_OR_INVALID')
++    actual_plan_sha = compute_r04_plan_sha256(plan_obj)
++    if not hmac.compare_digest(actual_plan_sha, expected_plan_sha256):
++        raise R04PermitVerificationError('R04_PLAN_DIGEST_MISMATCH')
++    if plan_obj.get('repository') != OPERATIONAL_REPO or plan_obj.get('repository_id') != OPERATIONAL_REPO_ID:
++        raise R04PermitVerificationError('R04_PLAN_REPOSITORY_MISMATCH')
++
++    expected_tag = compute_proposal_plan_tag(proposal_task_id, proposal_canonical_digest)
++    expected_plan_id = f'AB84D-LIVE-{expected_tag}'
++    if plan_obj.get('plan_id') != expected_plan_id:
++        raise R04PermitVerificationError('R04_PLAN_PROPOSAL_BINDING_MISMATCH')
++
++    steps = plan_obj.get('steps')
++    if not isinstance(steps, list) or len(steps) != 2:
++        raise R04PermitVerificationError('R04_PLAN_STEPS_INVALID')
++    for idx, letter in enumerate(('A', 'B')):
++        s = steps[idx]
++        if not isinstance(s, dict) or s.get('step') != letter:
++            raise R04PermitVerificationError('R04_PLAN_STEPS_INVALID')
++        if s.get('task_id') != f'AB7-AB84D-LIVE-{expected_tag}-{letter}':
++            raise R04PermitVerificationError('R04_PLAN_STEP_PROPOSAL_BINDING_MISMATCH')
++    return actual_plan_sha
++
++
++def _validate_uuid(val: Any, err_code: str) -> str:
++    if not isinstance(val, str) or not val.strip():
++        raise R04PermitVerificationError(err_code)
++    try:
++        uuid.UUID(val)
++    except Exception:
++        raise R04PermitVerificationError(err_code) from None
++    return val
++
++
++def _validate_ceilings(ceilings: Any) -> None:
++    if not isinstance(ceilings, dict):
++        raise R04PermitVerificationError('R04_PERMIT_CEILINGS_INVALID')
++    for k, max_v in MAX_OPERATIONAL_CEILINGS.items():
++        if k not in ceilings:
++            raise R04PermitVerificationError(f'R04_PERMIT_CEILING_MISSING:{k}')
++        v = ceilings[k]
++        if type(v) is not int or v <= 0 or v > max_v:
++            raise R04PermitVerificationError(f'R04_PERMIT_CEILING_EXCEEDED:{k}')
++
++
+ class R04LivePermitVerifier:
+-    """Read-only verifier of an activated Runtime R04 LIVE_BOUNDED Permit."""
++    """Read-only verifier of an activated Runtime R04 LIVE_BOUNDED Permit + Plan binding."""
+ 
+     def verify_activated_permit(
+         self,
+         *,
+         authority_db_path: Path | str,
+         permit_evidence: Any,
+-        expected_session_id: str,
+-        expected_authority_db_uuid: str,
+-        expected_plan_sha256: str,
+-        expected_candidate_sha256: str,
++        plan_obj: Any,
++        proposal_task_id: str,
++        proposal_canonical_digest: str,
++        expected_session_id: str | None = None,
++        expected_authority_db_uuid: str | None = None,
++        expected_plan_sha256: str | None = None,
++        expected_candidate_sha256: str | None = None,
++        expected_permit_id: str | None = None,
++        trusted_authority_db_root: Path | str | None = None,
+         now_utc: str,
+     ) -> dict[str, Any]:
+         if not isinstance(permit_evidence, dict):
+@@ -78,6 +167,10 @@
+ 
+         try:
+             auth_p = verify_canonical_path(authority_db_path, must_exist=True, is_dir=False)
++            if trusted_authority_db_root is not None:
++                root_p = verify_canonical_path(trusted_authority_db_root, must_exist=True, is_dir=True)
++                if not auth_p.is_relative_to(root_p):
++                    raise R04PermitVerificationError('R04_AUTHORITY_DB_OUTSIDE_TRUSTED_ROOT')
+         except ProvenanceAnchorError as exc:
+             raise R04PermitVerificationError(f'R04_AUTHORITY_DB_PATH_INVALID:{exc}') from None
+ 
+@@ -102,9 +195,9 @@
+         if not isinstance(rec, dict):
+             raise R04PermitVerificationError('R04_AUTHORITY_RECORD_NOT_DICT')
+ 
+-        # Pre-execution lifecycle state check: must be LIVE_PERMIT_ACTIVE with zero dispatch/consumption
++        # Pre-execution lifecycle state check: ACTIVE / LIVE_PERMIT_ACTIVE with zero dispatch/consumption
+         status = rec.get('status')
+-        if status != 'LIVE_PERMIT_ACTIVE':
++        if status not in VALID_PRE_DISPATCH_STATUSES:
+             raise R04PermitVerificationError(f'R04_AUTHORITY_STATUS_NOT_ACTIVE:{status}')
+         if rec.get('active_reservation') is not None:
+             raise R04PermitVerificationError('R04_ACTIVE_RESERVATION_PRESENT')
+@@ -122,7 +215,7 @@
+         if missing_fields:
+             raise R04PermitVerificationError(f'R04_PERMIT_FIELDS_MISSING:{sorted(missing_fields)[0]}')
+ 
+-        # Caller-supplied permit_evidence MUST match authoritative authority.db permit exactly
++        # Caller-supplied permit_evidence MUST match authoritative authority.db permit byte-for-byte
+         if not hmac.compare_digest(_canonical_bytes(permit_evidence), _canonical_bytes(auth_permit)):
+             raise R04PermitVerificationError('R04_PERMIT_FORGED_OR_MISMATCHED')
+ 
+@@ -132,14 +225,20 @@
+         permit_id = auth_permit.get('permit_id')
+         if not isinstance(permit_id, str) or not PERMIT_ID_RE.fullmatch(permit_id):
+             raise R04PermitVerificationError('R04_PERMIT_ID_INVALID')
+-        if auth_permit.get('repository_id') != OPERATIONAL_REPO_ID:
+-            raise R04PermitVerificationError('R04_PERMIT_REPOSITORY_ID_INVALID')
++        if auth_permit.get('repository') != OPERATIONAL_REPO or auth_permit.get('repository_id') != OPERATIONAL_REPO_ID:
++            raise R04PermitVerificationError('R04_PERMIT_REPOSITORY_INVALID')
++        ctrl_role = _validate_uuid(auth_permit.get('controller_role_id'), 'R04_PERMIT_ROLE_ID_INVALID')
++        watch_role = _validate_uuid(auth_permit.get('watcher_role_id'), 'R04_PERMIT_ROLE_ID_INVALID')
++        if ctrl_role == watch_role:
++            raise R04PermitVerificationError('R04_PERMIT_ROLE_IDS_COLLIDE')
++        _validate_ceilings(auth_permit.get('ceilings'))
++
+         for k in ('plan_sha256', 'candidate_sha256', 'consent_proof_sha256'):
+             val = auth_permit.get(k)
+             if not isinstance(val, str) or not HEX64_RE.fullmatch(val):
+                 raise R04PermitVerificationError(f'R04_PERMIT_HASH_INVALID:{k}')
+ 
+-        # Temporal / expiry validation
++        # PERMIT-V3-03: Complete temporal contract: issued_at <= confirmed_at <= now_utc < expires_at
+         try:
+             now_dt = parse_utc(now_utc)
+             iss_dt = parse_utc(str(auth_permit['issued_at']))
+@@ -147,7 +246,13 @@
+             exp_dt = parse_utc(str(auth_permit['expires_at']))
+         except ProposalError:
+             raise R04PermitVerificationError('R04_PERMIT_TIMESTAMP_INVALID') from None
+-        if not (iss_dt <= conf_dt < exp_dt):
++        if iss_dt > conf_dt:
++            raise R04PermitVerificationError('R04_PERMIT_ISSUED_AFTER_CONFIRMED')
++        if iss_dt > now_dt:
++            raise R04PermitVerificationError('R04_PERMIT_FUTURE_ISSUED')
++        if conf_dt > now_dt:
++            raise R04PermitVerificationError('R04_PERMIT_FUTURE_CONFIRMED')
++        if conf_dt >= exp_dt:
+             raise R04PermitVerificationError('R04_PERMIT_LIFECYCLE_ORDER_INVALID')
+         if now_dt >= exp_dt:
+             raise R04PermitVerificationError('R04_PERMIT_EXPIRED')
+@@ -162,14 +267,24 @@
+         if auth_permit['candidate_sha256'] != rec.get('candidate_sha256'):
+             raise R04PermitVerificationError('R04_PERMIT_CANDIDATE_SELF_MISMATCH')
+ 
+-        # External binding checks against prepared session / handoff parameters
+-        if auth_permit['session_id'] != expected_session_id:
++        # PERMIT-V3-01: Authoritative binding from Proposal (task_id, canonical_digest) -> R04 Plan -> Permit
++        verify_plan_binds_proposal(
++            plan_obj,
++            proposal_task_id=proposal_task_id,
++            proposal_canonical_digest=proposal_canonical_digest,
++            expected_plan_sha256=auth_permit['plan_sha256'],
++        )
++
++        # Optional caller/recovery binding cross-checks (fail closed on any substitution)
++        if expected_permit_id is not None and not hmac.compare_digest(permit_id, expected_permit_id):
++            raise R04PermitVerificationError('R04_PERMIT_ID_BINDING_MISMATCH')
++        if expected_session_id is not None and auth_permit['session_id'] != expected_session_id:
+             raise R04PermitVerificationError('R04_PERMIT_SESSION_BINDING_MISMATCH')
+-        if auth_permit['authority_db_uuid'] != expected_authority_db_uuid:
++        if expected_authority_db_uuid is not None and auth_permit['authority_db_uuid'] != expected_authority_db_uuid:
+             raise R04PermitVerificationError('R04_PERMIT_DB_UUID_BINDING_MISMATCH')
+-        if auth_permit['plan_sha256'] != expected_plan_sha256:
++        if expected_plan_sha256 is not None and not hmac.compare_digest(auth_permit['plan_sha256'], expected_plan_sha256):
+             raise R04PermitVerificationError('R04_PERMIT_PLAN_BINDING_MISMATCH')
+-        if auth_permit['candidate_sha256'] != expected_candidate_sha256:
++        if expected_candidate_sha256 is not None and not hmac.compare_digest(auth_permit['candidate_sha256'], expected_candidate_sha256):
+             raise R04PermitVerificationError('R04_PERMIT_CANDIDATE_BINDING_MISMATCH')
+ 
+         return {
+--- AB84D_REAL_PERMIT_V3_BINDING_R01/producer_v3_bridge.py
++++ AB84D_REAL_PERMIT_V3_BINDING_R01_1/producer_v3_bridge.py
+@@ -233,22 +233,23 @@
+         }
+ 
+     # Stage 2B (Real R04 LIVE_BOUNDED Permit contract): verify activated R04 authority.db
+-    # permit (mode=ro) and persist admission + handoff reservation BEFORE execution.
++    # permit + plan-to-proposal binding (mode=ro) and persist admission + handoff BEFORE execution.
+     def admit_and_reserve_with_r04_live_permit(
+         self,
+         *,
+         task_id: str,
+         authority_db_path: Path | str,
+         permit_evidence: Any,
+-        expected_session_id: str,
+-        expected_authority_db_uuid: str,
+-        expected_plan_sha256: str,
+-        expected_candidate_sha256: str,
++        plan_obj: Any,
++        expected_session_id: str | None = None,
++        expected_authority_db_uuid: str | None = None,
++        expected_plan_sha256: str | None = None,
++        expected_candidate_sha256: str | None = None,
++        trusted_authority_db_root: Path | str | None = None,
+         _fault_after_admission: bool = False,
+     ) -> dict[str, Any]:
+-        """Bind an already-activated Runtime R04 LIVE_BOUNDED Permit (status=LIVE_PERMIT_ACTIVE,
+-        steps A/B=NEW, zero dispatch) to a registered V3 proposal and reserve its handoff
+-        in ProvenanceStoreV3 BEFORE Controller execution begins.
++        """Bind an already-activated Runtime R04 LIVE_BOUNDED Permit + Proposal-bound R04 Plan
++        to a registered V3 proposal and reserve its handoff in ProvenanceStoreV3 BEFORE execution.
+         """
+         prop = self._read_table_row_ro('proposals', task_id)
+         if prop is None:
+@@ -265,10 +266,14 @@
+             verified = verifier.verify_activated_permit(
+                 authority_db_path=authority_db_path,
+                 permit_evidence=permit_evidence,
++                plan_obj=plan_obj,
++                proposal_task_id=prop['task_id'],
++                proposal_canonical_digest=prop['canonical_digest'],
+                 expected_session_id=expected_session_id,
+                 expected_authority_db_uuid=expected_authority_db_uuid,
+                 expected_plan_sha256=expected_plan_sha256,
+                 expected_candidate_sha256=expected_candidate_sha256,
++                trusted_authority_db_root=trusted_authority_db_root,
+                 now_utc=now,
+             )
+         except R04PermitVerificationError as exc:
+@@ -289,7 +294,8 @@
+         if _fault_after_admission:
+             raise RuntimeError('INJECTED_CRASH_AFTER_R04_PERMIT_ADMISSION')
+ 
+-        handoff = self.reserve_handoff(
++        handoff = self._reserve_handoff_verified(
++            admission_id=int(adm['admission_id']),
+             task_id=task_id,
+             session_id=verified['session_id'],
+             permit_id=verified['permit_id'],
+@@ -305,10 +311,68 @@
+             'verified_permit': verified,
+         }
+ 
+-    # Stage 3: Pre-execution V3 Handoff Reservation -> ProvenanceStoreV3.reserve_handoff()
+-    def reserve_handoff(
+-        self,
+-        *,
++    # PERMIT-V3-02: Revalidated handoff recovery after crash post-admission (zero binding substitution)
++    def recover_handoff_from_r04_authority(
++        self,
++        *,
++        task_id: str,
++        authority_db_path: Path | str,
++        permit_evidence: Any,
++        plan_obj: Any,
++        expected_session_id: str | None = None,
++        expected_authority_db_uuid: str | None = None,
++        expected_plan_sha256: str | None = None,
++        expected_candidate_sha256: str | None = None,
++        trusted_authority_db_root: Path | str | None = None,
++    ) -> dict[str, Any]:
++        """PERMIT-V3-02: Recover handoff reservation after crash post-admission by independently
++        revalidating R04 authority.db + permit_evidence + plan_obj against persisted
++        `admissions.permit_id` and `proposals.(task_id, canonical_digest)`.
++        Rejects any caller-supplied substitution of session_id, plan_sha256, candidate_sha256,
++        or authority_db_uuid.
++        """
++        prop = self._read_table_row_ro('proposals', task_id)
++        adm = self._read_table_row_ro('admissions', task_id)
++        if prop is None or adm is None:
++            raise ProducerBridgeError('RECOVERY_ADMISSION_NOT_FOUND_IN_V3')
++        if adm['state'] != 'ADMITTED':
++            raise ProducerBridgeError(f"RECOVERY_ADMISSION_NOT_ADMITTED:{adm['state']}")
++
++        now = self._clock.now_utc()
++        verifier = R04LivePermitVerifier()
++        try:
++            verified = verifier.verify_activated_permit(
++                authority_db_path=authority_db_path,
++                permit_evidence=permit_evidence,
++                plan_obj=plan_obj,
++                proposal_task_id=prop['task_id'],
++                proposal_canonical_digest=prop['canonical_digest'],
++                expected_permit_id=adm['permit_id'],
++                expected_session_id=expected_session_id,
++                expected_authority_db_uuid=expected_authority_db_uuid,
++                expected_plan_sha256=expected_plan_sha256,
++                expected_candidate_sha256=expected_candidate_sha256,
++                trusted_authority_db_root=trusted_authority_db_root,
++                now_utc=now,
++            )
++        except R04PermitVerificationError as exc:
++            raise ProducerBridgeError(f'R04_RECOVERY_BINDING_SUBSTITUTION_REJECTED:{exc}') from None
++
++        return self._reserve_handoff_verified(
++            admission_id=int(adm['id']),
++            task_id=task_id,
++            session_id=verified['session_id'],
++            permit_id=adm['permit_id'],
++            execution_mode=MODE_R04_LIVE_BOUNDED,
++            plan_sha256=verified['plan_sha256'],
++            candidate_sha256=verified['candidate_sha256'],
++            authority_db_uuid=verified['authority_db_uuid'],
++        )
++
++    def _reserve_handoff_verified(
++        self,
++        *,
++        admission_id: int,
+         task_id: str,
+         session_id: str,
+         permit_id: str,
+@@ -317,16 +381,9 @@
+         candidate_sha256: str,
+         authority_db_uuid: str,
+     ) -> dict[str, Any]:
+-        adm = self._read_table_row_ro('admissions', task_id)
+-        if adm is None:
+-            raise ProducerBridgeError('ADMISSION_NOT_FOUND_IN_V3')
+-        if adm['state'] != 'ADMITTED':
+-            raise ProducerBridgeError(f"ADMISSION_NOT_ADMITTED:{adm['state']}")
+-        if adm['permit_id'] != permit_id:
+-            raise ProducerBridgeError('HANDOFF_PERMIT_MISMATCH')
+         try:
+             return self.store.reserve_handoff(
+-                admission_id=int(adm['id']),
++                admission_id=admission_id,
+                 task_id=task_id,
+                 session_id=session_id,
+                 permit_id=permit_id,
+@@ -337,6 +394,39 @@
+             )
+         except (ProvenanceError, ProvenanceDatabaseError) as exc:
+             raise ProducerBridgeError(f'V3_RESERVE_HANDOFF_FAILED:{exc}') from None
++
++    # Stage 3: Raw reserve_handoff is forbidden for R04_AUTHORITY_DB_LIVE_BOUNDED admissions
++    # (enforces PERMIT-V3-02: recovery MUST go through recover_handoff_from_r04_authority).
++    def reserve_handoff(
++        self,
++        *,
++        task_id: str,
++        session_id: str,
++        permit_id: str,
++        execution_mode: str,
++        plan_sha256: str,
++        candidate_sha256: str,
++        authority_db_uuid: str,
++    ) -> dict[str, Any]:
++        adm = self._read_table_row_ro('admissions', task_id)
++        if adm is None:
++            raise ProducerBridgeError('ADMISSION_NOT_FOUND_IN_V3')
++        if adm['authorization_origin'] == 'R04_AUTHORITY_DB_LIVE_BOUNDED':
++            raise ProducerBridgeError('RAW_RESERVE_HANDOFF_FORBIDDEN_FOR_R04_LIVE_USE_RECOVER_FROM_AUTHORITY')
++        if adm['state'] != 'ADMITTED':
++            raise ProducerBridgeError(f"ADMISSION_NOT_ADMITTED:{adm['state']}")
++        if adm['permit_id'] != permit_id:
++            raise ProducerBridgeError('HANDOFF_PERMIT_MISMATCH')
++        return self._reserve_handoff_verified(
++            admission_id=int(adm['id']),
++            task_id=task_id,
++            session_id=session_id,
++            permit_id=permit_id,
++            execution_mode=execution_mode,
++            plan_sha256=plan_sha256,
++            candidate_sha256=candidate_sha256,
++            authority_db_uuid=authority_db_uuid,
++        )
+ 
+     # Stage 4: Pre-execution Provenance Gate + Synthetic Execution + V3 Reconciliation
+     def execute_and_reconcile_synthetic(

@@ -1,0 +1,951 @@
+{
+ "node": "v24.24.0",
+ "platform": "win32",
+ "arch": "x64",
+ "started": "2026-12-16T17:34:54.918Z",
+ "total": 130,
+ "pass": 130,
+ "fail": 0,
+ "groups": {
+  "A": {
+   "pass": 56,
+   "fail": 0
+  },
+  "B": {
+   "pass": 26,
+   "fail": 0
+  },
+  "C": {
+   "pass": 14,
+   "fail": 0
+  },
+  "D": {
+   "pass": 8,
+   "fail": 0
+  },
+  "E": {
+   "pass": 9,
+   "fail": 0
+  },
+  "F": {
+   "pass": 10,
+   "fail": 0
+  },
+  "G": {
+   "pass": 7,
+   "fail": 0
+  }
+ },
+ "results": [
+  {
+   "group": "A",
+   "id": "A01",
+   "title": "Market_Scan header mismatch (swapped columns) fails closed: 0 writes, 0 http, 0 provider calls",
+   "result": "PASS",
+   "ms": 2
+  },
+  {
+   "group": "A",
+   "id": "A02",
+   "title": "Market_Scan with extra/missing column fails closed",
+   "result": "PASS",
+   "ms": 2
+  },
+  {
+   "group": "A",
+   "id": "A03",
+   "title": "Finance_Evidence duplicate/missing required header and Research_Status missing column fail closed",
+   "result": "PASS",
+   "ms": 1
+  },
+  {
+   "group": "A",
+   "id": "A04",
+   "title": "Unexpected sheet binding (wrong names, same sheet twice) fails closed",
+   "result": "PASS",
+   "ms": 0
+  },
+  {
+   "group": "A",
+   "id": "A05",
+   "title": "Missing/invalid policy or deps fails closed before any sheet read",
+   "result": "PASS",
+   "ms": 4
+  },
+  {
+   "group": "A",
+   "id": "A06",
+   "title": "Provider missing/empty/unready: 0 claim, 0 writes, 0 HTTP, no exhausted-row maintenance drain",
+   "result": "PASS",
+   "ms": 3
+  },
+  {
+   "group": "A",
+   "id": "A07",
+   "title": "Recovery of durable intent first, while provider is unavailable: no discovery, no new claim",
+   "result": "PASS",
+   "ms": 10
+  },
+  {
+   "group": "A",
+   "id": "A08",
+   "title": "Valid producer-shaped row is claimed exactly once",
+   "result": "PASS",
+   "ms": 5
+  },
+  {
+   "group": "A",
+   "id": "A09",
+   "title": "Non-finance rows are left unchanged",
+   "result": "PASS",
+   "ms": 0
+  },
+  {
+   "group": "A",
+   "id": "A10:details missing symbol key",
+   "title": "Malformed producer row refused (DETAILS_SYMBOL_MISMATCH): row untouched, other valid row still processed",
+   "result": "PASS",
+   "ms": 2
+  },
+  {
+   "group": "A",
+   "id": "A10:details symbol mismatch",
+   "title": "Malformed producer row refused (DETAILS_SYMBOL_MISMATCH): row untouched, other valid row still processed",
+   "result": "PASS",
+   "ms": 2
+  },
+  {
+   "group": "A",
+   "id": "A10:details missing board",
+   "title": "Malformed producer row refused (DETAILS_BOARD_MISMATCH): row untouched, other valid row still processed",
+   "result": "PASS",
+   "ms": 4
+  },
+  {
+   "group": "A",
+   "id": "A10:board != exchange",
+   "title": "Malformed producer row refused (DETAILS_BOARD_MISMATCH): row untouched, other valid row still processed",
+   "result": "PASS",
+   "ms": 1
+  },
+  {
+   "group": "A",
+   "id": "A10:missing stage",
+   "title": "Malformed producer row refused (STAGE_INVALID): row untouched, other valid row still processed",
+   "result": "PASS",
+   "ms": 2
+  },
+  {
+   "group": "A",
+   "id": "A10:wrong stage",
+   "title": "Malformed producer row refused (STAGE_INVALID): row untouched, other valid row still processed",
+   "result": "PASS",
+   "ms": 1
+  },
+  {
+   "group": "A",
+   "id": "A10:verification VERIFIED",
+   "title": "Malformed producer row refused (VERIFICATION_INVALID): row untouched, other valid row still processed",
+   "result": "PASS",
+   "ms": 2
+  },
+  {
+   "group": "A",
+   "id": "A10:missing verification",
+   "title": "Malformed producer row refused (VERIFICATION_INVALID): row untouched, other valid row still processed",
+   "result": "PASS",
+   "ms": 2
+  },
+  {
+   "group": "A",
+   "id": "A10:missing asOf",
+   "title": "Malformed producer row refused (ASOF_INVALID): row untouched, other valid row still processed",
+   "result": "PASS",
+   "ms": 2
+  },
+  {
+   "group": "A",
+   "id": "A10:missing url",
+   "title": "Malformed producer row refused (URL_INVALID): row untouched, other valid row still processed",
+   "result": "PASS",
+   "ms": 1
+  },
+  {
+   "group": "A",
+   "id": "A10:http url",
+   "title": "Malformed producer row refused (URL_INVALID): row untouched, other valid row still processed",
+   "result": "PASS",
+   "ms": 1
+  },
+  {
+   "group": "A",
+   "id": "A10:missing attempts",
+   "title": "Malformed producer row refused (ATTEMPTS_INVALID): row untouched, other valid row still processed",
+   "result": "PASS",
+   "ms": 1
+  },
+  {
+   "group": "A",
+   "id": "A10:negative attempts",
+   "title": "Malformed producer row refused (ATTEMPTS_INVALID): row untouched, other valid row still processed",
+   "result": "PASS",
+   "ms": 1
+  },
+  {
+   "group": "A",
+   "id": "A10:fractional attempts",
+   "title": "Malformed producer row refused (ATTEMPTS_INVALID): row untouched, other valid row still processed",
+   "result": "PASS",
+   "ms": 1
+  },
+  {
+   "group": "A",
+   "id": "A10:string attempts",
+   "title": "Malformed producer row refused (ATTEMPTS_INVALID): row untouched, other valid row still processed",
+   "result": "PASS",
+   "ms": 1
+  },
+  {
+   "group": "A",
+   "id": "A10:negative medianVolume",
+   "title": "Malformed producer row refused (MEDIAN_VOLUME_INVALID): row untouched, other valid row still processed",
+   "result": "PASS",
+   "ms": 2
+  },
+  {
+   "group": "A",
+   "id": "A10:blank run",
+   "title": "Malformed producer row refused (RUN_INVALID): row untouched, other valid row still processed",
+   "result": "PASS",
+   "ms": 1
+  },
+  {
+   "group": "A",
+   "id": "A10:details not JSON",
+   "title": "Malformed producer row refused (DETAILS_NOT_JSON): row untouched, other valid row still processed",
+   "result": "PASS",
+   "ms": 1
+  },
+  {
+   "group": "A",
+   "id": "A10:details array",
+   "title": "Malformed producer row refused (DETAILS_NOT_OBJECT): row untouched, other valid row still processed",
+   "result": "PASS",
+   "ms": 1
+  },
+  {
+   "group": "A",
+   "id": "A10:details null",
+   "title": "Malformed producer row refused (DETAILS_NOT_OBJECT): row untouched, other valid row still processed",
+   "result": "PASS",
+   "ms": 1
+  },
+  {
+   "group": "A",
+   "id": "A10:scan_id pattern",
+   "title": "Malformed producer row refused (ID_PATTERN): row untouched, other valid row still processed",
+   "result": "PASS",
+   "ms": 1
+  },
+  {
+   "group": "A",
+   "id": "A10:scan_id date mismatch",
+   "title": "Malformed producer row refused (ID_DATE_MISMATCH): row untouched, other valid row still processed",
+   "result": "PASS",
+   "ms": 1
+  },
+  {
+   "group": "A",
+   "id": "A10:scan_id symbol mismatch",
+   "title": "Malformed producer row refused (ID_SYMBOL_MISMATCH): row untouched, other valid row still processed",
+   "result": "PASS",
+   "ms": 1
+  },
+  {
+   "group": "A",
+   "id": "A10:blank exchange",
+   "title": "Malformed producer row refused (EXCHANGE_BLANK): row untouched, other valid row still processed",
+   "result": "PASS",
+   "ms": 0
+  },
+  {
+   "group": "A",
+   "id": "A10:blank retrieved_at",
+   "title": "Malformed producer row refused (RETRIEVED_AT_BLANK): row untouched, other valid row still processed",
+   "result": "PASS",
+   "ms": 1
+  },
+  {
+   "group": "A",
+   "id": "A10:invalid trade_date",
+   "title": "Malformed producer row refused (TRADE_DATE_INVALID): row untouched, other valid row still processed",
+   "result": "PASS",
+   "ms": 1
+  },
+  {
+   "group": "A",
+   "id": "A10:QUEUED with leaseId",
+   "title": "Malformed producer row refused (QUEUED_WITH_LEASE): row untouched, other valid row still processed",
+   "result": "PASS",
+   "ms": 1
+  },
+  {
+   "group": "A",
+   "id": "A10:QUEUED with leaseUntil",
+   "title": "Malformed producer row refused (QUEUED_WITH_LEASE): row untouched, other valid row still processed",
+   "result": "PASS",
+   "ms": 1
+  },
+  {
+   "group": "A",
+   "id": "A10:negative retryAt",
+   "title": "Malformed producer row refused (RETRY_AT_INVALID): row untouched, other valid row still processed",
+   "result": "PASS",
+   "ms": 1
+  },
+  {
+   "group": "A",
+   "id": "A10:commit present on QUEUED",
+   "title": "Malformed producer row refused (COMMIT_STATE_INCONSISTENT): row untouched, other valid row still processed",
+   "result": "PASS",
+   "ms": 2
+  },
+  {
+   "group": "A",
+   "id": "A10:PROCESSING without lease",
+   "title": "Malformed producer row refused (PROCESSING_STATE_INVALID): row untouched, other valid row still processed",
+   "result": "PASS",
+   "ms": 2
+  },
+  {
+   "group": "A",
+   "id": "A10:PROCESSING with zero leaseUntil",
+   "title": "Malformed producer row refused (PROCESSING_STATE_INVALID): row untouched, other valid row still processed",
+   "result": "PASS",
+   "ms": 2
+  },
+  {
+   "group": "A",
+   "id": "A11",
+   "title": "TEST rows excluded only via explicit environment rule in PRODUCTION mode",
+   "result": "PASS",
+   "ms": 5
+  },
+  {
+   "group": "A",
+   "id": "A12a",
+   "title": "Duplicate scan_id among QUEUED rows: no claim of either, valid row proceeds",
+   "result": "PASS",
+   "ms": 1
+  },
+  {
+   "group": "A",
+   "id": "A12b",
+   "title": "Duplicate id against non-eligible rows (DONE finance row, non-finance row) still blocks the QUEUED row",
+   "result": "PASS",
+   "ms": 1
+  },
+  {
+   "group": "A",
+   "id": "A12c",
+   "title": "Duplicate id of a COMMIT_PENDING row blocks recovery fail-closed; nothing else is claimed",
+   "result": "PASS",
+   "ms": 1
+  },
+  {
+   "group": "A",
+   "id": "A13",
+   "title": "Producer provenance and unknown JSON keys preserved through claim and finish",
+   "result": "PASS",
+   "ms": 2
+  },
+  {
+   "group": "A",
+   "id": "A14a",
+   "title": "QUEUED retry timing: future retryAt not claimed, claimed once due",
+   "result": "PASS",
+   "ms": 2
+  },
+  {
+   "group": "A",
+   "id": "A14b",
+   "title": "PROCESSING: active lease not claimed; expired lease reclaimed with new lease",
+   "result": "PASS",
+   "ms": 0
+  },
+  {
+   "group": "A",
+   "id": "A14c",
+   "title": "NEEDS_REVIEW / DONE / FAILED rows are never claimed",
+   "result": "PASS",
+   "ms": 1
+  },
+  {
+   "group": "A",
+   "id": "A14d",
+   "title": "Exhausted row (attempts>=max) -> FAILED ATTEMPTS_EXHAUSTED via core claim, no HTTP",
+   "result": "PASS",
+   "ms": 0
+  },
+  {
+   "group": "A",
+   "id": "A14e",
+   "title": "Exhausted-row maintenance writes are bounded per step by explicit policy",
+   "result": "PASS",
+   "ms": 1
+  },
+  {
+   "group": "A",
+   "id": "A15a",
+   "title": "Stale finish: lease expires during resolve -> STALE, row stays PROCESSING, no journal/evidence/receipt",
+   "result": "PASS",
+   "ms": 1
+  },
+  {
+   "group": "A",
+   "id": "A15b",
+   "title": "Stale finish: another worker reclaimed and completed during resolve -> first finish is STALE, no overwrite",
+   "result": "PASS",
+   "ms": 4
+  },
+  {
+   "group": "A",
+   "id": "A16a",
+   "title": "Lock busy at start: LOCK_BUSY, 0 writes/http/provider calls",
+   "result": "PASS",
+   "ms": 0
+  },
+  {
+   "group": "A",
+   "id": "A16b",
+   "title": "Lock lost between claim and finish: FINISH_LOCK_BUSY, returned status null equals readback PROCESSING, later reclaimed",
+   "result": "PASS",
+   "ms": 2
+  },
+  {
+   "group": "A",
+   "id": "A17",
+   "title": "Explicit coverage policy (SYMBOL_SET): uncovered rows skipped without attempt consumption or drain",
+   "result": "PASS",
+   "ms": 2
+  },
+  {
+   "group": "B",
+   "id": "B01",
+   "title": "FOUND -> bounded discovery -> PENDING evidence -> receipt -> NEEDS_REVIEW; no VERIFIED, no financial fields",
+   "result": "PASS",
+   "ms": 1
+  },
+  {
+   "group": "B",
+   "id": "B02",
+   "title": "Authoritative NOT_FOUND -> existing missing path (NEEDS_REVIEW/NO_DOCUMENT) with deterministic receipt, 0 http, no invented document",
+   "result": "PASS",
+   "ms": 1
+  },
+  {
+   "group": "B",
+   "id": "B03",
+   "title": "Provider throws after claim: one attempt consumed, QUEUED w/ retry, no journal/evidence/receipt, no COMMIT_PENDING ever written",
+   "result": "PASS",
+   "ms": 1
+  },
+  {
+   "group": "B",
+   "id": "B04:UNAVAILABLE type",
+   "title": "Invalid/UNAVAILABLE provider outcome (PROVIDER_UNAVAILABLE) is not converted to missing: attempt consumed, no journal",
+   "result": "PASS",
+   "ms": 1
+  },
+  {
+   "group": "B",
+   "id": "B04:undefined outcome",
+   "title": "Invalid/UNAVAILABLE provider outcome (OUTCOME_INVALID) is not converted to missing: attempt consumed, no journal",
+   "result": "PASS",
+   "ms": 0
+  },
+  {
+   "group": "B",
+   "id": "B04:string outcome",
+   "title": "Invalid/UNAVAILABLE provider outcome (OUTCOME_INVALID) is not converted to missing: attempt consumed, no journal",
+   "result": "PASS",
+   "ms": 0
+  },
+  {
+   "group": "B",
+   "id": "B04:unknown type",
+   "title": "Invalid/UNAVAILABLE provider outcome (OUTCOME_TYPE_UNKNOWN) is not converted to missing: attempt consumed, no journal",
+   "result": "PASS",
+   "ms": 0
+  },
+  {
+   "group": "B",
+   "id": "B04:wrong issuer",
+   "title": "Invalid/UNAVAILABLE provider outcome (ISSUER_MISMATCH) is not converted to missing: attempt consumed, no journal",
+   "result": "PASS",
+   "ms": 0
+  },
+  {
+   "group": "B",
+   "id": "B04:domain mismatch",
+   "title": "Invalid/UNAVAILABLE provider outcome (DOMAIN_NOT_ALLOWED) is not converted to missing: attempt consumed, no journal",
+   "result": "PASS",
+   "ms": 1
+  },
+  {
+   "group": "B",
+   "id": "B04:non-https url",
+   "title": "Invalid/UNAVAILABLE provider outcome (DOMAIN_NOT_ALLOWED) is not converted to missing: attempt consumed, no journal",
+   "result": "PASS",
+   "ms": 0
+  },
+  {
+   "group": "B",
+   "id": "B04:url with whitespace",
+   "title": "Invalid/UNAVAILABLE provider outcome (DOMAIN_NOT_ALLOWED) is not converted to missing: attempt consumed, no journal",
+   "result": "PASS",
+   "ms": 0
+  },
+  {
+   "group": "B",
+   "id": "B04:host not canonical (uppercase)",
+   "title": "Invalid/UNAVAILABLE provider outcome (URL_NOT_CANONICAL) is not converted to missing: attempt consumed, no journal",
+   "result": "PASS",
+   "ms": 0
+  },
+  {
+   "group": "B",
+   "id": "B04:source not VERIFIED",
+   "title": "Invalid/UNAVAILABLE provider outcome (SOURCE_NOT_VERIFIED) is not converted to missing: attempt consumed, no journal",
+   "result": "PASS",
+   "ms": 1
+  },
+  {
+   "group": "B",
+   "id": "B04:provenance missing",
+   "title": "Invalid/UNAVAILABLE provider outcome (PROVENANCE_INVALID) is not converted to missing: attempt consumed, no journal",
+   "result": "PASS",
+   "ms": 0
+  },
+  {
+   "group": "B",
+   "id": "B04:provenance wrong registry",
+   "title": "Invalid/UNAVAILABLE provider outcome (PROVENANCE_INVALID) is not converted to missing: attempt consumed, no journal",
+   "result": "PASS",
+   "ms": 0
+  },
+  {
+   "group": "B",
+   "id": "B04:NOT_FOUND not authoritative",
+   "title": "Invalid/UNAVAILABLE provider outcome (NOT_FOUND_NOT_AUTHORITATIVE) is not converted to missing: attempt consumed, no journal",
+   "result": "PASS",
+   "ms": 0
+  },
+  {
+   "group": "B",
+   "id": "B04:NOT_FOUND registry mismatch",
+   "title": "Invalid/UNAVAILABLE provider outcome (NOT_FOUND_NOT_AUTHORITATIVE) is not converted to missing: attempt consumed, no journal",
+   "result": "PASS",
+   "ms": 0
+  },
+  {
+   "group": "B",
+   "id": "B04:NOT_FOUND policy blank",
+   "title": "Invalid/UNAVAILABLE provider outcome (NOT_FOUND_NOT_AUTHORITATIVE) is not converted to missing: attempt consumed, no journal",
+   "result": "PASS",
+   "ms": 1
+  },
+  {
+   "group": "B",
+   "id": "B05",
+   "title": "UNAVAILABLE until maxAttempts: QUEUED then FAILED, afterwards IDLE with 0 HTTP",
+   "result": "PASS",
+   "ms": 0
+  },
+  {
+   "group": "B",
+   "id": "B06",
+   "title": "Provider throws after lease expiry: STALE, no stale write",
+   "result": "PASS",
+   "ms": 0
+  },
+  {
+   "group": "B",
+   "id": "B07a",
+   "title": "Discovery 503 keeps baseline semantics: journaled transient (QUEUED), receipt status QUEUED, http_attempts=1",
+   "result": "PASS",
+   "ms": 1
+  },
+  {
+   "group": "B",
+   "id": "B07b",
+   "title": "Discovery 404 (non-transient) -> NEEDS_REVIEW with receipt",
+   "result": "PASS",
+   "ms": 0
+  },
+  {
+   "group": "B",
+   "id": "B08",
+   "title": "readPage throws: journaled transient (baseline semantics), http_attempts counts the attempted call",
+   "result": "PASS",
+   "ms": 1
+  },
+  {
+   "group": "B",
+   "id": "B09",
+   "title": "FOUND but no eligible link -> NEEDS_REVIEW/NO_DOCUMENT, receipt count 0 with IR source_url",
+   "result": "PASS",
+   "ms": 2
+  },
+  {
+   "group": "B",
+   "id": "B10",
+   "title": "No VERIFIED/DONE ever produced; no issuer dependence (arbitrary synthetic symbols)",
+   "result": "PASS",
+   "ms": 6
+  },
+  {
+   "group": "B",
+   "id": "B11",
+   "title": "HTTP and provider resolve run outside the lock; no nested lock; every write under lock",
+   "result": "PASS",
+   "ms": 2
+  },
+  {
+   "group": "C",
+   "id": "C01",
+   "title": "H changed by an authorized writer between claim and finish: new literal preserved, A:F unchanged",
+   "result": "PASS",
+   "ms": 1
+  },
+  {
+   "group": "C",
+   "id": "C02",
+   "title": "H formula preserved exactly (getFormula text) through claim and finish; formula swapped mid-flight is preserved too",
+   "result": "PASS",
+   "ms": 2
+  },
+  {
+   "group": "C",
+   "id": "C03",
+   "title": "H numeric literal keeps its type; H blank stays blank",
+   "result": "PASS",
+   "ms": 2
+  },
+  {
+   "group": "C",
+   "id": "C04a",
+   "title": "Row moved between claim and finish: exact ID re-found, moved row updated, neighbour untouched",
+   "result": "PASS",
+   "ms": 1
+  },
+  {
+   "group": "C",
+   "id": "C04b",
+   "title": "Stale row object (index carried across lock release) writes to the fresh physical row, never the old index",
+   "result": "PASS",
+   "ms": 0
+  },
+  {
+   "group": "C",
+   "id": "C05",
+   "title": "Only G and I of the target row change; every other cell (incl. H) is identical",
+   "result": "PASS",
+   "ms": 2
+  },
+  {
+   "group": "C",
+   "id": "C06",
+   "title": "Every Market_Scan write is exactly one G:I setValues call (1x3 at column 7)",
+   "result": "PASS",
+   "ms": 1
+  },
+  {
+   "group": "C",
+   "id": "C07",
+   "title": "Formula-like literal in H: row masked (no claim) and direct write refused before mutation",
+   "result": "PASS",
+   "ms": 3
+  },
+  {
+   "group": "C",
+   "id": "C08",
+   "title": "Uncertain write/flush on claim: typed WRITE_UNCERTAIN, no blind retry, next steps converge",
+   "result": "PASS",
+   "ms": 4
+  },
+  {
+   "group": "C",
+   "id": "C08b",
+   "title": "Flush fault: during recovery lock = ERROR with 0 writes; right after claim write = WRITE_UNCERTAIN, lease expires, row reclaimed",
+   "result": "PASS",
+   "ms": 2
+  },
+  {
+   "group": "C",
+   "id": "C09",
+   "title": "Write precondition: state changed since read -> refused, zero mutation",
+   "result": "PASS",
+   "ms": 0
+  },
+  {
+   "group": "C",
+   "id": "C10",
+   "title": "Write refuses non-unique scan_id",
+   "result": "PASS",
+   "ms": 0
+  },
+  {
+   "group": "C",
+   "id": "C11a",
+   "title": "Lock participation must be attested (synthetic offline attestation is NOT live evidence)",
+   "result": "PASS",
+   "ms": 0
+  },
+  {
+   "group": "C",
+   "id": "C11b",
+   "title": "Unlocked external writer changing the row mid-flight is detected at finish (status/lease changed -> STALE, no overwrite)",
+   "result": "PASS",
+   "ms": 1
+  },
+  {
+   "group": "D",
+   "id": "D01",
+   "title": "Finance_Evidence reordered headers + extra columns + legacy rows preserved; no financial fields written",
+   "result": "PASS",
+   "ms": 1
+  },
+  {
+   "group": "D",
+   "id": "D02",
+   "title": "S1 discovers U -> external authorized upgrade to VERIFIED -> S2 discovers U: 1 unchanged VERIFIED evidence, 2 exact receipts, S2 stays NEEDS_REVIEW (not DONE)",
+   "result": "PASS",
+   "ms": 1
+  },
+  {
+   "group": "D",
+   "id": "D03",
+   "title": "S3 incompatible identity pre-journal -> 0 journal/evidence/receipt writes, transient policy applied, S4 can still claim when eligible",
+   "result": "PASS",
+   "ms": 2
+  },
+  {
+   "group": "D",
+   "id": "D04",
+   "title": "Pre-journal refusal reaches maxAttempts -> FAILED with 0 journal/evidence/receipt",
+   "result": "PASS",
+   "ms": 0
+  },
+  {
+   "group": "D",
+   "id": "D05",
+   "title": "Legacy ID with documented mapping pattern is reused unambiguously; unmapped legacy ID fails pre-journal",
+   "result": "PASS",
+   "ms": 2
+  },
+  {
+   "group": "D",
+   "id": "D06",
+   "title": "Multiple/ambiguous identities, unsupported status, and whitespace-ambiguous encoding fail closed pre-journal",
+   "result": "PASS",
+   "ms": 3
+  },
+  {
+   "group": "D",
+   "id": "D07",
+   "title": "Canonical URL preserves meaningful query parameters (distinct query params = distinct discovery_id, no broad equivalence)",
+   "result": "PASS",
+   "ms": 1
+  },
+  {
+   "group": "D",
+   "id": "D08",
+   "title": "Journal size exceeding maxJournalChars is refused pre-journal (no COMMIT_PENDING written)",
+   "result": "PASS",
+   "ms": 1
+  },
+  {
+   "group": "E",
+   "id": "E01",
+   "title": "Receipt full 6-column equality and canonical JSON envelope verified",
+   "result": "PASS",
+   "ms": 1
+  },
+  {
+   "group": "E",
+   "id": "E02",
+   "title": "Two leases for same job: older lease receipt is unrelated, new lease writes its own distinct receipt",
+   "result": "PASS",
+   "ms": 1
+  },
+  {
+   "group": "E",
+   "id": "E03",
+   "title": "Unrelated legacy receipts in Research_Status are ignored and preserved untouched",
+   "result": "PASS",
+   "ms": 2
+  },
+  {
+   "group": "E",
+   "id": "E04",
+   "title": "Duplicate, conflicting, malformed, or unsupported-version new-type receipt envelopes fail closed during recovery",
+   "result": "PASS",
+   "ms": 6
+  },
+  {
+   "group": "E",
+   "id": "E05",
+   "title": "Journal at 23:59 VN -> fault after receipt insertion -> replay next day (00:05 VN): 1 receipt, original day preserved, no clock drift",
+   "result": "PASS",
+   "ms": 1
+  },
+  {
+   "group": "E",
+   "id": "E06",
+   "title": "Journal at 23:59 VN -> fault BEFORE receipt insertion -> replay next day still uses journaled day 2026-01-02",
+   "result": "PASS",
+   "ms": 3
+  },
+  {
+   "group": "E",
+   "id": "E07",
+   "title": "HTTP attempt counts: 0 for NOT_FOUND, 1 for 1-page, 2 for 2-page directory->article; unavailable counter blocks journal",
+   "result": "PASS",
+   "ms": 2
+  },
+  {
+   "group": "E",
+   "id": "E08",
+   "title": "Authoritative NOT_FOUND uses explicit blank source_url (never market_scan URL) and http_attempts=0",
+   "result": "PASS",
+   "ms": 0
+  },
+  {
+   "group": "E",
+   "id": "E09",
+   "title": "DEFECT-03 regression: safe provenance.ref preserved across crash+replay and 0-link discovery; unsafe/oversized ref rejected; no raw provider secrets leaked",
+   "result": "PASS",
+   "ms": 3
+  },
+  {
+   "group": "F",
+   "id": "F01",
+   "title": "Faults on journal write (THROW_BEFORE, THROW_AFTER, DROP) and journal flush converge cleanly",
+   "result": "PASS",
+   "ms": 6
+  },
+  {
+   "group": "F",
+   "id": "F02",
+   "title": "Faults on Finance_Evidence insert (THROW_BEFORE, THROW_AFTER, DROP) and flush converge with 0 duplicate evidence",
+   "result": "PASS",
+   "ms": 7
+  },
+  {
+   "group": "F",
+   "id": "F03",
+   "title": "Faults on Research_Status receipt insert (THROW_BEFORE, THROW_AFTER, DROP) and flush converge with 1 receipt",
+   "result": "PASS",
+   "ms": 6
+  },
+  {
+   "group": "F",
+   "id": "F04",
+   "title": "Faults on final Market_Scan status write (THROW_BEFORE, THROW_AFTER, DROP) and flush converge cleanly",
+   "result": "PASS",
+   "ms": 10
+  },
+  {
+   "group": "F",
+   "id": "F05",
+   "title": "Blocked recovery fails closed WITHOUT deleting or overwriting COMMIT_PENDING, and blocks claiming other jobs",
+   "result": "PASS",
+   "ms": 2
+  },
+  {
+   "group": "F",
+   "id": "F06",
+   "title": "Corrupted evidence verification_status during recovery fails closed with COMMIT_EVIDENCE_STATUS_UNSUPPORTED",
+   "result": "PASS",
+   "ms": 1
+  },
+  {
+   "group": "F",
+   "id": "F07",
+   "title": "Returned status always matches actual committed readback for pre-journal conflict, lock busy, and normal finish",
+   "result": "PASS",
+   "ms": 1
+  },
+  {
+   "group": "F",
+   "id": "F08",
+   "title": "No stale commit after recovery: replay uses exact durable plan, never re-runs discovery even if IR page changes",
+   "result": "PASS",
+   "ms": 1
+  },
+  {
+   "group": "F",
+   "id": "F09",
+   "title": "DEFECT-01 regression: claim recovery fence prevents claiming ahead of interleaved COMMIT_PENDING (both valid and blocked), zero nested lock",
+   "result": "PASS",
+   "ms": 2
+  },
+  {
+   "group": "F",
+   "id": "F10",
+   "title": "DEFECT-02 regression: runtimeBudgetMs enforced before claim, before HTTP calls, and never aborts an in-flight commit",
+   "result": "PASS",
+   "ms": 4
+  },
+  {
+   "group": "G",
+   "id": "G01",
+   "title": "Pinned baseline BIntegrationSandbox.core.gs is byte-identical to approved SHA-256",
+   "result": "PASS",
+   "ms": 0
+  },
+  {
+   "group": "G",
+   "id": "G02",
+   "title": "Core regression: daB1Queue_ claim/finish/deferAttempt/retry/exhaustion/verified-DONE unchanged",
+   "result": "PASS",
+   "ms": 1
+  },
+  {
+   "group": "G",
+   "id": "G03",
+   "title": "Core regression: daB4Documents_ bounded HTML discovery (directory + 1 article, exclude CBTT/annual, LINK_LABEL_ONLY scope)",
+   "result": "PASS",
+   "ms": 0
+  },
+  {
+   "group": "G",
+   "id": "G04",
+   "title": "Core regression: daB2Allowed_ HTTPS domain allowlist checks",
+   "result": "PASS",
+   "ms": 0
+  },
+  {
+   "group": "G",
+   "id": "G05",
+   "title": "Baseline daB2Step_ characterization: resolver throw STILL creates COMMIT_PENDING in baseline (proving why R02 adapter clears staged)",
+   "result": "PASS",
+   "ms": 1
+  },
+  {
+   "group": "G",
+   "id": "G06",
+   "title": "Pure-JS daG2B1Sha256Hex_ matches Node crypto SHA-256 on empty, ASCII, and UTF-8 Vietnamese vectors",
+   "result": "PASS",
+   "ms": 1
+  },
+  {
+   "group": "G",
+   "id": "G07",
+   "title": "Static safety: G2B1Adapter.gs has no GAS globals, no real tickers/URLs, no OCR/B.5/triggers",
+   "result": "PASS",
+   "ms": 2
+  }
+ ]
+}

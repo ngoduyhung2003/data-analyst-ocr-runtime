@@ -1,0 +1,11 @@
+Traceback (most recent call last):
+  File "/workspace/scratch/f1762bc30567/preflight/../pdfium-candidate/deploy/page_ocr.py", line 90, in <module>
+    main(sys.argv[1],int(sys.argv[2]),sys.argv[3])
+    ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/f1762bc30567/preflight/../pdfium-candidate/deploy/page_ocr.py", line 81, in main
+    if tsv.stat().st_size>MAX_TSV: raise ValueError('TSV_LIMIT')
+       ~~~~~~~~^^
+  File "/usr/lib/python3.13/pathlib/_local.py", line 517, in stat
+    return os.stat(self, follow_symlinks=follow_symlinks)
+           ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/workspace/scratch/f1762bc30567/preflight/diagnostic/ocr.tsv'

@@ -1,0 +1,19 @@
+{
+  "regression": {
+    "rc": 0,
+    "ran_count": 25,
+    "passed": true,
+    "start": "2026-12-01T12:50:33.535352+00:00",
+    "end": "2026-12-01T12:50:35.850678+00:00",
+    "duration_s": 2.315
+  },
+  "diagnostics": {
+    "ran": true,
+    "rc": 0,
+    "start": "2026-12-01T12:50:35.851603+00:00",
+    "end": "2026-12-01T12:50:41.642020+00:00",
+    "duration_s": 5.79,
+    "latest_md_copied": true,
+    "latest_json_copied": true
+  }
+}

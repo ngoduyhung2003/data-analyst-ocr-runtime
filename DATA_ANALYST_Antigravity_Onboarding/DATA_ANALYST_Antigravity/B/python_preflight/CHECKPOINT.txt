@@ -1,0 +1,18 @@
+2026-11-29 (Vietnam) — PARTIAL, LIVE remains blocked.
+
+The restored handoff matches 20/20 SHA-256 entries. The source PDF was retrieved from the checkpoint Drive ID and independently matched 42856038 bytes and the admitted SHA-256. Unchanged deployment sources were used. Linux x86-64 CPython 3.13.5, non-root uid 1000, fresh venv. Installed artifacts matched the local runtime; the wheel hashes and portable Python lock are for evidence/reproduction only. The Dockerfile still installs its original requirements, so this lock does not imply target image reproducibility. The PDFium wheel has license notices in dist-info. Python audit queried all 16 runtime package/version pairs, with zero findings in PyPI's advisory data at scan time. This excludes embedded native components and the OS.
+
+Security 46/46. HTTP 26/26. Three native version assertions, 8/8 PENDING target cells, VERIFIED = 0. Three JSON and TSV readbacks and ACK after durable local readback. First HTTP run failed because the isolated TESSDATA_PREFIX lacked configs/tsv. Restored shipped configs and reran unchanged test and runtime. These results are for local Tesseract 5.5.0. Peak sampled process-tree RSS is 266536 KiB and is not a cgroup measurement.
+
+CVE-2026-3308 is specific to MuPDF, which is absent from the candidate runtime and resolved package set. Pillow's TIFF/EXIF decode issue CVE-2026-128066 is fixed in installed 13.0.0; page_ocr.py converts a PDFium bitmap to PIL and writes PNG, with no Pillow decoding of PDF attachments. PDFium parser and renderer remain active on the digest-admitted PDF. Upstream records the 8146 to 8149 bump and fixes in the earlier bump, but the wheel version.json has a null source commit hash. Exact patch mapping for CVE-2026-121113/121166/121179 and complete bundled native audit are open.
+
+Debian marks bookworm Tesseract 5.3.0-2 vulnerable. The runtime invokes Tesseract only on a locally rendered PNG and loads vie+eng from configured TESSDATA_PREFIX, so a submitted PDF cannot directly choose or supply a crafted traineddata file as required for CVE-2026-88054 and CVE-2026-119340. This is input-path scoping only. The remaining Tesseract/OS findings and exact target model provenance have not been cleared. Target image digest was observed but package installation from apt remains unpinned and no full image/OS audit was performed. License inventory captures available wheel metadata and notices; final image license obligations remain open.
+
+Sources:
+https://github.com/pypdfium2-team/pypdfium2/releases/tag/5.15.2
+https://pypdfium2-team.github.io/pypdfium2/changelog.html
+https://security-tracker.debian.org/tracker/source-package/tesseract
+https://github.com/tesseract-ocr/tesseract/security/advisories/GHSA-f6h7-cqr4-6fx4
+https://github.com/advisories/GHSA-wqgw-9xfh-qf2g
+
+No deployment, repo, service, cloud build, or production changes.

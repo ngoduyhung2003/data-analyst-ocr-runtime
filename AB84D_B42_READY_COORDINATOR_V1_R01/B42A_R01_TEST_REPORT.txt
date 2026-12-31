@@ -1,0 +1,129 @@
+=== B4.2a-R01 TARGETED SUITE (25 TESTS) ===
+COMMAND: python -B -X dev -m unittest test_ready_only_coordinator -v
+EXIT_CODE: 0
+
+test_01_happy_path_two_process_dual_to_role_handoff (test_ready_only_coordinator.TestReadyOnlyCoordinator.test_01_happy_path_two_process_dual_to_role_handoff) ... ok
+test_02_halt_preserved_and_live_local_slot_untouched (test_ready_only_coordinator.TestReadyOnlyCoordinator.test_02_halt_preserved_and_live_local_slot_untouched) ... ok
+test_03_halt_missing_wrong_hash_wrong_reason_or_staging_blocked (test_ready_only_coordinator.TestReadyOnlyCoordinator.test_03_halt_missing_wrong_hash_wrong_reason_or_staging_blocked) ... ok
+test_04_halt_modified_mid_session_fails_closed (test_ready_only_coordinator.TestReadyOnlyCoordinator.test_04_halt_modified_mid_session_fails_closed) ... ok
+test_05_unexpired_legacy_permit_blocked (test_ready_only_coordinator.TestReadyOnlyCoordinator.test_05_unexpired_legacy_permit_blocked) ... ok
+test_06_active_slot_or_pending_job_blocked (test_ready_only_coordinator.TestReadyOnlyCoordinator.test_06_active_slot_or_pending_job_blocked) ... ok
+test_07_lock_busy_invalid_or_missing_blocked (test_ready_only_coordinator.TestReadyOnlyCoordinator.test_07_lock_busy_invalid_or_missing_blocked) ... ok
+test_08_watcher_not_ready_or_wrong_identity_blocked (test_ready_only_coordinator.TestReadyOnlyCoordinator.test_08_watcher_not_ready_or_wrong_identity_blocked) ... ok
+test_09_stale_or_forged_ready_file_blocked (test_ready_only_coordinator.TestReadyOnlyCoordinator.test_09_stale_or_forged_ready_file_blocked) ... ok
+test_10_timeout_bounds_and_shutdown_timeout_enforced (test_ready_only_coordinator.TestReadyOnlyCoordinator.test_10_timeout_bounds_and_shutdown_timeout_enforced) ... ok
+test_11_crash_interrupted_session_rejected_on_restart (test_ready_only_coordinator.TestReadyOnlyCoordinator.test_11_crash_interrupted_session_rejected_on_restart) ... ok
+test_12_authority_db_wrong_identity_or_terminal_blocked (test_ready_only_coordinator.TestReadyOnlyCoordinator.test_12_authority_db_wrong_identity_or_terminal_blocked) ... ok
+test_13_no_network_post_or_ai_dispatch_paths (test_ready_only_coordinator.TestReadyOnlyCoordinator.test_13_no_network_post_or_ai_dispatch_paths) ... ok
+test_14_baseline_r03_integrity_unmodified (test_ready_only_coordinator.TestReadyOnlyCoordinator.test_14_baseline_r03_integrity_unmodified) ... ok
+test_15_real_legacy_workspace_blocked_by_default (test_ready_only_coordinator.TestReadyOnlyCoordinator.test_15_real_legacy_workspace_blocked_by_default) ... ok
+test_16_e01_missing_bad_schema_or_mutated_legacy_permit_blocked (test_ready_only_coordinator.TestReadyOnlyCoordinator.test_16_e01_missing_bad_schema_or_mutated_legacy_permit_blocked) ... ok
+test_17_e02_watcher_exited_before_stop_or_hold_exhausted_rejected (test_ready_only_coordinator.TestReadyOnlyCoordinator.test_17_e02_watcher_exited_before_stop_or_hold_exhausted_rejected) ... ok
+test_18_e03_single_monotonic_deadline_and_unverified_cleanup (test_ready_only_coordinator.TestReadyOnlyCoordinator.test_18_e03_single_monotonic_deadline_and_unverified_cleanup) ... ok
+test_19_e04_post_shutdown_halt_tamper_persists_halt_reconcile (test_ready_only_coordinator.TestReadyOnlyCoordinator.test_19_e04_post_shutdown_halt_tamper_persists_halt_reconcile) ... ok
+test_20_e05_single_use_admission_stale_receipts_and_pre_lease_crash (test_ready_only_coordinator.TestReadyOnlyCoordinator.test_20_e05_single_use_admission_stale_receipts_and_pre_lease_crash) ... ok
+test_21_hardening_package_manifest_verification (test_ready_only_coordinator.TestReadyOnlyCoordinator.test_21_hardening_package_manifest_verification) ... ok
+test_22_hardening_lock_identity_and_error_classification (test_ready_only_coordinator.TestReadyOnlyCoordinator.test_22_hardening_lock_identity_and_error_classification) ... ok
+test_23_hardening_child_boundary_canary_and_platform_status (test_ready_only_coordinator.TestReadyOnlyCoordinator.test_23_hardening_child_boundary_canary_and_platform_status) ... ok
+test_24_hardening_operational_entrypoint_no_test_hooks (test_ready_only_coordinator.TestReadyOnlyCoordinator.test_24_hardening_operational_entrypoint_no_test_hooks) ... ok
+test_25_b42a_v1_baseline_preserved_unmodified (test_ready_only_coordinator.TestReadyOnlyCoordinator.test_25_b42a_v1_baseline_preserved_unmodified) ... ok
+
+----------------------------------------------------------------------
+Ran 25 tests in 20.826s
+
+OK
+
+=== R03 REGRESSION SUITE (62 TESTS) ===
+COMMAND: python -B -X dev -m unittest test_unified_live_candidate test_sidecar_permit_candidate test_live_publisher_candidate test_windows_sidecar_probe test_cutover_lock_gate -v
+EXIT_CODE: 0
+
+test_f01_manifest_rejects_secret_and_real_adapter (test_unified_live_candidate.UnifiedCandidateTests.test_f01_manifest_rejects_secret_and_real_adapter) ... ok
+test_f01_two_processes_open_existing_db_and_reject_mismatches (test_unified_live_candidate.UnifiedCandidateTests.test_f01_two_processes_open_existing_db_and_reject_mismatches) ... ok
+test_f02_f06_full_two_step_A_to_B_and_unmetered_egress_denied (test_unified_live_candidate.UnifiedCandidateTests.test_f02_f06_full_two_step_A_to_B_and_unmetered_egress_denied) ... ok
+test_f02_fault_hard_exit_after_dispatch_before_receipt (test_unified_live_candidate.UnifiedCandidateTests.test_f02_fault_hard_exit_after_dispatch_before_receipt) ... ok
+test_f02_fault_hard_exit_after_issue_post_before_receipt (test_unified_live_candidate.UnifiedCandidateTests.test_f02_fault_hard_exit_after_issue_post_before_receipt) ... ok
+test_f02_fault_hard_exit_after_result_post_before_receipt (test_unified_live_candidate.UnifiedCandidateTests.test_f02_fault_hard_exit_after_result_post_before_receipt) ... ok
+test_f08_fault_hard_exit_after_cleanup_before_release_commit (test_unified_live_candidate.UnifiedCandidateTests.test_f08_fault_hard_exit_after_cleanup_before_release_commit) ... ok
+test_f08_stale_A_artifacts_and_late_write_refusal (test_unified_live_candidate.UnifiedCandidateTests.test_f08_stale_A_artifacts_and_late_write_refusal) ... ok
+test_p01_legal_edge_chain_without_evidence_and_fake_evidence_rejected (test_unified_live_candidate.UnifiedCandidateTests.test_p01_legal_edge_chain_without_evidence_and_fake_evidence_rejected) ... ok
+test_p02_once_only_post_consumption_wrong_body_target_and_receipt (test_unified_live_candidate.UnifiedCandidateTests.test_p02_once_only_post_consumption_wrong_body_target_and_receipt) ... ok
+test_p03_ready_diagnostic_vs_two_process_sustained_ready_handshake (test_unified_live_candidate.UnifiedCandidateTests.test_p03_ready_diagnostic_vs_two_process_sustained_ready_handshake) ... ok
+test_q01_direct_issue_receipt_without_journal_and_without_readback_rejected (test_unified_live_candidate.UnifiedCandidateTests.test_q01_direct_issue_receipt_without_journal_and_without_readback_rejected) ... ok
+test_q01_result_receipt_without_journal_or_readback_rejected (test_unified_live_candidate.UnifiedCandidateTests.test_q01_result_receipt_without_journal_or_readback_rejected) ... ok
+test_r01_fault_hard_exit_after_result_confirmed_before_cleanup_halts_on_reopen (test_unified_live_candidate.UnifiedCandidateTests.test_r01_fault_hard_exit_after_result_confirmed_before_cleanup_halts_on_reopen)
+R01 fix proof: hard exit at RESULT_CONFIRMED before cleanup MUST ... ok
+test_r02_r06_live_consent_guards_and_cross_db_replay (test_unified_live_candidate.UnifiedCandidateTests.test_r02_r06_live_consent_guards_and_cross_db_replay) ... ok
+test_r03_reject_phase_skip_wrong_role_and_arbitrary_update (test_unified_live_candidate.UnifiedCandidateTests.test_r03_reject_phase_skip_wrong_role_and_arbitrary_update) ... ok
+test_r04_f04_canonical_lock_store_binding_and_one_sided_handoff (test_unified_live_candidate.UnifiedCandidateTests.test_r04_f04_canonical_lock_store_binding_and_one_sided_handoff) ... ok
+test_r05_f06_transport_gates_revoke_journal_and_digest_recheck (test_unified_live_candidate.UnifiedCandidateTests.test_r05_f06_transport_gates_revoke_journal_and_digest_recheck) ... ok
+test_B_first (test_sidecar_permit_candidate.PermitTests.test_B_first) ... ok
+test_changed_claim (test_sidecar_permit_candidate.PermitTests.test_changed_claim) ... ok
+test_confirm_rehearsal_only (test_sidecar_permit_candidate.PermitTests.test_confirm_rehearsal_only) ... ok
+test_context_exact (test_sidecar_permit_candidate.PermitTests.test_context_exact) ... ok
+test_context_missing (test_sidecar_permit_candidate.PermitTests.test_context_missing) ... ok
+test_context_missing_agentapi (test_sidecar_permit_candidate.PermitTests.test_context_missing_agentapi) ... ok
+test_cross_process_reservation (test_sidecar_permit_candidate.PermitTests.test_cross_process_reservation) ... ok
+test_expiry (test_sidecar_permit_candidate.PermitTests.test_expiry) ... ok
+test_live_receipt_rejected (test_sidecar_permit_candidate.PermitTests.test_live_receipt_rejected) ... ok
+test_missing_inbox (test_sidecar_permit_candidate.PermitTests.test_missing_inbox) ... ok
+test_missing_stop (test_sidecar_permit_candidate.PermitTests.test_missing_stop) ... ok
+test_publisher_gate_handoff (test_sidecar_permit_candidate.PermitTests.test_publisher_gate_handoff) ... ok
+test_recreate_denied (test_sidecar_permit_candidate.PermitTests.test_recreate_denied) ... ok
+test_restart_after_reservation (test_sidecar_permit_candidate.PermitTests.test_restart_after_reservation) ... ok
+test_revoke (test_sidecar_permit_candidate.PermitTests.test_revoke) ... ok
+test_role_locks (test_sidecar_permit_candidate.PermitTests.test_role_locks) ... ok
+test_stop_verification (test_sidecar_permit_candidate.PermitTests.test_stop_verification) ... ok
+test_wrong_confirmation (test_sidecar_permit_candidate.PermitTests.test_wrong_confirmation) ... ok
+test_wrong_task (test_sidecar_permit_candidate.PermitTests.test_wrong_task) ... ok
+test_B_first (test_live_publisher_candidate.LivePublisherTests.test_B_first) ... ok
+test_checkpoint_changed (test_live_publisher_candidate.LivePublisherTests.test_checkpoint_changed) ... ok
+test_comment_edited (test_live_publisher_candidate.LivePublisherTests.test_comment_edited) ... ok
+test_default_live_disabled (test_live_publisher_candidate.LivePublisherTests.test_default_live_disabled) ... ok
+test_expired (test_live_publisher_candidate.LivePublisherTests.test_expired) ... ok
+test_gate_denied (test_live_publisher_candidate.LivePublisherTests.test_gate_denied) ... ok
+test_issue_exact_and_readback (test_live_publisher_candidate.LivePublisherTests.test_issue_exact_and_readback) ... ok
+test_missing_stop (test_live_publisher_candidate.LivePublisherTests.test_missing_stop) ... ok
+test_pagination (test_live_publisher_candidate.LivePublisherTests.test_pagination) ... ok
+test_result_retained (test_live_publisher_candidate.LivePublisherTests.test_result_retained) ... ok
+test_result_uncertain (test_live_publisher_candidate.LivePublisherTests.test_result_uncertain) ... ok
+test_reused_journal (test_live_publisher_candidate.LivePublisherTests.test_reused_journal) ... ok
+test_uncertain_issue (test_live_publisher_candidate.LivePublisherTests.test_uncertain_issue) ... ok
+test_wrong_readback (test_live_publisher_candidate.LivePublisherTests.test_wrong_readback) ... ok
+test_bad_args (test_windows_sidecar_probe.ProbeTests.test_bad_args) ... ok
+test_grants (test_windows_sidecar_probe.ProbeTests.test_grants) ... ok
+test_safe_summary (test_windows_sidecar_probe.ProbeTests.test_safe_summary) ... ok
+test_both_original_locks (test_cutover_lock_gate.CutoverTests.test_both_original_locks) ... ok
+test_checkpoint_failure_releases_locks (test_cutover_lock_gate.CutoverTests.test_checkpoint_failure_releases_locks) ... ok
+test_checkpoint_rechecked (test_cutover_lock_gate.CutoverTests.test_checkpoint_rechecked) ... ok
+test_child_process_excluded (test_cutover_lock_gate.CutoverTests.test_child_process_excluded) ... ok
+test_missing_lock_not_created (test_cutover_lock_gate.CutoverTests.test_missing_lock_not_created) ... ok
+test_non_windows_live_entry_rejected (test_cutover_lock_gate.CutoverTests.test_non_windows_live_entry_rejected) ... skipped 'Linux rejection only'
+test_watcher_busy_releases_worker (test_cutover_lock_gate.CutoverTests.test_watcher_busy_releases_worker) ... ok
+test_worker_busy (test_cutover_lock_gate.CutoverTests.test_worker_busy) ... ok
+
+----------------------------------------------------------------------
+Ran 62 tests in 14.001s
+
+OK (skipped=1)
+
+=== SUPERVISOR 5 TARGETED PROBES — BEFORE (B4.2a V1) ===
+COMMAND: python -B -X dev AB84D_B42B_TARGETED_PROBES.py AB84D_B42_READY_COORDINATOR_V1
+EXIT_CODE: 0
+
+Q01_MISSING_PERMIT file_exists= False status= READY_HANDSHAKE_COMPLETE_CLOSED
+Q04_DEADLINE configured=2 elapsed= 4.015 calls= 4 status= READY_HANDSHAKE_COMPLETE_CLOSED
+Q02_MID_WATCHER_EXIT returncode= 0 stop_exists= False watcher_active= False
+Q02_MID_WATCHER_EXIT status= READY_HANDSHAKE_COMPLETE_CLOSED
+Q06_POST_HALT_TAMPER exception= HALT_HASH_MISMATCH persisted_status= ABANDONED halt_reason= CLOSED_ON_EXIT
+Q05_STALE_READY exception= STALE_READY_FILE_FORBIDDEN persisted_status= READY_NO_DISPATCH
+
+=== SUPERVISOR 5 TARGETED PROBES — AFTER (B4.2a-R01) ===
+COMMAND: python -B -X dev AB84D_B42B_TARGETED_PROBES.py AB84D_B42_READY_COORDINATOR_V1_R01
+EXIT_CODE: 0
+
+Q01 EXCEPTION Invalid LEGACY_PERMIT_MISSING
+Q04 EXCEPTION Invalid SESSION_TIMEOUT_EXCEEDED
+Q02_MID_WATCHER_EXIT returncode= 0 stop_exists= False watcher_active= False
+Q02 EXCEPTION Invalid WATCHER_EXITED_BEFORE_STOP
+Q06_POST_HALT_TAMPER exception= HALT_HASH_MISMATCH persisted_status= HALT_RECONCILE_REQUIRED halt_reason= HALT_HASH_MISMATCH
+Q05_STALE_READY exception= STALE_READY_FILE_FORBIDDEN persisted_status= HALT_RECONCILE_REQUIRED

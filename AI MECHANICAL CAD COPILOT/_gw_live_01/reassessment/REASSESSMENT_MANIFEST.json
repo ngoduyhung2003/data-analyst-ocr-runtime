@@ -1,0 +1,15 @@
+{
+  "utc": "2026-12-04T14:02:03.686506+00:00",
+  "original_zip_sha256": "3ce139db3dd77ca9511eb265135d3689ead728d428d1badeba1911b59684ef23",
+  "original_zip_unchanged": true,
+  "before_script_sha256": "3df23b92a4d706bd4967ce4865ec9d0d7871277887f5566c707365abd996fdf0",
+  "after_script_sha256": "1c98fd4014f92ab34cdf674f690bb56357c4edab9a7ae1785e186806902524ac",
+  "regression_tests_run": 6,
+  "regression_passed": true,
+  "replay_ollama_ok": true,
+  "replay_gateway_pid": 21024,
+  "replay_gateway_ok": true,
+  "replay_gateway_violations": [],
+  "reassessment_verdict": "REPLAY_PASS_APP_SCOPE",
+  "os_level_network_isolation": "NOT_VERIFIED"
+}

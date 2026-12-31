@@ -1,0 +1,2 @@
+{"invocation": "ddc8cb173eb64ab2bad49d7e55f11d62", "stage": "process_started", "timestamp": "2026-12-16T10:01:51.887199+00:00"}
+{"args_shape": {"Content": "str", "Path": "str"}, "decision": "deny", "event": "PreToolUse", "invocation": "ddc8cb173eb64ab2bad49d7e55f11d62", "stage": "payload_observed", "timestamp": "2026-12-16T10:01:51.888131+00:00", "tool": "write_file", "tool_id_sha256": "db2b346f16c854ffa5d830c1194c2201e5352b00769439049a75e993a47b2e42", "unknown_arg_count": 0}

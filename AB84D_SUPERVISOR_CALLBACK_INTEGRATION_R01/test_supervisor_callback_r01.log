@@ -1,0 +1,16 @@
+﻿test_01_valid_callback_e2e_readback_sha256_and_idempotent_ack (test_supervisor_callback_r01.TestSupervisorCallbackR01.test_01_valid_callback_e2e_readback_sha256_and_idempotent_ack) ... ok
+test_02_duplicate_task_id_rejected (test_supervisor_callback_r01.TestSupervisorCallbackR01.test_02_duplicate_task_id_rejected) ... ok
+test_03_duplicate_callback_rejected (test_supervisor_callback_r01.TestSupervisorCallbackR01.test_03_duplicate_callback_rejected) ... ok
+test_04_incorrect_result_digest_rejected (test_supervisor_callback_r01.TestSupervisorCallbackR01.test_04_incorrect_result_digest_rejected) ... ok
+test_05_incorrect_session_binding_rejected (test_supervisor_callback_r01.TestSupervisorCallbackR01.test_05_incorrect_session_binding_rejected) ... ok
+test_06_process_restart_preserves_receipt_and_ack (test_supervisor_callback_r01.TestSupervisorCallbackR01.test_06_process_restart_preserves_receipt_and_ack) ... ok
+test_07_crash_before_ack_recovers_cleanly (test_supervisor_callback_r01.TestSupervisorCallbackR01.test_07_crash_before_ack_recovers_cleanly) ... ok
+test_08_out_of_order_callback_rejected (test_supervisor_callback_r01.TestSupervisorCallbackR01.test_08_out_of_order_callback_rejected) ... ok
+test_09_missing_callback_rejected (test_supervisor_callback_r01.TestSupervisorCallbackR01.test_09_missing_callback_rejected) ... ok
+test_10_callback_failure_and_uncertain_never_reexecute_worker (test_supervisor_callback_r01.TestSupervisorCallbackR01.test_10_callback_failure_and_uncertain_never_reexecute_worker) ... ok
+System.Management.Automation.RemoteException
+----------------------------------------------------------------------
+Ran 10 tests in 3.595s
+System.Management.Automation.RemoteException
+OK
+ACTUAL_EXIT_CODE=0

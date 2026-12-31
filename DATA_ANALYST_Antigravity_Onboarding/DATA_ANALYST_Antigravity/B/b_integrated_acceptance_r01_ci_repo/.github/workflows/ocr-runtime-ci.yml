@@ -1,0 +1,104 @@
+name: OCR Runtime Candidate Verification
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ocr-runtime-ci-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  verify-ocr-runtime:
+    name: Verify OCR Runtime Linux amd64 Container
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout repository without persisting credentials
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Verify checkout structure and SHA-256 manifest
+        id: source_integrity
+        run: bash ci/verify_source_integrity.sh
+
+      - name: Verify runner architecture, tooling and install pinned audit tools
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = "x86_64"
+          uname -a | tee ci_evidence/runner_uname.txt
+          docker --version | tee -a ci_evidence/runner_uname.txt
+          python3 --version | tee -a ci_evidence/runner_uname.txt
+          bash ci/install_pinned_audit_tools.sh
+
+      - name: Build candidate Docker image (linux/amd64)
+        id: build_image
+        run: |
+          set -euo pipefail
+          docker build --platform linux/amd64 --no-cache -t ocr-sandbox:ci-candidate deploy/ 2>&1 | tee ci_evidence/docker_build.log
+
+      - name: Record built image ID, digest and metadata
+        run: |
+          set -euo pipefail
+          docker image inspect ocr-sandbox:ci-candidate \
+            --format 'Id={{.Id}} Architecture={{.Architecture}} Os={{.Os}} SizeBytes={{.Size}} Created={{.Created}} User={{.Config.User}}' \
+            | tee ci_evidence/image_inspect.txt
+
+      - name: Generate SBOM and run Trivy OS/library/secret audit
+        id: audit_sbom
+        continue-on-error: true
+        run: bash ci/audit_and_sbom.sh ocr-sandbox:ci-candidate ci_evidence
+
+      # Test only: isolate the app's NNP transition without Docker's NNP flag.
+      # No real credentials, no external inputs, no network, no published ports.
+      # Keep the full R2 runtime verification unchanged and after this probe so
+      # its existing secret-scan receipt covers the new evidence too.
+      - name: M4 isolated app privilege and native inventory probe
+        id: m4_probe
+        if: ${{ !cancelled() && steps.build_image.outcome == 'success' }}
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          docker run --rm --network none --read-only --cap-drop=ALL \
+            --tmpfs /tmp:rw,noexec,nosuid,size=128m \
+            --memory=512m --memory-swap=512m --cpus=1 \
+            -v "${PWD}/tests:/tests:ro" \
+            --entrypoint /opt/venv/bin/python ocr-sandbox:ci-candidate \
+            /tests/m4_runtime_probe.py > ci_evidence/m4_runtime_probe.json
+
+      - name: Verify non-root startup, native binaries, 46/46 security tests, synthetic HTTP and resource telemetry
+        id: runtime_verify
+        if: ${{ !cancelled() && steps.build_image.outcome == 'success' }}
+        continue-on-error: true
+        run: bash ci/verify_container_runtime.sh ocr-sandbox:ci-candidate ci_evidence
+
+      - name: Package evidence, generate hashes and enforce 10 MB artifact ceiling
+        id: package_evidence
+        if: ${{ !cancelled() && steps.source_integrity.outcome == 'success' }}
+        run: bash ci/package_evidence.sh ci_evidence ocr-sandbox:ci-candidate ci_evidence.zip
+
+      - name: Upload verification evidence artifact (1-day retention)
+        if: ${{ !cancelled() && steps.package_evidence.outcome == 'success' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ocr-runtime-ci-evidence
+          path: ci_evidence.zip
+          retention-days: 1
+          if-no-files-found: error
+
+      - name: Enforce mandatory audit and runtime gates (fail-closed)
+        if: ${{ !cancelled() && steps.source_integrity.outcome == 'success' }}
+        run: |
+          set -euo pipefail
+          echo "audit_sbom=${{ steps.audit_sbom.outcome }}"
+          echo "m4_probe=${{ steps.m4_probe.outcome }}"
+          echo "runtime_verify=${{ steps.runtime_verify.outcome }}"
+          echo "package_evidence=${{ steps.package_evidence.outcome }}"
+          test "${{ steps.m4_probe.outcome }}" = "success"
+          test "${{ steps.audit_sbom.outcome }}" = "success"
+          test "${{ steps.runtime_verify.outcome }}" = "success"
+          test "${{ steps.package_evidence.outcome }}" = "success"

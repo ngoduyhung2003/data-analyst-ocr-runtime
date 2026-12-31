@@ -1,0 +1,13 @@
+test_1_github_201_with_pinned_location_accepted_and_ack_recorded (test_http_ack_recovery_r01.TestHttpAckRecoveryR01.test_1_github_201_with_pinned_location_accepted_and_ack_recorded) ... ok
+test_2_cross_host_location_on_201_rejected_with_safe_diagnostic (test_http_ack_recovery_r01.TestHttpAckRecoveryR01.test_2_cross_host_location_on_201_rejected_with_safe_diagnostic) ... ok
+test_3_location_on_get_200_and_302_redirect_rejected (test_http_ack_recovery_r01.TestHttpAckRecoveryR01.test_3_location_on_get_200_and_302_redirect_rejected) ... ok
+test_4_issue_time_failure_preserved_in_safe_diagnostic_no_retry (test_http_ack_recovery_r01.TestHttpAckRecoveryR01.test_4_issue_time_failure_preserved_in_safe_diagnostic_no_retry) ... ok
+test_FIX1_post_consent_refresh_with_real_args_and_permit_activation (test_operational_final_wiring_r03.TestOperationalFinalWiringR03.test_FIX1_post_consent_refresh_with_real_args_and_permit_activation) ... ok
+test_FIX2_hook_cli_subprocess_stdout_and_malformed_rejection (test_operational_final_wiring_r03.TestOperationalFinalWiringR03.test_FIX2_hook_cli_subprocess_stdout_and_malformed_rejection) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 1.808s
+
+OK
+
+ACTUAL_EXIT_CODE=0

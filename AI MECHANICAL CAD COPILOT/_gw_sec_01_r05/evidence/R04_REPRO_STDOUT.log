@@ -1,0 +1,14 @@
+=== E2E PROBES ===
+  P1_complete_http_500: A=503 Q=False B=200 hits=2
+  P2_truncated_500_cl_below_600: A=503 Q=False B=200 hits=2
+  P3_truncated_500_cl_above_600: A=503 Q=False B=200 hits=2
+  P4_truncated_500_chunked: A=503 Q=True B=503 hits=1
+  P5_duplicate_done_json: A=200 Q=False B=200 hits=2
+  P6_normal_done_true_control: A=200 Q=False B=200 hits=2
+  P7_nan_in_upstream_json: A=200 Q=False B=200 hits=2
+  P8_utf8_bom_in_upstream_json: A=503 Q=True B=503 hits=1
+
+=== GATEWAY RESULT CONTRACT PROBES ===
+  M1_missing_completion_state_error: A=503 Q=False B=503 calls=2
+  M2_missing_completion_state_ok: A=200 Q=False B=200 calls=2
+  M3_contradictory_completed_with_error: A=503 Q=False B=503 calls=2

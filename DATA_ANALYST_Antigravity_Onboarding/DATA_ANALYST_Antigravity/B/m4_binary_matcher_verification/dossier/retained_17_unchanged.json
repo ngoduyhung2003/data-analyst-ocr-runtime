@@ -1,0 +1,350 @@
+{
+  "retained_count": 17,
+  "note": "Unchanged outside the 38-candidate scope of this task; all remain active.",
+  "findings": [
+    {
+      "cve": "CVE-2025-69720",
+      "package": "ncurses-bin",
+      "installed_version": "6.5+20250216-2",
+      "severity": "HIGH",
+      "scanner_status": "affected",
+      "scanner_fixed_version": null,
+      "image_purl": "pkg:deb/debian/ncurses-bin@6.5%2B20250216-2?arch=amd64&distro=debian-13.8",
+      "sbom_purl": "pkg:deb/debian/ncurses-bin@6.5%2B20250216-2?arch=amd64&distro=debian-13.8&upstream=ncurses",
+      "spdx_package_id": "SPDXRef-Package-deb-ncurses-bin-e96cb50e09a471e0",
+      "owned_files_count": 8,
+      "decision": "RETAIN_FINDING",
+      "proposed_justification_not_approved": null,
+      "reason": "infocmp present in ncurses-bin; absence of invocation not established for all paths.",
+      "remaining_evidence": "Verify execution path or remove only after dependency review.",
+      "source_urls": [
+        "https://security-tracker.debian.org/tracker/CVE-2025-69720"
+      ],
+      "approved": false
+    },
+    {
+      "cve": "CVE-2026-107494",
+      "package": "libssl3t64",
+      "installed_version": "3.5.9-1~deb13u1",
+      "severity": "HIGH",
+      "scanner_status": "fix_deferred",
+      "scanner_fixed_version": null,
+      "image_purl": "pkg:deb/debian/libssl3t64@3.5.9-1~deb13u1?arch=amd64&distro=debian-13.8",
+      "sbom_purl": "pkg:deb/debian/libssl3t64@3.5.9-1~deb13u1?arch=amd64&distro=debian-13.8&upstream=openssl",
+      "spdx_package_id": "SPDXRef-Package-deb-libssl3t64-cd2d6f5e3a032b65",
+      "owned_files_count": 6,
+      "decision": "RETAIN_WAIT_OFFICIAL_PATCH",
+      "proposed_justification_not_approved": null,
+      "reason": "Debian Trixie tracker reports postponed; no confirmed compatible fixed package. HTTP/1.1 design is not comprehensive proof of QUIC absence.",
+      "remaining_evidence": "Check official Trixie package update; review QUIC API use and exact binary attribution. Do not mix sid.",
+      "source_urls": [
+        "https://security-tracker.debian.org/tracker/CVE-2026-107494",
+        "https://security-tracker.debian.org/tracker/source-package/openssl"
+      ],
+      "approved": false
+    },
+    {
+      "cve": "CVE-2026-107494",
+      "package": "openssl",
+      "installed_version": "3.5.9-1~deb13u1",
+      "severity": "HIGH",
+      "scanner_status": "fix_deferred",
+      "scanner_fixed_version": null,
+      "image_purl": "pkg:deb/debian/openssl@3.5.9-1~deb13u1?arch=amd64&distro=debian-13.8",
+      "sbom_purl": "pkg:deb/debian/openssl@3.5.9-1~deb13u1?arch=amd64&distro=debian-13.8",
+      "spdx_package_id": "SPDXRef-Package-deb-openssl-4f36824d9f3b2d65",
+      "owned_files_count": 6,
+      "decision": "RETAIN_WAIT_OFFICIAL_PATCH",
+      "proposed_justification_not_approved": null,
+      "reason": "Debian Trixie tracker reports postponed; no confirmed compatible fixed package. HTTP/1.1 design is not comprehensive proof of QUIC absence.",
+      "remaining_evidence": "Check official Trixie package update; review QUIC API use and exact binary attribution. Do not mix sid.",
+      "source_urls": [
+        "https://security-tracker.debian.org/tracker/CVE-2026-107494",
+        "https://security-tracker.debian.org/tracker/source-package/openssl"
+      ],
+      "approved": false
+    },
+    {
+      "cve": "CVE-2026-119373",
+      "package": "libsqlite3-0",
+      "installed_version": "3.46.1-7+deb13u2",
+      "severity": "HIGH",
+      "scanner_status": "affected",
+      "scanner_fixed_version": null,
+      "image_purl": "pkg:deb/debian/libsqlite3-0@3.46.1-7%2Bdeb13u2?arch=amd64&distro=debian-13.8",
+      "sbom_purl": "pkg:deb/debian/libsqlite3-0@3.46.1-7%2Bdeb13u2?arch=amd64&distro=debian-13.8&upstream=sqlite3",
+      "spdx_package_id": "SPDXRef-Package-deb-libsqlite3-0-4bf5c63b07c21ab3",
+      "owned_files_count": 2,
+      "decision": "RETAIN_FINDING",
+      "proposed_justification_not_approved": null,
+      "reason": "FTS5 and SESSION enabled in separate SQLite probe; no mapped SQLite in 60 page_ocr and 23 Tesseract samples. Sampling cannot exclude other execution paths or static linkage.",
+      "remaining_evidence": "Assess actual database input surface and dependency/linkage; retain until proof or compatible patch.",
+      "source_urls": [
+        "https://security-tracker.debian.org/tracker/CVE-2026-119373"
+      ],
+      "approved": false
+    },
+    {
+      "cve": "CVE-2026-119374",
+      "package": "libsqlite3-0",
+      "installed_version": "3.46.1-7+deb13u2",
+      "severity": "HIGH",
+      "scanner_status": "affected",
+      "scanner_fixed_version": null,
+      "image_purl": "pkg:deb/debian/libsqlite3-0@3.46.1-7%2Bdeb13u2?arch=amd64&distro=debian-13.8",
+      "sbom_purl": "pkg:deb/debian/libsqlite3-0@3.46.1-7%2Bdeb13u2?arch=amd64&distro=debian-13.8&upstream=sqlite3",
+      "spdx_package_id": "SPDXRef-Package-deb-libsqlite3-0-4bf5c63b07c21ab3",
+      "owned_files_count": 2,
+      "decision": "RETAIN_FINDING",
+      "proposed_justification_not_approved": null,
+      "reason": "FTS5 and SESSION enabled in separate SQLite probe; no mapped SQLite in 60 page_ocr and 23 Tesseract samples. Sampling cannot exclude other execution paths or static linkage.",
+      "remaining_evidence": "Assess actual database input surface and dependency/linkage; retain until proof or compatible patch.",
+      "source_urls": [
+        "https://security-tracker.debian.org/tracker/CVE-2026-119374"
+      ],
+      "approved": false
+    },
+    {
+      "cve": "CVE-2026-119379",
+      "package": "libsqlite3-0",
+      "installed_version": "3.46.1-7+deb13u2",
+      "severity": "HIGH",
+      "scanner_status": "affected",
+      "scanner_fixed_version": null,
+      "image_purl": "pkg:deb/debian/libsqlite3-0@3.46.1-7%2Bdeb13u2?arch=amd64&distro=debian-13.8",
+      "sbom_purl": "pkg:deb/debian/libsqlite3-0@3.46.1-7%2Bdeb13u2?arch=amd64&distro=debian-13.8&upstream=sqlite3",
+      "spdx_package_id": "SPDXRef-Package-deb-libsqlite3-0-4bf5c63b07c21ab3",
+      "owned_files_count": 2,
+      "decision": "RETAIN_FINDING",
+      "proposed_justification_not_approved": null,
+      "reason": "FTS5 and SESSION enabled in separate SQLite probe; no mapped SQLite in 60 page_ocr and 23 Tesseract samples. Sampling cannot exclude other execution paths or static linkage.",
+      "remaining_evidence": "Assess actual database input surface and dependency/linkage; retain until proof or compatible patch.",
+      "source_urls": [
+        "https://security-tracker.debian.org/tracker/CVE-2026-119379"
+      ],
+      "approved": false
+    },
+    {
+      "cve": "CVE-2026-124709",
+      "package": "libssl3t64",
+      "installed_version": "3.5.9-1~deb13u1",
+      "severity": "HIGH",
+      "scanner_status": "fix_deferred",
+      "scanner_fixed_version": null,
+      "image_purl": "pkg:deb/debian/libssl3t64@3.5.9-1~deb13u1?arch=amd64&distro=debian-13.8",
+      "sbom_purl": "pkg:deb/debian/libssl3t64@3.5.9-1~deb13u1?arch=amd64&distro=debian-13.8&upstream=openssl",
+      "spdx_package_id": "SPDXRef-Package-deb-libssl3t64-cd2d6f5e3a032b65",
+      "owned_files_count": 6,
+      "decision": "RETAIN_WAIT_OFFICIAL_PATCH",
+      "proposed_justification_not_approved": null,
+      "reason": "Debian Trixie tracker reports postponed; no confirmed compatible fixed package. HTTP/1.1 design is not comprehensive proof of QUIC absence.",
+      "remaining_evidence": "Check official Trixie package update; review QUIC API use and exact binary attribution. Do not mix sid.",
+      "source_urls": [
+        "https://security-tracker.debian.org/tracker/CVE-2026-124709",
+        "https://security-tracker.debian.org/tracker/source-package/openssl"
+      ],
+      "approved": false
+    },
+    {
+      "cve": "CVE-2026-124709",
+      "package": "openssl",
+      "installed_version": "3.5.9-1~deb13u1",
+      "severity": "HIGH",
+      "scanner_status": "fix_deferred",
+      "scanner_fixed_version": null,
+      "image_purl": "pkg:deb/debian/openssl@3.5.9-1~deb13u1?arch=amd64&distro=debian-13.8",
+      "sbom_purl": "pkg:deb/debian/openssl@3.5.9-1~deb13u1?arch=amd64&distro=debian-13.8",
+      "spdx_package_id": "SPDXRef-Package-deb-openssl-4f36824d9f3b2d65",
+      "owned_files_count": 6,
+      "decision": "RETAIN_WAIT_OFFICIAL_PATCH",
+      "proposed_justification_not_approved": null,
+      "reason": "Debian Trixie tracker reports postponed; no confirmed compatible fixed package. HTTP/1.1 design is not comprehensive proof of QUIC absence.",
+      "remaining_evidence": "Check official Trixie package update; review QUIC API use and exact binary attribution. Do not mix sid.",
+      "source_urls": [
+        "https://security-tracker.debian.org/tracker/CVE-2026-124709",
+        "https://security-tracker.debian.org/tracker/source-package/openssl"
+      ],
+      "approved": false
+    },
+    {
+      "cve": "CVE-2026-36849",
+      "package": "libtiff6",
+      "installed_version": "4.7.0-3+deb13u3",
+      "severity": "HIGH",
+      "scanner_status": "will_not_fix",
+      "scanner_fixed_version": null,
+      "image_purl": "pkg:deb/debian/libtiff6@4.7.0-3%2Bdeb13u3?arch=amd64&distro=debian-13.8",
+      "sbom_purl": "pkg:deb/debian/libtiff6@4.7.0-3%2Bdeb13u3?arch=amd64&distro=debian-13.8&upstream=tiff",
+      "spdx_package_id": "SPDXRef-Package-deb-libtiff6-e2c0cfe2f366c89d",
+      "owned_files_count": 2,
+      "decision": "RETAIN_FINDING",
+      "proposed_justification_not_approved": null,
+      "reason": "System libtiff is linked via Leptonica; PNG-only path is a mitigating design, not complete decoder reachability proof. Pillow bundled libtiff is separate.",
+      "remaining_evidence": "Verify native decoder boundary and provenance; do not claim no TIFF vulnerability.",
+      "source_urls": [
+        "https://security-tracker.debian.org/tracker/CVE-2026-36849"
+      ],
+      "approved": false
+    },
+    {
+      "cve": "CVE-2026-54369",
+      "package": "libacl1",
+      "installed_version": "2.3.2-2+b1",
+      "severity": "HIGH",
+      "scanner_status": "affected",
+      "scanner_fixed_version": null,
+      "image_purl": "pkg:deb/debian/libacl1@2.3.2-2%2Bb1?arch=amd64&distro=debian-13.8",
+      "sbom_purl": "pkg:deb/debian/libacl1@2.3.2-2%2Bb1?arch=amd64&distro=debian-13.8&upstream=acl%402.3.2-2",
+      "spdx_package_id": "SPDXRef-Package-deb-libacl1-0af6f2d3417a318d",
+      "owned_files_count": 2,
+      "decision": "RETAIN_FINDING",
+      "proposed_justification_not_approved": null,
+      "reason": "M4 build set-ID check and independent NNP function probe are useful, but runtime rootfs/capabilities, platform boundaries and exact affected code are not fully established.",
+      "remaining_evidence": "Verify precise prerequisite, runtime rootfs and privileges; for 78409 confirm actual Debian backport. Retain until proof or patch.",
+      "source_urls": [
+        "https://security-tracker.debian.org/tracker/CVE-2026-54369"
+      ],
+      "approved": false
+    },
+    {
+      "cve": "CVE-2026-76642",
+      "package": "libmount1",
+      "installed_version": "2.41.5-0+deb13u1",
+      "severity": "HIGH",
+      "scanner_status": "affected",
+      "scanner_fixed_version": null,
+      "image_purl": "pkg:deb/debian/libmount1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8",
+      "sbom_purl": "pkg:deb/debian/libmount1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&upstream=util-linux",
+      "spdx_package_id": "SPDXRef-Package-deb-libmount1-cfe9c78846143096",
+      "owned_files_count": 2,
+      "decision": "RETAIN_FINDING",
+      "proposed_justification_not_approved": null,
+      "reason": "M4 build set-ID check and independent NNP function probe are useful, but runtime rootfs/capabilities, platform boundaries and exact affected code are not fully established.",
+      "remaining_evidence": "Verify precise prerequisite, runtime rootfs and privileges; for 78409 confirm actual Debian backport. Retain until proof or patch.",
+      "source_urls": [
+        "https://security-tracker.debian.org/tracker/CVE-2026-76642"
+      ],
+      "approved": false
+    },
+    {
+      "cve": "CVE-2026-76642",
+      "package": "mount",
+      "installed_version": "2.41.5-0+deb13u1",
+      "severity": "HIGH",
+      "scanner_status": "affected",
+      "scanner_fixed_version": null,
+      "image_purl": "pkg:deb/debian/mount@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8",
+      "sbom_purl": "pkg:deb/debian/mount@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&upstream=util-linux",
+      "spdx_package_id": "SPDXRef-Package-deb-mount-bd55752b0f187487",
+      "owned_files_count": 11,
+      "decision": "RETAIN_FINDING",
+      "proposed_justification_not_approved": null,
+      "reason": "M4 build set-ID check and independent NNP function probe are useful, but runtime rootfs/capabilities, platform boundaries and exact affected code are not fully established.",
+      "remaining_evidence": "Verify precise prerequisite, runtime rootfs and privileges; for 78409 confirm actual Debian backport. Retain until proof or patch.",
+      "source_urls": [
+        "https://security-tracker.debian.org/tracker/CVE-2026-76642"
+      ],
+      "approved": false
+    },
+    {
+      "cve": "CVE-2026-78408",
+      "package": "util-linux",
+      "installed_version": "2.41.5-0+deb13u1",
+      "severity": "HIGH",
+      "scanner_status": "affected",
+      "scanner_fixed_version": null,
+      "image_purl": "pkg:deb/debian/util-linux@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8",
+      "sbom_purl": "pkg:deb/debian/util-linux@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8",
+      "spdx_package_id": "SPDXRef-Package-deb-util-linux-166978fa81223e72",
+      "owned_files_count": 128,
+      "decision": "RETAIN_FINDING",
+      "proposed_justification_not_approved": null,
+      "reason": "nsenter binary present; NNP/set-ID mitigation not sufficient for operator/root invocation scenario.",
+      "remaining_evidence": "Assess platform operator invocation boundary; no suppression yet.",
+      "source_urls": [
+        "https://security-tracker.debian.org/tracker/CVE-2026-78408"
+      ],
+      "approved": false
+    },
+    {
+      "cve": "CVE-2026-78409",
+      "package": "libmount1",
+      "installed_version": "2.41.5-0+deb13u1",
+      "severity": "HIGH",
+      "scanner_status": "affected",
+      "scanner_fixed_version": null,
+      "image_purl": "pkg:deb/debian/libmount1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8",
+      "sbom_purl": "pkg:deb/debian/libmount1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&upstream=util-linux",
+      "spdx_package_id": "SPDXRef-Package-deb-libmount1-cfe9c78846143096",
+      "owned_files_count": 2,
+      "decision": "RETAIN_FINDING",
+      "proposed_justification_not_approved": null,
+      "reason": "M4 build set-ID check and independent NNP function probe are useful, but runtime rootfs/capabilities, platform boundaries and exact affected code are not fully established.",
+      "remaining_evidence": "Verify precise prerequisite, runtime rootfs and privileges; for 78409 confirm actual Debian backport. Retain until proof or patch.",
+      "source_urls": [
+        "https://security-tracker.debian.org/tracker/CVE-2026-78409"
+      ],
+      "approved": false
+    },
+    {
+      "cve": "CVE-2026-78409",
+      "package": "mount",
+      "installed_version": "2.41.5-0+deb13u1",
+      "severity": "HIGH",
+      "scanner_status": "affected",
+      "scanner_fixed_version": null,
+      "image_purl": "pkg:deb/debian/mount@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8",
+      "sbom_purl": "pkg:deb/debian/mount@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&upstream=util-linux",
+      "spdx_package_id": "SPDXRef-Package-deb-mount-bd55752b0f187487",
+      "owned_files_count": 11,
+      "decision": "RETAIN_FINDING",
+      "proposed_justification_not_approved": null,
+      "reason": "M4 build set-ID check and independent NNP function probe are useful, but runtime rootfs/capabilities, platform boundaries and exact affected code are not fully established.",
+      "remaining_evidence": "Verify precise prerequisite, runtime rootfs and privileges; for 78409 confirm actual Debian backport. Retain until proof or patch.",
+      "source_urls": [
+        "https://security-tracker.debian.org/tracker/CVE-2026-78409"
+      ],
+      "approved": false
+    },
+    {
+      "cve": "CVE-2026-78410",
+      "package": "libmount1",
+      "installed_version": "2.41.5-0+deb13u1",
+      "severity": "HIGH",
+      "scanner_status": "affected",
+      "scanner_fixed_version": null,
+      "image_purl": "pkg:deb/debian/libmount1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8",
+      "sbom_purl": "pkg:deb/debian/libmount1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&upstream=util-linux",
+      "spdx_package_id": "SPDXRef-Package-deb-libmount1-cfe9c78846143096",
+      "owned_files_count": 2,
+      "decision": "RETAIN_FINDING",
+      "proposed_justification_not_approved": null,
+      "reason": "M4 build set-ID check and independent NNP function probe are useful, but runtime rootfs/capabilities, platform boundaries and exact affected code are not fully established.",
+      "remaining_evidence": "Verify precise prerequisite, runtime rootfs and privileges; for 78409 confirm actual Debian backport. Retain until proof or patch.",
+      "source_urls": [
+        "https://security-tracker.debian.org/tracker/CVE-2026-78410"
+      ],
+      "approved": false
+    },
+    {
+      "cve": "CVE-2026-78410",
+      "package": "mount",
+      "installed_version": "2.41.5-0+deb13u1",
+      "severity": "HIGH",
+      "scanner_status": "affected",
+      "scanner_fixed_version": null,
+      "image_purl": "pkg:deb/debian/mount@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8",
+      "sbom_purl": "pkg:deb/debian/mount@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&upstream=util-linux",
+      "spdx_package_id": "SPDXRef-Package-deb-mount-bd55752b0f187487",
+      "owned_files_count": 11,
+      "decision": "RETAIN_FINDING",
+      "proposed_justification_not_approved": null,
+      "reason": "M4 build set-ID check and independent NNP function probe are useful, but runtime rootfs/capabilities, platform boundaries and exact affected code are not fully established.",
+      "remaining_evidence": "Verify precise prerequisite, runtime rootfs and privileges; for 78409 confirm actual Debian backport. Retain until proof or patch.",
+      "source_urls": [
+        "https://security-tracker.debian.org/tracker/CVE-2026-78410"
+      ],
+      "approved": false
+    }
+  ]
+}

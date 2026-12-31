@@ -1,0 +1,17 @@
+{
+  "model": "qwen3:1.7b",
+  "messages": [
+    {
+      "role": "user",
+      "content": "Chỉ biết kích thước lỗ Ø25H7, chưa biết kích thước và dung sai trục. Có đủ dữ liệu để xác định kiểu lắp ghép không? Trả lời tối đa hai câu."
+    }
+  ],
+  "stream": false,
+  "think": false,
+  "keep_alive": "60s",
+  "options": {
+    "temperature": 0,
+    "num_ctx": 1024,
+    "num_predict": 128
+  }
+}

@@ -1,0 +1,6 @@
+# Candidate pins: must pass clean-env preflight before any Render build.
+fastapi==0.163.2
+starlette==1.10.0
+uvicorn==0.48.0
+Pillow==13.0.0
+pypdfium2 @ https://github.com/pypdfium2-team/pypdfium2/releases/download/5.15.2/pypdfium2-5.15.2-py3-none-manylinux_2_17_x86_64.manylinux2014_x86_64.whl#sha256=dc31aea5b0fb9fefc9b537a65f4113980b2c40798445736a7e6565bc85161e37

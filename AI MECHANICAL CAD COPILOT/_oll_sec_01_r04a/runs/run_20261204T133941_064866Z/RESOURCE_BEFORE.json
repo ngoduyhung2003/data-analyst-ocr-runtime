@@ -1,0 +1,11 @@
+{
+  "ram_total_bytes": 7969558528,
+  "ram_free_bytes": 3534897152,
+  "ram_total_gb": 7.42,
+  "ram_free_gb": 3.29,
+  "committed_gb": 10.08,
+  "commit_limit_gb": 20.13,
+  "gpu": "NVIDIA GeForce GTX 1650, 4096 MiB, 3937 MiB, 0 MiB",
+  "gpu_rc": 0,
+  "utc": "2026-12-04T13:39:42.992079+00:00"
+}

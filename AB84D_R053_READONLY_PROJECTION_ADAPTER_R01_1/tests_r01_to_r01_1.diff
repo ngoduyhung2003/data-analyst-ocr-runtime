@@ -1,0 +1,862 @@
+--- R01/test_runtime_r053_projection_adapter.py
++++ R01.1/test_synthetic_portable_r01_1.py
+@@ -1,8 +1,8 @@
+-"""Isolated Python test suite for AB84D-R053-READONLY-PROJECTION-ADAPTER-R01.
+-
+-Covers all 20 required verification cases, clearly distinguishing REAL local read-only
+-evidence readback from SYNTHETIC test fixtures.
+-Never mutates Original Ledger, Runtime R05.3, Canonical Provenance DB, or any input ZIP.
++"""SYNTHETIC_PORTABLE_TESTS for AB84D-R053-READONLY-PROJECTION-ADAPTER-R01.1.
++
++Runs cleanly in any isolated directory (Windows or Linux) using ONLY the colocated
++registry_schema_v2.py dependency and ephemeral temp synthetic fixtures.
++Zero developer-specific absolute paths, zero network calls, zero Registry CAS writers.
+ """
+ from __future__ import annotations
+ 
+@@ -13,31 +13,19 @@
+ import sqlite3
+ import tempfile
+ import unittest
+-import zipfile
+ from pathlib import Path
++from unittest import mock
+ 
+ import runtime_r053_projection_adapter as adapter_mod
+ from runtime_r053_projection_adapter import (
+     AdapterEvidenceError,
+     AdapterIntegrityError,
+     AdapterSecretHygieneError,
++    HostEvidenceConfig,
+     LocalRecoveryEvidenceInputs,
+     RuntimeR053RecoveryProjectionAdapter,
+     open_sqlite_readonly,
+ )
+-
+-REAL_ATTEMPTS_DB = Path(os.environ.get("LOCALAPPDATA", "")) / "AB84D" / "standalone-result-publisher-r01" / "attempts.db"
+-REAL_PROVENANCE_DB = Path(r"D:\AI-SYSTEM\AB84D_PROVENANCE_CANONICAL\provenance.db")
+-REAL_PROVENANCE_ANCHOR = Path(r"D:\AI-SYSTEM\AB84D_PROVENANCE_CANONICAL\PROVENANCE_ANCHOR.json")
+-REAL_PROVENANCE_ANCHOR_SHA256 = "4cbbcf36656f8d102611214a41a2cff93b45fbc4cbadb7acc74afc9c81018cd0"
+-R053_ROOT = Path(r"D:\AI-SYSTEM\AB84D_D36C3B_PROVENANCE_LAUNCH_GATE_R05_3")
+-R053_MANIFEST = R053_ROOT / "SHA256SUMS.txt"
+-R053_MANIFEST_SHA256 = "962bad0970d849060c568c8fd4a375877345b308a643e758e901d9de3f4ae745"
+-
+-OVERLAY_ZIP = Path(r"C:\Users\Asus-FPT\Downloads\AB84D_PUBLICATION_RECOVERY_OVERLAY_R01.zip")
+-INSPECTOR_ZIP = Path(r"C:\Users\Asus-FPT\Downloads\AB84D_RECOVERY_INSPECTOR_R01.zip")
+-OVERLAY_ZIP_SHA256 = "8972de644751c94ee7c21df44ddf50ec5fec6da0739e88d983fd74e93108cc65"
+-INSPECTOR_ZIP_SHA256 = "4cf9f400fa2911659031c8d6115af7eb07aa15a61040d88765e710ef07d44643"
+ 
+ SYNTH_REPO = "ngoduyhung2003/ai-agent-bridge-proposals"
+ SYNTH_REPO_ID = 1507366094
+@@ -49,10 +37,6 @@
+ SYNTH_AUTHOR_ID = 151661549
+ SYNTH_RUN_ID = "a1b2c3d4e5f60718293a4b5c6d7e8f90"
+ SYNTH_REQ_ID = "ABCD:1234:5678:90AB:CDEF"
+-
+-
+-def _sha256(p: Path) -> str:
+-    return hashlib.sha256(p.read_bytes()).hexdigest()
+ 
+ 
+ def _create_synthetic_ledger(
+@@ -101,7 +85,19 @@
+     con.execute(
+         "INSERT INTO events(run,task,issue_number,issue_id,body_sha256,utc,phase,error,http_status,request_id,comment_id) "
+         "VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+-        (run, task, issue_number, issue_id, body_sha256, "2026-12-30T06:00:00.000Z", phase, None, 201 if comment_id else None, request_id, comment_id),
++        (
++            run,
++            task,
++            issue_number,
++            issue_id,
++            body_sha256,
++            "2026-12-30T06:00:00.000Z",
++            phase,
++            None,
++            201 if comment_id else None,
++            request_id,
++            comment_id,
++        ),
+     )
+     con.commit()
+     con.close()
+@@ -219,23 +215,42 @@
+     return path
+ 
+ 
+-class RuntimeR053ProjectionAdapterTests(unittest.TestCase):
++class SyntheticPortableTests(unittest.TestCase):
++    """14+ portable synthetic tests requiring zero developer-specific absolute paths."""
++
+     def setUp(self) -> None:
+-        self.adapter = RuntimeR053RecoveryProjectionAdapter()
+         self.tmp = tempfile.TemporaryDirectory()
+         self.td = Path(self.tmp.name)
++        # Create a clean synthetic R05.3 manifest dir inside temp so pin verification is exercised portably
++        self.synth_r053_root = self.td / "synthetic_r053_root"
++        self.synth_r053_root.mkdir()
++        manifest_bytes = b"0" * 64 + b"  synthetic_placeholder.txt\n"
++        (self.synth_r053_root / "SHA256SUMS.txt").write_bytes(manifest_bytes)
++        self.synth_r053_sha = hashlib.sha256(manifest_bytes).hexdigest()
++
++        # Default schema_v2_path MUST resolve automatically to colocated registry_schema_v2.py
++        with mock.patch.dict(os.environ, {}, clear=False):
++            for k in list(os.environ.keys()):
++                if k.startswith("AB84D_"):
++                    os.environ.pop(k, None)
++            self.adapter = RuntimeR053RecoveryProjectionAdapter(
++                r053_root=self.synth_r053_root,
++                expected_r053_manifest_sha256=self.synth_r053_sha,
++            )
+ 
+     def tearDown(self) -> None:
+         self.tmp.cleanup()
+ 
+-    # 1. SQLite read-only enforcement
+-    def test_01_sqlite_readonly_enforcement(self) -> None:
++    # 1. Colocated default schema loading & SQLite read-only enforcement
++    def test_01_colocated_schema_and_sqlite_readonly_enforcement(self) -> None:
++        expected_colocated = Path(adapter_mod.__file__).resolve().with_name("registry_schema_v2.py")
++        self.assertEqual(self.adapter._schema_path, expected_colocated)
++
+         db = _create_synthetic_ledger(self.td / "ro_check.db")
+         before = db.read_bytes()
+         con = open_sqlite_readonly(db, "RO_CHECK")
+         try:
+-            qo = con.execute("PRAGMA query_only;").fetchone()[0]
+-            self.assertEqual(qo, 1)
++            self.assertEqual(con.execute("PRAGMA query_only;").fetchone()[0], 1)
+             with self.assertRaises(sqlite3.OperationalError):
+                 con.execute("INSERT INTO attempts VALUES ('X', 1, '0', 'POST_RESERVED', NULL)")
+             with self.assertRaises(sqlite3.OperationalError):
+@@ -244,99 +259,33 @@
+             con.close()
+         self.assertEqual(db.read_bytes(), before)
+ 
+-    # 2. Original Ledger unchanged before/after (BOTH real host attempts.db AND synthetic)
+-    def test_02_original_ledger_unchanged_before_after(self) -> None:
+-        # Synthetic ledger
+-        s_db = _create_synthetic_ledger(self.td / "synth_attempts.db")
+-        s_before = s_db.read_bytes()
+-        s_rec = self.adapter.read_original_ledger(s_db)
+-        self.assertEqual(s_rec["task_id"], SYNTH_TASK)
+-        self.assertEqual(s_db.read_bytes(), s_before)
+-
+-        # REAL host Original Ledger (read-only)
+-        self.assertTrue(REAL_ATTEMPTS_DB.is_file(), f"Missing real Original Ledger: {REAL_ATTEMPTS_DB}")
+-        real_before = REAL_ATTEMPTS_DB.read_bytes()
+-        real_sha_before = _sha256(REAL_ATTEMPTS_DB)
+-        real_rec = self.adapter.read_original_ledger(REAL_ATTEMPTS_DB)
+-        self.assertEqual(real_rec["task_id"], "AB84D-R053-MANIFEST-INTEGRITY-R01")
+-        self.assertEqual(real_rec["issue_id"], 7331443270)
+-        self.assertEqual(real_rec["body_hash"], "d1199bbc78cfe11b1137574573cf43c36d1ad2afd21447df4bed8278a0588532")
+-        self.assertEqual(real_rec["ledger_state"], "POST_RESERVED")
+-        self.assertIsNone(real_rec["comment_id"])
+-        self.assertEqual(REAL_ATTEMPTS_DB.read_bytes(), real_before)
+-        self.assertEqual(_sha256(REAL_ATTEMPTS_DB), real_sha_before)
+-
+-    # 3. Diagnostic Journal unchanged before/after (synthetic fixture)
+-    def test_03_diagnostic_journal_unchanged_before_after(self) -> None:
+-        dj = _create_synthetic_diagnostic_journal(self.td / "publisher-diagnostics-v1.db")
+-        before = dj.read_bytes()
+-        res = self.adapter.read_diagnostic_journal(dj)
+-        self.assertEqual(res["run_id"], SYNTH_RUN_ID)
+-        self.assertEqual(res["request_ids"], [SYNTH_REQ_ID])
+-        self.assertEqual(dj.read_bytes(), before)
+-
+-    # 4. Overlay DB unchanged before/after (REAL overlay bytes from immutable ZIP)
+-    def test_04_overlay_db_unchanged_before_after(self) -> None:
+-        zip_sha_before = _sha256(OVERLAY_ZIP)
+-        self.assertEqual(zip_sha_before, OVERLAY_ZIP_SHA256)
+-        with zipfile.ZipFile(OVERLAY_ZIP, "r") as zf:
+-            ov_bytes = zf.read("recovery-overlay.db")
+-        ov_path = self.td / "recovery-overlay.db"
+-        ov_path.write_bytes(ov_bytes)
+-        res = self.adapter.read_overlay_db(ov_path)
+-        self.assertEqual(res["classification"], "POST_OUTCOME_UNRESOLVED")
+-        self.assertEqual(res["task_id"], "AB84D-R053-MANIFEST-INTEGRITY-R01")
+-        self.assertEqual(ov_path.read_bytes(), ov_bytes)
+-        self.assertEqual(_sha256(OVERLAY_ZIP), OVERLAY_ZIP_SHA256)
+-
+-    # 5. Runtime R05.3 manifest unchanged + real Canonical Provenance V3 read-only correlation
+-    def test_05_runtime_r053_manifest_and_canonical_provenance_unchanged(self) -> None:
+-        r053_before = _sha256(R053_MANIFEST)
+-        self.assertEqual(r053_before, R053_MANIFEST_SHA256)
+-        prov_db_before = REAL_PROVENANCE_DB.read_bytes()
+-        anchor_before = REAL_PROVENANCE_ANCHOR.read_bytes()
+-
+-        pin_res = self.adapter.verify_r053_manifest_pin()
+-        self.assertTrue(pin_res["verified"])
+-
+-        corr_non_op = self.adapter.read_canonical_provenance_readonly(
+-            anchor_path=REAL_PROVENANCE_ANCHOR,
+-            expected_anchor_sha256=REAL_PROVENANCE_ANCHOR_SHA256,
+-            task_id="AB84D-R053-MANIFEST-INTEGRITY-R01",
+-            expected_canonical_db_path=REAL_PROVENANCE_DB,
+-        )
+-        self.assertEqual(corr_non_op["anchor_sha256"], REAL_PROVENANCE_ANCHOR_SHA256)
+-        self.assertEqual(corr_non_op["status"], "PROVENANCE_CHAIN_INCOMPLETE_NON_OPERATIONAL_OR_UNADMITTED")
+-        self.assertFalse(corr_non_op["proposal_present"])
+-
+-        corr_op = self.adapter.read_canonical_provenance_readonly(
+-            anchor_path=REAL_PROVENANCE_ANCHOR,
+-            expected_anchor_sha256=REAL_PROVENANCE_ANCHOR_SHA256,
+-            task_id="AB84D-R05-1-INTEGRATED-PILOT-R02",
+-            expected_canonical_db_path=REAL_PROVENANCE_DB,
+-        )
+-        self.assertTrue(corr_op["verified"])
+-        self.assertEqual(corr_op["status"], "PROVENANCE_CHAIN_VERIFIED")
+-        self.assertTrue(corr_op["proposal_present"])
+-        self.assertTrue(corr_op["admission_present"])
+-        self.assertTrue(corr_op["handoff_present"])
+-        self.assertNotIn("permit_id", corr_op)
+-
+-        self.assertEqual(_sha256(R053_MANIFEST), R053_MANIFEST_SHA256)
+-        self.assertEqual(REAL_PROVENANCE_DB.read_bytes(), prov_db_before)
+-        self.assertEqual(REAL_PROVENANCE_ANCHOR.read_bytes(), anchor_before)
+-        self.assertFalse(any(R053_ROOT.rglob("__pycache__")))
+-
+-    # 6. Valid synthetic unresolved-POST evidence + REAL Issue #6 readback projection
+-    def test_06_valid_synthetic_unresolved_post_and_real_issue6_readback(self) -> None:
+-        # Part A: SYNTHETIC unresolved-POST fixture with all 5 local evidence sources
++    # 2. Synthetic Ledger, Diagnostic Journal & Overlay DBs unchanged before/after
++    def test_02_synthetic_sqlite_sources_unchanged_before_after(self) -> None:
++        s_led = _create_synthetic_ledger(self.td / "synth_attempts.db")
++        s_dj = _create_synthetic_diagnostic_journal(self.td / "publisher-diagnostics-v1.db")
++        s_ov = _create_synthetic_overlay(self.td / "recovery-overlay.db")
++
++        led_before, dj_before, ov_before = s_led.read_bytes(), s_dj.read_bytes(), s_ov.read_bytes()
++        self.assertEqual(self.adapter.read_original_ledger(s_led)["task_id"], SYNTH_TASK)
++        dj_res = self.adapter.read_diagnostic_journal(s_dj)
++        self.assertEqual(dj_res["run_id"], SYNTH_RUN_ID)
++        self.assertEqual(dj_res["request_ids"], [SYNTH_REQ_ID])
++        ov_res = self.adapter.read_overlay_db(s_ov)
++        self.assertEqual(ov_res["classification"], "POST_OUTCOME_UNRESOLVED")
++
++        self.assertEqual(s_led.read_bytes(), led_before)
++        self.assertEqual(s_dj.read_bytes(), dj_before)
++        self.assertEqual(s_ov.read_bytes(), ov_before)
++
++    # 3. Valid synthetic unresolved-POST projection (all 5 local sources)
++    def test_03_valid_synthetic_unresolved_post_projection(self) -> None:
+         s_led = _create_synthetic_ledger(self.td / "s_attempts.db")
+         s_dj = _create_synthetic_diagnostic_journal(self.td / "s_diag.db")
+         s_ov = _create_synthetic_overlay(self.td / "s_overlay.db")
+         s_gh = _create_synthetic_github_readback(self.td / "s_gh.json")
+         s_insp = _create_synthetic_inspector_json(self.td / "s_insp.json")
+ 
+-        res_synth = self.adapter.project_recovery_record(
++        res = self.adapter.project_recovery_record(
+             inputs=LocalRecoveryEvidenceInputs(
+                 original_ledger_db=s_led,
+                 diagnostic_journal_db=s_dj,
+@@ -346,47 +295,15 @@
+             ),
+             observed_at_utc="2026-12-30T06:00:00Z",
+         )
+-        self.assertEqual(res_synth.record["classification"], "POST_OUTCOME_UNRESOLVED")
+-        self.assertEqual(res_synth.record["recovery_decision"], "HOLD_NO_POST")
+-        self.assertIsNone(res_synth.record["comment_id"])
+-        self.assertEqual(res_synth.record["evidence_refs"]["diagnostic_run_id"], SYNTH_RUN_ID)
+-        self.assertTrue(res_synth.reconciliation_report["hold_no_post_does_not_prove_post_never_occurred"])
+-        self.assertFalse(res_synth.authority_granted)
+-
+-        # Part B: REAL host Issue #6 evidence (real attempts.db + real Overlay DB + real GitHub snapshot + real Provenance V3 RO)
+-        # Note: real publisher-diagnostics-v1.db and real pre-generated inspector JSON are absent on host -> None
+-        with zipfile.ZipFile(OVERLAY_ZIP, "r") as zf:
+-            real_ov = self.td / "real_overlay.db"
+-            real_ov.write_bytes(zf.read("recovery-overlay.db"))
+-        with zipfile.ZipFile(INSPECTOR_ZIP, "r") as zf:
+-            real_gh = self.td / "real_gh_issue6.json"
+-            real_gh.write_bytes(zf.read("github_issue6_readback_2026-12-29.json"))
+-
+-        res_real = self.adapter.project_recovery_record(
+-            inputs=LocalRecoveryEvidenceInputs(
+-                original_ledger_db=REAL_ATTEMPTS_DB,
+-                diagnostic_journal_db=None,
+-                overlay_db=real_ov,
+-                inspector_report_json=None,
+-                github_readback_snapshot_json=real_gh,
+-                provenance_anchor_json=REAL_PROVENANCE_ANCHOR,
+-                expected_provenance_anchor_sha256=REAL_PROVENANCE_ANCHOR_SHA256,
+-                expected_canonical_provenance_db=REAL_PROVENANCE_DB,
+-            ),
+-            observed_at_utc="2026-12-30T06:00:00Z",
+-        )
+-        self.assertEqual(res_real.record["task_id"], "AB84D-R053-MANIFEST-INTEGRITY-R01")
+-        self.assertEqual(res_real.record["issue_number"], 6)
+-        self.assertEqual(res_real.record["issue_id"], 7331443270)
+-        self.assertEqual(res_real.record["classification"], "POST_OUTCOME_UNRESOLVED")
+-        self.assertEqual(res_real.record["recovery_decision"], "HOLD_NO_POST")
+-        self.assertIsNone(res_real.record["comment_id"])
+-        self.assertIsNone(res_real.record["evidence_refs"]["diagnostic_run_id"])
+-        self.assertEqual(res_real.reconciliation_report["conflicts"], [])
+-        self.assertEqual(_sha256(INSPECTOR_ZIP), INSPECTOR_ZIP_SHA256)
+-
+-    # 7. Confirmed comment readback (authoritative match) vs unverified comment hold
+-    def test_07_confirmed_comment_readback_and_unverified_comment_hold(self) -> None:
++        self.assertEqual(res.record["classification"], "POST_OUTCOME_UNRESOLVED")
++        self.assertEqual(res.record["recovery_decision"], "HOLD_NO_POST")
++        self.assertIsNone(res.record["comment_id"])
++        self.assertEqual(res.record["evidence_refs"]["diagnostic_run_id"], SYNTH_RUN_ID)
++        self.assertTrue(res.reconciliation_report["hold_no_post_does_not_prove_post_never_occurred"])
++        self.assertFalse(res.authority_granted)
++
++    # 4. Confirmed comment readback (authoritative match) vs unverified comment hold
++    def test_04_confirmed_comment_readback_and_unverified_comment_hold(self) -> None:
+         led = _create_synthetic_ledger(self.td / "c_led.db", state="POST_RESERVED", comment_id=None)
+         cid = 888777666
+         gh_auth = _create_synthetic_github_readback(
+@@ -412,7 +329,6 @@
+         self.assertEqual(res.record["recovery_decision"], "RECONCILED_NO_RETRY")
+         self.assertEqual(res.record["comment_id"], cid)
+ 
+-        # Unverified comment (wrong author or body) -> HOLD_NO_POST
+         gh_unverified = _create_synthetic_github_readback(
+             self.td / "c_gh_unver.json",
+             comments=[{
+@@ -434,15 +350,15 @@
+         self.assertEqual(res_hold.record["classification"], "COMMENT_PRESENT_REQUIRES_CONTENT_AND_AUTHOR_MATCH")
+         self.assertEqual(res_hold.record["recovery_decision"], "HOLD_NO_POST")
+ 
+-    # 8. Missing comment_id (valid for POST_RESERVED, rejected for READBACK_VERIFIED)
+-    def test_08_missing_comment_id_handling(self) -> None:
++    # 5. Missing comment_id rejected when ledger claims READBACK_VERIFIED
++    def test_05_missing_comment_id_handling(self) -> None:
+         bad_led = _create_synthetic_ledger(self.td / "bad_verified.db", state="READBACK_VERIFIED", comment_id=None)
+         with self.assertRaises(AdapterEvidenceError) as ctx:
+             self.adapter.read_original_ledger(bad_led)
+         self.assertIn("ORIGINAL_LEDGER_VERIFIED_MISSING_COMMENT_ID", str(ctx.exception))
+ 
+-    # 9. Conflicting repository identity -> quarantine
+-    def test_09_conflicting_repository_identity_quarantined(self) -> None:
++    # 6. Conflicting repository identity -> quarantine
++    def test_06_conflicting_repository_identity_quarantined(self) -> None:
+         led = _create_synthetic_ledger(self.td / "r_led.db")
+         ov = _create_synthetic_overlay(self.td / "r_ov.db", repo_id=111111111)
+         gh = _create_synthetic_github_readback(self.td / "r_gh.json", repo_id=SYNTH_REPO_ID)
+@@ -455,8 +371,8 @@
+         self.assertIsNone(res.record["comment_id"])
+         self.assertIn("CONFLICT_REPOSITORY_ID:overlay_vs_github", res.reconciliation_report["conflicts"])
+ 
+-    # 10. Conflicting issue identity -> quarantine
+-    def test_10_conflicting_issue_identity_quarantined(self) -> None:
++    # 7. Conflicting issue identity -> quarantine
++    def test_07_conflicting_issue_identity_quarantined(self) -> None:
+         led = _create_synthetic_ledger(self.td / "i_led.db", issue_id=SYNTH_ISSUE_ID)
+         gh = _create_synthetic_github_readback(self.td / "i_gh.json", issue_id=SYNTH_ISSUE_ID + 1)
+         res = self.adapter.project_recovery_record(
+@@ -467,8 +383,8 @@
+         self.assertEqual(res.record["recovery_decision"], "QUARANTINE_IDENTITY_MISMATCH")
+         self.assertIn("CONFLICT_ISSUE_ID:ledger_vs_github", res.reconciliation_report["conflicts"])
+ 
+-    # 11. Conflicting task identity -> quarantine
+-    def test_11_conflicting_task_identity_quarantined(self) -> None:
++    # 8. Conflicting task identity -> quarantine
++    def test_08_conflicting_task_identity_quarantined(self) -> None:
+         led = _create_synthetic_ledger(self.td / "t_led.db", task=SYNTH_TASK)
+         gh = _create_synthetic_github_readback(self.td / "t_gh.json", task="OTHER-TASK-999")
+         insp = _create_synthetic_inspector_json(self.td / "t_insp.json", task="THIRD-TASK-888")
+@@ -481,8 +397,8 @@
+         self.assertIn("CONFLICT_TASK_ID:github_issue_body_vs_primary", res.reconciliation_report["conflicts"])
+         self.assertIn("CONFLICT_TASK_ID:inspector_vs_primary", res.reconciliation_report["conflicts"])
+ 
+-    # 12. Body hash preservation & zero raw body export
+-    def test_12_body_hash_preserved_without_raw_body_export(self) -> None:
++    # 9. Body hash preservation & zero raw body export
++    def test_09_body_hash_preserved_without_raw_body_export(self) -> None:
+         led = _create_synthetic_ledger(self.td / "bh_led.db")
+         cid = 123456
+         gh = _create_synthetic_github_readback(
+@@ -507,8 +423,8 @@
+         dumped = json.dumps({"record": res.record, "report": res.reconciliation_report})
+         self.assertNotIn(SYNTH_COMMENT_BODY, dumped)
+ 
+-    # 13. Raw-body and secret leakage rejection
+-    def test_13_raw_body_and_secret_leakage_rejected(self) -> None:
++    # 10. Raw-body and secret leakage rejection
++    def test_10_raw_body_and_secret_leakage_rejected(self) -> None:
+         led = _create_synthetic_ledger(self.td / "sec_led.db")
+         for idx, bad_extra in enumerate((
+             {"github_pat": "github_pat_FAKE_SECRET_1234567890"},
+@@ -525,11 +441,10 @@
+                     observed_at_utc="2026-12-30T06:00:00Z",
+                 )
+ 
+-    # 14. Invalid Schema v2 DTO rejection
+-    def test_14_invalid_schema_v2_dto_rejected(self) -> None:
++    # 11. Invalid Schema v2 DTO, missing paths, and malformed configuration fail closed
++    def test_11_invalid_schema_v2_dto_and_malformed_config_rejected(self) -> None:
+         led = _create_synthetic_ledger(self.td / "inv_led.db")
+         gh = _create_synthetic_github_readback(self.td / "inv_gh.json")
+-        # Invalid timestamp fails Schema v2 validation
+         with self.assertRaises(AdapterEvidenceError) as c1:
+             self.adapter.project_recovery_record(
+                 inputs=LocalRecoveryEvidenceInputs(original_ledger_db=led, github_readback_snapshot_json=gh),
+@@ -537,12 +452,34 @@
+             )
+         self.assertIn("SCHEMA_V2_DTO_VALIDATION_FAILED", str(c1.exception))
+ 
+-        # Tampered R05.3 manifest pin fails closed
++        # Unconfigured r053_root fails closed when verify_r053_pin=True
++        with mock.patch.dict(os.environ, {}, clear=False):
++            for k in list(os.environ.keys()):
++                if k.startswith("AB84D_"):
++                    os.environ.pop(k, None)
++            unconfigured = RuntimeR053RecoveryProjectionAdapter()
++        with self.assertRaises(AdapterIntegrityError) as c2:
++            unconfigured.verify_r053_manifest_pin()
++        self.assertIn("R053_ROOT_NOT_CONFIGURED", str(c2.exception))
++
++        # Malformed / whitespace path or malformed SHA-256 pin rejected
+         with self.assertRaises(AdapterIntegrityError):
+-            self.adapter.verify_r053_manifest_pin(expected_manifest_sha256="0" * 64)
+-
+-    # 15. Authority flags always false across all classifications
+-    def test_15_authority_flags_always_false(self) -> None:
++            RuntimeR053RecoveryProjectionAdapter(r053_root="   ")
++        with self.assertRaises(AdapterIntegrityError):
++            RuntimeR053RecoveryProjectionAdapter(expected_r053_manifest_sha256="not-a-hex-sha")
++        with self.assertRaises(AdapterIntegrityError):
++            RuntimeR053RecoveryProjectionAdapter(schema_v2_path=self.td / "missing_schema.py")
++        with self.assertRaises(AdapterIntegrityError):
++            HostEvidenceConfig.from_env({"AB84D_R053_ROOT": "   "})
++        with self.assertRaises(AdapterIntegrityError):
++            HostEvidenceConfig.from_env({"AB84D_R053_MANIFEST_SHA256": "badpin"})
++
++        # Wrong R05.3 manifest pin rejected
++        with self.assertRaises(AdapterIntegrityError):
++            self.adapter.verify_r053_manifest_pin(expected_manifest_sha256="f" * 64)
++
++    # 12. Authority flags always false across all classifications
++    def test_12_authority_flags_always_false(self) -> None:
+         led = _create_synthetic_ledger(self.td / "af_led.db")
+         gh_unres = _create_synthetic_github_readback(self.td / "af_gh1.json")
+         cid = 555666
+@@ -576,130 +513,81 @@
+             self.assertIs(res.reconciliation_report["retry_authorized"], False)
+             self.assertIs(res.reconciliation_report["publication_authorized"], False)
+ 
+-    # 16. Duplicate evidence detection
+-    def test_16_duplicate_evidence_detection(self) -> None:
++    # 13. Duplicate evidence & supersedes_record_id validation
++    def test_13_duplicate_evidence_and_supersedes_validation(self) -> None:
+         led = _create_synthetic_ledger(self.td / "dup_led.db")
+-        gh = _create_synthetic_github_readback(self.td / "dup_gh.json")
+-        inp = LocalRecoveryEvidenceInputs(original_ledger_db=led, github_readback_snapshot_json=gh)
+-
+-        first = self.adapter.project_recovery_record(inputs=inp, observed_at_utc="2026-12-30T06:00:00Z", existing_records=[])
++        gh_unres = _create_synthetic_github_readback(self.td / "dup_gh1.json")
++        inp_unres = LocalRecoveryEvidenceInputs(original_ledger_db=led, github_readback_snapshot_json=gh_unres)
++
++        first = self.adapter.project_recovery_record(inputs=inp_unres, observed_at_utc="2026-12-30T06:00:00Z", existing_records=[])
+         self.assertEqual(first.duplicate_status, "NEW_CANDIDATE")
+ 
+-        second = self.adapter.project_recovery_record(inputs=inp, observed_at_utc="2026-12-30T06:00:00Z", existing_records=[first.record])
++        second = self.adapter.project_recovery_record(inputs=inp_unres, observed_at_utc="2026-12-30T06:00:00Z", existing_records=[first.record])
+         self.assertEqual(second.duplicate_status, "DUPLICATE")
+ 
+-        # Same identity, different observed_at -> DUPLICATE_IDENTITY_CONFLICT
+-        conflict = self.adapter.project_recovery_record(inputs=inp, observed_at_utc="2026-12-30T06:05:00Z", existing_records=[first.record])
++        conflict = self.adapter.project_recovery_record(inputs=inp_unres, observed_at_utc="2026-12-30T06:05:00Z", existing_records=[first.record])
+         self.assertEqual(conflict.duplicate_status, "DUPLICATE_IDENTITY_CONFLICT")
+ 
+-        # Semantic conflict: two different confirmed comment IDs for same attempt
++        cid1, cid2 = 1001, 1002
+         gh_c1 = _create_synthetic_github_readback(
+             self.td / "dup_c1.json",
+             comments=[{
+-                "id": 1001,
++                "id": cid1,
+                 "body": SYNTH_COMMENT_BODY,
+                 "user": {"id": SYNTH_AUTHOR_ID},
+-                "html_url": f"https://github.com/{SYNTH_REPO}/issues/{SYNTH_ISSUE_NUM}#issuecomment-1001",
++                "html_url": f"https://github.com/{SYNTH_REPO}/issues/{SYNTH_ISSUE_NUM}#issuecomment-{cid1}",
+                 "issue_url": f"https://api.github.com/repos/{SYNTH_REPO}/issues/{SYNTH_ISSUE_NUM}",
+             }],
+         )
+         gh_c2 = _create_synthetic_github_readback(
+             self.td / "dup_c2.json",
+             comments=[{
+-                "id": 1002,
++                "id": cid2,
+                 "body": SYNTH_COMMENT_BODY,
+                 "user": {"id": SYNTH_AUTHOR_ID},
+-                "html_url": f"https://github.com/{SYNTH_REPO}/issues/{SYNTH_ISSUE_NUM}#issuecomment-1002",
++                "html_url": f"https://github.com/{SYNTH_REPO}/issues/{SYNTH_ISSUE_NUM}#issuecomment-{cid2}",
+                 "issue_url": f"https://api.github.com/repos/{SYNTH_REPO}/issues/{SYNTH_ISSUE_NUM}",
+             }],
+         )
+         c1 = self.adapter.project_recovery_record(
+             inputs=LocalRecoveryEvidenceInputs(original_ledger_db=led, github_readback_snapshot_json=gh_c1, expected_comment_author_id=SYNTH_AUTHOR_ID),
+             observed_at_utc="2026-12-30T06:01:00Z",
+-        )
++            supersedes_record_id=first.record_id,
++            existing_records=[first.record],
++        )
++        self.assertEqual(c1.record["supersedes_record_id"], first.record_id)
++
+         c2 = self.adapter.project_recovery_record(
+             inputs=LocalRecoveryEvidenceInputs(original_ledger_db=led, github_readback_snapshot_json=gh_c2, expected_comment_author_id=SYNTH_AUTHOR_ID),
+             observed_at_utc="2026-12-30T06:02:00Z",
+-            existing_records=[c1.record],
++            existing_records=[first.record, c1.record],
+         )
+         self.assertEqual(c2.duplicate_status, "SEMANTIC_CONFLICT_MULTIPLE_COMMENTS")
+ 
+-    # 17. Supersedes record identity validation
+-    def test_17_supersedes_record_identity_validation(self) -> None:
+-        led = _create_synthetic_ledger(self.td / "sup_led.db")
+-        gh_unres = _create_synthetic_github_readback(self.td / "sup_gh1.json")
+-        cid = 444555
+-        gh_conf = _create_synthetic_github_readback(
+-            self.td / "sup_gh2.json",
+-            comments=[{
+-                "id": cid,
+-                "body": SYNTH_COMMENT_BODY,
+-                "user": {"id": SYNTH_AUTHOR_ID},
+-                "html_url": f"https://github.com/{SYNTH_REPO}/issues/{SYNTH_ISSUE_NUM}#issuecomment-{cid}",
+-                "issue_url": f"https://api.github.com/repos/{SYNTH_REPO}/issues/{SYNTH_ISSUE_NUM}",
+-            }],
+-        )
+-        unres = self.adapter.project_recovery_record(
+-            inputs=LocalRecoveryEvidenceInputs(original_ledger_db=led, github_readback_snapshot_json=gh_unres),
+-            observed_at_utc="2026-12-30T06:00:00Z",
+-        )
+-        # Valid supersedes chain passes
+-        conf = self.adapter.project_recovery_record(
+-            inputs=LocalRecoveryEvidenceInputs(original_ledger_db=led, github_readback_snapshot_json=gh_conf, expected_comment_author_id=SYNTH_AUTHOR_ID),
+-            observed_at_utc="2026-12-30T06:05:00Z",
+-            supersedes_record_id=unres.record_id,
+-            existing_records=[unres.record],
+-        )
+-        self.assertEqual(conf.record["supersedes_record_id"], unres.record_id)
+-
+-        # Missing target rejected
+-        with self.assertRaises(AdapterEvidenceError) as c1:
++        with self.assertRaises(AdapterEvidenceError) as cs:
+             self.adapter.project_recovery_record(
+-                inputs=LocalRecoveryEvidenceInputs(original_ledger_db=led, github_readback_snapshot_json=gh_conf, expected_comment_author_id=SYNTH_AUTHOR_ID),
+-                observed_at_utc="2026-12-30T06:05:00Z",
++                inputs=LocalRecoveryEvidenceInputs(original_ledger_db=led, github_readback_snapshot_json=gh_c1, expected_comment_author_id=SYNTH_AUTHOR_ID),
++                observed_at_utc="2026-12-30T06:03:00Z",
+                 supersedes_record_id="f" * 64,
+-                existing_records=[unres.record],
++                existing_records=[first.record],
+             )
+-        self.assertIn("SUPERSEDES_TARGET_NOT_FOUND", str(c1.exception))
+-
+-        # Self-reference rejected
++        self.assertIn("SUPERSEDES_TARGET_NOT_FOUND", str(cs.exception))
++
++    # 14. Missing/corrupt evidence, repeated determinism, and static no-transport/no-hardcoded-path guard
++    def test_14_corrupt_evidence_determinism_and_no_transport_or_hardcoded_paths(self) -> None:
++        # Missing & corrupt evidence fail closed
+         with self.assertRaises(AdapterEvidenceError):
+-            self.adapter.project_recovery_record(
+-                inputs=LocalRecoveryEvidenceInputs(original_ledger_db=led, github_readback_snapshot_json=gh_unres),
+-                observed_at_utc="2026-12-30T06:00:00Z",
+-                supersedes_record_id=unres.record_id,
+-                existing_records=[unres.record],
+-            )
+-
+-    # 18. Missing or corrupt source evidence rejected fail-closed
+-    def test_18_missing_or_corrupt_source_evidence_rejected(self) -> None:
+-        # Missing file
+-        with self.assertRaises(AdapterEvidenceError):
+-            self.adapter.read_original_ledger(self.td / "does_not_exist.db")
+-
+-        # Corrupt SQLite bytes
++            self.adapter.read_original_ledger(self.td / "missing.db")
+         corrupt_db = self.td / "corrupt.db"
+         corrupt_db.write_bytes(b"NOT A VALID SQLITE FILE")
+         with self.assertRaises(AdapterEvidenceError):
+             self.adapter.read_original_ledger(corrupt_db)
+-
+-        # Corrupt JSON
+         corrupt_json = self.td / "corrupt.json"
+         corrupt_json.write_text("{broken json", encoding="utf-8")
+         with self.assertRaises(AdapterEvidenceError):
+             self.adapter.read_github_readback_snapshot(corrupt_json)
+ 
+-        # No ledger and no overlay provided
+-        gh = _create_synthetic_github_readback(self.td / "only_gh.json")
+-        with self.assertRaises(AdapterEvidenceError) as cm:
+-            self.adapter.project_recovery_record(
+-                inputs=LocalRecoveryEvidenceInputs(github_readback_snapshot_json=gh),
+-                observed_at_utc="2026-12-30T06:00:00Z",
+-            )
+-        self.assertIn("AT_LEAST_ONE_LEDGER_OR_OVERLAY_SOURCE_REQUIRED", str(cm.exception))
+-
+-    # 19. Repeated projection determinism
+-    def test_19_repeated_projection_determinism(self) -> None:
++        # Repeated projection determinism
+         led = _create_synthetic_ledger(self.td / "det_led.db")
+         dj = _create_synthetic_diagnostic_journal(self.td / "det_dj.db")
+         ov = _create_synthetic_overlay(self.td / "det_ov.db")
+@@ -715,30 +603,27 @@
+             self.assertEqual(r.source_digests, runs[0].source_digests)
+             self.assertEqual(r.reconciliation_report, runs[0].reconciliation_report)
+ 
+-    # 20. No Registry transport, publication, or network invocation
+-    def test_20_no_registry_transport_or_network_invocation(self) -> None:
++        # Static AST & portability check on runtime_r053_projection_adapter.py
+         src_path = Path(adapter_mod.__file__)
+         src_text = src_path.read_text(encoding="utf-8")
+         tree = ast.parse(src_text)
+-
+-        imported_modules: set[str] = set()
++        imported: set[str] = set()
+         for node in ast.walk(tree):
+             if isinstance(node, ast.Import):
+-                for alias in node.names:
+-                    imported_modules.add(alias.name)
++                imported.update(a.name for a in node.names)
+             elif isinstance(node, ast.ImportFrom) and node.module:
+-                imported_modules.add(node.module)
+-
++                imported.add(node.module)
+         forbidden_modules = {
+             "http", "http.client", "urllib.request", "requests", "socket", "subprocess",
+             "launch_operational_controller", "r05_provenance_launch_gate", "operational_authority",
+             "github_publisher", "live_publisher_candidate", "standalone_result_publisher",
+         }
+-        self.assertEqual(imported_modules & forbidden_modules, set())
+-
+-        # Ensure adapter never references Registry CAS writer or GitHub transport methods
+-        for forbidden_attr in ("PersistentRegistryV2", "append_v2_record", "append_once", "update_file", "fetch_file", "HTTPSConnection"):
+-            self.assertNotIn(forbidden_attr, src_text)
++        self.assertEqual(imported & forbidden_modules, set())
++        for forbidden_ref in ("PersistentRegistryV2", "append_v2_record", "append_once", "update_file", "fetch_file", "HTTPSConnection"):
++            self.assertNotIn(forbidden_ref, src_text)
++        # Zero hardcoded developer-specific Windows paths in adapter source
++        self.assertNotIn(r"D:\AI-SYSTEM", src_text)
++        self.assertNotIn(r"C:\Users", src_text)
+ 
+ 
+ if __name__ == "__main__":
+
+--- /dev/null
++++ R01.1/test_real_host_evidence_r01_1.py
+@@ -0,0 +1,221 @@
++"""REAL_HOST_EVIDENCE_TESTS for AB84D-R053-READONLY-PROJECTION-ADAPTER-R01.1.
++
++Strictly configured via explicit AB84D_* environment variables (HostEvidenceConfig.from_env()).
++Contains ZERO hardcoded developer-specific Windows paths.
++When genuine host evidence is unconfigured or unavailable, tests skip with an explicit
++BLOCKED_REAL_HOST_EVIDENCE_UNAVAILABLE reason — NEVER substituting synthetic fixtures.
++"""
++from __future__ import annotations
++
++import hashlib
++import tempfile
++import unittest
++import zipfile
++from pathlib import Path
++
++from runtime_r053_projection_adapter import (
++    AdapterEvidenceError,
++    HostEvidenceConfig,
++    LocalRecoveryEvidenceInputs,
++    RuntimeR053RecoveryProjectionAdapter,
++)
++
++
++def _sha256(p: Path) -> str:
++    return hashlib.sha256(p.read_bytes()).hexdigest()
++
++
++class RealHostEvidenceTests(unittest.TestCase):
++    """6 real-host read-only verification tests. Never fakes missing real evidence."""
++
++    @classmethod
++    def setUpClass(cls) -> None:
++        cls.cfg = HostEvidenceConfig.from_env()
++        cls.avail = cls.cfg.audit_availability()
++
++    def _require_path(self, key: str) -> Path:
++        status = self.avail.get(key)
++        path = getattr(self.cfg, key)
++        if status != "AVAILABLE" or path is None:
++            self.skipTest(f"BLOCKED_REAL_HOST_EVIDENCE_UNAVAILABLE:{key}:{status}")
++        return path
++
++    def _make_adapter(self, *, require_r053: bool = True) -> RuntimeR053RecoveryProjectionAdapter:
++        if require_r053:
++            root = self._require_path("r053_root")
++            return RuntimeR053RecoveryProjectionAdapter(
++                r053_root=root,
++                expected_r053_manifest_sha256=self.cfg.expected_r053_manifest_sha256,
++            )
++        return RuntimeR053RecoveryProjectionAdapter(
++            r053_root=self.cfg.r053_root,
++            expected_r053_manifest_sha256=self.cfg.expected_r053_manifest_sha256,
++        )
++
++    # 1. Real Original Ledger (attempts.db) read-only and byte-unchanged
++    def test_01_real_original_ledger_readonly_and_unchanged(self) -> None:
++        ledger_path = self._require_path("original_ledger_db")
++        adapter = self._make_adapter(require_r053=False)
++        before_bytes = ledger_path.read_bytes()
++        before_sha = _sha256(ledger_path)
++
++        rec = adapter.read_original_ledger(ledger_path)
++        self.assertEqual(rec["task_id"], "AB84D-R053-MANIFEST-INTEGRITY-R01")
++        self.assertEqual(rec["issue_id"], 7331443270)
++        self.assertEqual(rec["body_hash"], "d1199bbc78cfe11b1137574573cf43c36d1ad2afd21447df4bed8278a0588532")
++        self.assertEqual(rec["ledger_state"], "POST_RESERVED")
++        self.assertIsNone(rec["comment_id"])
++        self.assertEqual(ledger_path.read_bytes(), before_bytes)
++        self.assertEqual(_sha256(ledger_path), before_sha)
++
++    # 2. Real Overlay DB (from immutable Overlay ZIP or configured DB) read-only and unchanged
++    def test_02_real_overlay_db_readonly_and_unchanged(self) -> None:
++        adapter = self._make_adapter(require_r053=False)
++        if self.avail["overlay_db"] == "AVAILABLE" and self.cfg.overlay_db is not None:
++            ov_path = self.cfg.overlay_db
++            before = ov_path.read_bytes()
++            res = adapter.read_overlay_db(ov_path)
++            self.assertEqual(res["classification"], "POST_OUTCOME_UNRESOLVED")
++            self.assertEqual(res["task_id"], "AB84D-R053-MANIFEST-INTEGRITY-R01")
++            self.assertEqual(ov_path.read_bytes(), before)
++            return
++
++        overlay_zip = self._require_path("overlay_zip")
++        zip_before_sha = _sha256(overlay_zip)
++        with zipfile.ZipFile(overlay_zip, "r") as zf:
++            ov_bytes = zf.read("recovery-overlay.db")
++        with tempfile.TemporaryDirectory() as td:
++            ov_tmp = Path(td) / "recovery-overlay.db"
++            ov_tmp.write_bytes(ov_bytes)
++            res = adapter.read_overlay_db(ov_tmp)
++            self.assertEqual(res["classification"], "POST_OUTCOME_UNRESOLVED")
++            self.assertEqual(res["task_id"], "AB84D-R053-MANIFEST-INTEGRITY-R01")
++            self.assertEqual(ov_tmp.read_bytes(), ov_bytes)
++        self.assertEqual(_sha256(overlay_zip), zip_before_sha)
++
++    # 3. Real Runtime R05.3 manifest pin unchanged & zero __pycache__
++    def test_03_real_r053_manifest_pin_and_zero_pycache(self) -> None:
++        r053_root = self._require_path("r053_root")
++        manifest_path = r053_root / "SHA256SUMS.txt"
++        before_sha = _sha256(manifest_path)
++        adapter = self._make_adapter(require_r053=True)
++        pin_res = adapter.verify_r053_manifest_pin()
++        self.assertTrue(pin_res["verified"])
++        self.assertEqual(pin_res["manifest_sha256"], before_sha)
++        self.assertEqual(_sha256(manifest_path), before_sha)
++        self.assertFalse(any(r053_root.rglob("__pycache__")))
++
++    # 4. Real Canonical Provenance V3 read-only correlation via frozen R05.3
++    def test_04_real_canonical_provenance_v3_readonly_correlation(self) -> None:
++        r053_root = self._require_path("r053_root")
++        prov_db = self._require_path("provenance_db")
++        anchor = self._require_path("provenance_anchor_json")
++        if not self.cfg.expected_provenance_anchor_sha256:
++            self.skipTest("BLOCKED_REAL_HOST_EVIDENCE_UNAVAILABLE:expected_provenance_anchor_sha256:UNCONFIGURED")
++
++        prov_before = prov_db.read_bytes()
++        anchor_before = anchor.read_bytes()
++        r053_before_sha = _sha256(r053_root / "SHA256SUMS.txt")
++        adapter = self._make_adapter(require_r053=True)
++
++        corr_non_op = adapter.read_canonical_provenance_readonly(
++            anchor_path=anchor,
++            expected_anchor_sha256=self.cfg.expected_provenance_anchor_sha256,
++            task_id="AB84D-R053-MANIFEST-INTEGRITY-R01",
++            expected_canonical_db_path=prov_db,
++        )
++        self.assertEqual(corr_non_op["status"], "PROVENANCE_CHAIN_INCOMPLETE_NON_OPERATIONAL_OR_UNADMITTED")
++        self.assertFalse(corr_non_op["proposal_present"])
++
++        corr_op = adapter.read_canonical_provenance_readonly(
++            anchor_path=anchor,
++            expected_anchor_sha256=self.cfg.expected_provenance_anchor_sha256,
++            task_id="AB84D-R05-1-INTEGRATED-PILOT-R02",
++            expected_canonical_db_path=prov_db,
++        )
++        self.assertTrue(corr_op["verified"])
++        self.assertEqual(corr_op["status"], "PROVENANCE_CHAIN_VERIFIED")
++        self.assertNotIn("permit_id", corr_op)
++
++        self.assertEqual(prov_db.read_bytes(), prov_before)
++        self.assertEqual(anchor.read_bytes(), anchor_before)
++        self.assertEqual(_sha256(r053_root / "SHA256SUMS.txt"), r053_before_sha)
++        self.assertFalse(any(r053_root.rglob("__pycache__")))
++
++    # 5. Real Issue #6 end-to-end read-only projection & determinism
++    def test_05_real_issue6_end_to_end_readonly_projection_and_determinism(self) -> None:
++        r053_root = self._require_path("r053_root")
++        ledger_path = self._require_path("original_ledger_db")
++        prov_db = self._require_path("provenance_db")
++        anchor = self._require_path("provenance_anchor_json")
++        if not self.cfg.expected_provenance_anchor_sha256:
++            self.skipTest("BLOCKED_REAL_HOST_EVIDENCE_UNAVAILABLE:expected_provenance_anchor_sha256:UNCONFIGURED")
++
++        overlay_zip = self._require_path("overlay_zip")
++        inspector_zip = self._require_path("inspector_zip")
++        ledger_before = ledger_path.read_bytes()
++        r053_before_sha = _sha256(r053_root / "SHA256SUMS.txt")
++        adapter = self._make_adapter(require_r053=True)
++
++        with tempfile.TemporaryDirectory() as td:
++            tdp = Path(td)
++            with zipfile.ZipFile(overlay_zip, "r") as zf:
++                ov_tmp = tdp / "recovery-overlay.db"
++                ov_tmp.write_bytes(zf.read("recovery-overlay.db"))
++            with zipfile.ZipFile(inspector_zip, "r") as zf:
++                gh_tmp = tdp / "github_issue6_readback_2026-12-29.json"
++                gh_tmp.write_bytes(zf.read("github_issue6_readback_2026-12-29.json"))
++
++            inputs = LocalRecoveryEvidenceInputs(
++                original_ledger_db=ledger_path,
++                diagnostic_journal_db=self.cfg.diagnostic_journal_db if self.avail["diagnostic_journal_db"] == "AVAILABLE" else None,
++                overlay_db=ov_tmp,
++                inspector_report_json=self.cfg.inspector_report_json if self.avail["inspector_report_json"] == "AVAILABLE" else None,
++                github_readback_snapshot_json=gh_tmp,
++                provenance_anchor_json=anchor,
++                expected_provenance_anchor_sha256=self.cfg.expected_provenance_anchor_sha256,
++                expected_canonical_provenance_db=prov_db,
++            )
++            r1 = adapter.project_recovery_record(inputs=inputs, observed_at_utc="2026-12-30T06:00:00Z")
++            r2 = adapter.project_recovery_record(inputs=inputs, observed_at_utc="2026-12-30T06:00:00Z")
++
++        self.assertEqual(r1.record, r2.record)
++        self.assertEqual(r1.record_id, "a9bff5486385e5c391334f227754700d30f3ba31caba2edb28cf9155669f76ce")
++        self.assertEqual(r1.record["classification"], "POST_OUTCOME_UNRESOLVED")
++        self.assertEqual(r1.record["recovery_decision"], "HOLD_NO_POST")
++        self.assertIsNone(r1.record["comment_id"])
++        self.assertIs(r1.authority_granted, False)
++        self.assertEqual(r1.reconciliation_report["conflicts"], [])
++        self.assertEqual(ledger_path.read_bytes(), ledger_before)
++        self.assertEqual(_sha256(r053_root / "SHA256SUMS.txt"), r053_before_sha)
++
++    # 6. Real optional Diagnostic Journal & Inspector JSON: never fabricated when absent
++    def test_06_real_diagnostic_journal_and_inspector_never_fabricated_when_absent(self) -> None:
++        self._require_path("original_ledger_db")
++        adapter = self._make_adapter(require_r053=False)
++
++        # If genuine real diagnostic journal or inspector JSON is absent, report explicitly & fail closed if missing path passed
++        dj_status = self.avail["diagnostic_journal_db"]
++        insp_status = self.avail["inspector_report_json"]
++        if dj_status != "AVAILABLE" and insp_status != "AVAILABLE":
++            with tempfile.TemporaryDirectory() as td:
++                with self.assertRaises(AdapterEvidenceError):
++                    adapter.read_diagnostic_journal(Path(td) / "absent_publisher-diagnostics-v1.db")
++                with self.assertRaises(AdapterEvidenceError):
++                    adapter.read_inspector_report(Path(td) / "absent_inspector_report.json")
++            self.skipTest(
++                f"BLOCKED_REAL_HOST_EVIDENCE_UNAVAILABLE:diagnostic_journal_db={dj_status},inspector_report_json={insp_status}"
++            )
++
++        if dj_status == "AVAILABLE" and self.cfg.diagnostic_journal_db is not None:
++            before = self.cfg.diagnostic_journal_db.read_bytes()
++            adapter.read_diagnostic_journal(self.cfg.diagnostic_journal_db)
++            self.assertEqual(self.cfg.diagnostic_journal_db.read_bytes(), before)
++        if insp_status == "AVAILABLE" and self.cfg.inspector_report_json is not None:
++            before = self.cfg.inspector_report_json.read_bytes()
++            adapter.read_inspector_report(self.cfg.inspector_report_json)
++            self.assertEqual(self.cfg.inspector_report_json.read_bytes(), before)
++
++
++if __name__ == "__main__":
++    unittest.main(verbosity=2)

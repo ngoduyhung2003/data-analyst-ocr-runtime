@@ -1,0 +1,30 @@
+{
+  "utc": "2026-12-03T09:09:45.702593+00:00",
+  "actions": [
+    {
+      "pid": 26592,
+      "cmd": "taskkill /PID 26592",
+      "rc": 0,
+      "out": "SUCCESS: Sent termination signal to the process with PID 26592.",
+      "err": ""
+    },
+    {
+      "pid": 15084,
+      "cmd": "taskkill /PID 15084",
+      "rc": 0,
+      "out": "SUCCESS: Sent termination signal to the process with PID 15084.",
+      "err": ""
+    }
+  ],
+  "remaining_processes": [],
+  "remaining_ports_11434": [
+    {
+      "LocalAddress": "127.0.0.1",
+      "LocalPort": 11434,
+      "RemoteAddress": "127.0.0.1",
+      "RemotePort": 65109,
+      "State": 11,
+      "OwningProcess": 0
+    }
+  ]
+}

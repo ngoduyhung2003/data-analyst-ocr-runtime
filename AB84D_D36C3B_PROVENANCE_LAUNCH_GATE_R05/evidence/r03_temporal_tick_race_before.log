@@ -1,0 +1,27 @@
+test_real_adapter_advancing_ticks_and_release (test_temporal_recovery_r03.TestTemporalRecoveryR03.test_real_adapter_advancing_ticks_and_release) ... ERROR
+
+======================================================================
+ERROR: test_real_adapter_advancing_ticks_and_release (test_temporal_recovery_r03.TestTemporalRecoveryR03.test_real_adapter_advancing_ticks_and_release)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/64ad447c3f75/r03_temporal_review/test_temporal_recovery_r03.py", line 125, in test_real_adapter_advancing_ticks_and_release
+    self._run_case('success')
+  File "/workspace/scratch/64ad447c3f75/r03_temporal_review/test_temporal_recovery_r03.py", line 90, in _run_case
+    watcher.dispatch_step('A', dispatch_adapter=adapter, operational_mode=True)
+  File "/workspace/scratch/64ad447c3f75/r03_temporal_review/unified_live_candidate.py", line 1761, in dispatch_step
+    self.store.transition_step(
+  File "/workspace/scratch/64ad447c3f75/r03_temporal_review/unified_live_candidate.py", line 1468, in transition_step
+    self._validate_edge_evidence(s, step, edge, row, now, reservation, upd)
+  File "/workspace/scratch/64ad447c3f75/r03_temporal_review/unified_live_candidate.py", line 1332, in _validate_edge_evidence
+    need(timestamp(row['issue_created_at']) <= timestamp(upd['dispatch_confirmed_at']) <= timestamp(now), 'DISPATCH_TIME_INVALID')
+  File "/workspace/scratch/64ad447c3f75/r03_temporal_review/plan_protocol.py", line 15, in need
+    if not ok: raise Invalid(code)
+               ^^^^^^^^^^^^^^^^^^^
+plan_protocol.Invalid: DISPATCH_TIME_INVALID
+
+----------------------------------------------------------------------
+Ran 1 test in 0.055s
+
+FAILED (errors=1)
+
+ACTUAL_EXIT_CODE=1

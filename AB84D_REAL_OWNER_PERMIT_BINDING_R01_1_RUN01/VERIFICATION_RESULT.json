@@ -1,0 +1,7 @@
+{
+  "status": "VERIFICATION_REJECTED_OR_FAILED",
+  "error": "CONSENT_RESPONSE_MISMATCH",
+  "challenge_id": "2d26a24d378a72091ec337ced48f6c00",
+  "attempt_consumed": true,
+  "retry_allowed": false
+}

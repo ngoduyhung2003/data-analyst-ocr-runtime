@@ -1,0 +1,148 @@
+{
+  "schema": "b-dynamic-page-discovery-r17-1-reconciled-v1",
+  "strategy": "DYNAMIC_BOUNDARY_DISCOVERY",
+  "stop_reason": "ALL_SECTIONS_AND_NOTES_EVIDENCE_FOUND",
+  "page_count": 54,
+  "pre_r17_frozen_pages": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+  ],
+  "pre_r17_frozen_page_count": 9,
+  "r17_aborted_validation_attempts": 1,
+  "r17_pass1_new_full_pages": [
+    10,
+    11,
+    12
+  ],
+  "r17_pass2_new_full_pages": [
+    13,
+    14,
+    15
+  ],
+  "r17_all_valid_new_full_pages": [
+    10,
+    11,
+    12,
+    13,
+    14,
+    15
+  ],
+  "r17_valid_new_full_page_count": 6,
+  "cumulative_mission_full_page_ocr_calls": 7,
+  "max_mission_full_pages_budget": 9,
+  "total_pages_in_session": 15,
+  "roles_discovered": {
+    "1": "DISCLOSURE_LETTER",
+    "2": "COVER",
+    "3": "BALANCE_SHEET",
+    "4": "BALANCE_SHEET",
+    "5": "BALANCE_SHEET",
+    "6": "BALANCE_SHEET",
+    "7": "INCOME_STATEMENT",
+    "8": "EXPLANATORY_REPORT",
+    "9": "EXPLANATORY_REPORT",
+    "10": "CASH_FLOW_STATEMENT",
+    "11": "CASH_FLOW_STATEMENT",
+    "12": "FINANCIAL_NOTES",
+    "13": "FINANCIAL_NOTES",
+    "14": "FINANCIAL_NOTES",
+    "15": "FINANCIAL_NOTES"
+  },
+  "notes_discovery_status": {
+    "notes_pages": [
+      12,
+      13,
+      14,
+      15
+    ],
+    "regime_declared": true,
+    "regime_status": "DECLARED",
+    "regime": "99/2025/tt-btc",
+    "fy_declared": true,
+    "fy_status": "DECLARED"
+  },
+  "execution_boundaries": [
+    {
+      "phase": "PRE_R17_FROZEN_LOCAL_BASELINE",
+      "timestamp_local": "2026-12-22T09:07:28+07:00",
+      "source_ref": "B/local_fpt_acceptance_evidence/EVIDENCE_SHA256SUMS.txt (task-1276, 25/25 PASS)",
+      "pages_added": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9
+      ],
+      "new_full_page_calls": 0,
+      "note": "Reused verbatim across R17 and R17.1 after SHA-256 verification."
+    },
+    {
+      "phase": "R17_ATTEMPT_0_ABORTED_VALIDATION",
+      "timestamp_local": "2026-12-22T09:29:43+07:00",
+      "source_ref": "run_r17_local_acceptance.py (first run before status='RAW_OCR_COMPLETE' schema fix)",
+      "pages_added": [],
+      "new_full_page_calls": 1,
+      "note": "Page 10 OCR executed then rejected by ocr_evidence.validate_page (OCR_RAW_ONLY_CONTRACT_VIOLATION); 0 files written; honestly counted as 1/9 full-page call."
+    },
+    {
+      "phase": "R17_PASS_1_DISCOVERY_AND_REGIONAL",
+      "timestamp_local": "2026-12-22T09:30:25+07:00..09:30:53+07:00",
+      "source_ref": "task-1423 (seeded 9 frozen pages [1..9])",
+      "pages_added": [
+        10,
+        11,
+        12
+      ],
+      "new_full_page_calls": 3,
+      "regional_ocr_calls": 6,
+      "note": "Discovered CF [10,11] & Notes opening [12]; recovered p4 TOTAL_ASSETS cell & p6 TOTAL_EQUITY code 400."
+    },
+    {
+      "phase": "R17_PASS_2_DISCOVERY_AND_REGIONAL",
+      "timestamp_local": "2026-12-22T09:33:44+07:00..09:34:07+07:00",
+      "source_ref": "task-1449 (seeded 12 pages: 9 frozen [1..9] + 3 Pass-1 cached [10..12])",
+      "pages_added": [
+        13,
+        14,
+        15
+      ],
+      "new_full_page_calls": 3,
+      "regional_ocr_calls": 2,
+      "note": "Discovered Notes [13..15]; Pass-2 discovery_report was written BEFORE companion-circular patch, causing stale regime_declared=false and Pass-2-local reused_page_count=12."
+    },
+    {
+      "phase": "R17_DETERMINISTIC_REBIND",
+      "timestamp_local": "2026-12-22T09:37:02+07:00",
+      "source_ref": "finalize_r17_frozen_evidence.py (after _CONSOLIDATION_COMPANION_CIRCULARS patch)",
+      "pages_added": [],
+      "new_full_page_calls": 0,
+      "regional_ocr_calls": 0,
+      "note": "Resolved 99/2025/TT-BTC (+ companion 43/2026 & 202/2014) -> 3/6 PENDING; did not refresh Pass-2 discovery_report.json (now fixed in R17.1)."
+    },
+    {
+      "phase": "R17_1_TARGETED_OCR_RECOVERY",
+      "timestamp_local": "2026-12-22T09:53:00+07:00..09:53:09+07:00",
+      "source_ref": "r17_1_targeted_ocr.py (6/6 additional targeted attempts across p10 CFO, p5 LIAB, p7 LNST)",
+      "pages_added": [],
+      "new_full_page_calls": 0,
+      "additional_targeted_ocr_attempts": 6,
+      "note": "Recovered p10 OPERATING_CASH_FLOW row 20 label & bound 951.977.889.614 (conf=94.92), leaving only fail-closed PERIOD_SOURCE_UNRESOLVED (Page 10 title 'đến'/'ngày' conf=0.0); confirmed intrinsic Tesseract 5.4.0 failures on p5 LIAB & p7 LNST."
+    }
+  ],
+  "discrepancy_resolutions": {
+    "discrepancy_1_reused_9_vs_12_and_new_6_vs_3": "Reconciled: 9 pre-R17 frozen pages [1..9] + 3 R17 Pass-1 pages [10..12] = 12 pages seeded into Pass 2; Pass 2 added 3 pages [13..15]; total valid R17 new pages = 3 + 3 = 6 ([10..15]), plus 1 aborted validation attempt on p10 = 7/9 cumulative mission full-page calls.",
+    "discrepancy_2_regime_declared_false_vs_99_2025": "Confirmed stale intermediate metadata (NOT an integration defect in current page_discovery.py): Pass-2 discovery_report.json was emitted at 09:34:07 before the 09:35:09 _CONSOLIDATION_COMPANION_CIRCULARS patch. Live verification of page_discovery._notes_evidence_status() on all 15 pages confirms regime_declared=True (99/2025/tt-btc), fy_declared=True, stop_reason=ALL_SECTIONS_AND_NOTES_EVIDENCE_FOUND.",
+    "tesseract_5_4_0_vs_r05_5_5_5_comparison": "NOT_AVAILABLE_LOCALLY: Windows host has no Docker and no R05 Wolfi Tesseract 5.5.5 binary (only portable Windows Tesseract v5.4.0.20240606). Comparison against R05 static Tesseract 5.5.5 requires Owner-approved R05 Wolfi CI run."
+  }
+}

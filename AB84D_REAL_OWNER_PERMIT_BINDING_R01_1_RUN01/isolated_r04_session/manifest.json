@@ -1,0 +1,15 @@
+{
+  "authority_db_path": "D:\\AI-SYSTEM\\AB84D_REAL_OWNER_PERMIT_BINDING_R01_1_RUN01\\isolated_r04_session\\authority.db",
+  "authority_db_uuid": "a4870a48-ca41-4b4f-bf62-74ea4baa0c7d",
+  "candidate_sha256": "6a244480f6e6734c10f7f3422111e1d28e84bac01a11868824a557e39cd3d13e",
+  "controller_role_id": "51d1caae-17b7-44e2-9369-39b13ffcc133",
+  "mode": "UNIFIED_LIVE_CANDIDATE_READY",
+  "plan_sha256": "fbe0f90c5142d2cd02ac79a154cf982516d479f64d5a0988d053b69059baba5a",
+  "real_adapter_enabled": false,
+  "repository": "ngoduyhung2003/ai-agent-bridge-queue",
+  "repository_id": 1476547815,
+  "session_id": "d439a1d8-8d56-4fd0-b2a2-324abb6e1a46",
+  "version": 1,
+  "watcher_role_id": "4f08702b-f2f8-4559-87f2-2704caa36418",
+  "workspace_path": "D:\\AI-SYSTEM\\AB84D_REAL_OWNER_PERMIT_BINDING_R01_1_RUN01\\isolated_slot_ws"
+}

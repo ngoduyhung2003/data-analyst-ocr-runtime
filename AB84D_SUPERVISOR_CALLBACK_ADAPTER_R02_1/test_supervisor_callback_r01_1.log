@@ -1,0 +1,14 @@
+﻿test_cb01_01_concurrent_multiprocess_acknowledgment_single_ack_id (test_supervisor_callback_r01_1.TestCallbackR01_1Remediation.test_cb01_01_concurrent_multiprocess_acknowledgment_single_ack_id) ... ok
+test_cb01_02_concurrent_process_restart_preserves_ack_identity (test_supervisor_callback_r01_1.TestCallbackR01_1Remediation.test_cb01_02_concurrent_process_restart_preserves_ack_identity) ... ok
+test_cb01_03_duplicate_ack_replay_and_journal_consistency (test_supervisor_callback_r01_1.TestCallbackR01_1Remediation.test_cb01_03_duplicate_ack_replay_and_journal_consistency) ... ok
+test_cb01_04_crash_during_ack_and_concurrent_recovery (test_supervisor_callback_r01_1.TestCallbackR01_1Remediation.test_cb01_04_crash_during_ack_and_concurrent_recovery) ... ok
+test_cb02_01_archive_bundle_tampering_rejected_directly_in_acknowledge (test_supervisor_callback_r01_1.TestCallbackR01_1Remediation.test_cb02_01_archive_bundle_tampering_rejected_directly_in_acknowledge) ... ok
+test_cb02_02_plan_binding_tampering_rejected_directly_in_acknowledge (test_supervisor_callback_r01_1.TestCallbackR01_1Remediation.test_cb02_02_plan_binding_tampering_rejected_directly_in_acknowledge) ... ok
+test_cb02_03_handoff_state_mutation_rejected_directly_in_acknowledge (test_supervisor_callback_r01_1.TestCallbackR01_1Remediation.test_cb02_03_handoff_state_mutation_rejected_directly_in_acknowledge) ... ok
+test_cb02_04_authorization_flag_enforcement (test_supervisor_callback_r01_1.TestCallbackR01_1Remediation.test_cb02_04_authorization_flag_enforcement) ... ok
+System.Management.Automation.RemoteException
+----------------------------------------------------------------------
+Ran 8 tests in 2.182s
+System.Management.Automation.RemoteException
+OK
+ACTUAL_EXIT_CODE=0

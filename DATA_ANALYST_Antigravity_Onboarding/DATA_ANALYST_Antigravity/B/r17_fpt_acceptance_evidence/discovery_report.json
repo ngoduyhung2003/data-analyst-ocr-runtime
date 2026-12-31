@@ -1,0 +1,96 @@
+{
+  "schema": "b-dynamic-page-discovery-r17-v1",
+  "strategy": "DYNAMIC_BOUNDARY_DISCOVERY",
+  "stop_reason": "NO_MORE_ELIGIBLE_DISCOVERY_TARGETS",
+  "page_count": 54,
+  "reused_pages": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12
+  ],
+  "reused_page_count": 12,
+  "new_full_pages_ocred": [
+    13,
+    14,
+    15
+  ],
+  "new_full_page_ocr_calls": 3,
+  "max_new_full_pages_budget": 5,
+  "total_pages_in_session": 15,
+  "roles_discovered": {
+    "1": "DISCLOSURE_LETTER",
+    "2": "COVER",
+    "3": "BALANCE_SHEET",
+    "4": "BALANCE_SHEET",
+    "5": "BALANCE_SHEET",
+    "6": "BALANCE_SHEET",
+    "7": "INCOME_STATEMENT",
+    "8": "EXPLANATORY_REPORT",
+    "9": "EXPLANATORY_REPORT",
+    "10": "CASH_FLOW_STATEMENT",
+    "11": "CASH_FLOW_STATEMENT",
+    "12": "FINANCIAL_NOTES",
+    "13": "FINANCIAL_NOTES",
+    "14": "FINANCIAL_NOTES",
+    "15": "FINANCIAL_NOTES"
+  },
+  "notes_discovery_status": {
+    "notes_pages": [
+      12,
+      13,
+      14,
+      15
+    ],
+    "regime_declared": false,
+    "fy_declared": true
+  },
+  "discovery_elapsed_seconds": 15.438,
+  "trace": [
+    {
+      "step": 1,
+      "target_page": 13,
+      "reason": "NEXT_OPENING_NOTES_PAGE_FOR_REGIME_AND_FY",
+      "detected_role": "FINANCIAL_NOTES",
+      "signals": [
+        "NOTES_TITLE"
+      ],
+      "elapsed_seconds": 3.996,
+      "cumulative_new_pages": 1
+    },
+    {
+      "step": 2,
+      "target_page": 14,
+      "reason": "NEXT_OPENING_NOTES_PAGE_FOR_REGIME_AND_FY",
+      "detected_role": "FINANCIAL_NOTES",
+      "signals": [
+        "NOTES_SECTION_HEADING",
+        "NOTES_TITLE",
+        "VAS_FORM_CODE"
+      ],
+      "elapsed_seconds": 5.064,
+      "cumulative_new_pages": 2
+    },
+    {
+      "step": 3,
+      "target_page": 15,
+      "reason": "NEXT_OPENING_NOTES_PAGE_FOR_REGIME_AND_FY",
+      "detected_role": "FINANCIAL_NOTES",
+      "signals": [
+        "NOTES_SECTION_HEADING",
+        "NOTES_TITLE",
+        "VAS_FORM_CODE"
+      ],
+      "elapsed_seconds": 4.724,
+      "cumulative_new_pages": 3
+    }
+  ]
+}

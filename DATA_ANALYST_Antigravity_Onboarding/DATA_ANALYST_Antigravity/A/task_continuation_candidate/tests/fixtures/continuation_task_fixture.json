@@ -1,0 +1,38 @@
+{
+  "_comment": "Offline test fixture only for Checkpoint 163 continuation verification. NOT a LIVE budget approval; DAILY_QUOTA_UNVERIFIED.",
+  "taskId": "OHLC_V32_20261127_C01",
+  "targetSession": "2026-11-27",
+  "previousSession": "2026-11-26",
+  "eodConfirmed": true,
+  "maxSymbols": 29,
+  "expectedSymbols": 0,
+  "expectedCandles": 0,
+  "interruptSeq": null,
+  "limits": {
+    "executions": 2,
+    "auth": 2,
+    "ohlc": 36,
+    "directory": 0
+  },
+  "sessionLimits": {
+    "executions": 4,
+    "auth": 3,
+    "ohlc": 200,
+    "directory": 3
+  },
+  "executionDayLimits": {
+    "executions": 2,
+    "auth": 2,
+    "ohlc": 36,
+    "directory": 0
+  },
+  "continuation": {
+    "parentTaskId": "OHLC_V32_20261127",
+    "parentTaskHash": "37b7394bd7581374fb4fd898005bdf29df9377e985dc0317fac83e4b9b5df03c",
+    "parentPlanHash": "26720ca747283aa083db4e3befeaf82378204a0a591dc0857adec47bb3902bc7",
+    "expectedParentCommitted": 163,
+    "expectedProtectedSymbols": 163,
+    "expectedProtectedCandles": 3538,
+    "expectedBaselineCandles": 952
+  }
+}

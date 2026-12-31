@@ -1,0 +1,48 @@
+PASS R1 inherit legacy plan/newPlan/staging incl empty history
+PASS R2 reject board conflict
+PASS R3 MISSING uses BACKFILL and null last date
+PASS R4 original baseline subset survives insertion; mutation/loss fail
+PASS R5 missing/NaN/negative/null counters rejected
+PASS R6 reserve monotonic and inclusive cap
+PASS R7 plan tamper rejected; mutable status does not change planHash
+PASS R8 resume committed prefix, do not skip RETRYABLE
+PASS R9 P5 verifies commit, clears stale inflight, resumes next
+PASS R10 wrong task/day/lock/exhausted execution rejected
+PASS CX1 COMPLETE/READY cannot reserve
+PASS CX1b cannot reserve wrong sequence or symbol
+PASS CX2 empty or forged commit hash rejected
+PASS CX3 policy: RETRYABLE stays first; cannot commit past gap
+PASS CX4 policy: no baseline rebuild from partially updated staging; frozen plan resumes
+PASS CX5 admission returns incremented execution counter; no mutation of input
+PASS CX6 READY with inflight rejected
+PASS CX7 malformed row returns explicit PLAN_INTEGRITY
+PASS X1 changed committed staging row rejected
+PASS X2 missing or changed original candle on uncommitted row rejected
+PASS X3 missing inherited staging row rejected even for MISSING
+PASS X4 commit must refer to target session
+PASS X5 missing staging reader fails closed
+PASS X6 auth and directory respect task budgets; execution cannot be reserved via request
+PASS X7 finalization consumes execution even with no network
+PASS X8 inflight cannot bypass uncommitted row
+PASS X9 P5 with stale earlier committed inflight rejected
+PASS CXa lazy reconcile preceding verified commit, reserve next
+PASS CXc pending Date timestamp does not require full-row hash
+PASS V3 committed Date and identical ISO string yield same evidence
+PASS V3 stale commit missing or forged evidence rejected
+PASS V3 changed committed timestamp rejected
+PASS V3 invalid Date rejected at commit
+PASS V3 unexpected median type not silently coerced
+PASS V3 pending Date does not bypass original baseline integrity
+PASS V3 previous commit must belong to same task and symbol
+PASS RV1 ledger floor: counter below committed rows is rejected at admission
+PASS RV2 reserve rejects COMMITTED prefix without evidence
+PASS RV3 same-row retries are bounded and counter survives re-admission
+PASS RV4 plan item must agree with its own baseline (from/mode/lastCandleDate)
+PASS RV5 PAUSED_SAFE cannot carry inflight on an uncommitted row
+PASS PAG1 four pages, fifth rejected
+PASS PAG2 restart after page two resets page and increments attempt
+PASS PAG3 skipped/repeated page rejected
+PASS PAG4 ledger floor includes earlier attempts and pages
+PASS PAG5 invalid stored page and attempt rejected
+PASS PAG6 committed inflight floor also counts extra pages
+47/47 PASS_ISOLATED; 0 Google services, 0 SSI requests

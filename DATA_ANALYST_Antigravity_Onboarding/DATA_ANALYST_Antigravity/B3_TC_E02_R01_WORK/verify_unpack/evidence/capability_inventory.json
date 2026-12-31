@@ -1,0 +1,54 @@
+{
+  "task_id": "DA-B3-TC-E02-ANTIGRAVITY-R01",
+  "observed_at": "2026-12-29T20:03:00+07:00",
+  "os": {
+    "platform": "Windows-11-10.0.22000-SP0",
+    "arch": "AMD64"
+  },
+  "windows_principal": {
+    "account": "laptop-tc7cenai\\asus-fpt",
+    "sid": "S-1-5-21-4289134530-110986745-2926543397-1001",
+    "is_admin": false,
+    "auth_type": "NTLM",
+    "enabled_privileges": [
+      "SeChangeNotifyPrivilege"
+    ],
+    "separation_of_duties": false
+  },
+  "runtimes": {
+    "python": {
+      "version": "3.15.2",
+      "python3_spawn_ok": true,
+      "stdlib_crypto": [
+        "ssl",
+        "hmac",
+        "hashlib",
+        "sqlite3"
+      ],
+      "third_party_crypto": []
+    },
+    "node": {
+      "version": "v24.24.0",
+      "ed25519_verified": true,
+      "node_sqlite_verified": true,
+      "webcrypto_available": true
+    }
+  },
+  "os_key_management": {
+    "dpapi_loaded": true,
+    "cng_software_ksp": "Microsoft Software Key Storage Provider",
+    "tpm_present": true,
+    "tpm_version": "2.0",
+    "tpm_manufacturer": "AMD",
+    "tpm_initialized": true,
+    "real_root_eligible_on_single_user_host": false,
+    "reason": "Single standard user principal shares signing and file-edit boundary; hardware/DPAPI prevents export but not same-user signing oracle or collector/verifier modification."
+  },
+  "sandbox_gas_from_evidence": {
+    "script_id": "1kX633dtTQOEwzwTE1nvrCFZD49u1x0N14sXjyDFBdBgoYy4dCHmrH4PP",
+    "spreadsheet_id": "1awaIB8ksA-qCaTaMO3zOoFFoSlmSLnl23peRPLsdZ24",
+    "deployment_state": "MUTABLE_HEAD_0_DEPLOYMENTS_0_ARCHIVED_VERSIONS",
+    "operator_role": "Owner_only_same_as_workbook_and_drive_sample_ACL",
+    "real_root": null
+  }
+}

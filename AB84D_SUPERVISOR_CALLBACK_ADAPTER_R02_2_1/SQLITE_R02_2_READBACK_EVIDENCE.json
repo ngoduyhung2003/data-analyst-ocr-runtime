@@ -1,0 +1,23 @@
+{
+  "anchor_sha256": "e5a9659fe30f7cdd88f19f140fdee7a62087ba0d3ef32cbac535b0133d95a224",
+  "concurrent_processes": 6,
+  "distinct_ack_ids": [
+    "ACK-1ab367f5ae9a19aa50def36f"
+  ],
+  "domain": "AB84D/SUPERVISOR_RESULT_CALLBACK/v2.2",
+  "fresh_ack_count": 1,
+  "high_water_mark": {
+    "anchor_sha256": "e5a9659fe30f7cdd88f19f140fdee7a62087ba0d3ef32cbac535b0133d95a224",
+    "last_handoff_digest": "6f05b5dfcff64a949e04cd5685c4fac634775d9146bb90ced1e8c51977f3a742",
+    "max_handoff_seq": 1,
+    "provenance_db_uuid": "c7accb91-7696-4123-b3ba-e57fc18d47fa",
+    "updated_at": "2026-12-24T08:01:34Z"
+  },
+  "idempotent_replay_count": 5,
+  "journal_ack_event_count": 1,
+  "journal_hwm_event_count": 1,
+  "provenance_db_uuid": "c7accb91-7696-4123-b3ba-e57fc18d47fa",
+  "schema_version": "2.2",
+  "task_id": "SYNTH-R022-LIVE-060",
+  "three_way_permit_verified": true
+}

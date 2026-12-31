@@ -1,0 +1,85 @@
+{
+  "schema": "IRX_HISTORICAL_REGISTRY_R02",
+  "records": [
+    {
+      "symbol": "VHE",
+      "exchange": "HNX",
+      "name": "CTCP Dược liệu và Thực phẩm Việt Nam",
+      "issuerId": null,
+      "captureRef": "44bfaec2224bb85ccd666305cd4dc15d105fa7177ee1e079a92228298592d028",
+      "sourceUrl": "https://www.hnx.vn/vi-vn/m-tim-kiem-VHE.html",
+      "captureAt": 1797482426496,
+      "profileRef": "HNX1:a7e0fde8eb2fa44f8a2e583b3a3a651b56d65b48305abcf1f84cc2a36bd6ce93",
+      "websiteObserved": "http://vinaherbfoods.com",
+      "articleCount": 4,
+      "archive": "1e2ff6cd251840d115ec0e1246215ccd4217d147c390cccd2bb69e447aa65236",
+      "scope": "HISTORICAL_PROFILE_OBSERVED",
+      "state": "QUARANTINE",
+      "reason": "INDEPENDENT_LEGAL_ID_AND_CURRENT_DIRECTORY_MISSING",
+      "providerReady": false
+    },
+    {
+      "symbol": "TIG",
+      "exchange": "HNX",
+      "name": "CTCP Tập đoàn Đầu tư Thăng Long",
+      "issuerId": null,
+      "captureRef": "689bd775b4f5811be5ded095315df78fb295501ba1c219faf452a2078e8a51e6",
+      "sourceUrl": "https://www.hnx.vn/vi-vn/m-tim-kiem-TIG.html",
+      "captureAt": 1797499145235,
+      "profileRef": "HNX1:fceaf6328213cf874dd11c49386918e2235eeb419e09dcaa9cc22129a5587fdd",
+      "websiteObserved": "thanglonginvestgroup.vn",
+      "articleCount": 1,
+      "archive": "b9a88591cfd71f0e74880d45cfc86c5683d02d0fefd1e990a255d2becc21c3c0",
+      "scope": "HISTORICAL_PROFILE_OBSERVED",
+      "state": "QUARANTINE",
+      "reason": "INDEPENDENT_LEGAL_ID_AND_CURRENT_DIRECTORY_MISSING",
+      "providerReady": false
+    },
+    {
+      "symbol": "CEO",
+      "exchange": "HNX",
+      "name": "Công ty cổ phần Tập đoàn C.E.O",
+      "issuerId": null,
+      "captureRef": "b064b779c124e6e247bbb02dce79090b8519db77e2c0d1038f9f6f3b51db263a",
+      "sourceUrl": "https://www.hnx.vn/vi-vn/m-tim-kiem-CEO.html",
+      "captureAt": 1797499147927,
+      "profileRef": "HNX1:6ee5c4afda80780023d0991816fa4f06cf1f29572c814971b7649678de7b38c7",
+      "websiteObserved": "www.ceogroup.com.vn",
+      "articleCount": 4,
+      "archive": "b9a88591cfd71f0e74880d45cfc86c5683d02d0fefd1e990a255d2becc21c3c0",
+      "scope": "HISTORICAL_PROFILE_OBSERVED",
+      "state": "QUARANTINE",
+      "reason": "INDEPENDENT_LEGAL_ID_AND_CURRENT_DIRECTORY_MISSING",
+      "providerReady": false
+    }
+  ],
+  "chain": {
+    "ref": "HNXCHAIN2:527624cde557f2aed014373646849fa537052aa80a0e923202fe634cd874bc9c",
+    "documents": [
+      {
+        "url": "https://owa.hnx.vn/ftp///cims/2026/10_W5/000000017000816_BCTC_cong_ty_me_Q3.2026_VI_signed.pdf",
+        "label": "1. CEO_2026.11.2_9011e79_BCTC_cong_ty_me_Q3.2026_VI_signed.pdf",
+        "kind": "BCTC_CANDIDATE",
+        "verification": "PENDING",
+        "scope": "UNVERIFIED"
+      },
+      {
+        "url": "https://owa.hnx.vn/ftp///cims/2026/10_W5/000000017003763_BCTC_cong_ty_me_Q3.2026_EN_signed.pdf",
+        "label": "4. CEO_2026.11.2_c2c25da_BCTC_cong_ty_me_Q3.2026_EN_signed.pdf",
+        "kind": "BCTC_CANDIDATE",
+        "verification": "PENDING",
+        "scope": "UNVERIFIED"
+      }
+    ],
+    "financialVerification": "NOT_TESTED"
+  },
+  "providerReady": false,
+  "liveCoverage": [],
+  "archivePins": {
+    "capture.zip": "b9a88591cfd71f0e74880d45cfc86c5683d02d0fefd1e990a255d2becc21c3c0",
+    "run_evidence.zip": "18b5fb1f2e039465e0273ade325f4501bb53e8d9cee23a415aae44f3b9a80410",
+    "vhe_run.zip": "1e2ff6cd251840d115ec0e1246215ccd4217d147c390cccd2bb69e447aa65236",
+    "vhe.bin": "44bfaec2224bb85ccd666305cd4dc15d105fa7177ee1e079a92228298592d028"
+  },
+  "registryVersion": "IRX-HISTORY-281db257c7c3b5b68ca5f9ef1c8b74d2fa7c2e10269003b07f674b438c4391e6"
+}

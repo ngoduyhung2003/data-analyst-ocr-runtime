@@ -1,0 +1,5 @@
+page=12 renderer=159.0.8149.0@sourcebuild-toolchained rows=37 PENDING=6 TSV matches candidate; old MuPDF rows=37 PENDING=10
+page=13 renderer=159.0.8149.0@sourcebuild-toolchained rows=30 PENDING=4 TSV matches candidate; old MuPDF rows=29 PENDING=5
+page=14 renderer=159.0.8149.0@sourcebuild-toolchained rows=23 PENDING=6 TSV matches candidate; old MuPDF rows=23 PENDING=8
+app.py: byte-identical v012a
+coordinate_binder.py: byte-identical v012a

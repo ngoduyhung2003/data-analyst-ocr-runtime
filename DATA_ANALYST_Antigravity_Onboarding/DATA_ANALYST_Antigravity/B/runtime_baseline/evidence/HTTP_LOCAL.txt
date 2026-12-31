@@ -1,0 +1,31 @@
+PASS actual nonroot uvicorn ready
+PASS real PDF upload admitted
+UPLOAD_SECONDS 0.223
+STATE {'job_id': 'dce679f7b60e10cb6d6e5d1f8cd6d1bd', 'sha256': 'e808ff98f64b27c80e402b3102b608ec2b2ce2262bb9c8340423cd0476c1a769', 'pages': [12, 13, 14], 'status': 'COMPLETE', 'completed': [12, 13, 14], 'error': None, 'boot_id': '2569e85f698f9112a0de01c9127d069f', 'app_vmhwm_kib': 45744, 'cgroup': {'peak_bytes': 1186959360, 'current_bytes': 669835264, 'limit_bytes': 4294967296}}
+PASS real three pages complete
+PASS source and unverified page 12
+PASS TSV hash 12
+PASS oracle 270 two PENDING cells
+PAGE_METRICS 12 {'elapsed_seconds': 5.208, 'ocr_seconds': 3.762, 'self_vmhwm_kib': 110552, 'tesseract_vmhwm_kib': 137180, 'tesseract': 'tesseract 5.5.0', 'traineddata_sha256': {'vie': '79df64caf7bcfb2a27df5042ecb6121e196eada34da774956995747636d5bfa1', 'eng': '7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2'}}
+PASS local evidence readback 12
+PASS source and unverified page 13
+PASS TSV hash 13
+PASS oracle 300 two PENDING cells
+PAGE_METRICS 13 {'elapsed_seconds': 4.227, 'ocr_seconds': 3.071, 'self_vmhwm_kib': 111216, 'tesseract_vmhwm_kib': 135612, 'tesseract': 'tesseract 5.5.0', 'traineddata_sha256': {'vie': '79df64caf7bcfb2a27df5042ecb6121e196eada34da774956995747636d5bfa1', 'eng': '7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2'}}
+PASS local evidence readback 13
+PASS source and unverified page 14
+PASS TSV hash 14
+PASS oracle 400 two PENDING cells
+PASS oracle 440 two PENDING cells
+PAGE_METRICS 14 {'elapsed_seconds': 4.219, 'ocr_seconds': 3.166, 'self_vmhwm_kib': 111004, 'tesseract_vmhwm_kib': 137332, 'tesseract': 'tesseract 5.5.0', 'traineddata_sha256': {'vie': '79df64caf7bcfb2a27df5042ecb6121e196eada34da774956995747636d5bfa1', 'eng': '7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2'}}
+PASS local evidence readback 14
+TOTAL_SECONDS 14.401
+PASS ACK after local evidence readback
+SAMPLES 714 PEAK_SIMULTANEOUS_RSS_KIB (268112, [('python', 45616), ('python', 85164), ('tesseract', 137332)])
+PASS actual process restart changed boot
+PASS old GET rejected after restart
+PASS old DELETE rejected after restart
+PASS old POST rejected after restart
+PASS old signature with new boot header rejected
+PASS fresh poll UNKNOWN_JOB; no replay admitted
+SUMMARY 23 PASS

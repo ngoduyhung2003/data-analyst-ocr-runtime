@@ -1,0 +1,20 @@
+Bounded Session Recovery: actual test output, Linux
+Batch 1: new tests, exit 0
+----------------------------------------------------------------------
+Ran 20 tests in 18.460s
+
+OK
+
+Batch 2: baseline group 1, exit 0
+----------------------------------------------------------------------
+Ran 312 tests in 6.639s
+
+OK
+
+Batch 3: baseline group 2, exit 0
+----------------------------------------------------------------------
+Ran 172 tests in 12.601s
+
+OK
+
+Total 504/504 across 3 independent batches. Full discovery attempt: tool timeout, no final output.

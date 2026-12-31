@@ -1,0 +1,18 @@
+{
+  "r01_original_workspace": {
+    "extra": 0,
+    "manifest_sha256": "bcaa00b3af784daf6ce24d0a9fd94330a3f79f3af8574d2f4dd74ab9ad760348",
+    "matched": 75,
+    "total": 75
+  },
+  "r01_preflight_evidence_zip": {
+    "sha256": "049d3032a6257edd6545f9d71c8552ef934d3a817924c8a124293ff2b7f12e49",
+    "unchanged": true
+  },
+  "r04_original": {
+    "extra": 0,
+    "manifest_sha256": "19480fa6039fcb0ede16ece4bfe3d142a3738a085fcd0066912375a37835b926",
+    "matched": 230,
+    "total": 230
+  }
+}

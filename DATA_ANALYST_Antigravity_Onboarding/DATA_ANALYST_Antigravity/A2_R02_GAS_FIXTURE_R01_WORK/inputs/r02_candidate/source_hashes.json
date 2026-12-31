@@ -1,0 +1,10 @@
+{
+  "owner_source_not_independently_verified_head": {
+    "Pasted text (2)(1).txt": "7749592aa7b79c5b439e6ca0f59d30274e127a81046189bb4a358c8c0c6052d9",
+    "Pasted text(20261225-043645).txt": "3ec177bb1db430fd26a9bde68282d8cf11909cf8d145d4e542222a506c1c71cb"
+  },
+  "r01_zip_sha256": "b4ab58b428d28414fe81fb1ee1abf308b2097a0cc9fe57d2e946e1b08205b540",
+  "r01_normalized_sangloc_sha256": "23e495009fe0e2796e9faaaa2eb93983cca6b289008d22fa05df3300046c073c",
+  "r02_normalized_sangloc_sha256": "08477bffaa47ba5d4cd0580140436a1539306076dfe7765d06087725bb8fb6ba",
+  "normalized_ma_unchanged_sha256": "0d6bcf7abe307c264634bc4e6163918a502e728c36ebcd2f5c968cfeef6425f0"
+}

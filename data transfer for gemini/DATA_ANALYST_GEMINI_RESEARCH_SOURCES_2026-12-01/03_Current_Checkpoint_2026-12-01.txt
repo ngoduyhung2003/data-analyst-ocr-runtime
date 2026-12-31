@@ -1,0 +1,15 @@
+# DATA ANALYST — CHECKPOINT CHO GEMINI RESEARCH
+Ngày tổng hợp 01/12/2026. Đây là handoff tổng hợp mới, không phải log thực thi mới. Các trạng thái lịch sử dựa trên báo cáo/trao đổi của dự án; chứng cứ CI trong nguồn 05 được đọc và kiểm hash trực tiếp khi soạn.
+
+## Luồng A — Giai đoạn 1
+SSI V3, danh mục động, bộ chọn, OHLC batch và phục hồi P4 đã PASS trong phạm vi SANDBOX; không xây lại SSI. Checkpoint phiên mục tiêu 27/11, request thực thi 30/11: 163/192 COMMITTED, 29 PENDING, 3.538 nến duy nhất, 952 nến baseline bảo toàn; 107 FRESH, 43 STALE, 13 MISSING. Task cũ đã hết 2/2 execution, 164/200 OHLC, auth 1, directory 3. APG seq162 COMMITTED, SMN seq163 PENDING. DAILY_QUOTA_UNVERIFIED. 200 là ngân sách thử nghiệm, không phải quota SSI đã biết. PA1 PASS_ISOLATED theo kiểm định được báo cáo trước; chưa LIVE. Antigravity Carbon Medium đang triển khai Task Continuation ngoại tuyến theo ảnh 01/12; chưa có kết quả. PA2/Window-lite tạm hoãn. Không giao Gemini nhiệm vụ A trùng lặp.
+
+## Luồng B — Giai đoạn 3 EXTRACTION
+Giữ PASS hàng đợi/lease/checkpoint/dedup, 6/6 tích hợp, B.4/B.5 TCB và handoff. Cold run AAN FY2025 hợp nhất đã tiếp nhận PDF chính thức 42.856.038 byte (DOCUMENT_ACCESS trong phạm vi đã thử); trích xuất/kiểm chứng thực tế chưa PASS, VERIFIED=0. Không đưa số liệu đối chứng vào parser. Bản OCR scan-only Python/PDFium/Tesseract chỉ xuất chứng cứ/candidates, không tự VERIFIED. GitHub CI kiểm thử runtime; chưa triển khai Render/production.
+- Run 46253943044: build PASS, 61 HIGH/21 advisory, runtime SKIPPED (lịch sử).
+- Run 46377044063: build PASS, 55 HIGH/15 advisory, inventory dừng vì kiểm nhầm libtesseract.so dù build static (lịch sử; artifact cũ không dùng thay run mới).
+- Run 46426420328, commit 1dde0e9559941b680f7885db50b4f969107d3ac8: image sha256:5a798e75011e614c708ceeae67718e6902ddcb38aed3536fd630e488a8923471. Artifact gốc đã khôi phục và kiểm tra 22/22 hash: security 46 PASS, synthetic HTTP 29 PASS, Tesseract static archive, 55 HIGH/15 CVE, 0 CRITICAL trong scan image. Audit image/SBOM gate vẫn fail. Runtime cleanup fail theo báo cáo CI trước; final gate BLOCKED. AAN thật NOT_RUN. VEX chưa được duyệt.
+- Cleanup & Evidence Safety: nhiệm vụ Antigravity B từng BLOCKED do thiếu đúng source ZIP; đã khôi phục ZIP native inventory fix, chưa xác nhận Agent đã hoàn tất bản vá. Không giao trùng. Cơ chế cleanup có rm -rf trước kiểm secret trong trap set -e; lỗi cleanup có thể bỏ qua scan. Không coi hash toàn vẹn hoặc Trivy secret gate=0 là chứng minh không lộ secret.
+
+## Nhiệm vụ nghiên cứu chuẩn bị
+Gemini tập trung 15 advisory của image mới nhất (nguồn 05), đối chiếu advisory upstream/Debian, phiên bản, đường thực thi, bản vá, native/bundled library, giới hạn CI so với môi trường deploy. Nguồn 06 là review trước, không phải kết luận đã duyệt. Không áp VEX, không chạy CI, không sửa mã, không deploy, không gọi SSI, không bật Billing. Các dữ kiện ngoài tài liệu cần xác minh bằng nguồn chính thức. Chỉ đưa ra khuyến nghị có căn cứ cho Supervisor.

@@ -1,0 +1,44 @@
+test_A_to_B_over_tls_stateful_queue (test_native_admitted_loopback.LoopbackIntegrationTests.test_A_to_B_over_tls_stateful_queue) ... ERROR
+test_get_budget_blocks_before_socket (test_native_admitted_loopback.LoopbackIntegrationTests.test_get_budget_blocks_before_socket) ... EVIDENCE GET_CAP=32; REQUEST_33_BLOCKED_BEFORE_SOCKET
+ok
+test_issue_effect_ack_lost_no_retry (test_native_admitted_loopback.LoopbackIntegrationTests.test_issue_effect_ack_lost_no_retry) ... EVIDENCE CREATE_EFFECT=1; ACK_LOST; HALT_RECONCILE_REQUIRED; RETRY_AND_B_NETWORK_DELTA=0
+ok
+test_native_type_gate_still_rejects_loopback (test_native_admitted_loopback.LoopbackIntegrationTests.test_native_type_gate_still_rejects_loopback) ... ok
+test_no_permit_no_socket (test_native_admitted_loopback.LoopbackIntegrationTests.test_no_permit_no_socket) ... ok
+test_oversized_response_rejected (test_native_admitted_loopback.LoopbackIntegrationTests.test_oversized_response_rejected) ... ok
+test_redirect_no_follow (test_native_admitted_loopback.LoopbackIntegrationTests.test_redirect_no_follow) ... ok
+test_result_effect_ack_lost_no_retry (test_native_admitted_loopback.LoopbackIntegrationTests.test_result_effect_ack_lost_no_retry) ... FAIL
+test_route_and_real_credential_rejected_before_socket (test_native_admitted_loopback.LoopbackIntegrationTests.test_route_and_real_credential_rejected_before_socket) ... ok
+test_socket_timeout_no_retry (test_native_admitted_loopback.LoopbackIntegrationTests.test_socket_timeout_no_retry) ... ok
+test_truncated_response_rejected (test_native_admitted_loopback.LoopbackIntegrationTests.test_truncated_response_rejected) ... ok
+test_untrusted_certificate_fails_closed (test_native_admitted_loopback.LoopbackIntegrationTests.test_untrusted_certificate_fails_closed) ... ok
+
+======================================================================
+ERROR: test_A_to_B_over_tls_stateful_queue (test_native_admitted_loopback.LoopbackIntegrationTests.test_A_to_B_over_tls_stateful_queue)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/bridge_admission/candidate/test_native_admitted_loopback.py", line 199, in test_A_to_B_over_tls_stateful_queue
+    self.assertEqual(ctrl.finish_step(step)['issue'], n)
+                     ~~~~~~~~~~~~~~~~^^^^^^
+  File "/tmp/bridge_admission/candidate/unified_live_candidate.py", line 1869, in finish_step
+    comment = self.t.request('result', issue=n, body=post_body, validate=ack_check)
+  File "/tmp/bridge_admission/candidate/unified_live_candidate.py", line 1567, in request
+    raise Invalid(redact_text('HTTP_UNCERTAIN_NO_RETRY:' + type(e).__name__, [self._token])) from None
+plan_protocol.Invalid: HTTP_UNCERTAIN_NO_RETRY:Invalid
+
+======================================================================
+FAIL: test_result_effect_ack_lost_no_retry (test_native_admitted_loopback.LoopbackIntegrationTests.test_result_effect_ack_lost_no_retry)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/bridge_admission/candidate/test_native_admitted_loopback.py", line 214, in test_result_effect_ack_lost_no_retry
+    self.check_uncertain('result')
+    ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^
+  File "/tmp/bridge_admission/candidate/test_native_admitted_loopback.py", line 229, in check_uncertain
+    self.assertTrue(q.fault_used)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+AssertionError: False is not true
+
+----------------------------------------------------------------------
+Ran 12 tests in 3.120s
+
+FAILED (failures=1, errors=1)

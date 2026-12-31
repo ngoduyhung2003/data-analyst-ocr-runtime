@@ -1,0 +1,143 @@
+G2_B1_ADAPTER_R02 offline test run  node=v24.24.0 platform=win32/x64
+started=2026-12-16T17:34:54.918Z
+baseline_sha256=0fd9df013f6e8027be1af6851def334f3e38e91fdf6c071bc2767e24a82928ed (pinned 0fd9df013f6e8027be1af6851def334f3e38e91fdf6c071bc2767e24a82928ed)
+adapter_sha256=2675adb2061c66b8f10fab1c82be4114fe1c7ae89e8702917cd70d7f87418c95
+PASS A/A01 - Market_Scan header mismatch (swapped columns) fails closed: 0 writes, 0 http, 0 provider calls
+PASS A/A02 - Market_Scan with extra/missing column fails closed
+PASS A/A03 - Finance_Evidence duplicate/missing required header and Research_Status missing column fail closed
+PASS A/A04 - Unexpected sheet binding (wrong names, same sheet twice) fails closed
+PASS A/A05 - Missing/invalid policy or deps fails closed before any sheet read
+PASS A/A06 - Provider missing/empty/unready: 0 claim, 0 writes, 0 HTTP, no exhausted-row maintenance drain
+PASS A/A07 - Recovery of durable intent first, while provider is unavailable: no discovery, no new claim
+PASS A/A08 - Valid producer-shaped row is claimed exactly once
+PASS A/A09 - Non-finance rows are left unchanged
+PASS A/A10:details missing symbol key - Malformed producer row refused (DETAILS_SYMBOL_MISMATCH): row untouched, other valid row still processed
+PASS A/A10:details symbol mismatch - Malformed producer row refused (DETAILS_SYMBOL_MISMATCH): row untouched, other valid row still processed
+PASS A/A10:details missing board - Malformed producer row refused (DETAILS_BOARD_MISMATCH): row untouched, other valid row still processed
+PASS A/A10:board != exchange - Malformed producer row refused (DETAILS_BOARD_MISMATCH): row untouched, other valid row still processed
+PASS A/A10:missing stage - Malformed producer row refused (STAGE_INVALID): row untouched, other valid row still processed
+PASS A/A10:wrong stage - Malformed producer row refused (STAGE_INVALID): row untouched, other valid row still processed
+PASS A/A10:verification VERIFIED - Malformed producer row refused (VERIFICATION_INVALID): row untouched, other valid row still processed
+PASS A/A10:missing verification - Malformed producer row refused (VERIFICATION_INVALID): row untouched, other valid row still processed
+PASS A/A10:missing asOf - Malformed producer row refused (ASOF_INVALID): row untouched, other valid row still processed
+PASS A/A10:missing url - Malformed producer row refused (URL_INVALID): row untouched, other valid row still processed
+PASS A/A10:http url - Malformed producer row refused (URL_INVALID): row untouched, other valid row still processed
+PASS A/A10:missing attempts - Malformed producer row refused (ATTEMPTS_INVALID): row untouched, other valid row still processed
+PASS A/A10:negative attempts - Malformed producer row refused (ATTEMPTS_INVALID): row untouched, other valid row still processed
+PASS A/A10:fractional attempts - Malformed producer row refused (ATTEMPTS_INVALID): row untouched, other valid row still processed
+PASS A/A10:string attempts - Malformed producer row refused (ATTEMPTS_INVALID): row untouched, other valid row still processed
+PASS A/A10:negative medianVolume - Malformed producer row refused (MEDIAN_VOLUME_INVALID): row untouched, other valid row still processed
+PASS A/A10:blank run - Malformed producer row refused (RUN_INVALID): row untouched, other valid row still processed
+PASS A/A10:details not JSON - Malformed producer row refused (DETAILS_NOT_JSON): row untouched, other valid row still processed
+PASS A/A10:details array - Malformed producer row refused (DETAILS_NOT_OBJECT): row untouched, other valid row still processed
+PASS A/A10:details null - Malformed producer row refused (DETAILS_NOT_OBJECT): row untouched, other valid row still processed
+PASS A/A10:scan_id pattern - Malformed producer row refused (ID_PATTERN): row untouched, other valid row still processed
+PASS A/A10:scan_id date mismatch - Malformed producer row refused (ID_DATE_MISMATCH): row untouched, other valid row still processed
+PASS A/A10:scan_id symbol mismatch - Malformed producer row refused (ID_SYMBOL_MISMATCH): row untouched, other valid row still processed
+PASS A/A10:blank exchange - Malformed producer row refused (EXCHANGE_BLANK): row untouched, other valid row still processed
+PASS A/A10:blank retrieved_at - Malformed producer row refused (RETRIEVED_AT_BLANK): row untouched, other valid row still processed
+PASS A/A10:invalid trade_date - Malformed producer row refused (TRADE_DATE_INVALID): row untouched, other valid row still processed
+PASS A/A10:QUEUED with leaseId - Malformed producer row refused (QUEUED_WITH_LEASE): row untouched, other valid row still processed
+PASS A/A10:QUEUED with leaseUntil - Malformed producer row refused (QUEUED_WITH_LEASE): row untouched, other valid row still processed
+PASS A/A10:negative retryAt - Malformed producer row refused (RETRY_AT_INVALID): row untouched, other valid row still processed
+PASS A/A10:commit present on QUEUED - Malformed producer row refused (COMMIT_STATE_INCONSISTENT): row untouched, other valid row still processed
+PASS A/A10:PROCESSING without lease - Malformed producer row refused (PROCESSING_STATE_INVALID): row untouched, other valid row still processed
+PASS A/A10:PROCESSING with zero leaseUntil - Malformed producer row refused (PROCESSING_STATE_INVALID): row untouched, other valid row still processed
+PASS A/A11 - TEST rows excluded only via explicit environment rule in PRODUCTION mode
+PASS A/A12a - Duplicate scan_id among QUEUED rows: no claim of either, valid row proceeds
+PASS A/A12b - Duplicate id against non-eligible rows (DONE finance row, non-finance row) still blocks the QUEUED row
+PASS A/A12c - Duplicate id of a COMMIT_PENDING row blocks recovery fail-closed; nothing else is claimed
+PASS A/A13 - Producer provenance and unknown JSON keys preserved through claim and finish
+PASS A/A14a - QUEUED retry timing: future retryAt not claimed, claimed once due
+PASS A/A14b - PROCESSING: active lease not claimed; expired lease reclaimed with new lease
+PASS A/A14c - NEEDS_REVIEW / DONE / FAILED rows are never claimed
+PASS A/A14d - Exhausted row (attempts>=max) -> FAILED ATTEMPTS_EXHAUSTED via core claim, no HTTP
+PASS A/A14e - Exhausted-row maintenance writes are bounded per step by explicit policy
+PASS A/A15a - Stale finish: lease expires during resolve -> STALE, row stays PROCESSING, no journal/evidence/receipt
+PASS A/A15b - Stale finish: another worker reclaimed and completed during resolve -> first finish is STALE, no overwrite
+PASS A/A16a - Lock busy at start: LOCK_BUSY, 0 writes/http/provider calls
+PASS A/A16b - Lock lost between claim and finish: FINISH_LOCK_BUSY, returned status null equals readback PROCESSING, later reclaimed
+PASS A/A17 - Explicit coverage policy (SYMBOL_SET): uncovered rows skipped without attempt consumption or drain
+PASS B/B01 - FOUND -> bounded discovery -> PENDING evidence -> receipt -> NEEDS_REVIEW; no VERIFIED, no financial fields
+PASS B/B02 - Authoritative NOT_FOUND -> existing missing path (NEEDS_REVIEW/NO_DOCUMENT) with deterministic receipt, 0 http, no invented document
+PASS B/B03 - Provider throws after claim: one attempt consumed, QUEUED w/ retry, no journal/evidence/receipt, no COMMIT_PENDING ever written
+PASS B/B04:UNAVAILABLE type - Invalid/UNAVAILABLE provider outcome (PROVIDER_UNAVAILABLE) is not converted to missing: attempt consumed, no journal
+PASS B/B04:undefined outcome - Invalid/UNAVAILABLE provider outcome (OUTCOME_INVALID) is not converted to missing: attempt consumed, no journal
+PASS B/B04:string outcome - Invalid/UNAVAILABLE provider outcome (OUTCOME_INVALID) is not converted to missing: attempt consumed, no journal
+PASS B/B04:unknown type - Invalid/UNAVAILABLE provider outcome (OUTCOME_TYPE_UNKNOWN) is not converted to missing: attempt consumed, no journal
+PASS B/B04:wrong issuer - Invalid/UNAVAILABLE provider outcome (ISSUER_MISMATCH) is not converted to missing: attempt consumed, no journal
+PASS B/B04:domain mismatch - Invalid/UNAVAILABLE provider outcome (DOMAIN_NOT_ALLOWED) is not converted to missing: attempt consumed, no journal
+PASS B/B04:non-https url - Invalid/UNAVAILABLE provider outcome (DOMAIN_NOT_ALLOWED) is not converted to missing: attempt consumed, no journal
+PASS B/B04:url with whitespace - Invalid/UNAVAILABLE provider outcome (DOMAIN_NOT_ALLOWED) is not converted to missing: attempt consumed, no journal
+PASS B/B04:host not canonical (uppercase) - Invalid/UNAVAILABLE provider outcome (URL_NOT_CANONICAL) is not converted to missing: attempt consumed, no journal
+PASS B/B04:source not VERIFIED - Invalid/UNAVAILABLE provider outcome (SOURCE_NOT_VERIFIED) is not converted to missing: attempt consumed, no journal
+PASS B/B04:provenance missing - Invalid/UNAVAILABLE provider outcome (PROVENANCE_INVALID) is not converted to missing: attempt consumed, no journal
+PASS B/B04:provenance wrong registry - Invalid/UNAVAILABLE provider outcome (PROVENANCE_INVALID) is not converted to missing: attempt consumed, no journal
+PASS B/B04:NOT_FOUND not authoritative - Invalid/UNAVAILABLE provider outcome (NOT_FOUND_NOT_AUTHORITATIVE) is not converted to missing: attempt consumed, no journal
+PASS B/B04:NOT_FOUND registry mismatch - Invalid/UNAVAILABLE provider outcome (NOT_FOUND_NOT_AUTHORITATIVE) is not converted to missing: attempt consumed, no journal
+PASS B/B04:NOT_FOUND policy blank - Invalid/UNAVAILABLE provider outcome (NOT_FOUND_NOT_AUTHORITATIVE) is not converted to missing: attempt consumed, no journal
+PASS B/B05 - UNAVAILABLE until maxAttempts: QUEUED then FAILED, afterwards IDLE with 0 HTTP
+PASS B/B06 - Provider throws after lease expiry: STALE, no stale write
+PASS B/B07a - Discovery 503 keeps baseline semantics: journaled transient (QUEUED), receipt status QUEUED, http_attempts=1
+PASS B/B07b - Discovery 404 (non-transient) -> NEEDS_REVIEW with receipt
+PASS B/B08 - readPage throws: journaled transient (baseline semantics), http_attempts counts the attempted call
+PASS B/B09 - FOUND but no eligible link -> NEEDS_REVIEW/NO_DOCUMENT, receipt count 0 with IR source_url
+PASS B/B10 - No VERIFIED/DONE ever produced; no issuer dependence (arbitrary synthetic symbols)
+PASS B/B11 - HTTP and provider resolve run outside the lock; no nested lock; every write under lock
+PASS C/C01 - H changed by an authorized writer between claim and finish: new literal preserved, A:F unchanged
+PASS C/C02 - H formula preserved exactly (getFormula text) through claim and finish; formula swapped mid-flight is preserved too
+PASS C/C03 - H numeric literal keeps its type; H blank stays blank
+PASS C/C04a - Row moved between claim and finish: exact ID re-found, moved row updated, neighbour untouched
+PASS C/C04b - Stale row object (index carried across lock release) writes to the fresh physical row, never the old index
+PASS C/C05 - Only G and I of the target row change; every other cell (incl. H) is identical
+PASS C/C06 - Every Market_Scan write is exactly one G:I setValues call (1x3 at column 7)
+PASS C/C07 - Formula-like literal in H: row masked (no claim) and direct write refused before mutation
+PASS C/C08 - Uncertain write/flush on claim: typed WRITE_UNCERTAIN, no blind retry, next steps converge
+PASS C/C08b - Flush fault: during recovery lock = ERROR with 0 writes; right after claim write = WRITE_UNCERTAIN, lease expires, row reclaimed
+PASS C/C09 - Write precondition: state changed since read -> refused, zero mutation
+PASS C/C10 - Write refuses non-unique scan_id
+PASS C/C11a - Lock participation must be attested (synthetic offline attestation is NOT live evidence)
+PASS C/C11b - Unlocked external writer changing the row mid-flight is detected at finish (status/lease changed -> STALE, no overwrite)
+PASS D/D01 - Finance_Evidence reordered headers + extra columns + legacy rows preserved; no financial fields written
+PASS D/D02 - S1 discovers U -> external authorized upgrade to VERIFIED -> S2 discovers U: 1 unchanged VERIFIED evidence, 2 exact receipts, S2 stays NEEDS_REVIEW (not DONE)
+PASS D/D03 - S3 incompatible identity pre-journal -> 0 journal/evidence/receipt writes, transient policy applied, S4 can still claim when eligible
+PASS D/D04 - Pre-journal refusal reaches maxAttempts -> FAILED with 0 journal/evidence/receipt
+PASS D/D05 - Legacy ID with documented mapping pattern is reused unambiguously; unmapped legacy ID fails pre-journal
+PASS D/D06 - Multiple/ambiguous identities, unsupported status, and whitespace-ambiguous encoding fail closed pre-journal
+PASS D/D07 - Canonical URL preserves meaningful query parameters (distinct query params = distinct discovery_id, no broad equivalence)
+PASS D/D08 - Journal size exceeding maxJournalChars is refused pre-journal (no COMMIT_PENDING written)
+PASS E/E01 - Receipt full 6-column equality and canonical JSON envelope verified
+PASS E/E02 - Two leases for same job: older lease receipt is unrelated, new lease writes its own distinct receipt
+PASS E/E03 - Unrelated legacy receipts in Research_Status are ignored and preserved untouched
+PASS E/E04 - Duplicate, conflicting, malformed, or unsupported-version new-type receipt envelopes fail closed during recovery
+PASS E/E05 - Journal at 23:59 VN -> fault after receipt insertion -> replay next day (00:05 VN): 1 receipt, original day preserved, no clock drift
+PASS E/E06 - Journal at 23:59 VN -> fault BEFORE receipt insertion -> replay next day still uses journaled day 2026-01-02
+PASS E/E07 - HTTP attempt counts: 0 for NOT_FOUND, 1 for 1-page, 2 for 2-page directory->article; unavailable counter blocks journal
+PASS E/E08 - Authoritative NOT_FOUND uses explicit blank source_url (never market_scan URL) and http_attempts=0
+PASS E/E09 - DEFECT-03 regression: safe provenance.ref preserved across crash+replay and 0-link discovery; unsafe/oversized ref rejected; no raw provider secrets leaked
+PASS F/F01 - Faults on journal write (THROW_BEFORE, THROW_AFTER, DROP) and journal flush converge cleanly
+PASS F/F02 - Faults on Finance_Evidence insert (THROW_BEFORE, THROW_AFTER, DROP) and flush converge with 0 duplicate evidence
+PASS F/F03 - Faults on Research_Status receipt insert (THROW_BEFORE, THROW_AFTER, DROP) and flush converge with 1 receipt
+PASS F/F04 - Faults on final Market_Scan status write (THROW_BEFORE, THROW_AFTER, DROP) and flush converge cleanly
+PASS F/F05 - Blocked recovery fails closed WITHOUT deleting or overwriting COMMIT_PENDING, and blocks claiming other jobs
+PASS F/F06 - Corrupted evidence verification_status during recovery fails closed with COMMIT_EVIDENCE_STATUS_UNSUPPORTED
+PASS F/F07 - Returned status always matches actual committed readback for pre-journal conflict, lock busy, and normal finish
+PASS F/F08 - No stale commit after recovery: replay uses exact durable plan, never re-runs discovery even if IR page changes
+PASS F/F09 - DEFECT-01 regression: claim recovery fence prevents claiming ahead of interleaved COMMIT_PENDING (both valid and blocked), zero nested lock
+PASS F/F10 - DEFECT-02 regression: runtimeBudgetMs enforced before claim, before HTTP calls, and never aborts an in-flight commit
+PASS G/G01 - Pinned baseline BIntegrationSandbox.core.gs is byte-identical to approved SHA-256
+PASS G/G02 - Core regression: daB1Queue_ claim/finish/deferAttempt/retry/exhaustion/verified-DONE unchanged
+PASS G/G03 - Core regression: daB4Documents_ bounded HTML discovery (directory + 1 article, exclude CBTT/annual, LINK_LABEL_ONLY scope)
+PASS G/G04 - Core regression: daB2Allowed_ HTTPS domain allowlist checks
+PASS G/G05 - Baseline daB2Step_ characterization: resolver throw STILL creates COMMIT_PENDING in baseline (proving why R02 adapter clears staged)
+PASS G/G06 - Pure-JS daG2B1Sha256Hex_ matches Node crypto SHA-256 on empty, ASCII, and UTF-8 Vietnamese vectors
+PASS G/G07 - Static safety: G2B1Adapter.gs has no GAS globals, no real tickers/URLs, no OCR/B.5/triggers
+--- summary ---
+group A: 56 pass, 0 fail
+group B: 26 pass, 0 fail
+group C: 14 pass, 0 fail
+group D: 8 pass, 0 fail
+group E: 9 pass, 0 fail
+group F: 10 pass, 0 fail
+group G: 7 pass, 0 fail
+TOTAL: 130 cases, 130 pass, 0 fail

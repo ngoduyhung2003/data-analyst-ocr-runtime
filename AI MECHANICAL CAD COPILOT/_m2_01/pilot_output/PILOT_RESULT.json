@@ -1,0 +1,17 @@
+{
+  "question": "Dữ liệu DXF MAU_KIEM_TRA (layout Model, đơn vị mm): 9 đối tượng (LINE 4: handles 8C=100, 8D=100, 8E=40, 8F=100; CIRCLE 1; ARC 1; LWPOLYLINE 1; INSERT 1; TEXT 1). Quan hệ LINE: PARALLEL=2, PERPENDICULAR=3, SHARED_ENDPOINT=4, COLLINEAR=1. Nét vẽ: layer NET_THAY và NET_KHUAT đều dùng lineweight BYLAYER (-1). Hãy đánh giá ngắn gọn: có đủ dữ liệu để kết luận tỷ lệ nét đậm/nét mảnh và chức năng cơ khí của các nét không?",
+  "selected_card_ids": [
+    "VKT1-TL-01",
+    "ATLAS-DG-01",
+    "VKT1-NET-01"
+  ],
+  "evidence_sent": "[VKT1-TL-01] Kích thước ghi trên bản vẽ thể hiện giá trị kích thước thực của vật thể; tỷ lệ hình vẽ chỉ quy định mức phóng to/thu nhỏ hình biểu diễn. | giới hạn: Trường hợp áp dụng tiêu chuẩn vẽ kỹ thuật cơ khí và ghi kích thước thông thường; cần kiểm tra đơn vị/ngoại lệ trong bản vẽ. | VKT1 mục 1.3 và 1.6 trang in 18\n[ATLAS-DG-01] Atlas minh họa các phương án chốt tỳ cố định, chốt tỳ thay đổi và các chi tiết điều chỉnh, cho thấy phải chọn theo chức năng định vị/đỡ phụ và kết cấu lắp. | giới hạn: Các kết cấu trong atlas là ví dụ và chi tiết tham khảo, không tự động phù hợp mọi kích thước hoặc tải trọng của đồ gá. | ATLAS mục Chương 2, mục 2.23-2.24 trang in 12\n[VKT1-NET-01] Đường bao/cạnh thấy được biểu diễn bằng nét liền đậm; đường bao/cạnh khuất dùng nét đứt theo quy ước nêu trong bảng nét vẽ. | giới hạn: Chỉ áp dụng khi chức năng cạnh thấy/khuất đã được xác định từ hình chiếu hoặc mô hình; thuộc tính linetype đơn lẻ không chứng minh chức năng cạnh. | VKT1 mục 1.4.3 và Bảng 1-3 trang in 11",
+  "http_status": 200,
+  "duration_s": 8.04,
+  "response": {
+    "model": "qwen3:1.7b",
+    "mode": "rag",
+    "answer": "**Kết luận:** CHƯA ĐỦ DỮ LIỆU\n\n**Giải thích kỹ thuật:**  \nDữ liệu DXF cung cấp thông tin về các đối tượng (LINE, CIRCLE, ARC, LWPOLYLINE, INSERT, TEXT) và các mối quan hệ giữa chúng, nhưng không có thông tin về **tỷ lệ nét đậm/nét mảnh** hoặc **chức năng cơ khí** của các nét vẽ. Ngoài ra, không có thông tin về **màu sắc**, **linetype**, hoặc **layer** được sử dụng để xác định chức năng cơ khí.",
+    "status": "unverified_ai_response"
+  }
+}

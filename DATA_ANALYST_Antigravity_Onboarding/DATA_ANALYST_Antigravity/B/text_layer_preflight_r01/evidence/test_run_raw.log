@@ -1,0 +1,26 @@
+test_01_valid_text_layer_pdf (test_preflight_core.TestPreflightCoreIsolated.test_01_valid_text_layer_pdf) ... ok
+test_02_vietnamese_unicode_pdf (test_preflight_core.TestPreflightCoreIsolated.test_02_vietnamese_unicode_pdf) ... ok
+test_03_image_scan_pdf (test_preflight_core.TestPreflightCoreIsolated.test_03_image_scan_pdf) ... ok
+test_04a_mixed_single_page_pdf (test_preflight_core.TestPreflightCoreIsolated.test_04a_mixed_single_page_pdf) ... ok
+test_04b_mixed_multipage_pdf (test_preflight_core.TestPreflightCoreIsolated.test_04b_mixed_multipage_pdf) ... ok
+test_05a_truncated_pdf (test_preflight_core.TestPreflightCoreIsolated.test_05a_truncated_pdf) ... ok
+test_05b_corrupted_pdf_structure (test_preflight_core.TestPreflightCoreIsolated.test_05b_corrupted_pdf_structure) ... ok
+test_05c_non_pdf_and_empty_file (test_preflight_core.TestPreflightCoreIsolated.test_05c_non_pdf_and_empty_file) ... ok
+test_06_encrypted_pdf (test_preflight_core.TestPreflightCoreIsolated.test_06_encrypted_pdf) ... ok
+test_07a_file_size_limit_exceeded (test_preflight_core.TestPreflightCoreIsolated.test_07a_file_size_limit_exceeded) ... ok
+test_07b_page_count_limit_exceeded (test_preflight_core.TestPreflightCoreIsolated.test_07b_page_count_limit_exceeded) ... ok
+test_07c_decompression_bomb_blocked (test_preflight_core.TestPreflightCoreIsolated.test_07c_decompression_bomb_blocked) ... ok
+test_07d_page_char_limit_exceeded (test_preflight_core.TestPreflightCoreIsolated.test_07d_page_char_limit_exceeded) ... ok
+test_08a_unreliable_garbled_pua_and_replacement (test_preflight_core.TestPreflightCoreIsolated.test_08a_unreliable_garbled_pua_and_replacement) ... ok
+test_08b_unreliable_vietnamese_mojibake (test_preflight_core.TestPreflightCoreIsolated.test_08b_unreliable_vietnamese_mojibake) ... ok
+test_08c_unreliable_symbol_soup_and_empty_page (test_preflight_core.TestPreflightCoreIsolated.test_08c_unreliable_symbol_soup_and_empty_page) ... ok
+test_09_subprocess_isolation_and_json_contract (test_preflight_core.TestPreflightCoreIsolated.test_09_subprocess_isolation_and_json_contract) ... ok
+test_10_borderline_unreliable_text_needs_review (test_preflight_core.TestPreflightCoreIsolated.test_10_borderline_unreliable_text_needs_review) ... ok
+test_11_clean_plus_garbled_multipage_needs_review (test_preflight_core.TestPreflightCoreIsolated.test_11_clean_plus_garbled_multipage_needs_review) ... ok
+test_12_cyclic_form_xobject_safe (test_preflight_core.TestPreflightCoreIsolated.test_12_cyclic_form_xobject_safe) ... ok
+test_13_subprocess_isolation_decompression_bomb (test_preflight_core.TestPreflightCoreIsolated.test_13_subprocess_isolation_decompression_bomb) ... ok
+
+----------------------------------------------------------------------
+Ran 21 tests in 1.539s
+
+OK

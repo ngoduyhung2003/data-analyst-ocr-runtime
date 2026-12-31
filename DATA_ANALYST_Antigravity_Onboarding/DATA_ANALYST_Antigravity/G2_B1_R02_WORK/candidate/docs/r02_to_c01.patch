@@ -1,0 +1,142 @@
+warning: in the working copy of 'd:\AI-SYSTEM\DATA_ANALYST_Antigravity_Onboarding\DATA_ANALYST_Antigravity\G2_B1_R02_WORK\R02_v1_G2B1Adapter.gs', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'd:\AI-SYSTEM\DATA_ANALYST_Antigravity_Onboarding\DATA_ANALYST_Antigravity\G2_B1_R02_WORK\candidate\src\G2B1Adapter.gs', LF will be replaced by CRLF the next time Git touches it
+diff --git "a/d:\\AI-SYSTEM\\DATA_ANALYST_Antigravity_Onboarding\\DATA_ANALYST_Antigravity\\G2_B1_R02_WORK\\R02_v1_G2B1Adapter.gs" "b/d:\\AI-SYSTEM\\DATA_ANALYST_Antigravity_Onboarding\\DATA_ANALYST_Antigravity\\G2_B1_R02_WORK\\candidate\\src\\G2B1Adapter.gs"
+index 0541802..4ee64ca 100644
+--- "a/d:\\AI-SYSTEM\\DATA_ANALYST_Antigravity_Onboarding\\DATA_ANALYST_Antigravity\\G2_B1_R02_WORK\\R02_v1_G2B1Adapter.gs"
++++ "b/d:\\AI-SYSTEM\\DATA_ANALYST_Antigravity_Onboarding\\DATA_ANALYST_Antigravity\\G2_B1_R02_WORK\\candidate\\src\\G2B1Adapter.gs"
+@@ -206,7 +206,9 @@ function daG2B1ValidateOutcome_(out, job, ready) {
+     if (!s || typeof s !== 'object' || s.symbol !== job.symbol) return un('ISSUER_MISMATCH');
+     if (s.status !== 'VERIFIED') return un('SOURCE_NOT_VERIFIED');
+     const p = s.provenance;
+-    if (!p || typeof p !== 'object' || p.registryVersion !== ready.version || typeof p.ref !== 'string' || !p.ref) return un('PROVENANCE_INVALID');
++    if (!p || typeof p !== 'object' || p.registryVersion !== ready.version ||
++        typeof p.ref !== 'string' || !p.ref || p.ref.length > 160 ||
++        /[\x00-\x1f\x7f]/.test(p.ref) || daG2B1UnsafeCell_(p.ref)) return un('PROVENANCE_INVALID');
+     if (!daB2Allowed_(s.url, s.domain)) return un('DOMAIN_NOT_ALLOWED');
+     if (daG2B1CanonUrl_(s.url) !== s.url) return un('URL_NOT_CANONICAL');
+     return {type: 'FOUND', source: {symbol: s.symbol, url: s.url, domain: s.domain, status: 'VERIFIED', provenance: {registryVersion: p.registryVersion, ref: p.ref}}};
+@@ -491,10 +493,12 @@ function daG2B1BuildPlan_(p, staged, status, details, httpAttempts) {
+     }
+     const meta = JSON.parse(link.notes);
+     obs.push({evidence_id: id, report_url: url, page: link.source_location, label: meta.label, scope: link.scope,
+-      reuse: res.kind === 'REUSE', ir: meta.ir, registry: staged.registry || null});
++      reuse: res.kind === 'REUSE', ir: meta.ir, registry: staged.registry || null, provenanceRef: staged.provenanceRef || null});
+   }
+   const envelope = {type: C.RECEIPT_TYPE, version: C.RECEIPT_VERSION, jobId: staged.job.id, leaseId: staged.job.leaseId,
+-    reason: staged.reason, count: links.length, observations: obs};
++    reason: staged.reason, count: links.length,
++    provenance: staged.registry ? {registry: staged.registry, ref: staged.provenanceRef || null} : null,
++    observations: obs};
+   const receipt = {day: daG2B1VnDay_(p.now()), symbol: staged.job.symbol, status, http_attempts: httpAttempts,
+     source_url: staged.sourceUrl || '', details: daG2B1Canon_(envelope)};
+   for (const k of ['day', 'symbol', 'status', 'source_url', 'details']) {
+@@ -594,6 +598,11 @@ function daG2B1Step_(deps, rawPolicy) {
+       !deps.http || typeof deps.http.readPage !== 'function') {
+     return daG2B1Result_('CONFIG_REFUSED', {reason: 'CONFIG_REFUSED:DEPS_INVALID'});
+   }
++  const startedAt = deps.now();
++  if (!Number.isFinite(startedAt)) return daG2B1Result_('CONFIG_REFUSED', {reason: 'CONFIG_REFUSED:CLOCK_INVALID'});
++  const deadline = startedAt + policy.runtimeBudgetMs;
++  const budgetExceeded = () => deps.now() >= deadline;
++
+   let raw, evMap, stMap;
+   try {
+     if (deps.scan === deps.evidence || deps.scan === deps.status || deps.evidence === deps.status) throw daG2B1Err_('BINDING_REFUSED', 'SHEET_REUSED');
+@@ -622,17 +631,19 @@ function daG2B1Step_(deps, rawPolicy) {
+   if (recovery === null) return daG2B1Result_('LOCK_BUSY');
+   if (recovery !== 'CLEAR') return daG2B1Result_('RECOVERY_APPLIED', {status: recovery, durable: true});
+ 
+-  // 2. Provider readiness gate: 0 claim, 0 writes, 0 HTTP when unready.
++  // 2. Provider readiness gate & runtime budget admission: 0 claim, 0 writes, 0 HTTP when unready or budget elapsed.
+   const ready = daG2B1Readiness_(deps.provider);
+   if (!ready.ready) return daG2B1Result_('PROVIDER_NOT_READY', {reason: ready.reason});
++  if (budgetExceeded()) return daG2B1Result_('BUDGET_EXCEEDED', {reason: 'RUNTIME_BUDGET_EXCEEDED'});
+   ctx.ready = ready;
+   ctx.firstRefusals = null;
+ 
+   // 3. Claim -> resolve (outside lock) -> finish (under lock, with pre-journal plan validation).
+-  let staged = null, actual = null, claimedJob = null, unavailable = null;
++  let staged = null, actual = null, claimedJob = null, unavailable = null, inFence = false;
+   const counter = {n: 0};
+   const httpIo = {
+     readPage(url, opts) {
++      if (budgetExceeded()) throw daG2B1Err_('RUNTIME_BUDGET_EXCEEDED');
+       if (counter.n >= policy.maxHttpCalls) throw daG2B1Err_('HTTP_BUDGET_EXCEEDED');
+       counter.n++;
+       return deps.http.readPage(url, opts);
+@@ -640,6 +651,28 @@ function daG2B1Step_(deps, rawPolicy) {
+   };
+   const store = Object.create(guarded);
+   store.deferAttempt = true;
++  store.rows = function () {
++    const rows = guarded.rows();
++    if (!claimedJob && !inFence) {
++      // Recovery fence inside claim's critical section (no nested lock, before any mutation).
++      const pending = rows.find(r => r.kind === 'FINANCE_RESEARCH' && r.status === 'COMMIT_PENDING');
++      if (pending) {
++        inFence = true;
++        try {
++          const res = daB21Apply_(guarded, io, pending.id);
++          const e = daG2B1Err_('RECOVERY_FENCE_APPLIED');
++          e.g2b1Recovery = res;
++          throw e;
++        } catch (e) {
++          if (e && e.g2b1Code === 'RECOVERY_FENCE_APPLIED') throw e;
++          if (e && typeof e === 'object') e.g2b1InFence = true;
++          throw e;
++        } finally { inFence = false; }
++      }
++      if (budgetExceeded()) throw daG2B1Err_('BUDGET_EXCEEDED', 'BEFORE_CLAIM');
++    }
++    return rows;
++  };
+   store.locked = f => {
+     const result = guarded.locked(() => ({value: f()}));
+     if (!result) throw daG2B1Err_('LOCK_BUSY');
+@@ -683,7 +716,12 @@ function daG2B1Step_(deps, rawPolicy) {
+ 
+   function resolver(job) {
+     claimedJob = job;
+-    staged = {job, links: [], reason: 'NO_VERIFIED_IR_SOURCE', sourceUrl: '', registry: null};
++    if (budgetExceeded()) {
++      staged = null;
++      unavailable = 'RUNTIME_BUDGET_EXCEEDED';
++      return {kind: 'transient'};
++    }
++    staged = {job, links: [], reason: 'NO_VERIFIED_IR_SOURCE', sourceUrl: '', registry: null, provenanceRef: null};
+     let typed;
+     try { typed = daG2B1ValidateOutcome_(deps.provider.resolve(job.symbol), job, ready); }
+     catch (_) { typed = {type: 'UNAVAILABLE', reason: 'PROVIDER_THROW'}; }
+@@ -696,10 +734,17 @@ function daG2B1Step_(deps, rawPolicy) {
+     const source = typed.source;
+     staged.sourceUrl = source.url;
+     staged.registry = source.provenance.registryVersion;
++    staged.provenanceRef = source.provenance.ref;
+     staged.reason = 'IR_FETCH_FAILED';
+     let found;
+     try { found = daB4Documents_(source, httpIo); }
+-    catch (_) { return {kind: 'transient'}; } // baseline semantics retained: journaled transient
++    catch (e) {
++      if (e && e.g2b1Code === 'RUNTIME_BUDGET_EXCEEDED') {
++        staged = null;
++        unavailable = 'RUNTIME_BUDGET_EXCEEDED';
++      }
++      return {kind: 'transient'};
++    } // baseline semantics retained: journaled transient (except adapter budget cutoff)
+     if (found.error) {
+       staged.reason = found.error;
+       return {kind: found.transient ? 'transient' : 'unverified'};
+@@ -721,6 +766,13 @@ function daG2B1Step_(deps, rawPolicy) {
+   try {
+     out = daB1Queue_(store, deps.now, deps.uuid, policy).step(resolver);
+   } catch (e) {
++    if (e && e.g2b1Code === 'RECOVERY_FENCE_APPLIED') return daG2B1Result_('RECOVERY_APPLIED', {status: e.g2b1Recovery, durable: true});
++    if (e && e.g2b1InFence) {
++      if (e.g2b1Code === 'WRITE_UNCERTAIN') return daG2B1Result_('WRITE_UNCERTAIN', {reason: daG2B1Reason_(e), mode: 'RECOVERY'});
++      if (/^(COMMIT_|RECEIPT_)/.test(String(e && e.message))) return daG2B1Result_('RECOVERY_BLOCKED', {reason: daG2B1Reason_(e), durable: true});
++      return daG2B1Result_('ERROR', {reason: daG2B1Reason_(e), mode: 'RECOVERY'});
++    }
++    if (e && e.g2b1Code === 'BUDGET_EXCEEDED') return daG2B1Result_('BUDGET_EXCEEDED', {reason: 'RUNTIME_BUDGET_EXCEEDED'});
+     const extra = {jobId: claimedJob ? claimedJob.id : null, httpAttempts: counter.n, refusals: ctx.firstRefusals || [],
+       status: actual ? actual.status : null, mode: actual ? actual.mode : null, durable: !!(actual && actual.status === 'COMMIT_PENDING'),
+       reason: daG2B1Reason_(e)};

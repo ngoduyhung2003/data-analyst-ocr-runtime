@@ -1,0 +1,49 @@
+{
+  "page": 5,
+  "dpi": 300,
+  "status": "RAW_OCR_COMPLETE",
+  "verification": "NOT_PERFORMED",
+  "pdf_sha256": "e32a7edba4e40fd08af58587abaf8b95c9c7b70cd120c14e5f33b6153b1c9e14",
+  "renderer": "pdfium",
+  "pypdfium2": "5.15.2",
+  "pdfium": "159.0.8149.0@sourcebuild-toolchained",
+  "page_count": 54,
+  "page_rect_pt": [
+    0,
+    0,
+    595.4400024414062,
+    842.0399780273438
+  ],
+  "page_bbox_pdf_pt": [
+    0.0,
+    0.0,
+    842.0399780273438,
+    595.4400024414062
+  ],
+  "render_dimensions": [
+    2482,
+    3509
+  ],
+  "render_sha256": "e96f7b03c9ede6468a31220f35e48bff395736649dbe8931b370ef93e18c8bfd",
+  "self_vmhwm_kib_before_ocr": 109856,
+  "traineddata_sha256": {
+    "vie": "79df64caf7bcfb2a27df5042ecb6121e196eada34da774956995747636d5bfa1",
+    "eng": "7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2"
+  },
+  "tesseract": "tesseract 5.5.5",
+  "ocr_args": [
+    "-l",
+    "vie+eng",
+    "--psm",
+    "6"
+  ],
+  "tesseract_vmhwm_kib": 139360,
+  "ocr_seconds": 1.237,
+  "tsv_sha256": "96551b9a845ca706a74576a81f1d771983cf0795c90100dc97b3cce612530652",
+  "elapsed_seconds": 1.749,
+  "self_vmhwm_kib": 109856,
+  "pdf_rotate_deg": 270,
+  "pdfium_applied_pdf_rotate": true,
+  "pixel_orientation_correction_ccw_deg": 0,
+  "binder_coordinate_rotation_deg": 0
+}

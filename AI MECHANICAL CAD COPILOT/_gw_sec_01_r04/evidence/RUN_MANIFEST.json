@@ -1,0 +1,145 @@
+{
+  "run_id": "gw_sec_01_r04_20261202_1255",
+  "task_id": "CAD-M1.3-GW-SEC-01-R04",
+  "baseline_head": "9cabdfa44c9f49f6f0fc5a1e57a3c5d4af7ea557",
+  "baseline_zip_sha256": "e4ac85de73c5dc19499f53bcf864187b8f6005735e5b891619310caacb546483",
+  "r03_candidate_sha256": "855000e494070e9fa925b55f9222cee96cc2cbcded7597495f0144cf5b6ec853",
+  "r03_evidence_sha256": "87273e14d6e3e15936b9a9ce09e7bdcbb0001c113e2d3fc585053dc1ee911ad1",
+  "generated_utc": "2026-12-02T05:56:29.355860+00:00",
+  "commands": [
+    {
+      "step": "baseline_regression",
+      "cmd": [
+        "C:\\Users\\Asus-FPT\\AppData\\Local\\Python\\pythoncore-3.15-64\\python.exe",
+        "-X",
+        "dev",
+        "-m",
+        "unittest",
+        "tests.test_cad_copilot",
+        "tests.test_gateway",
+        "tests.test_knowledge",
+        "tests.test_lab",
+        "tests.test_ollama_resilience",
+        "-v"
+      ],
+      "cwd": "D:\\AI-SYSTEM\\AI MECHANICAL CAD COPILOT\\_gw_sec_01_r04\\repo\\AI_MECHANICAL_CAD_COPILOT",
+      "start_utc": "2026-12-02T05:55:33.906893+00:00",
+      "end_utc": "2026-12-02T05:55:36.622266+00:00",
+      "duration_s": 2.715,
+      "exit_code": 0,
+      "stdout_log": "BASELINE_REGRESSION_STDOUT.log",
+      "stderr_log": "BASELINE_REGRESSION_STDERR.log",
+      "resource_warnings": 0,
+      "broken_pipe_tracebacks": 0
+    },
+    {
+      "step": "security_regression",
+      "cmd": [
+        "C:\\Users\\Asus-FPT\\AppData\\Local\\Python\\pythoncore-3.15-64\\python.exe",
+        "-X",
+        "dev",
+        "-m",
+        "unittest",
+        "tests.test_gateway_security",
+        "-v"
+      ],
+      "cwd": "D:\\AI-SYSTEM\\AI MECHANICAL CAD COPILOT\\_gw_sec_01_r04\\repo\\AI_MECHANICAL_CAD_COPILOT",
+      "start_utc": "2026-12-02T05:55:36.623197+00:00",
+      "end_utc": "2026-12-02T05:55:59.303724+00:00",
+      "duration_s": 22.682,
+      "exit_code": 0,
+      "stdout_log": "SECURITY_TEST_STDOUT.log",
+      "stderr_log": "SECURITY_TEST_STDERR.log",
+      "resource_warnings": 0,
+      "broken_pipe_tracebacks": 0
+    },
+    {
+      "step": "full_regression",
+      "cmd": [
+        "C:\\Users\\Asus-FPT\\AppData\\Local\\Python\\pythoncore-3.15-64\\python.exe",
+        "-X",
+        "dev",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests",
+        "-v"
+      ],
+      "cwd": "D:\\AI-SYSTEM\\AI MECHANICAL CAD COPILOT\\_gw_sec_01_r04\\repo\\AI_MECHANICAL_CAD_COPILOT",
+      "start_utc": "2026-12-02T05:55:59.305558+00:00",
+      "end_utc": "2026-12-02T05:56:23.735493+00:00",
+      "duration_s": 24.431,
+      "exit_code": 0,
+      "stdout_log": "FULL_REGRESSION_STDOUT.log",
+      "stderr_log": "FULL_REGRESSION_STDERR.log",
+      "resource_warnings": 0,
+      "broken_pipe_tracebacks": 0
+    },
+    {
+      "step": "diff_reconstruction",
+      "cmd": [
+        "C:\\Program Files\\Git\\cmd\\git.exe",
+        "apply",
+        "--whitespace=nowarn",
+        "SECURITY_PATCH.diff"
+      ],
+      "cwd": "D:\\AI-SYSTEM\\AI MECHANICAL CAD COPILOT\\_gw_sec_01_r04\\reconstruct_check\\AI_MECHANICAL_CAD_COPILOT",
+      "start_utc": "2026-12-02T05:56:29.275514+00:00",
+      "end_utc": "2026-12-02T05:56:29.326377+00:00",
+      "duration_s": 0.051,
+      "exit_code": 0
+    }
+  ],
+  "measurements_file": "R04_MEASUREMENTS.json",
+  "changed_files": [
+    {
+      "path": "mechcad/local_gateway.py",
+      "size": 21206,
+      "sha256": "030e1579d3663d444c4243d2c8696a05d9962fcd0cf46963882f014e88791ede",
+      "modified_in_r04": true
+    },
+    {
+      "path": "mechcad/ollama_lab.py",
+      "size": 22003,
+      "sha256": "2a879ad8539094ddef046357a917b6bfbeb6bfe0ccc14aefd268e0f66b88c849",
+      "modified_in_r04": true
+    },
+    {
+      "path": "tests/test_gateway.py",
+      "size": 3149,
+      "sha256": "2ad5b0f755579dc1e0f706fc9ba14250bbf09d11623ba368deda4768250412ae",
+      "modified_in_r04": false
+    },
+    {
+      "path": "tests/test_ollama_resilience.py",
+      "size": 2552,
+      "sha256": "01ba2ecd8eda9ce679c6d9700ad88c9e9c8e8292c035016f6658dee03931bfd0",
+      "modified_in_r04": false
+    },
+    {
+      "path": "tests/test_gateway_security.py",
+      "size": 50849,
+      "sha256": "7a7c5b4507e8713376f7c7a535e827b0a9de0809af192e45ce117009a8357f20",
+      "modified_in_r04": true
+    },
+    {
+      "path": "docs/SECURITY.md",
+      "size": 2936,
+      "sha256": "2c26d5db0b4710757713c997e80f6e929cbbbc119de2eb599e87386942e85163",
+      "modified_in_r04": false
+    }
+  ],
+  "source_preservation": {
+    "baseline_zip_sha256": "e4ac85de73c5dc19499f53bcf864187b8f6005735e5b891619310caacb546483",
+    "baseline_zip_unchanged": true,
+    "r03_candidate_sha256": "855000e494070e9fa925b55f9222cee96cc2cbcded7597495f0144cf5b6ec853",
+    "r03_candidate_unchanged": true,
+    "r03_evidence_sha256": "87273e14d6e3e15936b9a9ce09e7bdcbb0001c113e2d3fc585053dc1ee911ad1",
+    "r03_evidence_unchanged": true
+  },
+  "final_gate": "CANDIDATE_READY_FOR_SUPERVISOR_REVIEW",
+  "oll_sec_01": "OPEN",
+  "claude_review": "PENDING",
+  "gateway_live": "NOT_AUTHORIZED"
+}

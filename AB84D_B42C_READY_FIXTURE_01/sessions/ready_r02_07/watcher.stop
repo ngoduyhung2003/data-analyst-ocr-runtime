@@ -1,0 +1,14 @@
+{
+  "action": "STOP_READY_HANDSHAKE",
+  "attempt_id": "33ce010e-70fb-4a63-a10e-b01e1c6026c8",
+  "authority_db_uuid": "73defbc6-7af1-4987-9516-2d64edba5818",
+  "controller_attempt_id": "3196cd58-cf20-4210-b302-bb4c343de904",
+  "controller_lease_id": "5628119d-e5d5-4a10-988c-64eb1985d6ed",
+  "controller_nonce": "7ae1c05784c394d75acd0aa67a75eebe",
+  "controller_pid": 45560,
+  "issued_at": "2026-12-20T07:26:37Z",
+  "nonce": "b479602bda7a22fd7a99b832eb83f9eb",
+  "session_id": "4f4f2a2a-337a-49f1-a788-14cfe0203420",
+  "watcher_lease_id": "89614709-d4b0-44a4-9423-4c5df88b8ddd",
+  "watcher_pid": 41476
+}

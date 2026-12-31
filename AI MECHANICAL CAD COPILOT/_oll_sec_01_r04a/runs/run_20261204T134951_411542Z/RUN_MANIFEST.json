@@ -1,0 +1,22 @@
+{
+  "task_id": "CAD-M1.3-OLL-SEC-01-RUNTIME-R04A",
+  "run_id": "run_20261204T134951_411542Z",
+  "start_utc": "2026-12-04T13:49:51.412101+00:00",
+  "end_utc": "2026-12-04T13:50:12.099643+00:00",
+  "runtime_started": true,
+  "new_pid": 17928,
+  "primary_error": null,
+  "cleanup_error": null,
+  "security_violation": false,
+  "acceptance_gates": {
+    "preflight_ok": true,
+    "cloud_disabled_verified": true,
+    "loopback_verified": true,
+    "api_ready": true,
+    "model_inventory_verified": true,
+    "network_ok": true,
+    "cleanup_clean": true
+  },
+  "final_gate": "PASS_LIVE_APP_SCOPE",
+  "os_level_network_isolation": "NOT_VERIFIED"
+}

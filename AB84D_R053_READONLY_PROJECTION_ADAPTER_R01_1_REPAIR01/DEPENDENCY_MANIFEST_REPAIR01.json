@@ -1,0 +1,34 @@
+{
+  "task_id": "AB84D-R053-READONLY-PROJECTION-ADAPTER-R01.1-REPAIR01",
+  "parent_task_id": "AB84D-R053-READONLY-PROJECTION-ADAPTER-R01.1",
+  "checkpoint": "M8 PARTIAL",
+  "repair_summary": "Registered dynamically loaded modules under exact spec.name in sys.modules BEFORE spec.loader.exec_module() in both _load_schema_v2_module() and read_canonical_provenance_readonly(), with rollback cleanup on exec failure and SHA-256-verified module caching. Fixes Python 3.13 dataclass initialization failure.",
+  "status_breakdown": {
+    "portable_synthetic_suite": "PASS_ISOLATED (15/15 PASS, 0 skipped, exit code 0; verified in fresh clean-room unpack from ZIP)",
+    "real_host_evidence_suite": "PARTIAL (5/6 PASS on genuine Windows host evidence; 1/6 SKIPPED with BLOCKED_REAL_HOST_EVIDENCE_UNAVAILABLE because real publisher-diagnostics-v1.db and pre-generated inspector JSON are absent on host)",
+    "overall_final_status": "PARTIAL"
+  },
+  "colocated_dependencies": [
+    {
+      "filename": "registry_schema_v2.py",
+      "bytes": 35055,
+      "sha256": "18c3018e2dc1126454be81936244e02b999796629800a709e49baf4f2ca41c85",
+      "byte_for_byte_preserved": true
+    }
+  ],
+  "clean_room_test_command": "python -B -m unittest -v test_synthetic_portable_r01_1.py",
+  "immutability_verification": {
+    "r01_unchanged": true,
+    "r01_1_unchanged": true,
+    "r01_1_reproducibility_zip_sha256": "873e1abc6b8d425aae525c5f4ffbface9ee185b2834c2485126259cf9879de5b",
+    "runtime_r053_unchanged": true,
+    "runtime_r053_manifest_sha256": "962bad0970d849060c568c8fd4a375877345b308a643e758e901d9de3f4ae745",
+    "runtime_r053_pycache_exists": false,
+    "real_original_ledger_unchanged": true,
+    "real_original_ledger_sha256": "d487f42d75223561fea4b18509aa596a0b722e9f5dc05d9b3cab3f95f43b986c",
+    "real_canonical_provenance_db_unchanged": true,
+    "real_canonical_provenance_db_sha256": "7c6c6d45774b312c87837f67e5f73f415ecbb1a5c4f387d72ee729a5f0280bec",
+    "real_provenance_anchor_unchanged": true,
+    "real_provenance_anchor_sha256": "4cbbcf36656f8d102611214a41a2cff93b45fbc4cbadb7acc74afc9c81018cd0"
+  }
+}

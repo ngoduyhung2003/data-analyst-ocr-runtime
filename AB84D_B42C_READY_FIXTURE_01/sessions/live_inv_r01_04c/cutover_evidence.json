@@ -1,0 +1,7 @@
+{
+  "session_id": "5bc14812-657d-48a3-be82-da1c1ed3f7fd",
+  "candidate_sha256": "167dd285a2c72f12099cdc4155f3b81c58f238aab469b7eae88f8a74671fa65b",
+  "legacy_halt_disposition": "EXPLICIT_OWNER_CUTOVER_APPROVED",
+  "cutover_lock_gate_sha256": "2d3737fa3179feebaab2050dfd8ce5532592c57e0a414b0be004bde93148c1c2",
+  "verified_at": "2026-12-21T03:57:48Z"
+}

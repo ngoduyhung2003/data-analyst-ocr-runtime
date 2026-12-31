@@ -1,0 +1,14 @@
+Traceback (most recent call last):
+  File "/workspace/scratch/f1762bc30567/preflight/../pdfium-candidate/tests/test_security.py", line 5, in <module>
+    from fastapi.testclient import TestClient
+  File "/workspace/scratch/f1762bc30567/preflight/candidate/lib/python3.13/site-packages/fastapi/testclient.py", line 1, in <module>
+    from starlette.testclient import TestClient as TestClient  # noqa
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/f1762bc30567/preflight/candidate/lib/python3.13/site-packages/starlette/testclient.py", line 34, in <module>
+    raise RuntimeError(
+    ...<3 lines>...
+    ) from None
+RuntimeError: The starlette.testclient module requires the httpx2 package to be installed.
+You can install this with:
+    $ pip install httpx2
+

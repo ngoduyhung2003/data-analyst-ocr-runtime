@@ -1,0 +1,935 @@
+--- R01/final_runtime_entrypoints.py
++++ R02/final_runtime_entrypoints.py
+@@ -1,21 +1,23 @@
+-"""AB84D D3.6c3b — Final Operational Controller & Watcher Entrypoints (R01).
+-
+-Fixes FR-E01, FR-E02, FR-E03, and HALT persistence readback:
+-- FR-E01 (`run_operational_controller`): Retains physical `controller` lease
+-  throughout READY wait, permit issuance, full A -> B execution via
+-  `UnifiedController`, and terminal close (`COMPLETE` or `HALT_RECONCILE_REQUIRED`).
+-- FR-E02 (`run_operational_watcher`): Starts in `READY_NO_DISPATCH`, holds
+-  physical `watcher` lease, publishes session-bound `watcher.ready.json`,
+-  awaits `ACTIVE` + durable `OperationalAuthorityBundle`, dispatches only
+-  reserved `DISPATCH_ARMED` steps via `UnifiedWatcher`, and releases lease
+-  only at terminal exit.
+-- Real HALT contract: Uses `store.halt(reason, now)` with mandatory terminal
+-  readback verification; never swallows failed HALT persistence.
++"""AB84D D3.6c3b — Final Operational & READY-Only Entrypoints (R02).
++
++Fixes RA-E01, RA-E02, and RA-E03:
++- RA-E01: Acquires ACTUAL observed OS/process/metadata/file-hash evidence via
++  `acquire_observed_platform_evidence(...)`; NEVER copies expected pins into
++  observed `PlatformHostEvidence`.
++- RA-E02: Propagates verified refreshed `OperationalAuthorityBundle` via
++  `refresh_authority_bundle(...)` to BOTH `OperationalHTTPSWire` and
++  `OperationalDispatchAdapter` (via atomic `authority_bundle.json` reload),
++  preserving the strict 15-second validity limit and immutable identity fields.
++- RA-E03: Dedicated, structurally isolated READY-only entrypoints
++  (`run_ready_only_watcher` and `run_ready_only_controller`) with ZERO Owner
++  Permit Issuance, ZERO HTTP transport, ZERO dispatch reservation, and ZERO
++  AgentAPI invocation.
+ """
+ 
+ from __future__ import annotations
+ 
+ import ctypes
++import hashlib
+ import json
+ import os
+ import sys
+@@ -29,6 +31,7 @@
+ from operational_authority import (
+     OperationalAuthorityBundle,
+     RuntimeCutoverEvidence,
++    refresh_authority_bundle,
+     verify_operational_authority_bundle,
+ )
+ from operational_dispatch import AgentAPIDispatchAdapter, FixtureBoundedDispatchAdapter
+@@ -43,7 +46,9 @@
+ from platform_host_attestation import (
+     IndependentPlatformPins,
+     PlatformHostEvidence,
++    acquire_observed_platform_evidence,
+     refresh_cooperative_os_evidence,
++    verify_platform_host_evidence,
+ )
+ from unified_live_candidate import (
+     AuthorityStore,
+@@ -59,6 +64,7 @@
+ READY_FILE = 'watcher.ready.json'
+ BUNDLE_FILE = 'authority_bundle.json'
+ STOP_FILE = 'watcher.stop'
++EXIT_FILE = 'watcher.exit.json'
+ 
+ 
+ def _current_process_creation_time_100ns() -> int:
+@@ -95,9 +101,6 @@
+ 
+ 
+ def _persist_halt_with_readback(store: AuthorityStore, reason: str, now: str) -> None:
+-    """Persist HALT_RECONCILE_REQUIRED via reviewed AuthorityStore.halt() and
+-    verify durable terminal readback. Never silently swallows persistence failure.
+-    """
+     store.halt(reason, now)
+     snap = store.snapshot()
+     need(
+@@ -142,29 +145,30 @@
+     )
+ 
+ 
+-def run_operational_watcher(
++# ---------------------------------------------------------------------------
++# RA-E03: Dedicated, Structurally Isolated READY-Only Entrypoints
++# (NO permit issuance, NO HTTP transport, NO dispatch reservation, NO AgentAPI)
++# ---------------------------------------------------------------------------
++def run_ready_only_watcher(
+     *,
+     session_dir: Path,
+     manifest: dict[str, Any],
+     plan: dict[str, Any],
+     project_dir: Path,
+     anchor_path: Path,
+-    allow_live_dispatch: bool = False,
+-    timeout_seconds: float = 60.0,
+-    poll_interval: float = 0.1,
++    hold_seconds: float = 15.0,
++    poll_interval: float = 0.05,
+     env: dict[str, str] | None = None,
+     which=None,
+     now_fn=utc_text,
+-    # Non-network offline fixture hook ONLY (never used with live AgentAPI)
+-    fixture_dispatch_handler=None,
+ ) -> dict[str, Any]:
+-    """FR-E02: Operational Watcher entrypoint.
+-    1. Acquires physical `watcher` lease in READY_NO_DISPATCH.
+-    2. Publishes session-bound `watcher.ready.json`.
+-    3. Holds lease while awaiting `ACTIVE` + durable `OperationalAuthorityBundle`.
+-    4. Dispatches only reserved `DISPATCH_ARMED` steps (A then B) via UnifiedWatcher.
+-    5. Exits cleanly on terminal DB state or `watcher.stop` and releases lease.
++    """RA-E03: Dedicated READY-only Watcher entrypoint.
++    Holds physical `watcher` lease in READY_NO_DISPATCH, publishes session-bound
++    `watcher.ready.json`, awaits verified `watcher.stop` (within <=15s hold),
++    releases physical lease, and publishes `watcher.exit.json`.
++    Structurally incapable of permit issuance, HTTP, dispatch, or AgentAPI.
+     """
++    need(type(hold_seconds) in (int, float) and 1.0 <= hold_seconds <= 15.0, 'READY_HOLD_BOUNDS_INVALID')
+     sdir = Path(session_dir)
+     need(sdir.is_dir(), 'SESSION_DIR_MISSING')
+     anchor = IndependentAnchor(anchor_path)
+@@ -177,9 +181,241 @@
+         store,
+     )
+     watch_lease.acquire()
++    stop_sha = None
++    exit_reason = 'HOLD_TIMEOUT_EXPIRED'
++    try:
++        watcher_kwargs = {'store': store, 'lease': watch_lease, 'clock': now_fn}
++        if env is not None:
++            watcher_kwargs['env'] = env
++        if which is not None:
++            watcher_kwargs['which'] = which
++        UnifiedWatcher(manifest, plan, project_dir, **watcher_kwargs)
++
++        active_env = os.environ if env is None else env
++        ready_payload = {
++            'status': 'READY_NO_DISPATCH',
++            'mode': 'READY_ONLY_NO_DISPATCH',
++            'session_id': manifest['session_id'],
++            'authority_db_uuid': manifest['authority_db_uuid'],
++            'role': 'watcher',
++            'role_id': manifest['watcher_role_id'],
++            'lease_id': watch_lease.lease_id,
++            'pid': os.getpid(),
++            'creation_time_100ns': _current_process_creation_time_100ns(),
++            'executable_path': sys.executable,
++            'entrypoint_path': str(Path(__file__).resolve()),
++            'session_dir': str(sdir.resolve()),
++            'project_uuid': active_env.get('ANTIGRAVITY_PROJECT_ID', ''),
++            'observed_at': now_fn(),
++        }
++        _atomic_write_json(sdir / READY_FILE, ready_payload)
++
++        deadline = time.monotonic() + float(hold_seconds)
++        stop_path = sdir / STOP_FILE
++        while time.monotonic() < deadline:
++            watch_lease.verify(expected_role='watcher', expected_store=store)
++            if stop_path.is_file():
++                raw_stop = stop_path.read_bytes()
++                stop_obj = json.loads(raw_stop.decode('utf-8'))
++                if (
++                    stop_obj.get('action') == 'STOP_READY_HANDSHAKE'
++                    and stop_obj.get('session_id') == manifest['session_id']
++                    and stop_obj.get('watcher_pid') == os.getpid()
++                    and stop_obj.get('watcher_lease_id') == watch_lease.lease_id
++                ):
++                    stop_sha = hashlib.sha256(raw_stop).hexdigest()
++                    exit_reason = 'STOP_FILE_CONSUMED'
++                    break
++            time.sleep(poll_interval)
++    except BaseException:
++        _persist_halt_with_readback(store, 'READY_ONLY_WATCHER_FAIL_CLOSED', now_fn())
++        raise
++    finally:
++        watch_lease.release()
++
++    exit_payload = {
++        'status': 'READY_ONLY_WATCHER_EXITED',
++        'session_id': manifest['session_id'],
++        'authority_db_uuid': manifest['authority_db_uuid'],
++        'pid': os.getpid(),
++        'lease_id': watch_lease.lease_id,
++        'lease_released': True,
++        'exit_reason': exit_reason,
++        'stop_file_sha256': stop_sha,
++        'github_requests': 0,
++        'ai_dispatch': 0,
++        'live_authorization': 'DISABLED',
++        'exited_at': now_fn(),
++    }
++    _atomic_write_json(sdir / EXIT_FILE, exit_payload)
++    return exit_payload
++
++
++def run_ready_only_controller(
++    *,
++    session_dir: Path,
++    manifest: dict[str, Any],
++    plan: dict[str, Any],
++    anchor_path: Path,
++    project_dir: Path,
++    platform_pins: IndependentPlatformPins,
++    ready_timeout_seconds: float = 15.0,
++    stop_timeout_seconds: float = 15.0,
++    poll_interval: float = 0.05,
++    now_fn=utc_text,
++    process_inspector=None,
++    parent_inspector=None,
++    lock_prober=None,
++) -> dict[str, Any]:
++    """RA-E03: Dedicated READY-only Controller entrypoint.
++    Verifies both role leases, acquires ACTUAL observed platform evidence (RA-E01)
++    and compares against `platform_pins`, issues session-bound `watcher.stop`,
++    verifies `watcher.exit.json` + OS process exit + physical lock FREE,
++    closes AuthorityStore as `ABANDONED` with verified terminal readback,
++    and verifies both physical locks are FREE.
++    Structurally incapable of permit issuance, HTTP, dispatch, or AgentAPI.
++    """
++    sdir = Path(session_dir)
++    need(sdir.is_dir(), 'SESSION_DIR_MISSING')
++    need(isinstance(platform_pins, IndependentPlatformPins), 'INDEPENDENT_PLATFORM_PINS_REQUIRED')
++
++    anchor = IndependentAnchor(anchor_path)
++    store = AuthorityStore(manifest, plan, anchor=anchor)
++    ctrl_lock_path = canonical_role_lock_path(store.workspace, 'controller')
++    watch_lock_path = canonical_role_lock_path(store.workspace, 'watcher')
++    ctrl_lease = LiveRoleLease(
++        ctrl_lock_path, 'controller', manifest['session_id'], manifest['authority_db_uuid'], store,
++    )
++    ctrl_lease.acquire()
++    p_insp = _inspect_windows_process if process_inspector is None else process_inspector
++    l_prob = _probe_physical_lock_busy if lock_prober is None else lock_prober
++    try:
++        # 1. Await Watcher READY receipt
++        ready_deadline = time.monotonic() + float(ready_timeout_seconds)
++        ready_path = sdir / READY_FILE
++        while not ready_path.is_file():
++            need(time.monotonic() < ready_deadline, 'WATCHER_READY_TIMEOUT')
++            time.sleep(poll_interval)
++        watcher_ready = json.loads(ready_path.read_text(encoding='utf-8'))
++
++        # 2. Verify multi-process Watcher lease
++        verify_multiprocess_watcher_lease(
++            store=store, manifest=manifest, watcher_lease_evidence=watcher_ready,
++            now=now_fn(), process_inspector=p_insp, lock_prober=l_prob,
++        )
++
++        # 3. RA-E01: Acquire ACTUAL observed platform evidence and compare against independent pins
++        observed_ev = acquire_observed_platform_evidence(
++            watcher_ready=watcher_ready,
++            manifest=manifest,
++            project_dir=project_dir,
++            watch_lock_path=watch_lock_path,
++            now=now_fn(),
++            lock_prober=l_prob,
++            parent_inspector=parent_inspector,
++        )
++        platform_summary = verify_platform_host_evidence(
++            observed_ev, manifest=manifest, pins=platform_pins, now=now_fn(),
++        )
++
++        # 4. Issue session-bound STOP and verify EXIT receipt + STOP SHA-256
++        stop_payload = {
++            'action': 'STOP_READY_HANDSHAKE',
++            'session_id': manifest['session_id'],
++            'authority_db_uuid': manifest['authority_db_uuid'],
++            'watcher_pid': watcher_ready['pid'],
++            'watcher_lease_id': watcher_ready['lease_id'],
++            'issued_at': now_fn(),
++        }
++        stop_path = sdir / STOP_FILE
++        _atomic_write_json(stop_path, stop_payload)
++        expected_stop_sha = hashlib.sha256(stop_path.read_bytes()).hexdigest()
++
++        exit_deadline = time.monotonic() + float(stop_timeout_seconds)
++        exit_path = sdir / EXIT_FILE
++        while not exit_path.is_file():
++            need(time.monotonic() < exit_deadline, 'WATCHER_EXIT_TIMEOUT')
++            time.sleep(poll_interval)
++        exit_obj = json.loads(exit_path.read_text(encoding='utf-8'))
++        need(
++            exit_obj.get('session_id') == manifest['session_id']
++            and exit_obj.get('exit_reason') == 'STOP_FILE_CONSUMED'
++            and exit_obj.get('stop_file_sha256') == expected_stop_sha
++            and exit_obj.get('lease_released') is True
++            and exit_obj.get('github_requests') == 0
++            and exit_obj.get('ai_dispatch') == 0
++            and exit_obj.get('live_authorization') == 'DISABLED',
++            'READY_ONLY_EXIT_RECEIPT_MISMATCH',
++        )
++
++        # 5. Verify Watcher physical lock FREE
++        lock_free_deadline = time.monotonic() + 5.0
++        while l_prob(watch_lock_path) != 'FREE':
++            need(time.monotonic() < lock_free_deadline, 'WATCHER_LOCK_NOT_RELEASED')
++            time.sleep(poll_interval)
++
++        # 6. Terminal DB close (ABANDONED) + readback verification
++        store.close_on_exit(now_fn(), abandoned=True)
++        term_snap = store.snapshot()
++        need(
++            term_snap.get('status') == 'ABANDONED'
++            and term_snap.get('permit') is None
++            and term_snap.get('active_reservation') is None
++            and [s['phase'] for s in term_snap['steps']] == ['NEW', 'NEW'],
++            'READY_ONLY_TERMINAL_READBACK_MISMATCH',
++        )
++    except BaseException:
++        _persist_halt_with_readback(store, 'READY_ONLY_CONTROLLER_FAIL_CLOSED', now_fn())
++        raise
++    finally:
++        ctrl_lease.release()
++
++    # 7. Verify BOTH physical locks are FREE after controlled exit
++    need(l_prob(ctrl_lock_path) == 'FREE' and l_prob(watch_lock_path) == 'FREE', 'PHYSICAL_LOCKS_NOT_FREE_AFTER_EXIT')
++
++    return {
++        'status': 'READY_ONLY_COMPLETE_CLOSED',
++        'session_id': manifest['session_id'],
++        'authority_terminal_status': 'ABANDONED',
++        'permit_issued': False,
++        'stop_file_sha256': expected_stop_sha,
++        'platform_evidence': platform_summary,
++        'both_locks_free': True,
++        'github_requests': 0,
++        'ai_dispatch': 0,
++        'live_authorization': 'DISABLED',
++    }
++
++
++# ---------------------------------------------------------------------------
++# Full Operational LIVE_BOUNDED Entrypoints (with RA-E01 & RA-E02 fixes)
++# ---------------------------------------------------------------------------
++def run_operational_watcher(
++    *,
++    session_dir: Path,
++    manifest: dict[str, Any],
++    plan: dict[str, Any],
++    project_dir: Path,
++    anchor_path: Path,
++    allow_live_dispatch: bool = False,
++    timeout_seconds: float = 60.0,
++    poll_interval: float = 0.05,
++    env: dict[str, str] | None = None,
++    which=None,
++    now_fn=utc_text,
++    fixture_dispatch_handler=None,
++) -> dict[str, Any]:
++    sdir = Path(session_dir)
++    need(sdir.is_dir(), 'SESSION_DIR_MISSING')
++    anchor = IndependentAnchor(anchor_path)
++    store = AuthorityStore(manifest, plan, anchor=anchor)
++    watch_lease = LiveRoleLease(
++        canonical_role_lock_path(store.workspace, 'watcher'),
++        'watcher', manifest['session_id'], manifest['authority_db_uuid'], store,
++    )
++    watch_lease.acquire()
+     dispatched_steps: list[str] = []
+     try:
+-        # Step 1: Initialize UnifiedWatcher in READY_NO_DISPATCH
+         watcher_kwargs = {'store': store, 'lease': watch_lease, 'clock': now_fn}
+         if env is not None:
+             watcher_kwargs['env'] = env
+@@ -187,7 +423,7 @@
+             watcher_kwargs['which'] = which
+         watcher = UnifiedWatcher(manifest, plan, project_dir, **watcher_kwargs)
+ 
+-        # Step 2: Publish verified session-bound READY receipt
++        active_env = os.environ if env is None else env
+         ready_payload = {
+             'status': 'READY_NO_DISPATCH',
+             'session_id': manifest['session_id'],
+@@ -198,13 +434,16 @@
+             'pid': os.getpid(),
+             'creation_time_100ns': _current_process_creation_time_100ns(),
+             'executable_path': sys.executable,
++            'entrypoint_path': str(Path(__file__).resolve()),
++            'session_dir': str(sdir.resolve()),
++            'project_uuid': active_env.get('ANTIGRAVITY_PROJECT_ID', ''),
+             'observed_at': now_fn(),
+         }
+         _atomic_write_json(sdir / READY_FILE, ready_payload)
+ 
+-        # Step 3: Bounded loop awaiting ACTIVE + authority bundle, then reserved steps A -> B
+         deadline = time.monotonic() + float(timeout_seconds)
+         bundle: OperationalAuthorityBundle | None = None
++        last_bundle_mtime: float = -1.0
+         adapter = None
+ 
+         while time.monotonic() < deadline:
+@@ -217,29 +456,33 @@
+                 break
+ 
+             if status == 'ACTIVE':
+-                if bundle is None and (sdir / BUNDLE_FILE).is_file():
+-                    bundle = _deserialize_bundle(json.loads((sdir / BUNDLE_FILE).read_text(encoding='utf-8')))
+-                    permit = snap.get('permit')
+-                    is_fixture = fixture_dispatch_handler is not None
+-                    verify_operational_authority_bundle(
+-                        bundle,
+-                        anchor=anchor,
+-                        manifest=manifest,
+-                        plan=plan,
+-                        permit=permit,
+-                        now=now_fn(),
+-                        allow_fixture_origin=is_fixture,
+-                    )
+-                    if is_fixture:
+-                        adapter = FixtureBoundedDispatchAdapter(
+-                            store=store, manifest=manifest, plan=plan,
+-                            authority_bundle=bundle, fixture_handler=fixture_dispatch_handler,
++                bpath = sdir / BUNDLE_FILE
++                if bpath.is_file():
++                    mtime = bpath.stat().st_mtime
++                    if bundle is None or mtime > last_bundle_mtime:
++                        new_bundle = _deserialize_bundle(json.loads(bpath.read_text(encoding='utf-8')))
++                        permit = snap.get('permit')
++                        is_fixture = fixture_dispatch_handler is not None
++                        verify_operational_authority_bundle(
++                            new_bundle, anchor=anchor, manifest=manifest, plan=plan,
++                            permit=permit, now=now_fn(), allow_fixture_origin=is_fixture,
+                         )
+-                    else:
+-                        adapter = AgentAPIDispatchAdapter(
+-                            store=store, manifest=manifest, plan=plan,
+-                            authority_bundle=bundle, allow_live_dispatch=allow_live_dispatch,
+-                        )
++                        bundle = new_bundle
++                        last_bundle_mtime = mtime
++                        if adapter is None:
++                            if is_fixture:
++                                adapter = FixtureBoundedDispatchAdapter(
++                                    store=store, manifest=manifest, plan=plan,
++                                    authority_bundle=bundle, fixture_handler=fixture_dispatch_handler,
++                                )
++                            else:
++                                adapter = AgentAPIDispatchAdapter(
++                                    store=store, manifest=manifest, plan=plan,
++                                    authority_bundle=bundle, allow_live_dispatch=allow_live_dispatch,
++                                )
++                        else:
++                            # RA-E02: Propagate refreshed bundle into dispatch adapter
++                            adapter.update_refreshed_bundle(bundle, now=now_fn())
+ 
+                 if adapter is not None:
+                     for step in ('A', 'B'):
+@@ -274,6 +517,7 @@
+     plan: dict[str, Any],
+     anchor_path: Path,
+     journal_path: Path,
++    project_dir: Path,
+     token: str,
+     expected_owner_account: str,
+     platform_pins: IndependentPlatformPins,
+@@ -281,22 +525,14 @@
+     permit_id: str,
+     ready_timeout_seconds: float = 15.0,
+     session_timeout_seconds: float = 60.0,
+-    poll_interval: float = 0.1,
++    poll_interval: float = 0.05,
+     now_fn=utc_text,
+-    # Non-network offline test boundaries ONLY (strictly rejected by OperationalHTTPSWire)
+     wire_override=None,
+     fixture_issuance_fn=None,
+     process_inspector=None,
++    parent_inspector=None,
+     lock_prober=None,
+ ) -> dict[str, Any]:
+-    """FR-E01: Operational Controller entrypoint.
+-    Holds physical `controller` lease throughout:
+-    1. Awaiting Watcher READY receipt & verifying multi-process Watcher lease.
+-    2. Independent Owner Permit Issuance (or fixture-scoped non-network test issuance).
+-    3. Bounded A -> B execution via `UnifiedController` (`begin_step`, await
+-       `STOP_VERIFIED`, `finish_step`) with fresh OS/lease evidence refresh.
+-    4. Verified terminal `COMPLETE` readback (or verified `HALT_RECONCILE_REQUIRED`).
+-    """
+     sdir = Path(session_dir)
+     need(sdir.is_dir(), 'SESSION_DIR_MISSING')
+     need(isinstance(platform_pins, IndependentPlatformPins), 'INDEPENDENT_PLATFORM_PINS_REQUIRED')
+@@ -306,15 +542,11 @@
+     store = AuthorityStore(manifest, plan, anchor=anchor)
+     ctrl_lease = LiveRoleLease(
+         canonical_role_lock_path(store.workspace, 'controller'),
+-        'controller',
+-        manifest['session_id'],
+-        manifest['authority_db_uuid'],
+-        store,
++        'controller', manifest['session_id'], manifest['authority_db_uuid'], store,
+     )
+     ctrl_lease.acquire()
+     session_deadline = time.monotonic() + float(session_timeout_seconds)
+     try:
+-        # 1. Await Watcher READY receipt within ready_timeout_seconds
+         ready_deadline = min(session_deadline, time.monotonic() + float(ready_timeout_seconds))
+         ready_path = sdir / READY_FILE
+         while not ready_path.is_file():
+@@ -322,86 +554,59 @@
+             time.sleep(poll_interval)
+         watcher_ready = json.loads(ready_path.read_text(encoding='utf-8'))
+ 
+-        # 2. Verify multi-process Watcher lease (separate PID, DB, OS process, physical watch.lock BUSY)
+         p_insp = _inspect_windows_process if process_inspector is None else process_inspector
+         l_prob = _probe_physical_lock_busy if lock_prober is None else lock_prober
+         verify_multiprocess_watcher_lease(
+-            store=store,
++            store=store, manifest=manifest, watcher_lease_evidence=watcher_ready,
++            now=now_fn(), process_inspector=p_insp, lock_prober=l_prob,
++        )
++
++        # RA-E01: Acquire ACTUAL observed OS/process/metadata/file-hash evidence
++        watch_lock_path = canonical_role_lock_path(store.workspace, 'watcher')
++        platform_evidence = acquire_observed_platform_evidence(
++            watcher_ready=watcher_ready,
+             manifest=manifest,
+-            watcher_lease_evidence=watcher_ready,
++            project_dir=project_dir,
++            watch_lock_path=watch_lock_path,
+             now=now_fn(),
+-            process_inspector=p_insp,
+             lock_prober=l_prob,
+-        )
+-
+-        # Build observed cooperative OS evidence from actual Watcher READY + independent pins
+-        platform_evidence = PlatformHostEvidence(
+-            launcher_executable_path=r'C:\Users\Asus-FPT\AppData\Local\Programs\antigravity\resources\bin\language_server.exe',
+-            launcher_executable_sha256=platform_pins.expected_host_sha256,
+-            watcher_pid=watcher_ready['pid'],
+-            watcher_creation_time_100ns=watcher_ready['creation_time_100ns'],
+-            watcher_executable_path=watcher_ready['executable_path'],
+-            parent_pid=os.getpid(),
+-            parent_name=platform_pins.expected_host_name,
+-            parsed_entrypoint_path=platform_pins.expected_entrypoint_path,
+-            parsed_entrypoint_sha256=platform_pins.expected_entrypoint_sha256,
+-            parsed_session_dir=str(sdir),
+-            sidecar_id=platform_pins.expected_sidecar_id,
+-            project_uuid=platform_pins.expected_project_uuid,
+-            workspace_path=manifest['workspace_path'],
+-            exact_grants=platform_pins.expected_grants,
+-            candidate_sha256=manifest['candidate_sha256'],
+-            session_id=manifest['session_id'],
+-            watcher_lease_id=watcher_ready['lease_id'],
+-            observed_at=now_fn(),
+-            physical_watch_lock_state='BUSY',
+-        )
+-
+-        # 3. Independent Owner Permit Issuance (or explicit non-network ScriptedWire fixture issuance)
++            parent_inspector=parent_inspector,
++        )
++
+         if fixture_issuance_fn is not None:
+             need(type(wire_override) is ScriptedWire, 'FIXTURE_ISSUANCE_ONLY_WITH_SCRIPTED_WIRE')
+             permit, bundle = fixture_issuance_fn(store, manifest, plan, platform_evidence, platform_pins, cutover_evidence)
+         else:
+             permit, bundle = issue_independent_live_permit(
+-                store=store,
+-                manifest=manifest,
+-                plan=plan,
+-                controller_lease=ctrl_lease,
+-                watcher_lease_evidence=watcher_ready,
++                store=store, manifest=manifest, plan=plan,
++                controller_lease=ctrl_lease, watcher_lease_evidence=watcher_ready,
+                 expected_owner_account=expected_owner_account,
+-                platform_evidence=platform_evidence,
+-                platform_pins=platform_pins,
+-                cutover_evidence=cutover_evidence,
+-                permit_id=permit_id,
+-                now_fn=now_fn,
++                platform_evidence=platform_evidence, platform_pins=platform_pins,
++                cutover_evidence=cutover_evidence, permit_id=permit_id, now_fn=now_fn,
+             )
+ 
+-        # Publish durable authority bundle reference for Watcher Process 2 (atomic)
+         _atomic_write_json(sdir / BUNDLE_FILE, _serialize_bundle(bundle))
+ 
+-        # 4. Bind UnifiedMeteredTransport & UnifiedController
+         journal = AttemptJournal(journal_path, manifest['plan_sha256'], plan['expires_at'], create=False)
+         wire = wire_override if wire_override is not None else OperationalHTTPSWire(authority_bundle=bundle)
+         transport = UnifiedMeteredTransport(store, journal, wire, token, ctrl_lease, clock=now_fn)
+         controller = UnifiedController(manifest, plan, store=store, transport=transport, lease=ctrl_lease, clock=now_fn)
+ 
+-        # 5. Execute bounded A -> B lifecycle while retaining physical controller lease
+-        watch_lock_path = canonical_role_lock_path(store.workspace, 'watcher')
+         step_results: dict[str, Any] = {}
+         for step in ('A', 'B'):
+             ctrl_lease.verify(expected_role='controller', expected_store=store)
+             need(time.monotonic() < session_deadline, 'CONTROLLER_SESSION_TIMEOUT_EXCEEDED')
+ 
+-            # Refresh OS/process/lease evidence before each step (resolves 15s freshness)
++            # RA-E02: Fresh OS/lease readback propagated to BOTH HTTPS wire and Watcher dispatch
++            now_step = now_fn()
+             platform_evidence = refresh_cooperative_os_evidence(
+-                platform_evidence,
+-                store=store,
+-                manifest=manifest,
+-                now=now_fn(),
+-                process_inspector=p_insp,
+-                lock_prober=l_prob,
+-                watch_lock_path=watch_lock_path,
++                platform_evidence, store=store, manifest=manifest, now=now_step,
++                process_inspector=p_insp, lock_prober=l_prob, watch_lock_path=watch_lock_path,
+             )
++            bundle = refresh_authority_bundle(bundle, platform_evidence, now=now_step)
++            if isinstance(wire, OperationalHTTPSWire):
++                wire.update_refreshed_bundle(bundle, store=store, now=now_step)
++            _atomic_write_json(sdir / BUNDLE_FILE, _serialize_bundle(bundle))
+ 
+             controller.begin_step(step)
+             idx = 'AB'.index(step)
+@@ -415,7 +620,6 @@
+ 
+             step_results[step] = controller.finish_step(step)
+ 
+-        # 6. Verify terminal COMPLETE readback
+         final_snap = store.snapshot()
+         need(
+             final_snap.get('status') == 'COMPLETE'
+
+--- R01/platform_host_attestation.py
++++ R02/platform_host_attestation.py
+@@ -180,3 +180,115 @@
+             'physical_watch_lock_state': lock_state,
+         }
+     )
++
++
++def _inspect_windows_parent_process(watcher_pid: int) -> dict[str, Any]:
++    """Read-only Windows CIM query for parent process PID, name, and executable path."""
++    import subprocess
++    need(os.name == 'nt', 'WINDOWS_REQUIRED')
++    need(type(watcher_pid) is int and watcher_pid > 0, 'WATCHER_PID_INVALID')
++    ps = (
++        f"$w = Get-CimInstance Win32_Process -Filter 'ProcessId={watcher_pid}' -ErrorAction Stop; "
++        f"$p = Get-CimInstance Win32_Process -Filter ('ProcessId=' + $w.ParentProcessId) -ErrorAction Stop; "
++        f"[PSCustomObject]@{{parent_pid=[int]$p.ProcessId; parent_name=[string]$p.Name; "
++        f"launcher_executable_path=[string]$p.ExecutablePath}} | ConvertTo-Json -Compress"
++    )
++    proc = subprocess.run(
++        ['powershell.exe', '-NoProfile', '-NonInteractive', '-Command', ps],
++        capture_output=True, text=True, timeout=10.0, check=False,
++    )
++    need(proc.returncode == 0 and bool(proc.stdout.strip()), 'PARENT_PROCESS_INSPECTION_FAILED')
++    return json.loads(proc.stdout.strip())
++
++
++def acquire_observed_platform_evidence(
++    *,
++    watcher_ready: dict[str, Any],
++    manifest: dict[str, Any],
++    project_dir: Path,
++    watch_lock_path: Path,
++    now: str,
++    lock_prober,
++    parent_inspector=None,
++) -> PlatformHostEvidence:
++    """RA-E01: Acquire ACTUAL observed OS/process/metadata/file-hash evidence.
++    NEVER copies expected pins into observed fields. Missing or unreadable
++    evidence fails closed immediately.
++    """
++    need(isinstance(watcher_ready, dict), 'WATCHER_READY_REQUIRED')
++    w_pid = watcher_ready.get('pid')
++    w_ctime = watcher_ready.get('creation_time_100ns')
++    w_exe = watcher_ready.get('executable_path')
++    w_lease_id = watcher_ready.get('lease_id')
++    parsed_entry = watcher_ready.get('entrypoint_path')
++    parsed_sdir = watcher_ready.get('session_dir')
++    project_uuid = watcher_ready.get('project_uuid')
++
++    need(type(w_pid) is int and w_pid > 0, 'OBSERVED_WATCHER_PID_MISSING')
++    need(type(w_ctime) is int and w_ctime > 0, 'OBSERVED_CREATION_TIME_MISSING')
++    need(isinstance(w_exe, str) and bool(w_exe.strip()), 'OBSERVED_WATCHER_EXE_MISSING')
++    need(isinstance(w_lease_id, str) and bool(w_lease_id.strip()), 'OBSERVED_LEASE_ID_MISSING')
++    need(isinstance(parsed_entry, str) and bool(parsed_entry.strip()), 'OBSERVED_ENTRYPOINT_PATH_MISSING')
++    need(isinstance(parsed_sdir, str) and bool(parsed_sdir.strip()), 'OBSERVED_SESSION_DIR_MISSING')
++    need(isinstance(project_uuid, str) and bool(UUID_RE.match(project_uuid)), 'OBSERVED_PROJECT_UUID_INVALID')
++
++    # 1. Actual parent / launcher OS identity & disk SHA-256
++    p_insp = _inspect_windows_parent_process if parent_inspector is None else parent_inspector
++    parent_info = p_insp(w_pid)
++    need(isinstance(parent_info, dict), 'PARENT_PROCESS_INSPECTION_FAILED')
++    launcher_exe = parent_info.get('launcher_executable_path')
++    parent_name = parent_info.get('parent_name')
++    parent_pid = parent_info.get('parent_pid')
++    need(isinstance(launcher_exe, str) and bool(launcher_exe.strip()), 'OBSERVED_LAUNCHER_EXE_MISSING')
++    need(isinstance(parent_name, str) and bool(parent_name.strip()), 'OBSERVED_PARENT_NAME_MISSING')
++    need(type(parent_pid) is int and parent_pid > 0, 'OBSERVED_PARENT_PID_INVALID')
++
++    launcher_sha = _sha256_file(Path(launcher_exe))
++    entry_sha = _sha256_file(Path(parsed_entry))
++
++    # 2. Actual Antigravity project metadata on disk (Sidecar ID, workspace URI, exact grants)
++    meta_path = Path(project_dir) / f'{project_uuid}.json'
++    need(meta_path.is_file() and not meta_path.is_symlink(), 'PROJECT_METADATA_FILE_MISSING')
++    meta = json.loads(meta_path.read_text(encoding='utf-8-sig'))
++    need(isinstance(meta, dict), 'PROJECT_METADATA_INVALID')
++    obs_sidecar_id = meta.get('sidecar', {}).get('sidecarId')
++    need(isinstance(obs_sidecar_id, str) and bool(obs_sidecar_id.strip()), 'OBSERVED_SIDECAR_ID_MISSING')
++
++    resources = meta.get('projectResources', {}).get('resources')
++    need(isinstance(resources, list) and len(resources) == 1 and isinstance(resources[0], dict), 'OBSERVED_WORKSPACE_MISSING')
++    folder_uri = resources[0].get('folderUri')
++    need(isinstance(folder_uri, str) and folder_uri.startswith('file:///'), 'OBSERVED_WORKSPACE_URI_INVALID')
++    obs_workspace = folder_uri[len('file:///'):]
++
++    grants_obj = meta.get('permissionGrants')
++    need(isinstance(grants_obj, dict) and 'allow' not in grants_obj, 'OBSERVED_GRANTS_SCHEMA_INVALID')
++    allow_list = grants_obj.get('permissionGrants', {}).get('allow')
++    need(isinstance(allow_list, list) and all(isinstance(g, str) for g in allow_list), 'OBSERVED_GRANTS_MISSING')
++
++    # 3. Actual physical watch.lock state
++    lock_state = lock_prober(watch_lock_path)
++    need(lock_state == 'BUSY', 'WATCHER_PHYSICAL_LOCK_NOT_BUSY')
++
++    return PlatformHostEvidence(
++        launcher_executable_path=launcher_exe,
++        launcher_executable_sha256=launcher_sha,
++        watcher_pid=w_pid,
++        watcher_creation_time_100ns=w_ctime,
++        watcher_executable_path=w_exe,
++        parent_pid=parent_pid,
++        parent_name=parent_name,
++        parsed_entrypoint_path=parsed_entry,
++        parsed_entrypoint_sha256=entry_sha,
++        parsed_session_dir=parsed_sdir,
++        sidecar_id=obs_sidecar_id,
++        project_uuid=project_uuid,
++        workspace_path=obs_workspace,
++        exact_grants=tuple(allow_list),
++        candidate_sha256=manifest['candidate_sha256'],
++        session_id=manifest['session_id'],
++        watcher_lease_id=w_lease_id,
++        observed_at=now,
++        physical_watch_lock_state=lock_state,
++        cryptographic_host_attestation_verified=False,
++        attestation_policy=COOPERATIVE_OS_PILOT_POLICY,
++    )
+
+--- R01/operational_authority.py
++++ R02/operational_authority.py
+@@ -246,3 +246,41 @@
+         'console_session_id': int(r_csess),
+         'platform': platform_summary,
+     }
++
++
++def refresh_authority_bundle(
++    bundle: OperationalAuthorityBundle,
++    refreshed_evidence: PlatformHostEvidence,
++    *,
++    now: str,
++) -> OperationalAuthorityBundle:
++    """RA-E02: Propagate verified fresh OS/lease evidence into OperationalAuthorityBundle
++    while strictly forbidding any mutation of identity, session, lease, host,
++    entrypoint, grants, or policy fields. Only `observed_at` may advance monotonically.
++    """
++    need(isinstance(bundle, OperationalAuthorityBundle), 'OP_E01_EVIDENCE_BOUND_AUTHORITY_REQUIRED')
++    need(isinstance(refreshed_evidence, PlatformHostEvidence), 'PLATFORM_EVIDENCE_REQUIRED')
++    old_ev = bundle.platform_evidence
++    immutable_keys = (
++        'launcher_executable_path', 'launcher_executable_sha256',
++        'watcher_pid', 'watcher_creation_time_100ns', 'watcher_executable_path',
++        'parent_pid', 'parent_name', 'parsed_entrypoint_path', 'parsed_entrypoint_sha256',
++        'parsed_session_dir', 'sidecar_id', 'project_uuid', 'workspace_path',
++        'exact_grants', 'candidate_sha256', 'session_id', 'watcher_lease_id',
++        'cryptographic_host_attestation_verified', 'attestation_policy',
++    )
++    for k in immutable_keys:
++        need(getattr(refreshed_evidence, k) == getattr(old_ev, k), f'EVIDENCE_IDENTITY_MUTATION_FORBIDDEN:{k}')
++    need(refreshed_evidence.physical_watch_lock_state == 'BUSY', 'WATCHER_PHYSICAL_LOCK_NOT_BUSY')
++    need(timestamp(refreshed_evidence.observed_at) >= timestamp(old_ev.observed_at), 'EVIDENCE_CLOCK_ROLLBACK')
++    need(timestamp(refreshed_evidence.observed_at) <= timestamp(now), 'EVIDENCE_FUTURE_CLOCK')
++    return OperationalAuthorityBundle(
++        session_id=bundle.session_id,
++        authority_db_uuid=bundle.authority_db_uuid,
++        plan_sha256=bundle.plan_sha256,
++        candidate_sha256=bundle.candidate_sha256,
++        platform_evidence=refreshed_evidence,
++        platform_pins=bundle.platform_pins,
++        cutover_evidence=bundle.cutover_evidence,
++        consent_issuance_seal=bundle.consent_issuance_seal,
++    )
+
+--- R01/operational_https_transport.py
++++ R02/operational_https_transport.py
+@@ -90,6 +90,18 @@
+         need(self._binding is None, 'WIRE_ALREADY_BOUND')
+         self._binding = (store, journal, lease)
+         self._token = token
++
++    def update_refreshed_bundle(self, new_bundle: OperationalAuthorityBundle, *, store, now: str) -> None:
++        """RA-E02: Propagate verified refreshed OperationalAuthorityBundle to HTTPS boundary."""
++        need(self._authority_bundle is not None and isinstance(new_bundle, OperationalAuthorityBundle), 'OP_E01_EVIDENCE_BOUND_AUTHORITY_REQUIRED')
++        need(new_bundle.consent_issuance_seal == self._authority_bundle.consent_issuance_seal, 'BUNDLE_SEAL_MUTATION_FORBIDDEN')
++        snap = store.snapshot()
++        permit = snap.get('permit')
++        need(isinstance(permit, dict), 'PERMIT_REQUIRED')
++        verify_operational_authority_bundle(
++            new_bundle, anchor=store.anchor, manifest=store.manifest, plan=store.plan, permit=permit, now=now,
++        )
++        self._authority_bundle = new_bundle
+ 
+     def exchange_reserved(self, req, *, store, journal, lease, seq, kind, issue, page, now):
+         need(
+
+--- R01/operational_dispatch.py
++++ R02/operational_dispatch.py
+@@ -75,6 +75,19 @@
+         self._authority_bundle = authority_bundle
+         self._allow_fixture_origin = bool(allow_fixture_origin)
+         self.dispatch_attempts = 0
++
++    def update_refreshed_bundle(self, new_bundle: OperationalAuthorityBundle, *, now: str) -> None:
++        """RA-E02: Propagate verified refreshed OperationalAuthorityBundle to dispatch boundary."""
++        need(isinstance(new_bundle, OperationalAuthorityBundle), 'OP_E01_EVIDENCE_BOUND_AUTHORITY_REQUIRED')
++        need(new_bundle.consent_issuance_seal == self._authority_bundle.consent_issuance_seal, 'BUNDLE_SEAL_MUTATION_FORBIDDEN')
++        snap = self._store.snapshot()
++        permit = snap.get('permit')
++        need(isinstance(permit, dict), 'PERMIT_REQUIRED')
++        verify_operational_authority_bundle(
++            new_bundle, anchor=self._store.anchor, manifest=self._manifest, plan=self._plan,
++            permit=permit, now=now, allow_fixture_origin=self._allow_fixture_origin,
++        )
++        self._authority_bundle = new_bundle
+ 
+     def _verify_pre_dispatch_gates(self, workspace, step: str, claim: dict[str, Any], task: dict[str, Any], now: str):
+         need(step in ('A', 'B'), 'DISPATCH_STEP_INVALID')
+
+--- R01/RUNTIME_CUTOVER_RUNBOOK.md
++++ R02/RUNTIME_CUTOVER_RUNBOOK.md
+@@ -1,31 +1,31 @@
+-# RUNTIME CUTOVER RUNBOOK — `AB84D-D36C3B-FINAL-RUNTIME-INTEGRATION-01`
++# RUNTIME CUTOVER & WINDOWS READY-ONLY RUNBOOK — FINAL_RUNTIME_V1_R02
+ 
+-**Candidate:** `D:\AI-SYSTEM\AB84D_D36C3B_FINAL_RUNTIME_V1`  
+-**Policy:** `OWNER_APPROVED_COOPERATIVE_OS_PILOT` (Cooperative process threat model; không yêu cầu cryptographic host attestation cho pilot).  
+-**Trạng thái hiện tại:** `LIVE_AUTHORIZATION=DISABLED`, `PRODUCTION_CONFIGURATION_CHANGES=0`.
++**Task ID:** `AB84D-D36C3B-READY-ENTRYPOINT-CLOSURE-01`  
++**Candidate Workspace:** `D:\AI-SYSTEM\AB84D_D36C3B_FINAL_RUNTIME_V1_R02`  
++**Policy:** `OWNER_APPROVED_COOPERATIVE_OS_PILOT` (`LIVE_AUTHORIZATION=DISABLED`, Legacy HALT preserved)
+ 
+ ---
+ 
+-## 1. Exact Prerequisites Trước Khi Cutover
+-1. **Owner Approval cho Runtime Cutover & Legacy HALT Disposition:** Phê duyệt riêng bằng văn bản cho phép chuyển trạng thái `legacy_halt_disposition = 'EXPLICIT_OWNER_CUTOVER_APPROVED'` và xác nhận `cutover_lock_gate_sha256`.
+-2. **Independent Platform Pins:**
+-   - Host binary: `C:\Users\Asus-FPT\AppData\Local\Programs\antigravity\resources\bin\language_server.exe` (`SHA-256: a8895eeba5c358b02ef369ce239e334aa4627b2a4e95763497b5242e098ebdee`).
+-   - Pinned Owner account name (`expected_owner_account`) cho `GetUserNameW`.
+-   - Exact Sidecar ID, Project UUID, entrypoint path/SHA-256, và đúng 3 `access_grants` (`AB7_SLOT_RULES.md`, `inbox/AB7-SLOT.task.json`, `outbox/AB7-SLOT.result.json`).
+-3. **Read-Only AgentAPI Capability Check (nếu cần xác minh trên máy thật):**
+-   ```powershell
+-   Get-Command agentapi | Select-Object Source
+-   agentapi --help
+-   ```
+-   *(Tuyệt đối không chạy `new-conversation` hoặc `send-message` trong bước kiểm tra.)*
++## 1. Independently Pinned Prerequisites (Before Owner Approval)
++1. **Antigravity Host Binary:** `C:\Users\Asus-FPT\AppData\Local\Programs\antigravity\resources\bin\language_server.exe` (`SHA-256: a8895eeba5c358b02ef369ce239e334aa4627b2a4e95763497b5242e098ebdee`).
++2. **Python 3.15.2:** `C:\Users\Asus-FPT\AppData\Local\Python\pythoncore-3.15-64\python.exe`.
++3. **Source Hashes:** Pin directly against `SHA256SUMS.txt` of `AB84D_D36C3B_FINAL_RUNTIME_V1_R02.zip`.
++4. **Quiescence:** 5/5 Sidecars `Paused`, Scheduler legacy `Disabled`, Legacy HALT preserved untouched.
++5. **Fresh Session Preparation:** Create a new unused session directory (e.g. `D:\AI-SYSTEM\AB84D_B42C_READY_FIXTURE_01\sessions\ready_r02_01`) with freshly initialized `AuthorityStore` and `IndependentAnchor`.
+ 
+-## 2. Quiescence & Cutover Sequence (Chỉ Sau Khi Có Owner Approval)
+-1. Xác minh 5/5 Sidecars đều ở trạng thái `Paused` và Scheduler legacy `Disabled`.
+-2. Tạo fresh session directory + `AuthorityStore` + `IndependentAnchor` + `AttemptJournal`.
+-3. Khởi chạy Watcher process (`run_operational_watcher`) → chiếm `watch.lock`, ghi `READY_NO_DISPATCH` & `watcher_lease_evidence`.
+-4. Khởi chạy Controller process (`run_operational_controller`) trên Windows foreground interactive console → xác minh multi-process Watcher lease (`watch.lock == BUSY`, `pid != os.getpid()`), thu fresh Owner consent, ghi durable `consent_issuances` vào `IndependentAnchor`, chuyển `ACTIVE_LIVE_BOUNDED`.
+-5. Thực thi bounded Step A → Step B qua `UnifiedMeteredTransport` (`OperationalHTTPSWire`) và `AgentAPIDispatchAdapter` (`allow_live_dispatch=True` chỉ khi đã cutover).
+-6. Terminal close (`COMPLETE` hoặc `ABANDONED`) và nhả toàn bộ physical locks.
++## 2. Exact Windows READY-Only Launch Procedure (Only After Separate Owner Approval)
++*(Uses structurally isolated `run_ready_only_watcher` + `run_ready_only_controller`: NO permit issuance, NO HTTP transport, NO dispatch reservation, NO AgentAPI invocation.)*
+ 
+-## 3. Rollback Boundary
+-- Mọi lỗi sau admission hoặc uncertain side effect đều ghi `HALT_RECONCILE_REQUIRED` vào `AuthorityStore`, khóa `AttemptJournal`, **không auto-retry**, giữ nguyên toàn bộ evidence và Pause Sidecar ngay lập tức.
++1. **Watcher Process (Sidecar or approved separate process):**
++   - Calls `final_runtime_entrypoints.run_ready_only_watcher(session_dir=..., manifest=..., plan=..., project_dir=..., anchor_path=..., hold_seconds=15.0)`.
++   - Acquires physical `watch.lock` (`BUSY`), publishes atomic `watcher.ready.json`, awaits verified `watcher.stop` within `<= 15.0s`, releases `watch.lock`, and writes atomic `watcher.exit.json`.
++2. **Controller Process (Windows foreground console):**
++   - Calls `final_runtime_entrypoints.run_ready_only_controller(session_dir=..., manifest=..., plan=..., anchor_path=..., project_dir=..., platform_pins=..., ready_timeout_seconds=15.0, stop_timeout_seconds=15.0)`.
++   - Verifies multi-process Watcher lease (`pid != os.getpid()`, DB `active=True`, OS process identity, physical `watch.lock == BUSY`).
++   - Acquires ACTUAL observed OS/metadata/disk-hash evidence (`acquire_observed_platform_evidence`) and compares against `IndependentPlatformPins`.
++   - Writes atomic session-bound `watcher.stop`, verifies `watcher.exit.json` + `stop_file_sha256`, verifies `watch.lock == FREE`, closes `AuthorityStore` as `ABANDONED` (`store.close_on_exit(now, abandoned=True)`), releases `controller` lock, and verifies both physical locks are `FREE`.
++
++## 3. Expected Evidence & Rollback
++- Controller output: `status == "READY_ONLY_COMPLETE_CLOSED"`, `authority_terminal_status == "ABANDONED"`, `permit_issued == False`, `both_locks_free == True`, `github_requests == 0`, `ai_dispatch == 0`, `live_authorization == "DISABLED"`.
++- Watcher output (`watcher.exit.json`): `exit_reason == "STOP_FILE_CONSUMED"`, `stop_file_sha256` matches `watcher.stop`, `lease_released == True`.
++- On any failure: `store.halt(...)` persists `HALT_RECONCILE_REQUIRED` with mandatory readback; preserve all evidence, do not auto-retry, keep Legacy HALT untouched.
+
+--- R01/test_runtime_assembly_r01.py
++++ R02/test_runtime_assembly_r01.py
+@@ -160,7 +160,27 @@
+                 text=True,
+             )
+             try:
+-                pins = _make_pins(ws, manifest)
++                fake_host = tdir / 'language_server.exe'
++                fake_host.write_bytes(b'SYNTHETIC_HOST_BINARY_R02')
++                import hashlib as _hl
++                fake_host_sha = _hl.sha256(fake_host.read_bytes()).hexdigest()
++                entry_path = Path(__file__).resolve().parent / 'final_runtime_entrypoints.py'
++                entry_sha = _hl.sha256(entry_path.read_bytes()).hexdigest()
++                grants = (
++                    f'read_file({ws}/AB7_SLOT_RULES.md)',
++                    f'read_file({ws}/inbox/AB7-SLOT.task.json)',
++                    f'write_file({ws}/outbox/AB7-SLOT.result.json)',
++                )
++                pins = IndependentPlatformPins(
++                    expected_host_sha256=fake_host_sha,
++                    expected_host_name=PINNED_ANTIGRAVITY_HOST_NAME,
++                    expected_sidecar_id=TEST_SIDECAR,
++                    expected_project_uuid=TEST_UUID,
++                    expected_entrypoint_path=str(entry_path),
++                    expected_entrypoint_sha256=entry_sha,
++                    expected_grants=grants,
++                    expected_candidate_sha256=manifest['candidate_sha256'],
++                )
+                 cutover = RuntimeCutoverEvidence(
+                     session_id=manifest['session_id'],
+                     candidate_sha256=manifest['candidate_sha256'],
+@@ -200,6 +220,7 @@
+                     plan=plan,
+                     anchor_path=anchor_path,
+                     journal_path=journal_path,
++                    project_dir=pdir,
+                     token=FAKE_PAT,
+                     expected_owner_account='FixtureOwner',
+                     platform_pins=pins,
+@@ -211,6 +232,11 @@
+                     now_fn=lambda: T1,
+                     wire_override=wire,
+                     fixture_issuance_fn=_fixture_issue,
++                    parent_inspector=lambda pid: {
++                        'parent_pid': os.getpid(),
++                        'parent_name': PINNED_ANTIGRAVITY_HOST_NAME,
++                        'launcher_executable_path': str(fake_host),
++                    },
+                 )
+                 w_out, w_err = watcher_proc.communicate(timeout=15)
+                 self.assertEqual(watcher_proc.returncode, 0, w_err)

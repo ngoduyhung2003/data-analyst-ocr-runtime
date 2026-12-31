@@ -1,0 +1,17 @@
+{
+  "res015-discovery-probe": {
+    "enabled": true,
+    "PreToolUse": [
+      {
+        "matcher": "^write_file$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "C:\\Users\\Asus-FPT\\AppData\\Local\\Python\\pythoncore-3.15-64\\python.exe -B \"D:\\AI-SYSTEM\\AI RESEARCH LAB\\AGENT_SKILLS_SANDBOX_V01\\pilot\\research\\RES015_DISCOVERY_PROBE_V01\\probe.py\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

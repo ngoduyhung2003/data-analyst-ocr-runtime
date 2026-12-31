@@ -1,0 +1,1175 @@
+{
+  "schema": "b-financial-table-binder-r08-da03-v1",
+  "status": "NEEDS_REVIEW",
+  "verification": "NOT_PERFORMED",
+  "document_scopes_observed": [
+    "CONSOLIDATED"
+  ],
+  "document_scope_evidence": [
+    {
+      "value": "CONSOLIDATED",
+      "text": "Báo cáo tình hình tài chính hợp nhất",
+      "line_y": 906,
+      "page": 3,
+      "token_ids": [
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32
+      ],
+      "min_conf": 78.891479
+    },
+    {
+      "value": "CONSOLIDATED",
+      "text": "Báo cáo kết quả hoạt động kinh doanh hợp nhất",
+      "line_y": 1001,
+      "page": 3,
+      "token_ids": [
+        35,
+        36,
+        37,
+        38,
+        39,
+        40,
+        41,
+        42,
+        43,
+        44
+      ],
+      "min_conf": 78.307732
+    },
+    {
+      "value": "CONSOLIDATED",
+      "text": "Báo cáo lưu chuyển tiền tệ hợp nhất",
+      "line_y": 1098,
+      "page": 3,
+      "token_ids": [
+        47,
+        48,
+        49,
+        50,
+        51,
+        52,
+        53,
+        54
+      ],
+      "min_conf": 35.952385
+    },
+    {
+      "value": "CONSOLIDATED",
+      "text": "Thuyết minh báo cáo tài chính hợp nhất",
+      "line_y": 1194,
+      "page": 3,
+      "token_ids": [
+        57,
+        58,
+        59,
+        60,
+        61,
+        62,
+        63,
+        64
+      ],
+      "min_conf": 94.747902
+    },
+    {
+      "value": "CONSOLIDATED",
+      "text": "BÁO CÁO TÌNH HÌNH TÀI CHÍNH HỢP NHÁT GIỮA NIÊN ĐỘ",
+      "line_y": 285,
+      "page": 6,
+      "token_ids": [
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26
+      ],
+      "min_conf": 91.649986
+    },
+    {
+      "value": "CONSOLIDATED",
+      "text": "BÁO CÁO TÌNH HÌNH TÀI CHÍNH HỢP NHÁT (tiếp theo)",
+      "line_y": 283,
+      "page": 7,
+      "token_ids": [
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24
+      ],
+      "min_conf": 91.91938
+    },
+    {
+      "value": "CONSOLIDATED",
+      "text": "BÁO CÁO TÌNH HÌNH TÀI CHÍNH HỢP NHÁT (tiếp theo)",
+      "line_y": 284,
+      "page": 8,
+      "token_ids": [
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25
+      ],
+      "min_conf": 90.842064
+    },
+    {
+      "value": "CONSOLIDATED",
+      "text": "BÁO CÁO KÉT QUẢ HOẠT ĐỘNG KINH DOANH HỢP NHÁT GIỮA NIÊN ĐỘ",
+      "line_y": 284,
+      "page": 9,
+      "token_ids": [
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32,
+        33,
+        34
+      ],
+      "min_conf": 89.464218
+    },
+    {
+      "value": "CONSOLIDATED",
+      "text": "BÁO CÁO KÉT QUẢ HOẠT ĐỘNG KINH DOANH HỢP NHÁT (tiếp theo)",
+      "line_y": 279,
+      "page": 10,
+      "token_ids": [
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27
+      ],
+      "min_conf": 90.420151
+    },
+    {
+      "value": "CONSOLIDATED",
+      "text": "BAO CÁO LƯU CHUYEN TIEN TE HỢP NHÁT GIỮA NIÊN ĐỘ",
+      "line_y": 280,
+      "page": 11,
+      "token_ids": [
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25
+      ],
+      "min_conf": 92.432167
+    },
+    {
+      "value": "CONSOLIDATED",
+      "text": "BAO CAO LƯU CHUYEN TIỀN TE HỢP NHÁT (tiếp theo)",
+      "line_y": 290,
+      "page": 12,
+      "token_ids": [
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24
+      ],
+      "min_conf": 91.658195
+    }
+  ],
+  "period_link_receipt": {
+    "status": "NOT_LINKED",
+    "reason": "DOCUMENT_PAGE_PROVENANCE_CONFLICT"
+  },
+  "document_units_observed": [
+    "VND"
+  ],
+  "pages": [
+    {
+      "schema": "b-financial-table-binder-r08-da03-v1",
+      "status": "NEEDS_REVIEW",
+      "verification": "NOT_PERFORMED",
+      "reason": "HEADER_UNRESOLVED",
+      "page": 1,
+      "rotation": {
+        "input_rotation_deg": 0,
+        "input_page_size": [
+          2482,
+          3504
+        ],
+        "normalized_page_size": [
+          2482,
+          3504
+        ],
+        "estimated_skew_slope": 0.0
+      },
+      "metadata": {
+        "statement_type": null,
+        "statement_status": "MISSING_STATEMENT_TYPE",
+        "statement_evidence": [],
+        "is_notes_page": false,
+        "scope": null,
+        "scope_status": "NEEDS_REVIEW",
+        "scope_reason": "MISSING_SCOPE",
+        "scope_evidence": [],
+        "unit": {
+          "status": "NEEDS_REVIEW",
+          "reason": "MISSING_UNIT",
+          "unit_code": null,
+          "unit_multiplier": null,
+          "unit_raw": null,
+          "evidence": []
+        },
+        "report_period_type": "QUARTERLY",
+        "report_period_evidence": [
+          {
+            "period_type": "QUARTERLY",
+            "text": "QUÝ III NĂM 2026",
+            "line_y": 1970,
+            "page": 1
+          }
+        ],
+        "continuation_marker": false
+      },
+      "continuation": false,
+      "rows": []
+    },
+    {
+      "schema": "b-financial-table-binder-r08-da03-v1",
+      "status": "NEEDS_REVIEW",
+      "verification": "NOT_PERFORMED",
+      "reason": "HEADER_UNRESOLVED",
+      "page": 3,
+      "rotation": {
+        "input_rotation_deg": 0,
+        "input_page_size": [
+          2482,
+          3504
+        ],
+        "normalized_page_size": [
+          2482,
+          3504
+        ],
+        "estimated_skew_slope": -0.004174
+      },
+      "metadata": {
+        "statement_type": null,
+        "statement_status": "CONFLICTING_STATEMENT_TYPE",
+        "statement_evidence": [
+          {
+            "value": "BALANCE_SHEET",
+            "text": "Báo cáo tình hình tài chính hợp nhất 3-5",
+            "line_y": 906,
+            "page": 3,
+            "token_ids": [
+              25,
+              26,
+              27,
+              28,
+              29,
+              30,
+              31,
+              32,
+              33
+            ]
+          },
+          {
+            "value": "INCOME_STATEMENT",
+            "text": "Báo cáo kết quả hoạt động kinh doanh hợp nhất 6-7",
+            "line_y": 1001,
+            "page": 3,
+            "token_ids": [
+              35,
+              36,
+              37,
+              38,
+              39,
+              40,
+              41,
+              42,
+              43,
+              44,
+              45
+            ]
+          },
+          {
+            "value": "CASH_FLOW",
+            "text": "Báo cáo lưu chuyển tiền tệ hợp nhất 8-9",
+            "line_y": 1098,
+            "page": 3,
+            "token_ids": [
+              47,
+              48,
+              49,
+              50,
+              51,
+              52,
+              53,
+              54,
+              55
+            ]
+          }
+        ],
+        "is_notes_page": false,
+        "scope": "CONSOLIDATED",
+        "scope_status": "DECLARED",
+        "scope_reason": null,
+        "scope_evidence": [
+          {
+            "value": "CONSOLIDATED",
+            "text": "Báo cáo tình hình tài chính hợp nhất",
+            "line_y": 906,
+            "page": 3,
+            "token_ids": [
+              25,
+              26,
+              27,
+              28,
+              29,
+              30,
+              31,
+              32
+            ],
+            "min_conf": 78.891479
+          },
+          {
+            "value": "CONSOLIDATED",
+            "text": "Báo cáo kết quả hoạt động kinh doanh hợp nhất",
+            "line_y": 1001,
+            "page": 3,
+            "token_ids": [
+              35,
+              36,
+              37,
+              38,
+              39,
+              40,
+              41,
+              42,
+              43,
+              44
+            ],
+            "min_conf": 78.307732
+          },
+          {
+            "value": "CONSOLIDATED",
+            "text": "Báo cáo lưu chuyển tiền tệ hợp nhất",
+            "line_y": 1098,
+            "page": 3,
+            "token_ids": [
+              47,
+              48,
+              49,
+              50,
+              51,
+              52,
+              53,
+              54
+            ],
+            "min_conf": 35.952385
+          },
+          {
+            "value": "CONSOLIDATED",
+            "text": "Thuyết minh báo cáo tài chính hợp nhất",
+            "line_y": 1194,
+            "page": 3,
+            "token_ids": [
+              57,
+              58,
+              59,
+              60,
+              61,
+              62,
+              63,
+              64
+            ],
+            "min_conf": 94.747902
+          }
+        ],
+        "unit": {
+          "status": "NEEDS_REVIEW",
+          "reason": "MISSING_UNIT",
+          "unit_code": null,
+          "unit_multiplier": null,
+          "unit_raw": null,
+          "evidence": []
+        },
+        "report_period_type": null,
+        "report_period_evidence": [],
+        "continuation_marker": false
+      },
+      "continuation": false,
+      "rows": []
+    },
+    {
+      "schema": "b-financial-table-binder-r08-da03-v1",
+      "status": "NEEDS_REVIEW",
+      "verification": "NOT_PERFORMED",
+      "reason": "HEADER_UNRESOLVED",
+      "page": 6,
+      "rotation": {
+        "input_rotation_deg": 0,
+        "input_page_size": [
+          2482,
+          3504
+        ],
+        "normalized_page_size": [
+          2482,
+          3504
+        ],
+        "estimated_skew_slope": 0.0
+      },
+      "metadata": {
+        "statement_type": "BALANCE_SHEET",
+        "statement_status": "DECLARED",
+        "statement_evidence": [
+          {
+            "value": "BALANCE_SHEET",
+            "text": "BÁO CÁO TÌNH HÌNH TÀI CHÍNH HỢP NHÁT GIỮA NIÊN ĐỘ",
+            "line_y": 285,
+            "page": 6,
+            "token_ids": [
+              16,
+              17,
+              18,
+              19,
+              20,
+              21,
+              22,
+              23,
+              24,
+              25,
+              26
+            ]
+          }
+        ],
+        "is_notes_page": false,
+        "scope": "CONSOLIDATED",
+        "scope_status": "DECLARED",
+        "scope_reason": null,
+        "scope_evidence": [
+          {
+            "value": "CONSOLIDATED",
+            "text": "BÁO CÁO TÌNH HÌNH TÀI CHÍNH HỢP NHÁT GIỮA NIÊN ĐỘ",
+            "line_y": 285,
+            "page": 6,
+            "token_ids": [
+              16,
+              17,
+              18,
+              19,
+              20,
+              21,
+              22,
+              23,
+              24,
+              25,
+              26
+            ],
+            "min_conf": 91.649986
+          }
+        ],
+        "unit": {
+          "status": "DECLARED",
+          "reason": null,
+          "unit_code": "VND",
+          "unit_multiplier": 1,
+          "unit_raw": "VND",
+          "evidence": [
+            {
+              "unit_code": "VND",
+              "unit_multiplier": 1,
+              "text": "VND",
+              "line_y": 510,
+              "page": 6,
+              "token_ids": [
+                36
+              ]
+            }
+          ]
+        },
+        "report_period_type": null,
+        "report_period_evidence": [],
+        "continuation_marker": false
+      },
+      "continuation": false,
+      "rows": []
+    },
+    {
+      "schema": "b-financial-table-binder-r08-da03-v1",
+      "status": "NEEDS_REVIEW",
+      "verification": "NOT_PERFORMED",
+      "reason": "HEADER_UNRESOLVED",
+      "page": 7,
+      "rotation": {
+        "input_rotation_deg": 0,
+        "input_page_size": [
+          2482,
+          3504
+        ],
+        "normalized_page_size": [
+          2482,
+          3504
+        ],
+        "estimated_skew_slope": 0.0
+      },
+      "metadata": {
+        "statement_type": "BALANCE_SHEET",
+        "statement_status": "DECLARED",
+        "statement_evidence": [
+          {
+            "value": "BALANCE_SHEET",
+            "text": "BÁO CÁO TÌNH HÌNH TÀI CHÍNH HỢP NHÁT (tiếp theo)",
+            "line_y": 283,
+            "page": 7,
+            "token_ids": [
+              15,
+              16,
+              17,
+              18,
+              19,
+              20,
+              21,
+              22,
+              23,
+              24
+            ]
+          }
+        ],
+        "is_notes_page": false,
+        "scope": "CONSOLIDATED",
+        "scope_status": "DECLARED",
+        "scope_reason": null,
+        "scope_evidence": [
+          {
+            "value": "CONSOLIDATED",
+            "text": "BÁO CÁO TÌNH HÌNH TÀI CHÍNH HỢP NHÁT (tiếp theo)",
+            "line_y": 283,
+            "page": 7,
+            "token_ids": [
+              15,
+              16,
+              17,
+              18,
+              19,
+              20,
+              21,
+              22,
+              23,
+              24
+            ],
+            "min_conf": 91.91938
+          }
+        ],
+        "unit": {
+          "status": "DECLARED",
+          "reason": null,
+          "unit_code": "VND",
+          "unit_multiplier": 1,
+          "unit_raw": "VND",
+          "evidence": [
+            {
+              "unit_code": "VND",
+              "unit_multiplier": 1,
+              "text": "VND",
+              "line_y": 511,
+              "page": 7,
+              "token_ids": [
+                34
+              ]
+            }
+          ]
+        },
+        "report_period_type": null,
+        "report_period_evidence": [],
+        "continuation_marker": true
+      },
+      "continuation": false,
+      "rows": []
+    },
+    {
+      "schema": "b-financial-table-binder-r08-da03-v1",
+      "status": "NEEDS_REVIEW",
+      "verification": "NOT_PERFORMED",
+      "reason": "HEADER_UNRESOLVED",
+      "page": 8,
+      "rotation": {
+        "input_rotation_deg": 0,
+        "input_page_size": [
+          2482,
+          3504
+        ],
+        "normalized_page_size": [
+          2482,
+          3504
+        ],
+        "estimated_skew_slope": 0.0
+      },
+      "metadata": {
+        "statement_type": "BALANCE_SHEET",
+        "statement_status": "DECLARED",
+        "statement_evidence": [
+          {
+            "value": "BALANCE_SHEET",
+            "text": "BÁO CÁO TÌNH HÌNH TÀI CHÍNH HỢP NHÁT (tiếp theo)",
+            "line_y": 284,
+            "page": 8,
+            "token_ids": [
+              16,
+              17,
+              18,
+              19,
+              20,
+              21,
+              22,
+              23,
+              24,
+              25
+            ]
+          }
+        ],
+        "is_notes_page": false,
+        "scope": "CONSOLIDATED",
+        "scope_status": "DECLARED",
+        "scope_reason": null,
+        "scope_evidence": [
+          {
+            "value": "CONSOLIDATED",
+            "text": "BÁO CÁO TÌNH HÌNH TÀI CHÍNH HỢP NHÁT (tiếp theo)",
+            "line_y": 284,
+            "page": 8,
+            "token_ids": [
+              16,
+              17,
+              18,
+              19,
+              20,
+              21,
+              22,
+              23,
+              24,
+              25
+            ],
+            "min_conf": 90.842064
+          }
+        ],
+        "unit": {
+          "status": "DECLARED",
+          "reason": null,
+          "unit_code": "VND",
+          "unit_multiplier": 1,
+          "unit_raw": "VND",
+          "evidence": [
+            {
+              "unit_code": "VND",
+              "unit_multiplier": 1,
+              "text": "VND",
+              "line_y": 470,
+              "page": 8,
+              "token_ids": [
+                35
+              ]
+            }
+          ]
+        },
+        "report_period_type": null,
+        "report_period_evidence": [],
+        "continuation_marker": true
+      },
+      "continuation": false,
+      "rows": []
+    },
+    {
+      "schema": "b-financial-table-binder-r08-da03-v1",
+      "status": "NEEDS_REVIEW",
+      "verification": "NOT_PERFORMED",
+      "reason": "HEADER_UNRESOLVED",
+      "page": 9,
+      "rotation": {
+        "input_rotation_deg": 0,
+        "input_page_size": [
+          2482,
+          3504
+        ],
+        "normalized_page_size": [
+          2482,
+          3504
+        ],
+        "estimated_skew_slope": 0.0
+      },
+      "metadata": {
+        "statement_type": "INCOME_STATEMENT",
+        "statement_status": "DECLARED",
+        "statement_evidence": [
+          {
+            "value": "INCOME_STATEMENT",
+            "text": "BÁO CÁO KÉT QUẢ HOẠT ĐỘNG KINH DOANH HỢP NHÁT GIỮA NIÊN ĐỘ",
+            "line_y": 284,
+            "page": 9,
+            "token_ids": [
+              22,
+              23,
+              24,
+              25,
+              26,
+              27,
+              28,
+              29,
+              30,
+              31,
+              32,
+              33,
+              34
+            ]
+          }
+        ],
+        "is_notes_page": false,
+        "scope": "CONSOLIDATED",
+        "scope_status": "DECLARED",
+        "scope_reason": null,
+        "scope_evidence": [
+          {
+            "value": "CONSOLIDATED",
+            "text": "BÁO CÁO KÉT QUẢ HOẠT ĐỘNG KINH DOANH HỢP NHÁT GIỮA NIÊN ĐỘ",
+            "line_y": 284,
+            "page": 9,
+            "token_ids": [
+              22,
+              23,
+              24,
+              25,
+              26,
+              27,
+              28,
+              29,
+              30,
+              31,
+              32,
+              33,
+              34
+            ],
+            "min_conf": 89.464218
+          }
+        ],
+        "unit": {
+          "status": "DECLARED",
+          "reason": null,
+          "unit_code": "VND",
+          "unit_multiplier": 1,
+          "unit_raw": "VND",
+          "evidence": [
+            {
+              "unit_code": "VND",
+              "unit_multiplier": 1,
+              "text": "VND",
+              "line_y": 461,
+              "page": 9,
+              "token_ids": [
+                51
+              ]
+            }
+          ]
+        },
+        "report_period_type": "QUARTERLY",
+        "report_period_evidence": [
+          {
+            "period_type": "QUARTERLY",
+            "text": "quý 3 kết thúc quý 3 kết thúc | chín tháng kết thúc |chín tháng kết thúc",
+            "line_y": 602,
+            "page": 9
+          }
+        ],
+        "continuation_marker": false
+      },
+      "continuation": false,
+      "rows": []
+    },
+    {
+      "schema": "b-financial-table-binder-r08-da03-v1",
+      "status": "NEEDS_REVIEW",
+      "verification": "NOT_PERFORMED",
+      "reason": "HEADER_UNRESOLVED",
+      "page": 10,
+      "rotation": {
+        "input_rotation_deg": 0,
+        "input_page_size": [
+          2482,
+          3504
+        ],
+        "normalized_page_size": [
+          2482,
+          3504
+        ],
+        "estimated_skew_slope": 0.0
+      },
+      "metadata": {
+        "statement_type": "INCOME_STATEMENT",
+        "statement_status": "DECLARED",
+        "statement_evidence": [
+          {
+            "value": "INCOME_STATEMENT",
+            "text": "BÁO CÁO KÉT QUẢ HOẠT ĐỘNG KINH DOANH HỢP NHÁT (tiếp theo) |",
+            "line_y": 279,
+            "page": 10,
+            "token_ids": [
+              16,
+              17,
+              18,
+              19,
+              20,
+              21,
+              22,
+              23,
+              24,
+              25,
+              26,
+              27,
+              28
+            ]
+          }
+        ],
+        "is_notes_page": false,
+        "scope": "CONSOLIDATED",
+        "scope_status": "DECLARED",
+        "scope_reason": null,
+        "scope_evidence": [
+          {
+            "value": "CONSOLIDATED",
+            "text": "BÁO CÁO KÉT QUẢ HOẠT ĐỘNG KINH DOANH HỢP NHÁT (tiếp theo)",
+            "line_y": 279,
+            "page": 10,
+            "token_ids": [
+              16,
+              17,
+              18,
+              19,
+              20,
+              21,
+              22,
+              23,
+              24,
+              25,
+              26,
+              27
+            ],
+            "min_conf": 90.420151
+          }
+        ],
+        "unit": {
+          "status": "NEEDS_REVIEW",
+          "reason": "MISSING_UNIT",
+          "unit_code": null,
+          "unit_multiplier": null,
+          "unit_raw": null,
+          "evidence": []
+        },
+        "report_period_type": "QUARTERLY",
+        "report_period_evidence": [
+          {
+            "period_type": "QUARTERLY",
+            "text": "quý 3 kết thúc | quý 3 kết thúc chín tháng kết chín tháng kết",
+            "line_y": 644,
+            "page": 10
+          }
+        ],
+        "continuation_marker": true
+      },
+      "continuation": false,
+      "rows": []
+    },
+    {
+      "schema": "b-financial-table-binder-r08-da03-v1",
+      "status": "NEEDS_REVIEW",
+      "verification": "NOT_PERFORMED",
+      "reason": "HEADER_UNRESOLVED",
+      "page": 11,
+      "rotation": {
+        "input_rotation_deg": 0,
+        "input_page_size": [
+          2482,
+          3504
+        ],
+        "normalized_page_size": [
+          2482,
+          3504
+        ],
+        "estimated_skew_slope": 0.0
+      },
+      "metadata": {
+        "statement_type": "CASH_FLOW",
+        "statement_status": "DECLARED",
+        "statement_evidence": [
+          {
+            "value": "CASH_FLOW",
+            "text": "BAO CÁO LƯU CHUYEN TIEN TE HỢP NHÁT GIỮA NIÊN ĐỘ",
+            "line_y": 280,
+            "page": 11,
+            "token_ids": [
+              15,
+              16,
+              17,
+              18,
+              19,
+              20,
+              21,
+              22,
+              23,
+              24,
+              25
+            ]
+          }
+        ],
+        "is_notes_page": false,
+        "scope": "CONSOLIDATED",
+        "scope_status": "DECLARED",
+        "scope_reason": null,
+        "scope_evidence": [
+          {
+            "value": "CONSOLIDATED",
+            "text": "BAO CÁO LƯU CHUYEN TIEN TE HỢP NHÁT GIỮA NIÊN ĐỘ",
+            "line_y": 280,
+            "page": 11,
+            "token_ids": [
+              15,
+              16,
+              17,
+              18,
+              19,
+              20,
+              21,
+              22,
+              23,
+              24,
+              25
+            ],
+            "min_conf": 92.432167
+          }
+        ],
+        "unit": {
+          "status": "DECLARED",
+          "reason": null,
+          "unit_code": "VND",
+          "unit_multiplier": 1,
+          "unit_raw": "VND",
+          "evidence": [
+            {
+              "unit_code": "VND",
+              "unit_multiplier": 1,
+              "text": "VND",
+              "line_y": 467,
+              "page": 11,
+              "token_ids": [
+                42
+              ]
+            }
+          ]
+        },
+        "report_period_type": null,
+        "report_period_evidence": [],
+        "continuation_marker": false
+      },
+      "continuation": false,
+      "rows": []
+    },
+    {
+      "schema": "b-financial-table-binder-r08-da03-v1",
+      "status": "NEEDS_REVIEW",
+      "verification": "NOT_PERFORMED",
+      "reason": "HEADER_UNRESOLVED",
+      "page": 12,
+      "rotation": {
+        "input_rotation_deg": 0,
+        "input_page_size": [
+          2497,
+          3515
+        ],
+        "normalized_page_size": [
+          2497,
+          3515
+        ],
+        "estimated_skew_slope": 0.0
+      },
+      "metadata": {
+        "statement_type": "CASH_FLOW",
+        "statement_status": "DECLARED",
+        "statement_evidence": [
+          {
+            "value": "CASH_FLOW",
+            "text": "BAO CAO LƯU CHUYEN TIỀN TE HỢP NHÁT (tiếp theo)",
+            "line_y": 290,
+            "page": 12,
+            "token_ids": [
+              15,
+              16,
+              17,
+              18,
+              19,
+              20,
+              21,
+              22,
+              23,
+              24
+            ]
+          }
+        ],
+        "is_notes_page": false,
+        "scope": "CONSOLIDATED",
+        "scope_status": "DECLARED",
+        "scope_reason": null,
+        "scope_evidence": [
+          {
+            "value": "CONSOLIDATED",
+            "text": "BAO CAO LƯU CHUYEN TIỀN TE HỢP NHÁT (tiếp theo)",
+            "line_y": 290,
+            "page": 12,
+            "token_ids": [
+              15,
+              16,
+              17,
+              18,
+              19,
+              20,
+              21,
+              22,
+              23,
+              24
+            ],
+            "min_conf": 91.658195
+          }
+        ],
+        "unit": {
+          "status": "DECLARED",
+          "reason": null,
+          "unit_code": "VND",
+          "unit_multiplier": 1,
+          "unit_raw": "VND",
+          "evidence": [
+            {
+              "unit_code": "VND",
+              "unit_multiplier": 1,
+              "text": "VND",
+              "line_y": 514,
+              "page": 12,
+              "token_ids": [
+                41
+              ]
+            }
+          ]
+        },
+        "report_period_type": null,
+        "report_period_evidence": [],
+        "continuation_marker": true
+      },
+      "continuation": false,
+      "rows": []
+    }
+  ],
+  "six_indicators": {
+    "TOTAL_ASSETS": {
+      "indicator_key": "TOTAL_ASSETS",
+      "indicator_name_vi": "Tổng tài sản",
+      "status": "NEEDS_REVIEW",
+      "verification_status": "NOT_PERFORMED",
+      "provenance_tier": "UNVERIFIED",
+      "reasons": [
+        "INDICATOR_NOT_FOUND"
+      ],
+      "normalized_value_vnd": null
+    },
+    "TOTAL_LIABILITIES": {
+      "indicator_key": "TOTAL_LIABILITIES",
+      "indicator_name_vi": "Nợ phải trả",
+      "status": "NEEDS_REVIEW",
+      "verification_status": "NOT_PERFORMED",
+      "provenance_tier": "UNVERIFIED",
+      "reasons": [
+        "INDICATOR_NOT_FOUND"
+      ],
+      "normalized_value_vnd": null
+    },
+    "TOTAL_EQUITY": {
+      "indicator_key": "TOTAL_EQUITY",
+      "indicator_name_vi": "Vốn chủ sở hữu",
+      "status": "NEEDS_REVIEW",
+      "verification_status": "NOT_PERFORMED",
+      "provenance_tier": "UNVERIFIED",
+      "reasons": [
+        "INDICATOR_NOT_FOUND"
+      ],
+      "normalized_value_vnd": null
+    },
+    "NET_REVENUE": {
+      "indicator_key": "NET_REVENUE",
+      "indicator_name_vi": "Doanh thu thuần",
+      "status": "NEEDS_REVIEW",
+      "verification_status": "NOT_PERFORMED",
+      "provenance_tier": "UNVERIFIED",
+      "reasons": [
+        "INDICATOR_NOT_FOUND"
+      ],
+      "normalized_value_vnd": null
+    },
+    "NET_PROFIT_AFTER_TAX": {
+      "indicator_key": "NET_PROFIT_AFTER_TAX",
+      "indicator_name_vi": "Lợi nhuận sau thuế",
+      "status": "NEEDS_REVIEW",
+      "verification_status": "NOT_PERFORMED",
+      "provenance_tier": "UNVERIFIED",
+      "reasons": [
+        "INDICATOR_NOT_FOUND"
+      ],
+      "normalized_value_vnd": null
+    },
+    "OPERATING_CASH_FLOW": {
+      "indicator_key": "OPERATING_CASH_FLOW",
+      "indicator_name_vi": "Lưu chuyển tiền thuần từ hoạt động kinh doanh",
+      "status": "NEEDS_REVIEW",
+      "verification_status": "NOT_PERFORMED",
+      "provenance_tier": "UNVERIFIED",
+      "reasons": [
+        "INDICATOR_NOT_FOUND"
+      ],
+      "normalized_value_vnd": null
+    }
+  }
+}

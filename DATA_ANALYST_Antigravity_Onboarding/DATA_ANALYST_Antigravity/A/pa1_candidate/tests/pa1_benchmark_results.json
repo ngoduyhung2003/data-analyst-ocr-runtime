@@ -1,0 +1,159 @@
+{
+  "measured_live_v32b": {
+    "checkpoint_committed": 163,
+    "plan_total": 192,
+    "exec1_runtime_ms": 150244,
+    "exec2_runtime_ms": 195124,
+    "total_apps_script_ms": 346871,
+    "http_total_ms": 64732,
+    "staging_total_ms": 92118,
+    "commit_total_ms": 99775,
+    "mean_http_ohlc_ms": 374.6,
+    "mean_staging_ms": 563.0,
+    "mean_commit_ms": 612.1,
+    "mean_gap_inherited_ms": 366.6,
+    "mean_gap_new_ms": 541.9,
+    "inferred_getLastRow_mean_ms": 175.3
+  },
+  "operation_counts_192_full": {
+    "baseline_v32b": {
+      "http": 198,
+      "stageLastRow": 144,
+      "propGet": 611,
+      "propSet": 203,
+      "stageSet": 193,
+      "planSet": 193,
+      "flush": 386,
+      "computeDigest": 1490
+    },
+    "pa1": {
+      "http": 198,
+      "stageLastRow": 0,
+      "propGet": 413,
+      "propSet": 203,
+      "stageSet": 193,
+      "planSet": 193,
+      "flush": 386,
+      "computeDigest": 413
+    }
+  },
+  "simulated_offline_scenarios": {
+    "conservative": {
+      "profile_assumptions_ms": {
+        "getLastRow_ms": 150.0,
+        "propGet_ms": 70.0,
+        "digest_pair_ms": 5.0
+      },
+      "time_150s_baseline": {
+        "ex1_committed": 71,
+        "ex1_ms": 150124,
+        "ex2_ms": 196517,
+        "total_committed": 164,
+        "status": "RUNNING (BUDGET_TIME)",
+        "p4_triggered": true
+      },
+      "time_150s_pa1": {
+        "ex1_committed": 77,
+        "ex1_ms": 152088,
+        "ex2_ms": 195022,
+        "total_committed": 180,
+        "status": "RUNNING (BUDGET_TIME)",
+        "p4_triggered": true
+      },
+      "seq_57_baseline": {
+        "ex1_committed": 57,
+        "ex1_ms": 123679,
+        "ex2_ms": 195354,
+        "total_committed": 151,
+        "status": "RUNNING (BUDGET_TIME)",
+        "p4_triggered": true
+      },
+      "seq_57_pa1": {
+        "ex1_committed": 57,
+        "ex1_ms": 117427,
+        "ex2_ms": 195502,
+        "total_committed": 162,
+        "status": "RUNNING (BUDGET_TIME)",
+        "p4_triggered": true
+      }
+    },
+    "central_empirical": {
+      "profile_assumptions_ms": {
+        "getLastRow_ms": 175.4,
+        "propGet_ms": 85.0,
+        "digest_pair_ms": 8.0
+      },
+      "time_150s_baseline": {
+        "ex1_committed": 71,
+        "ex1_ms": 150124,
+        "ex2_ms": 196492,
+        "total_committed": 164,
+        "status": "RUNNING (BUDGET_TIME)",
+        "p4_triggered": true
+      },
+      "time_150s_pa1": {
+        "ex1_committed": 78,
+        "ex1_ms": 151503,
+        "ex2_ms": 195338,
+        "total_committed": 184,
+        "status": "RUNNING (BUDGET_TIME)",
+        "p4_triggered": true
+      },
+      "seq_57_baseline": {
+        "ex1_committed": 57,
+        "ex1_ms": 123679,
+        "ex2_ms": 195329,
+        "total_committed": 151,
+        "status": "RUNNING (BUDGET_TIME)",
+        "p4_triggered": true
+      },
+      "seq_57_pa1": {
+        "ex1_committed": 57,
+        "ex1_ms": 115995,
+        "ex2_ms": 196077,
+        "total_committed": 165,
+        "status": "RUNNING (BUDGET_TIME)",
+        "p4_triggered": true
+      }
+    },
+    "optimistic": {
+      "profile_assumptions_ms": {
+        "getLastRow_ms": 220.0,
+        "propGet_ms": 100.0,
+        "digest_pair_ms": 12.0
+      },
+      "time_150s_baseline": {
+        "ex1_committed": 71,
+        "ex1_ms": 150124,
+        "ex2_ms": 196447,
+        "total_committed": 164,
+        "status": "RUNNING (BUDGET_TIME)",
+        "p4_triggered": true
+      },
+      "time_150s_pa1": {
+        "ex1_committed": 79,
+        "ex1_ms": 150375,
+        "ex2_ms": 195135,
+        "total_committed": 189,
+        "status": "RUNNING (BUDGET_TIME)",
+        "p4_triggered": true
+      },
+      "seq_57_baseline": {
+        "ex1_committed": 57,
+        "ex1_ms": 123679,
+        "ex2_ms": 195284,
+        "total_committed": 151,
+        "status": "RUNNING (BUDGET_TIME)",
+        "p4_triggered": true
+      },
+      "seq_57_pa1": {
+        "ex1_committed": 57,
+        "ex1_ms": 114289,
+        "ex2_ms": 196776,
+        "total_committed": 169,
+        "status": "RUNNING (BUDGET_TIME)",
+        "p4_triggered": true
+      }
+    }
+  }
+}

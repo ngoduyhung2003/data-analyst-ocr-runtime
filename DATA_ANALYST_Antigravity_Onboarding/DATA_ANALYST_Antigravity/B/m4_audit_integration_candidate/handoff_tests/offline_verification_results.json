@@ -1,0 +1,108 @@
+{
+  "environment": {
+    "bash_docker_ci_executed": false,
+    "platform": "win32",
+    "python": "3.15.2"
+  },
+  "failed": 0,
+  "passed": 19,
+  "results": [
+    {
+      "detail": "crlf_files=[]",
+      "status": "PASS",
+      "test": "LF_ONLY_ALL_21_ALLOWLIST_FILES"
+    },
+    {
+      "detail": "changed=['SHA256SUMS.txt', 'ci/audit_and_sbom.sh', 'tests/m4_runtime_probe.py'], unchanged_count=18",
+      "status": "PASS",
+      "test": "MINIMAL_DIFF_SCOPE_ONLY_3_FILES"
+    },
+    {
+      "detail": "rc=0, stdout=SOURCE_INTEGRITY: PASS (21 allowlisted files; 20 file hashes; manifest self excluded)",
+      "status": "PASS",
+      "test": "SOURCE_INTEGRITY_PYVERIFY_20_OF_20"
+    },
+    {
+      "detail": "has_vex_flag=False",
+      "status": "PASS",
+      "test": "ZERO_VEX_FLAGS_IN_AUDIT_SH"
+    },
+    {
+      "detail": "4/4 Python sources parsed cleanly",
+      "status": "PASS",
+      "test": "PYTHON_AST_SYNTAX_ALL_BLOCKS"
+    },
+    {
+      "detail": "rc=0, status=PASS, count=55/55",
+      "status": "PASS",
+      "test": "PARITY_POS1_REAL_TRIVY_0_76_2_EXACT_SET"
+    },
+    {
+      "detail": "rc=0, status=PASS, count=2",
+      "status": "PASS",
+      "test": "PARITY_POS2_NON_HARDCODED_COUNT_2_OF_2"
+    },
+    {
+      "detail": "rc=1, failures=['MISSING_FILE:trivy_native_sbom.json', 'FINDING_SET_MISMATCH:only_in_image=55,only_in_sbom=0']",
+      "status": "PASS",
+      "test": "PARITY_NEG1_MISSING_SBOM_REPORT_FAILS"
+    },
+    {
+      "detail": "rc=1, failures=['INVALID_SBOM_SCAN_SCHEMA:2:filesystem']",
+      "status": "PASS",
+      "test": "PARITY_NEG2_INVALID_ARTIFACT_TYPE_FAILS"
+    },
+    {
+      "detail": "rc=1, failures=['IMAGE_ID_MISMATCH_IN_SBOM_SCAN:sha256:0000000000000000000000000000000000000000000000000000000000000000!=sha256:e270ec3b152b505b4758abea4ba239f36dc4b41f7863840875c0a0e30cc3d9b4']",
+      "status": "PASS",
+      "test": "PARITY_NEG3_WRONG_SBOM_IMAGE_ID_FAILS"
+    },
+    {
+      "detail": "rc=1, failures=['DIFF_IDS_MISMATCH_IN_TRIVY_CDX']",
+      "status": "PASS",
+      "test": "PARITY_NEG4_WRONG_CDX_DIFF_IDS_FAILS"
+    },
+    {
+      "detail": "rc=1, only_in_image=1",
+      "status": "PASS",
+      "test": "PARITY_NEG5_DROPPED_FINDING_FAILS"
+    },
+    {
+      "detail": "rc=1, only_in_image=1, only_in_sbom=1",
+      "status": "PASS",
+      "test": "PARITY_NEG6_SAME_COUNT_PURL_DRIFT_FAILS"
+    },
+    {
+      "detail": "rc=0, reg=2, hard=1, sym=1, special=1",
+      "status": "PASS",
+      "test": "ROOTFS_POS_MERGED_TAR_WITH_DOTFILE_LINKS_SPECIAL"
+    },
+    {
+      "detail": "rc=1, stderr=ERROR: Unresolved whiteout entries present in merged export: ['app/.wh.deleted']",
+      "status": "PASS",
+      "test": "ROOTFS_NEG1_WHITEOUT_LEAK_FAILS"
+    },
+    {
+      "detail": "rc=1, stderr=ERROR: Unresolved hardlink targets in merged export: ['app/bad_hard->app/nonexistent']",
+      "status": "PASS",
+      "test": "ROOTFS_NEG2_UNRESOLVED_HARDLINK_FAILS"
+    },
+    {
+      "detail": "rc=1, setid=['usr/bin/su']",
+      "status": "PASS",
+      "test": "ROOTFS_NEG3_SETUID_REGULAR_FILE_FAILS"
+    },
+    {
+      "detail": "rc=1, stderr=ERROR: Empty merged rootfs export (0 regular files)",
+      "status": "PASS",
+      "test": "ROOTFS_NEG4_EMPTY_EXPORT_FAILS"
+    },
+    {
+      "detail": "sqlite_pos=['libsqlite3.so.0.8.6'], prov_ok=True, prov_bad=False",
+      "status": "PASS",
+      "test": "M4_PROBE_PURE_HELPERS_AND_PDFIUM_PROVENANCE"
+    }
+  ],
+  "status": "PASS_ISOLATED",
+  "total": 19
+}

@@ -1,0 +1,32 @@
+test_bad_token (test_live_read_preflight.PreflightTests.test_bad_token) ... ok
+test_changed_count (test_live_read_preflight.PreflightTests.test_changed_count) ... ok
+test_duplicate (test_live_read_preflight.PreflightTests.test_duplicate) ... ok
+test_duplicate_json (test_live_read_preflight.PreflightTests.test_duplicate_json) ... ok
+test_happy (test_live_read_preflight.PreflightTests.test_happy) ... ok
+test_http_status (test_live_read_preflight.PreflightTests.test_http_status) ... ok
+test_no_redirect_handler (test_live_read_preflight.PreflightTests.test_no_redirect_handler) ... ok
+test_no_secret_output (test_live_read_preflight.PreflightTests.test_no_secret_output) ... ok
+test_nonfinite (test_live_read_preflight.PreflightTests.test_nonfinite) ... ok
+test_old_b (test_live_read_preflight.PreflightTests.test_old_b) ... ok
+test_old_probe (test_live_read_preflight.PreflightTests.test_old_probe) ... ok
+test_pagination (test_live_read_preflight.PreflightTests.test_pagination) ... ok
+test_public_repo (test_live_read_preflight.PreflightTests.test_public_repo) ... ok
+test_redirect (test_live_read_preflight.PreflightTests.test_redirect) ... ok
+test_response_limit (test_live_read_preflight.PreflightTests.test_response_limit) ... ok
+test_timeout (test_live_read_preflight.PreflightTests.test_timeout) ... ok
+test_wrong_a (test_live_read_preflight.PreflightTests.test_wrong_a) ... ok
+test_wrong_comment_author (test_live_read_preflight.PreflightTests.test_wrong_comment_author) ... ok
+test_wrong_issue_scope (test_live_read_preflight.PreflightTests.test_wrong_issue_scope) ... ok
+test_wrong_order (test_live_read_preflight.PreflightTests.test_wrong_order) ... ok
+test_wrong_receipt (test_live_read_preflight.PreflightTests.test_wrong_receipt) ... ok
+test_wrong_repo (test_live_read_preflight.PreflightTests.test_wrong_repo) ... ok
+test_wrong_route (test_live_read_preflight.PreflightTests.test_wrong_route) ... ok
+
+----------------------------------------------------------------------
+Ran 23 tests in 0.009s
+
+OK
+----------------------------------------------------------------------
+Ran 335 tests in 6.416s
+
+OK

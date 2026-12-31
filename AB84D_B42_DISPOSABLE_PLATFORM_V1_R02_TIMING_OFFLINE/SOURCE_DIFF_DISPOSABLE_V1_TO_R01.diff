@@ -1,0 +1,955 @@
+--- a/external_watcher_adapter.py
++++ b/external_watcher_adapter.py
+@@ -335,6 +335,7 @@
+         package_dir=PKG_DIR,
+         process_inspector=inspect_external_process,
+         expected_watcher_executable=None,
++        disposable_identity_pins=None,
+     ):
+         self.legacy_root = _canonical_path(legacy_root, is_dir=True)
+         self.workspace = _canonical_path(self.legacy_root / 'AI_AGENT_BRIDGE_AB1_1A', is_dir=True)
+@@ -352,6 +353,7 @@
+         self.package_dir = Path(package_dir).resolve()
+         self.process_inspector = process_inspector
+         self.expected_watcher_executable = expected_watcher_executable
++        self.disposable_identity_pins = disposable_identity_pins
+ 
+     def _verify_legacy(
+         self,
+@@ -377,7 +379,7 @@
+         )
+ 
+     @staticmethod
+-    def _verify_ready_receipt(payload, *, manifest, contract, expected_executable=None):
++    def _verify_ready_receipt(payload, *, manifest, contract, expected_executable=None, disposable_pins=None):
+         need(isinstance(payload, dict), 'READY_RECEIPT_INVALID')
+         need(payload.get('status') == 'READY_NO_DISPATCH', 'WATCHER_NOT_READY')
+         need(payload.get('persistent_ready') is True, 'WATCHER_NOT_PERSISTENT_READY')
+@@ -401,8 +403,38 @@
+         need(payload.get('github_requests') == 0, 'UNEXPECTED_GITHUB_REQUESTS')
+         need(payload.get('ai_dispatch') == 0, 'UNEXPECTED_AI_DISPATCH')
+ 
++        # DISP-E01: End-to-end disposable identity binding BEFORE verified_identity or STOP
++        if disposable_pins is not None:
++            need(payload.get('disposable_mode') == disposable_pins['mode'], 'WATCHER_DISPOSABLE_MODE_MISMATCH')
++            need(payload.get('sidecar_id') == disposable_pins['expected_sidecar_id'], 'WATCHER_SIDECAR_ID_MISMATCH')
++            p_uuid = payload.get('project_uuid')
++            need(isinstance(p_uuid, str) and len(p_uuid) == 36, 'WATCHER_PROJECT_UUID_MISSING')
++            if disposable_pins.get('expected_project_uuid') is not None:
++                need(p_uuid == disposable_pins['expected_project_uuid'], 'WATCHER_PROJECT_UUID_MISMATCH')
++            ep_path = payload.get('entrypoint_path')
++            need(isinstance(ep_path, str) and len(ep_path) > 0, 'WATCHER_ENTRYPOINT_PATH_MISSING')
++            need(
++                _norm_exe_path(ep_path) == _norm_exe_path(disposable_pins['expected_entrypoint_path']),
++                'WATCHER_ENTRYPOINT_PATH_MISMATCH',
++            )
++            need(
++                payload.get('entrypoint_sha256') == disposable_pins['expected_entrypoint_sha256'],
++                'WATCHER_ENTRYPOINT_HASH_MISMATCH',
++            )
++            if disposable_pins.get('expected_package_manifest_sha256') is not None:
++                need(
++                    payload.get('package_manifest_sha256') == disposable_pins['expected_package_manifest_sha256'],
++                    'WATCHER_PACKAGE_HASH_MISMATCH',
++                )
++            ws_val = payload.get('workspace_path')
++            need(isinstance(ws_val, str) and len(ws_val) > 0, 'WATCHER_WORKSPACE_MISSING')
++            need(
++                _norm_exe_path(ws_val) == _norm_exe_path(disposable_pins['expected_workspace']),
++                'WATCHER_WORKSPACE_MISMATCH',
++            )
++
+     @staticmethod
+-    def _verify_exit_receipt(payload, *, manifest, contract, ready_payload, expected_stop_sha256):
++    def _verify_exit_receipt(payload, *, manifest, contract, ready_payload, expected_stop_sha256, disposable_pins=None):
+         need(isinstance(payload, dict), 'EXIT_RECEIPT_INVALID')
+         need(payload.get('status') == 'EXTERNAL_WATCHER_EXITED', 'WATCHER_EXIT_STATUS_INVALID')
+         need(payload.get('role') == 'watcher', 'WATCHER_EXIT_ROLE_MISMATCH')
+@@ -418,6 +450,17 @@
+         need(payload.get('live_authorization') == 'DISABLED', 'LIVE_AUTH_MUST_BE_DISABLED')
+         need(payload.get('github_requests') == 0, 'UNEXPECTED_GITHUB_REQUESTS')
+         need(payload.get('ai_dispatch') == 0, 'UNEXPECTED_AI_DISPATCH')
++        if disposable_pins is not None:
++            for field_name in (
++                'disposable_mode', 'sidecar_id', 'project_uuid',
++                'entrypoint_path', 'entrypoint_sha256', 'workspace_path',
++            ):
++                need(payload.get(field_name) == ready_payload.get(field_name), 'WATCHER_EXIT_IDENTITY_MISMATCH:' + field_name)
++            if disposable_pins.get('expected_package_manifest_sha256') is not None:
++                need(
++                    payload.get('package_manifest_sha256') == ready_payload.get('package_manifest_sha256'),
++                    'WATCHER_EXIT_IDENTITY_MISMATCH:package_manifest_sha256',
++                )
+         if payload.get('exit_reason') == 'HOLD_TIMEOUT_EXPIRED':
+             raise Invalid('WATCHER_NATURAL_TIMEOUT_NOT_CONTROLLED_STOP')
+         need(payload.get('exit_reason') == 'STOP_FILE_CONSUMED', 'WATCHER_STOP_NOT_CONSUMED')
+@@ -468,11 +511,15 @@
+         lock_before = pre_evidence['lock_integrity']
+         permit_before = pre_evidence['permit_evidence']
+ 
+-        # Load and verify prepared session identity BEFORE touching DB
++        # Load and verify prepared session identity & workspace/DB boundaries BEFORE touching DB
+         manifest = _read_json_utf8_sig(sdir / 'manifest.json')
+         plan = _read_json_utf8_sig(sdir / 'plan.json')
+         contract = _read_json_utf8_sig(sdir / 'external_session_contract.json')
+-        validate_session_manifest(manifest, plan=plan, candidate_sha256=self.candidate_sha256)
++        ws_from_manifest, db_from_manifest = validate_session_manifest(
++            manifest, plan=plan, candidate_sha256=self.candidate_sha256
++        )
++        need(ws_from_manifest == self.workspace, 'MANIFEST_WORKSPACE_MISMATCH')
++        need(db_from_manifest.parent == sdir, 'AUTHORITY_DB_OUTSIDE_SESSION_DIR')
+         need(
+             contract.get('session_id') == manifest['session_id']
+             and contract.get('authority_db_uuid') == manifest['authority_db_uuid']
+@@ -596,13 +643,14 @@
+                 manifest=manifest,
+                 contract=contract,
+                 expected_executable=self.expected_watcher_executable,
++                disposable_pins=self.disposable_identity_pins,
+             )
+             observed_pid = ready_payload['pid']
+             observed_creation_time = ready_payload['creation_time_100ns']
+             observed_exe = ready_payload['executable_path']
+             observed_lease_id = ready_payload['lease_id']
+ 
+-            # 4. Verify live OS process identity + DB lease + OS watch.lock BUSY
++            # 4. Verify live OS process identity + launcher evidence + DB lease + OS watch.lock BUSY
+             proc_info = self.process_inspector(
+                 observed_pid,
+                 expected_creation_time=observed_creation_time,
+@@ -612,6 +660,26 @@
+             need(proc_info.get('alive') is True and not proc_info.get('pid_reused'), 'EXTERNAL_WATCHER_NOT_ALIVE')
+             need(not proc_info.get('executable_mismatch'), 'EXTERNAL_WATCHER_EXECUTABLE_MISMATCH')
+             need(proc_info.get('creation_time_100ns') == observed_creation_time, 'EXTERNAL_WATCHER_CREATION_TIME_MISMATCH')
++
++            launcher_evidence = None
++            if self.disposable_identity_pins is not None and self.disposable_identity_pins.get('launcher_verifier') is not None:
++                lv = self.disposable_identity_pins['launcher_verifier']
++                launcher_evidence = lv(
++                    pid=observed_pid,
++                    expected_executable=self.expected_watcher_executable or observed_exe,
++                    expected_entrypoint_path=self.disposable_identity_pins['expected_entrypoint_path'],
++                    expected_session_dir=sdir,
++                    expected_sidecar_id=self.disposable_identity_pins['expected_sidecar_id'],
++                )
++                need(
++                    isinstance(launcher_evidence, dict) and launcher_evidence.get('script_identity_verified') is True,
++                    'BLOCKED_PLATFORM_LAUNCHER_UNVERIFIED',
++                )
++                if self.disposable_identity_pins.get('require_verified_platform_launcher'):
++                    need(
++                        launcher_evidence.get('platform_launcher_verified') is True,
++                        'BLOCKED_PLATFORM_LAUNCHER_UNVERIFIED',
++                    )
+ 
+             db_watch = store.get_lease('watcher')
+             need(
+@@ -719,6 +787,7 @@
+                 contract=contract,
+                 ready_payload=ready_payload,
+                 expected_stop_sha256=expected_stop_sha256,
++                disposable_pins=self.disposable_identity_pins,
+             )
+ 
+             canary_checked = agentapi_canary_log is not None
+@@ -782,6 +851,16 @@
+                 'watcher_creation_time_100ns': observed_creation_time,
+                 'watcher_executable_path': observed_exe,
+                 'watcher_lease_id': observed_lease_id,
++                'observed_verified_identity': {
++                    'disposable_mode': ready_payload.get('disposable_mode'),
++                    'sidecar_id': ready_payload.get('sidecar_id'),
++                    'project_uuid': ready_payload.get('project_uuid'),
++                    'entrypoint_path': ready_payload.get('entrypoint_path'),
++                    'entrypoint_sha256': ready_payload.get('entrypoint_sha256'),
++                    'package_manifest_sha256': ready_payload.get('package_manifest_sha256'),
++                    'workspace_path': ready_payload.get('workspace_path'),
++                    'launcher_evidence': launcher_evidence,
++                },
+                 'stop_exit_evidence': {
+                     'exit_reason': exit_payload['exit_reason'],
+                     'stop_file_sha256': exit_payload['stop_file_sha256'],
+--- a/disposable_watcher_entrypoint.py
++++ b/disposable_watcher_entrypoint.py
+@@ -92,6 +92,7 @@
+     project_dir,
+     *,
+     expected_sidecar_id,
++    expected_project_uuid=None,
+     env=None,
+     which=shutil.which,
+ ):
+@@ -119,6 +120,8 @@
+     except (ValueError, TypeError, AttributeError):
+         valid_uuid = False
+     need(valid_uuid, 'INVALID_DISPOSABLE_PROJECT_ID')
++    if expected_project_uuid is not None:
++        need(project_id == expected_project_uuid, 'WRONG_DISPOSABLE_PROJECT_UUID')
+ 
+     meta_path = pdir / (project_id + '.json')
+     need(not meta_path.is_symlink(), 'PROJECT_METADATA_SYMLINK_FORBIDDEN')
+@@ -169,6 +172,7 @@
+     return {
+         'context_present': True,
+         'sidecar_id_verified': expected_sidecar_id,
++        'project_uuid': project_id,
+         'workspace_verified': True,
+         'grants_verified': True,
+         'agentapi_available': True,
+@@ -181,6 +185,7 @@
+     parser.add_argument('--session-dir', required=True)
+     parser.add_argument('--project-dir', required=True)
+     parser.add_argument('--expected-sidecar-id', required=True)
++    parser.add_argument('--expected-project-uuid', default=None)
+     parser.add_argument('--hold-seconds', type=float, default=10.0)
+     args = parser.parse_args(argv)
+ 
+@@ -196,10 +201,15 @@
+         contract = _read_json_strict(sdir / 'external_session_contract.json')
+         manifest = load((sdir / 'manifest.json').read_bytes())
+         plan = load((sdir / 'plan.json').read_bytes())
+-        ws, _ = validate_session_manifest(manifest, plan=plan)
++        ws, db_p = validate_session_manifest(manifest, plan=plan)
++        need(db_p.parent == sdir, 'AUTHORITY_DB_OUTSIDE_SESSION_DIR')
+ 
+         need(not _is_related_to_real_legacy(ws), 'REAL_LEGACY_WORKSPACE_FORBIDDEN_IN_DISPOSABLE_MODE')
++        need(contract.get('mode') == 'DISPOSABLE_SIDECAR_READY_ONLY', 'CONTRACT_MODE_MISMATCH')
+         need(contract.get('expected_sidecar_id') == args.expected_sidecar_id, 'CONTRACT_SIDECAR_ID_MISMATCH')
++        pinned_proj_uuid = args.expected_project_uuid or contract.get('expected_project_uuid')
++        if args.expected_project_uuid is not None and contract.get('expected_project_uuid') is not None:
++            need(args.expected_project_uuid == contract['expected_project_uuid'], 'CONTRACT_PROJECT_UUID_MISMATCH')
+         handshake_nonce = contract.get('handshake_nonce')
+         need(isinstance(handshake_nonce, str) and len(handshake_nonce) == 32, 'HANDSHAKE_NONCE_INVALID')
+         need(
+@@ -216,13 +226,20 @@
+             )
+ 
+         # Verify disposable Sidecar context & exact 3 grants OUTSIDE fence
+-        verify_disposable_sidecar_context(
+-            ws, args.project_dir, expected_sidecar_id=args.expected_sidecar_id, env=env, which=which
++        ctx_info = verify_disposable_sidecar_context(
++            ws,
++            args.project_dir,
++            expected_sidecar_id=args.expected_sidecar_id,
++            expected_project_uuid=pinned_proj_uuid,
++            env=env,
++            which=which,
+         )
+ 
+         proc_id = get_current_process_identity()
+         entrypoint_path = Path(__file__).resolve()
+         entrypoint_sha256 = hashlib.sha256(entrypoint_path.read_bytes()).hexdigest()
++        pkg_sums = entrypoint_path.parent / 'SHA256SUMS.txt'
++        pkg_manifest_sha256 = hashlib.sha256(pkg_sums.read_bytes()).hexdigest() if pkg_sums.is_file() else None
+         lock_path = canonical_role_lock_path(ws, 'watcher')
+         ready_path = sdir / 'watcher.ready.json'
+         stop_path = sdir / 'watcher.stop'
+@@ -260,9 +277,12 @@
+                     'status': 'READY_NO_DISPATCH',
+                     'persistent_ready': True,
+                     'lease_held': True,
++                    'disposable_mode': 'DISPOSABLE_SIDECAR_READY_ONLY',
+                     'role': 'watcher',
+                     'role_id': manifest['watcher_role_id'],
+                     'sidecar_id': args.expected_sidecar_id,
++                    'project_uuid': ctx_info['project_uuid'],
++                    'workspace_path': str(ws),
+                     'session_id': manifest['session_id'],
+                     'authority_db_uuid': manifest['authority_db_uuid'],
+                     'handshake_nonce': handshake_nonce,
+@@ -271,6 +291,7 @@
+                     'executable_path': proc_id['executable_path'],
+                     'entrypoint_path': str(entrypoint_path),
+                     'entrypoint_sha256': entrypoint_sha256,
++                    'package_manifest_sha256': pkg_manifest_sha256,
+                     'lease_id': lease_id,
+                     'ready_at': clock(),
+                     'effective_hold_seconds': effective_hold,
+@@ -310,9 +331,12 @@
+ 
+         exit_payload = {
+             'status': 'EXTERNAL_WATCHER_EXITED',
++            'disposable_mode': 'DISPOSABLE_SIDECAR_READY_ONLY',
+             'role': 'watcher',
+             'role_id': manifest['watcher_role_id'],
+             'sidecar_id': args.expected_sidecar_id,
++            'project_uuid': ctx_info['project_uuid'],
++            'workspace_path': str(ws),
+             'session_id': manifest['session_id'],
+             'authority_db_uuid': manifest['authority_db_uuid'],
+             'handshake_nonce': handshake_nonce,
+@@ -321,6 +345,7 @@
+             'executable_path': proc_id['executable_path'],
+             'entrypoint_path': str(entrypoint_path),
+             'entrypoint_sha256': entrypoint_sha256,
++            'package_manifest_sha256': pkg_manifest_sha256,
+             'lease_id': lease_id,
+             'exit_reason': exit_reason,
+             'stop_file_sha256': stop_file_sha256,
+--- a/disposable_platform_handshake.py
++++ b/disposable_platform_handshake.py
+@@ -1,27 +1,30 @@
+-"""AB84D B4.2b — Disposable Platform Operational Wrapper (Task B).
+-
+-Provides an auditable, isolated operational wrapper for a disposable
+-READY-only Sidecar trial using a separate synthetic fixture root without
+-touching the real legacy workspace (`D:\\AI-SYSTEM\\AI_AGENT_BRIDGE_AB1_1A`),
+-real legacy locks, real HALT, real permit, or `ab7-slot-once`:
+-- Strict canonical path, symlink/junction, and path-escape boundary checks;
+-  NEVER falls back to the real legacy workspace; NEVER exposes
+-  `allow_real_legacy_workspace=True`.
+-- Synthetic fixture data clearly labeled (`DISPOSABLE_SYNTHETIC_FIXTURE`),
+-  compatible with the Coordinator's 6-file evidence gate, HALT preservation,
+-  expired permit (`2026-11-30T11:49:08Z`), archive consistency, and 2 fixture
+-  locks.
+-- Operational entrypoint `run_disposable_platform_handshake()` uses real
+-  Windows quiescence check (`default_windows_quiescence_check`), real OS
+-  process inspection (`inspect_external_process`), real UTC clock (`utc_text`),
+-  independently pinned package manifest hash, entrypoint hash, fixture hashes,
+-  Sidecar ID, and watcher executable. Zero test hooks or mock context.
+-- Keeps strict 15s READY / 30s session bounds and `PENDING_PLATFORM_HANDSHAKE`.
++"""AB84D B4.2b-R01 — Disposable Platform Operational Wrapper (DISP-E01 Corrected).
++
++Corrective revision R01 addressing DISP-E01 and Tasks A/B/C while preserving
++100% of R03 core, Coordinator R02, and Disposable V1 originals:
++- Task A (End-to-End Identity Binding): passes strict `disposable_identity_pins`
++  into `ExternalWatcherCoordinator` so READY & EXIT receipts MUST match pinned
++  disposable mode, Sidecar ID, project UUID, canonical entrypoint path,
++  entrypoint SHA-256, package hash, and workspace BEFORE `verified_identity`
++  assignment or any STOP write. Reports ONLY observed verified evidence, NEVER
++  echoes expected inputs as observed evidence.
++- Task B (Session & Path Boundary): enforces `verify_disposable_session_boundary`
++  (disjoint from real legacy workspace, confined to `approved_session_root`
++  when supplied, no symlink/junction/alias/path escape) and independent
++  `expected_project_uuid` pinning.
++- Task C (Launcher Evidence): provides read-only Windows process/command-line/
++  parent verifier (`verify_windows_disposable_launcher`) that never prints raw
++  command lines or secrets and clearly distinguishes OS executable identity,
++  script identity, self-reported receipt, and platform launcher identity
++  (`BLOCKED_PLATFORM_LAUNCHER_UNVERIFIED` when actual platform launcher cannot
++  be verified).
+ """
+ import hashlib
+ import json
+ import os
+ import re
++import subprocess
++import uuid
+ from pathlib import Path
+ 
+ from cutover_lock_gate import LOCKS
+@@ -42,7 +45,6 @@
+     EXPECTED_LEGACY_FILE_HASHES,
+     EXPECTED_LEGACY_PERMIT_EXPIRY,
+     MAX_READY_HOLD_SECONDS,
+-    REAL_LEGACY_WORKSPACE,
+     _canonical_path,
+     _read_json_utf8_sig,
+     default_windows_quiescence_check,
+@@ -54,9 +56,35 @@
+ REQUIRED_FIXTURE_HASH_KEYS = frozenset(EXPECTED_LEGACY_FILE_HASHES.keys())
+ HALT_REL_KEY = 'AI_AGENT_BRIDGE_AB1_1A/state/AB84_loop_service/halt.json'
+ 
++_PS_LAUNCHER_CHECK = r"""
++$ErrorActionPreference = 'Stop'
++$proc = Get-CimInstance Win32_Process -Filter ("ProcessId = " + [int]$env:AB84D_CHK_PID) -ErrorAction Stop
++if ($null -eq $proc) { throw 'PROCESS_NOT_FOUND' }
++$parent = Get-CimInstance Win32_Process -Filter ("ProcessId = " + [int]$proc.ParentProcessId) -ErrorAction SilentlyContinue
++$cmd = [string]$proc.CommandLine
++$exe = [string]$proc.ExecutablePath
++[ordered]@{
++    exe_match = ($exe.ToLowerInvariant() -eq $env:AB84D_CHK_EXE.ToLowerInvariant())
++    entrypoint_arg_match = ($cmd.ToLowerInvariant().Contains($env:AB84D_CHK_ENTRY.ToLowerInvariant()))
++    session_dir_arg_match = ($cmd.ToLowerInvariant().Contains($env:AB84D_CHK_SDIR.ToLowerInvariant()))
++    sidecar_id_arg_match = ($cmd.Contains($env:AB84D_CHK_SID))
++    parent_pid = [int]$proc.ParentProcessId
++    parent_name = if ($null -ne $parent) { [string]$parent.Name } else { '' }
++} | ConvertTo-Json -Compress
++"""
++
+ 
+ def _sha_bytes(data: bytes) -> str:
+     return hashlib.sha256(data).hexdigest()
++
++
++def _validate_uuid_str(val, err_code):
++    try:
++        ok = isinstance(val, str) and str(uuid.UUID(val)) == val
++    except (ValueError, TypeError, AttributeError):
++        ok = False
++    need(ok, err_code)
++    return val
+ 
+ 
+ def verify_disposable_fixture_root_boundary(fixture_root):
+@@ -73,6 +101,93 @@
+     need(ws_res.is_relative_to(root), 'FIXTURE_WORKSPACE_PATH_ESCAPE')
+     need(not _is_related_to_real_legacy(ws_res), 'REAL_LEGACY_WORKSPACE_FORBIDDEN_IN_DISPOSABLE_MODE')
+     return root, ws_res
++
++
++def verify_disposable_session_boundary(session_dir, *, approved_session_root=None, must_exist=False):
++    """Task B: Verify session_dir is canonical, non-symlink/junction, disjoint
++    from REAL_LEGACY_WORKSPACE, and confined inside `approved_session_root`
++    when supplied.
++    """
++    sp = Path(session_dir)
++    need(sp.is_absolute(), 'PATH_NOT_ABSOLUTE')
++    need(not sp.is_symlink(), 'PATH_SYMLINK_FORBIDDEN')
++    if must_exist:
++        s_res = _canonical_path(sp, is_dir=True)
++    else:
++        parent = sp.parent
++        need(not parent.is_symlink(), 'PATH_SYMLINK_FORBIDDEN')
++        if parent.exists():
++            p_res = parent.resolve()
++            need(str(p_res) == str(parent.absolute()), 'PATH_ALIAS_FORBIDDEN')
++        s_res = sp.resolve()
++        need(str(s_res) == str(sp.absolute()), 'PATH_ALIAS_FORBIDDEN')
++    need(not _is_related_to_real_legacy(s_res), 'REAL_LEGACY_WORKSPACE_FORBIDDEN_IN_DISPOSABLE_MODE')
++    if approved_session_root is not None:
++        root_res = _canonical_path(approved_session_root, is_dir=True)
++        need(not _is_related_to_real_legacy(root_res), 'REAL_LEGACY_WORKSPACE_FORBIDDEN_IN_DISPOSABLE_MODE')
++        need(s_res != root_res and s_res.is_relative_to(root_res), 'SESSION_DIR_OUTSIDE_APPROVED_ROOT')
++    return s_res
++
++
++def verify_windows_disposable_launcher(
++    *,
++    pid,
++    expected_executable,
++    expected_entrypoint_path,
++    expected_session_dir,
++    expected_sidecar_id,
++    timeout=5.0,
++):
++    """Task C: Read-only Windows Win32_Process inspection distinguishing OS
++    executable identity, script/entrypoint command-line binding, and parent
++    launcher identity. NEVER outputs raw command lines or secret values.
++    """
++    need(os.name == 'nt', 'WINDOWS_LAUNCHER_VERIFICATION_REQUIRED')
++    exe = Path(os.environ.get('SystemRoot', r'C:\Windows')) / 'System32/WindowsPowerShell/v1.0/powershell.exe'
++    need(exe.is_file(), 'POWERSHELL_NOT_FOUND')
++    env = dict(os.environ)
++    env['AB84D_CHK_PID'] = str(int(pid))
++    env['AB84D_CHK_EXE'] = str(Path(expected_executable).resolve())
++    env['AB84D_CHK_ENTRY'] = str(Path(expected_entrypoint_path).resolve())
++    env['AB84D_CHK_SDIR'] = str(Path(expected_session_dir).resolve())
++    env['AB84D_CHK_SID'] = str(expected_sidecar_id)
++    try:
++        proc = subprocess.run(
++            [str(exe), '-NoProfile', '-NonInteractive', '-Command', _PS_LAUNCHER_CHECK],
++            capture_output=True,
++            timeout=float(timeout),
++            env=env,
++            check=False,
++        )
++    except subprocess.TimeoutExpired:
++        raise Invalid('BLOCKED_PLATFORM_LAUNCHER_UNVERIFIED') from None
++    need(proc.returncode == 0, 'BLOCKED_PLATFORM_LAUNCHER_UNVERIFIED')
++    try:
++        info = json.loads(proc.stdout.decode('utf-8-sig'))
++    except Exception:
++        raise Invalid('BLOCKED_PLATFORM_LAUNCHER_UNVERIFIED') from None
++
++    script_ok = bool(
++        info.get('exe_match') is True
++        and info.get('entrypoint_arg_match') is True
++        and info.get('session_dir_arg_match') is True
++        and info.get('sidecar_id_arg_match') is True
++    )
++    parent_name = str(info.get('parent_name') or '')
++    # Actual Antigravity Sidecar platform host attestation is NOT claimed from generic Python parent
++    platform_host_verified = False
++    return {
++        'os_executable_verified': bool(info.get('exe_match') is True),
++        'script_identity_verified': script_ok,
++        'parent_pid': int(info.get('parent_pid') or 0),
++        'parent_name': parent_name,
++        'platform_launcher_verified': platform_host_verified,
++        'launcher_status': (
++            'SCRIPT_BOUND_PLATFORM_HOST_UNVERIFIED'
++            if script_ok
++            else 'BLOCKED_PLATFORM_LAUNCHER_UNVERIFIED'
++        ),
++    }
+ 
+ 
+ def prepare_disposable_fixture_root(fixture_root):
+@@ -164,30 +279,39 @@
+     fixture_root,
+     candidate_sha256,
+     expected_sidecar_id,
++    expected_project_uuid=None,
++    approved_session_root=None,
+     now=None,
+     max_hold_seconds=MAX_READY_HOLD_SECONDS,
+ ):
+-    """Prepare a fresh disposable READY session bound to `expected_sidecar_id`
+-    and an isolated synthetic fixture workspace.
++    """Prepare a fresh disposable READY session bound to `expected_sidecar_id`,
++    optional pinned `expected_project_uuid`, `approved_session_root`, and an
++    isolated synthetic fixture workspace.
+     """
+     need(
+         isinstance(expected_sidecar_id, str) and SIDECAR_ID_RE.fullmatch(expected_sidecar_id) is not None,
+         'EXPECTED_SIDECAR_ID_INVALID',
+     )
+     need(expected_sidecar_id != LEGACY_SIDECAR_ID, 'DISPOSABLE_MUST_NOT_USE_LEGACY_SIDECAR_ID')
++    if expected_project_uuid is not None:
++        _validate_uuid_str(expected_project_uuid, 'EXPECTED_PROJECT_UUID_INVALID')
+     _, ws = verify_disposable_fixture_root_boundary(fixture_root)
++    s_checked = verify_disposable_session_boundary(
++        session_dir, approved_session_root=approved_session_root, must_exist=False
++    )
+ 
+     created = prepare_external_ready_session(
+-        session_dir=session_dir,
++        session_dir=s_checked,
+         workspace=ws,
+         candidate_sha256=candidate_sha256,
+         now=now,
+         max_hold_seconds=max_hold_seconds,
+     )
+-    # Enrich contract with pinned disposable Sidecar ID before session admission
+     contract = dict(created['contract'])
+     contract['mode'] = 'DISPOSABLE_SIDECAR_READY_ONLY'
+     contract['expected_sidecar_id'] = expected_sidecar_id
++    if expected_project_uuid is not None:
++        contract['expected_project_uuid'] = expected_project_uuid
+     created['contract_path'].write_bytes(canonical(contract))
+     created['contract'] = contract
+     return created
+@@ -204,18 +328,20 @@
+     expected_sidecar_id,
+     expected_watcher_executable,
+     expected_entrypoint_sha256,
++    expected_project_uuid=None,
++    approved_session_root=None,
++    require_verified_platform_launcher=False,
+     hold_seconds=10.0,
+     session_timeout_seconds=25.0,
+ ):
+     """Operational wrapper for a disposable READY-only Sidecar trial.
+ 
++    - Enforces end-to-end identity binding (DISP-E01) BEFORE verified_identity
++      assignment or STOP write.
+     - Strictly isolated from ALL test hooks and mock context.
+     - NEVER allows `allow_real_legacy_workspace=True`.
+-    - Uses real Windows quiescence check, real OS process inspection, real UTC clock.
+-    - Requires independently pinned package hash, entrypoint hash, fixture hashes,
+-      Sidecar ID (non-legacy), and watcher executable.
+-    - Platform handshake remains `PENDING_PLATFORM_HANDSHAKE` until executed and
+-      evidenced under an Owner-approved Antigravity Sidecar trial.
++    - Reports ONLY observed verified evidence from READY/EXIT receipts, OS
++      inspection, and launcher verification (never echoes expected inputs).
+     """
+     need(
+         isinstance(expected_package_manifest_sha256, str)
+@@ -249,27 +375,45 @@
+         'EXPECTED_SIDECAR_ID_INVALID',
+     )
+     need(expected_sidecar_id != LEGACY_SIDECAR_ID, 'DISPOSABLE_MUST_NOT_USE_LEGACY_SIDECAR_ID')
++    if expected_project_uuid is not None:
++        _validate_uuid_str(expected_project_uuid, 'EXPECTED_PROJECT_UUID_INVALID')
+     need(
+         isinstance(expected_watcher_executable, str) and Path(expected_watcher_executable).is_file(),
+         'APPROVED_WATCHER_EXECUTABLE_REQUIRED',
+     )
+ 
+-    # Verify disposable fixture root boundary (never touches or falls back to real legacy workspace)
+-    root, _ = verify_disposable_fixture_root_boundary(fixture_root)
+-
+-    # Verify runtime package manifest & disposable entrypoint hash
++    root, ws_res = verify_disposable_fixture_root_boundary(fixture_root)
++    sdir = verify_disposable_session_boundary(
++        session_dir, approved_session_root=approved_session_root, must_exist=True
++    )
++
+     verified_pkg_sha = verify_package_manifest_integrity(
+         PKG_DIR, expected_sha256=expected_package_manifest_sha256
+     )
+-    entry_path = PKG_DIR / 'disposable_watcher_entrypoint.py'
++    entry_path = (PKG_DIR / 'disposable_watcher_entrypoint.py').resolve()
+     need(entry_path.is_file() and not entry_path.is_symlink(), 'DISPOSABLE_ENTRYPOINT_MISSING')
+     actual_entry_sha = hashlib.sha256(entry_path.read_bytes()).hexdigest()
+     need(actual_entry_sha == expected_entrypoint_sha256, 'ENTRYPOINT_HASH_MISMATCH')
+ 
+-    # Verify prepared session contract binds expected_sidecar_id
+-    sdir = _canonical_path(session_dir, is_dir=True)
+     contract = _read_json_utf8_sig(sdir / 'external_session_contract.json')
++    need(contract.get('mode') == 'DISPOSABLE_SIDECAR_READY_ONLY', 'CONTRACT_MODE_MISMATCH')
+     need(contract.get('expected_sidecar_id') == expected_sidecar_id, 'CONTRACT_SIDECAR_ID_MISMATCH')
++    pinned_proj_uuid = expected_project_uuid or contract.get('expected_project_uuid')
++    if expected_project_uuid is not None and contract.get('expected_project_uuid') is not None:
++        need(expected_project_uuid == contract['expected_project_uuid'], 'CONTRACT_PROJECT_UUID_MISMATCH')
++
++    # DISP-E01: End-to-end disposable identity pins enforced inside Coordinator BEFORE verified_identity & STOP
++    disposable_pins = {
++        'mode': 'DISPOSABLE_SIDECAR_READY_ONLY',
++        'expected_sidecar_id': expected_sidecar_id,
++        'expected_project_uuid': pinned_proj_uuid,
++        'expected_entrypoint_path': str(entry_path),
++        'expected_entrypoint_sha256': actual_entry_sha,
++        'expected_package_manifest_sha256': verified_pkg_sha,
++        'expected_workspace': str(ws_res),
++        'launcher_verifier': verify_windows_disposable_launcher if os.name == 'nt' else None,
++        'require_verified_platform_launcher': bool(require_verified_platform_launcher),
++    }
+ 
+     coord = ExternalWatcherCoordinator(
+         legacy_root=root,
+@@ -285,13 +429,18 @@
+         package_dir=PKG_DIR,
+         process_inspector=inspect_external_process,
+         expected_watcher_executable=expected_watcher_executable,
++        disposable_identity_pins=disposable_pins,
+     )
+     res = coord.run_handshake(
+         session_dir=sdir,
+         hold_seconds=hold_seconds,
+         session_timeout_seconds=session_timeout_seconds,
+     )
+-    res['disposable_sidecar_id'] = expected_sidecar_id
+-    res['disposable_entrypoint_sha256'] = actual_entry_sha
++    # Report ONLY observed verified evidence from READY/EXIT receipts (never echo expected inputs)
++    obs = res['observed_verified_identity']
++    res['disposable_sidecar_id'] = obs['sidecar_id']
++    res['disposable_project_uuid'] = obs['project_uuid']
++    res['disposable_entrypoint_sha256'] = obs['entrypoint_sha256']
++    res['disposable_entrypoint_path'] = obs['entrypoint_path']
+     res['fixture_mode'] = 'DISPOSABLE_SYNTHETIC_FIXTURE'
+     return res
+--- a/test_disposable_platform_v1.py
++++ b/test_disposable_platform_v1.py
+@@ -411,6 +411,316 @@
+             if orig_dir.is_dir() and (orig_dir / 'SHA256SUMS.txt').is_file():
+                 self.assertEqual(owner_review.package_hash(orig_dir), expected_sha)
+ 
++    # ------------------------------------------------------------------
++    # 11. DISP-E01: Missing/wrong Sidecar ID, Project UUID, Entrypoint Path/Hash -> rejected BEFORE STOP
++    # ------------------------------------------------------------------
++    def test_11_disp_e01_ready_identity_pins_enforced_before_stop(self):
++        entry_p = (PKG_DIR / 'disposable_watcher_entrypoint.py').resolve()
++        entry_sha = hashlib.sha256(entry_p.read_bytes()).hexdigest()
++        base_pins = {
++            'mode': 'DISPOSABLE_SIDECAR_READY_ONLY',
++            'expected_sidecar_id': DISPOSABLE_ID,
++            'expected_project_uuid': TEST_PROJ_UUID,
++            'expected_entrypoint_path': str(entry_p),
++            'expected_entrypoint_sha256': entry_sha,
++            'expected_package_manifest_sha256': CAND_HASH,
++        }
++        for case_name, mutate, err_code in (
++            ('missing_sidecar', lambda d: d.pop('sidecar_id', None), 'WATCHER_SIDECAR_ID_MISMATCH'),
++            ('wrong_sidecar', lambda d: d.__setitem__('sidecar_id', 'ab7-slot-once'), 'WATCHER_SIDECAR_ID_MISMATCH'),
++            ('wrong_project_uuid', lambda d: d.__setitem__('project_uuid', '99999999-3333-4444-8555-666666666666'), 'WATCHER_PROJECT_UUID_MISMATCH'),
++            ('wrong_entry_path', lambda d: d.__setitem__('entrypoint_path', str(PKG_DIR / 'other.py')), 'WATCHER_ENTRYPOINT_PATH_MISMATCH'),
++            ('wrong_entry_hash', lambda d: d.__setitem__('entrypoint_sha256', '0' * 64), 'WATCHER_ENTRYPOINT_HASH_MISMATCH'),
++        ):
++            with tempfile.TemporaryDirectory() as tmp:
++                t = Path(tmp).resolve()
++                dfx = dph.prepare_disposable_fixture_root(t / 'disp_root')
++                s = t / f's11_{case_name}'
++                created = dph.prepare_disposable_ready_session(
++                    session_dir=s, fixture_root=dfx['fixture_root'],
++                    candidate_sha256=CAND_HASH, expected_sidecar_id=DISPOSABLE_ID,
++                    expected_project_uuid=TEST_PROJ_UUID, now=T0,
++                )
++                pins = dict(base_pins, expected_workspace=str(dfx['workspace']))
++
++                def write_bad_ready(*, session_dir, armed_path):
++                    payload = {
++                        'status': 'READY_NO_DISPATCH', 'persistent_ready': True, 'lease_held': True,
++                        'disposable_mode': 'DISPOSABLE_SIDECAR_READY_ONLY',
++                        'role': 'watcher', 'role_id': created['manifest']['watcher_role_id'],
++                        'sidecar_id': DISPOSABLE_ID, 'project_uuid': TEST_PROJ_UUID,
++                        'workspace_path': str(dfx['workspace']),
++                        'session_id': created['manifest']['session_id'],
++                        'authority_db_uuid': created['manifest']['authority_db_uuid'],
++                        'handshake_nonce': created['contract']['handshake_nonce'],
++                        'pid': os.getpid() + 5000, 'creation_time_100ns': 123456,
++                        'executable_path': sys.executable,
++                        'entrypoint_path': str(entry_p), 'entrypoint_sha256': entry_sha,
++                        'package_manifest_sha256': CAND_HASH,
++                        'lease_id': '1' * 32, 'real_adapter_enabled': False,
++                        'live_authorization': 'DISABLED', 'github_requests': 0, 'ai_dispatch': 0,
++                    }
++                    mutate(payload)
++                    (session_dir / 'watcher.ready.json').write_bytes(canonical(payload))
++
++                coord = ewa.ExternalWatcherCoordinator(
++                    legacy_root=dfx['fixture_root'], candidate_sha256=CAND_HASH,
++                    quiescence_checker=_quiescent_ok, expected_hashes=dfx['fixture_hashes'],
++                    expected_halt_sha256=dfx['fixture_halt_sha256'], expected_permit_sha256=dfx['fixture_permit_sha256'],
++                    clock=lambda: T0, expected_watcher_executable=sys.executable,
++                    disposable_identity_pins=pins,
++                )
++                with self.assertRaisesRegex(Invalid, err_code):
++                    coord.run_handshake(session_dir=s, hold_seconds=3.0, session_timeout_seconds=8.0, on_handoff_armed=write_bad_ready)
++                self.assertFalse((s / 'watcher.stop').exists(), f'STOP written on {case_name}')
++
++    # ------------------------------------------------------------------
++    # 12. DISP-E01: Old external_watcher_entrypoint rejected before STOP + quiescence verified
++    # ------------------------------------------------------------------
++    def test_12_disp_e01_old_watcher_rejected_with_quiescence(self):
++        import threading, time
++        with tempfile.TemporaryDirectory() as tmp:
++            t = Path(tmp).resolve()
++            fx = dph.prepare_disposable_fixture_root(t / 'root')
++            pdir = t / 'projects'
++            _write_mock_project_meta(pdir, fx['workspace'], sidecar_id='ab7-slot-once')
++            env, canary = _make_disposable_env(t)
++            entry_sha = hashlib.sha256((PKG_DIR / 'disposable_watcher_entrypoint.py').read_bytes()).hexdigest()
++            s = t / 'session'
++            created = dph.prepare_disposable_ready_session(
++                session_dir=s, fixture_root=fx['fixture_root'],
++                candidate_sha256=CAND_HASH, expected_sidecar_id=DISPOSABLE_ID, now=T0,
++            )
++            procs = []
++            done = threading.Event()
++
++            def launch():
++                dl = time.monotonic() + 10
++                while not done.is_set() and time.monotonic() < dl:
++                    if (s / 'handoff.armed.json').is_file() and (s / 'handoff.armed.json').stat().st_size:
++                        procs.append(_spawn_external_watcher(s, {'project_dir': pdir, 'watcher_env': env}, hold_seconds=8.0))
++                        return
++                    time.sleep(0.025)
++
++            th = threading.Thread(target=launch)
++            th.start()
++            try:
++                with patch.object(dph, 'verify_package_manifest_integrity', return_value=CAND_HASH), \
++                     patch.object(ewa, 'verify_package_manifest_integrity', return_value=CAND_HASH), \
++                     patch.object(dph, 'default_windows_quiescence_check', _quiescent_ok), \
++                     patch.object(dph, 'utc_text', lambda: T0):
++                    with self.assertRaisesRegex(Invalid, 'WATCHER_DISPOSABLE_MODE_MISMATCH'):
++                        dph.run_disposable_platform_handshake(
++                            fixture_root=fx['fixture_root'], session_dir=s,
++                            expected_package_manifest_sha256=CAND_HASH,
++                            expected_fixture_hashes=fx['fixture_hashes'],
++                            expected_fixture_halt_sha256=fx['fixture_halt_sha256'],
++                            expected_fixture_permit_sha256=fx['fixture_permit_sha256'],
++                            expected_sidecar_id=DISPOSABLE_ID,
++                            expected_watcher_executable=sys.executable,
++                            expected_entrypoint_sha256=entry_sha,
++                            hold_seconds=8.0, session_timeout_seconds=18.0,
++                        )
++            finally:
++                done.set()
++                th.join()
++                for p in procs:
++                    _close_proc(p)
++
++            self.assertEqual(len(procs), 1)
++            self.assertFalse((s / 'watcher.stop').exists())
++            self.assertTrue((s / 'handoff.revoked.json').is_file())
++            self.assertEqual(created['store'].snapshot()['status'], 'HALT_RECONCILE_REQUIRED')
++            self.assertEqual(ewa._probe_lock_state(fx['workspace'] / LOCKS[1]), 'FREE')
++            self.assertFalse(canary.exists())
++
++    # ------------------------------------------------------------------
++    # 13. DISP-E01: EXIT receipt identity mismatch rejected
++    # ------------------------------------------------------------------
++    def test_13_disp_e01_exit_identity_mismatch_rejected(self):
++        entry_p = (PKG_DIR / 'disposable_watcher_entrypoint.py').resolve()
++        entry_sha = hashlib.sha256(entry_p.read_bytes()).hexdigest()
++        pins = {
++            'mode': 'DISPOSABLE_SIDECAR_READY_ONLY',
++            'expected_sidecar_id': DISPOSABLE_ID,
++            'expected_project_uuid': TEST_PROJ_UUID,
++            'expected_entrypoint_path': str(entry_p),
++            'expected_entrypoint_sha256': entry_sha,
++            'expected_package_manifest_sha256': CAND_HASH,
++            'expected_workspace': 'C:/tmp/ws',
++        }
++        ready = {
++            'disposable_mode': 'DISPOSABLE_SIDECAR_READY_ONLY',
++            'sidecar_id': DISPOSABLE_ID, 'project_uuid': TEST_PROJ_UUID,
++            'entrypoint_path': str(entry_p), 'entrypoint_sha256': entry_sha,
++            'package_manifest_sha256': CAND_HASH, 'workspace_path': 'C:/tmp/ws',
++            'pid': 1234, 'creation_time_100ns': 5678, 'lease_id': '1' * 32,
++        }
++        exit_bad = dict(
++            ready,
++            status='EXTERNAL_WATCHER_EXITED', role='watcher', role_id='r1',
++            session_id='s1', authority_db_uuid='d1', handshake_nonce='n' * 32,
++            lease_released=True, real_adapter_enabled=False, live_authorization='DISABLED',
++            github_requests=0, ai_dispatch=0, exit_reason='STOP_FILE_CONSUMED',
++            stop_file_sha256='a' * 64, sidecar_id='tampered-sidecar',
++        )
++        manifest = {'watcher_role_id': 'r1', 'session_id': 's1', 'authority_db_uuid': 'd1'}
++        contract = {'handshake_nonce': 'n' * 32}
++        with self.assertRaisesRegex(Invalid, 'WATCHER_EXIT_IDENTITY_MISMATCH:sidecar_id'):
++            ewa.ExternalWatcherCoordinator._verify_exit_receipt(
++                exit_bad, manifest=manifest, contract=contract, ready_payload=ready,
++                expected_stop_sha256='a' * 64, disposable_pins=pins,
++            )
++
++    # ------------------------------------------------------------------
++    # 14. Task B: Wrong Project UUID, Session Path Escape & Manifest Workspace Mismatch
++    # ------------------------------------------------------------------
++    def test_14_task_b_project_uuid_session_escape_and_manifest_workspace(self):
++        with tempfile.TemporaryDirectory() as tmp:
++            t = Path(tmp).resolve()
++            dfx = dph.prepare_disposable_fixture_root(t / 'disp_root')
++            pdir = t / 'projects'
++            _write_mock_project_meta(pdir, dfx['workspace'], project_id=TEST_PROJ_UUID, sidecar_id=DISPOSABLE_ID)
++            env, _ = _make_disposable_env(t, project_id=TEST_PROJ_UUID)
++
++            # Wrong expected_project_uuid rejected
++            with self.assertRaisesRegex(Invalid, 'WRONG_DISPOSABLE_PROJECT_UUID'):
++                dwe.verify_disposable_sidecar_context(
++                    dfx['workspace'], pdir, expected_sidecar_id=DISPOSABLE_ID,
++                    expected_project_uuid='99999999-3333-4444-8555-666666666666',
++                    env=env, which=lambda _: 'agentapi',
++                )
++
++            # Session dir outside approved_session_root rejected
++            approved_root = t / 'approved_sessions'
++            approved_root.mkdir()
++            with self.assertRaisesRegex(Invalid, 'SESSION_DIR_OUTSIDE_APPROVED_ROOT'):
++                dph.prepare_disposable_ready_session(
++                    session_dir=t / 'escaped_session', fixture_root=dfx['fixture_root'],
++                    candidate_sha256=CAND_HASH, expected_sidecar_id=DISPOSABLE_ID,
++                    approved_session_root=approved_root, now=T0,
++                )
++
++            # Manifest pointing to another workspace rejected by Coordinator
++            dfx2 = dph.prepare_disposable_fixture_root(t / 'disp_root_2')
++            s_other = approved_root / 's_other'
++            dph.prepare_disposable_ready_session(
++                session_dir=s_other, fixture_root=dfx2['fixture_root'],
++                candidate_sha256=CAND_HASH, expected_sidecar_id=DISPOSABLE_ID,
++                approved_session_root=approved_root, now=T0,
++            )
++            coord = ewa.ExternalWatcherCoordinator(
++                legacy_root=dfx['fixture_root'], candidate_sha256=CAND_HASH,
++                quiescence_checker=_quiescent_ok, expected_hashes=dfx['fixture_hashes'],
++                expected_halt_sha256=dfx['fixture_halt_sha256'], expected_permit_sha256=dfx['fixture_permit_sha256'],
++                clock=lambda: T0,
++            )
++            with self.assertRaisesRegex(Invalid, 'MANIFEST_WORKSPACE_MISMATCH'):
++                coord.run_handshake(session_dir=s_other, hold_seconds=3.0, session_timeout_seconds=8.0)
++
++    # ------------------------------------------------------------------
++    # 15. Task C & D: Positive Disposable Operational Wrapper Fixture + Platform Launcher Gate
++    # ------------------------------------------------------------------
++    def test_15_positive_disposable_operational_wrapper_and_launcher_gate(self):
++        import threading, time
++        with tempfile.TemporaryDirectory() as tmp:
++            t = Path(tmp).resolve()
++            fx = dph.prepare_disposable_fixture_root(t / 'root')
++            approved_root = t / 'approved_sessions'
++            approved_root.mkdir()
++            pdir = t / 'projects'
++            _write_mock_project_meta(pdir, fx['workspace'], project_id=TEST_PROJ_UUID, sidecar_id=DISPOSABLE_ID)
++            env, canary = _make_disposable_env(t, project_id=TEST_PROJ_UUID)
++            entry_p = (PKG_DIR / 'disposable_watcher_entrypoint.py').resolve()
++            entry_sha = hashlib.sha256(entry_p.read_bytes()).hexdigest()
++
++            s = approved_root / 'disp_pos'
++            dph.prepare_disposable_ready_session(
++                session_dir=s, fixture_root=fx['fixture_root'],
++                candidate_sha256=CAND_HASH, expected_sidecar_id=DISPOSABLE_ID,
++                expected_project_uuid=TEST_PROJ_UUID, approved_session_root=approved_root, now=T0,
++            )
++            procs = []
++            done = threading.Event()
++
++            def launch_disp():
++                dl = time.monotonic() + 10
++                while not done.is_set() and time.monotonic() < dl:
++                    if (s / 'handoff.armed.json').is_file() and (s / 'handoff.armed.json').stat().st_size:
++                        procs.append(subprocess.Popen(
++                            [
++                                sys.executable, '-B', str(entry_p),
++                                '--session-dir', str(s),
++                                '--project-dir', str(pdir),
++                                '--expected-sidecar-id', DISPOSABLE_ID,
++                                '--expected-project-uuid', TEST_PROJ_UUID,
++                                '--hold-seconds', '8.00',
++                            ],
++                            cwd=str(PKG_DIR), env=env,
++                            stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
++                        ))
++                        return
++                    time.sleep(0.025)
++
++            th = threading.Thread(target=launch_disp)
++            th.start()
++            pkg_sums = PKG_DIR / 'SHA256SUMS.txt'
++            cur_pkg_sha = hashlib.sha256(pkg_sums.read_bytes()).hexdigest() if pkg_sums.is_file() else CAND_HASH
++            try:
++                # Re-prepare with cur_pkg_sha so watcher & controller agree on package hash
++                import shutil
++                shutil.rmtree(s)
++                dph.prepare_disposable_ready_session(
++                    session_dir=s, fixture_root=fx['fixture_root'],
++                    candidate_sha256=cur_pkg_sha, expected_sidecar_id=DISPOSABLE_ID,
++                    expected_project_uuid=TEST_PROJ_UUID, approved_session_root=approved_root, now=T0,
++                )
++                with patch.object(dph, 'verify_package_manifest_integrity', return_value=cur_pkg_sha), \
++                     patch.object(ewa, 'verify_package_manifest_integrity', return_value=cur_pkg_sha), \
++                     patch.object(dph, 'default_windows_quiescence_check', _quiescent_ok):
++                    res = dph.run_disposable_platform_handshake(
++                        fixture_root=fx['fixture_root'], session_dir=s,
++                        expected_package_manifest_sha256=cur_pkg_sha,
++                        expected_fixture_hashes=fx['fixture_hashes'],
++                        expected_fixture_halt_sha256=fx['fixture_halt_sha256'],
++                        expected_fixture_permit_sha256=fx['fixture_permit_sha256'],
++                        expected_sidecar_id=DISPOSABLE_ID,
++                        expected_project_uuid=TEST_PROJ_UUID,
++                        approved_session_root=approved_root,
++                        expected_watcher_executable=sys.executable,
++                        expected_entrypoint_sha256=entry_sha,
++                        require_verified_platform_launcher=False,
++                        hold_seconds=8.0, session_timeout_seconds=20.0,
++                    )
++            finally:
++                done.set()
++                th.join()
++                for p in procs:
++                    _close_proc(p)
++
++            self.assertEqual(res['status'], 'EXTERNAL_READY_HANDSHAKE_COMPLETE_CLOSED')
++            self.assertEqual(res['disposable_sidecar_id'], DISPOSABLE_ID)
++            self.assertEqual(res['disposable_project_uuid'], TEST_PROJ_UUID)
++            self.assertEqual(res['disposable_entrypoint_sha256'], entry_sha)
++            self.assertEqual(res['platform_handshake_status'], 'PENDING_PLATFORM_HANDSHAKE')
++            self.assertFalse(canary.exists())
++            if os.name == 'nt':
++                lev = res['observed_verified_identity']['launcher_evidence']
++                self.assertTrue(lev['os_executable_verified'])
++                self.assertTrue(lev['script_identity_verified'])
++                self.assertFalse(lev['platform_launcher_verified'])
++
++    # ------------------------------------------------------------------
++    # 16. Disposable V1 baseline preserved unmodified
++    # ------------------------------------------------------------------
++    def test_16_disposable_v1_baseline_preserved(self):
++        v1_dir = Path(r'D:\AI-SYSTEM\AB84D_B42_DISPOSABLE_PLATFORM_V1')
++        if v1_dir.is_dir() and (v1_dir / 'SHA256SUMS.txt').is_file():
++            self.assertEqual(
++                owner_review.package_hash(v1_dir),
++                '37193b844b08a89ec1b71ddd60bbfc8da72aa0bf3f8383a08b25b041df9163f3',
++            )
++
+ 
+ if __name__ == '__main__':
+     unittest.main()
+--- a/DISPOSABLE_SIDECAR_RUNBOOK_V1.md
++++ b/DISPOSABLE_SIDECAR_RUNBOOK_V1.md
+@@ -1,6 +1,10 @@
+-# DISPOSABLE SIDECAR RUNBOOK V1 — READY-ONLY PLATFORM TRIAL (CHƯA ÁP DỤNG)
++# DISPOSABLE SIDECAR RUNBOOK V1_R01 — READY-ONLY PLATFORM TRIAL (DISP-E01 CORRECTED, CHƯA ÁP DỤNG)
+ 
+ > **Trạng thái:** Chỉ là tài liệu chuẩn bị (`PASS_ISOLATED` offline). **KHÔNG** tự tạo/sửa Sidecar thật, **KHÔNG** chạy trên legacy workspace `D:\AI-SYSTEM\AI_AGENT_BRIDGE_AB1_1A`, **KHÔNG** sửa `ab7-slot-once`, `LIVE_AUTHORIZATION=DISABLED`, `PENDING_PLATFORM_HANDSHAKE`.
++
++## Error Registry — DISP-E01 (Khắc phục trong R01)
++- **`DISP-E01`:** Trên V1, `run_disposable_platform_handshake()` không truyền disposable identity pins vào `ExternalWatcherCoordinator`, khiến `external_watcher_entrypoint.py` cũ (với `ab7-slot-once` metadata, thiếu `sidecar_id`/`entrypoint_sha256`) vẫn được chấp nhận và ghi `watcher.stop`.
++- **Khắc phục R01:** Trước khi gán `verified_identity` hoặc ghi normal/cleanup STOP, Controller ép kiểm tra toàn diện `disposable_mode`, `sidecar_id`, `project_uuid`, `entrypoint_path`, `entrypoint_sha256`, `package_manifest_sha256`, `workspace_path`, cộng read-only Windows launcher inspection (`verify_windows_disposable_launcher`) và EXIT receipt identity matching. Kết quả chỉ báo cáo bằng chứng thực sự quan sát được, không gán lại input `expected_*`. Bổ sung kiểm tra `approved_session_root` và `expected_project_uuid` độc lập.
+ 
+ ---
+ 

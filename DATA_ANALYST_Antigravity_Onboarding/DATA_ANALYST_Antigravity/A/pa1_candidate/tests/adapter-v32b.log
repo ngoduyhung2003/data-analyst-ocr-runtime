@@ -1,0 +1,7 @@
+PASS P4 actual adapter path, 192 rows, 952 original candles, budget and second execution
+PASS EOD flag absent: no network
+PASS legacy baseline discrepancy: no network
+PASS legacy entry points disabled: no network
+PASS modified task cannot resume
+PASS baseline tamper blocks resume before network
+PASS count 6/6; synthetic fixture, no real SSI/Sheets

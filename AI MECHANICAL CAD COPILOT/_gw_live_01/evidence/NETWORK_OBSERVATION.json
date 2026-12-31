@@ -1,0 +1,57 @@
+[
+  {
+    "target": "ollama",
+    "ok": true,
+    "snap": {
+      "phase": "during_inference",
+      "utc": "2026-12-04T13:59:07.573810+00:00",
+      "ok": true,
+      "error": null,
+      "tree_pids": [
+        5556,
+        28332
+      ],
+      "violations": [],
+      "socket_count_total": 445,
+      "socket_count_tree": 2
+    }
+  },
+  {
+    "target": "gateway",
+    "ok": false,
+    "sockets": [
+      {
+        "LocalAddress": "0.0.0.0",
+        "LocalPort": 59136,
+        "RemoteAddress": "0.0.0.0",
+        "RemotePort": 0,
+        "State": 100,
+        "OwningProcess": 21024
+      },
+      {
+        "LocalAddress": "127.0.0.1",
+        "LocalPort": 59136,
+        "RemoteAddress": "127.0.0.1",
+        "RemotePort": 11434,
+        "State": 5,
+        "OwningProcess": 21024
+      },
+      {
+        "LocalAddress": "127.0.0.1",
+        "LocalPort": 8791,
+        "RemoteAddress": "127.0.0.1",
+        "RemotePort": 59135,
+        "State": 5,
+        "OwningProcess": 21024
+      },
+      {
+        "LocalAddress": "127.0.0.1",
+        "LocalPort": 8791,
+        "RemoteAddress": "0.0.0.0",
+        "RemotePort": 0,
+        "State": 2,
+        "OwningProcess": 21024
+      }
+    ]
+  }
+]

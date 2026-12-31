@@ -1,0 +1,27 @@
+--- R08
++++ R14
+@@ -580,6 +580,24 @@
+         scope_val, scope_status, scope_reason = None, "NEEDS_REVIEW", "CONFLICTING_SCOPE"
+     else:
+         scope_val, scope_status, scope_reason = None, "NEEDS_REVIEW", "MISSING_SCOPE"
++
++    # R14: standalone currency declaration between statement title and table body.
++    # Never infer unit from amounts, cover, notes, or a low-confidence token.
++    if not unit_hits and stmt_type and scope_val:
++        title_y = min(h["line_y"] for h in stmt_hits)
++        body_y = min((min(t["y"] for t in ln) for ln in lines
++                      if any(re.search(r"\d[.,]\d{3}[.,]\d{3}", t["text"]) for t in ln)), default=0)
++        candidates = []
++        for ln in lines:
++            if len(ln) != 1:
++                continue
++            t = ln[0]
++            if title_y < t["y"] < body_y and t["conf"] >= min_conf and fold(t["text"]).strip() in ("vnd", "usd", "eur", "gbp", "jpy", "sgd"):
++                candidates.append(t)
++        if len(candidates) == 1:
++            t = candidates[0]
++            is_vnd = fold(t["text"]).strip() == "vnd"
++            unit_hits.append(dict(unit_code="VND" if is_vnd else "NON_VND", unit_multiplier=1 if is_vnd else None, text=t["text"], line_y=t["y"], page=page, token_ids=[t["id"]]))
+ 
+     # Resolve unit fail-closed
+     unit_codes = sorted({h["unit_code"] for h in unit_hits})

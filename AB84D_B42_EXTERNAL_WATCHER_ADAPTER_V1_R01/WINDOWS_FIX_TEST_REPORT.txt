@@ -1,0 +1,12 @@
+test_corruption (test_guard.GuardTests.test_corruption) ... ok
+test_corrupt_ledger (test_integration.IntegrationTests.test_corrupt_ledger) ... ok
+test_authority_corruption (test_local_authorization.AuthorizationTests.test_authority_corruption) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.014s
+
+OK
+----------------------------------------------------------------------
+Ran 312 tests in 6.214s
+
+OK

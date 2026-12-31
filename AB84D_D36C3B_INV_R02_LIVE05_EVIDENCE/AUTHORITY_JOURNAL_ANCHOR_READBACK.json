@@ -1,0 +1,244 @@
+{
+  "authority_db": {
+    "meta": [
+      {
+        "id": 1,
+        "record": {
+          "active_reservation": {
+            "issue": 19,
+            "kind": "DISPATCH",
+            "nonce": "<REDACTED_NONCE_A>",
+            "step": "A",
+            "task_id": "AB7-AB84D-LIVE-D4A8E9F0DDE7C76A-A"
+          },
+          "candidate_sha256": "6c8c90e66db8a37a1a707739f688c2f314c2e2636a5a29236c7d97a471542bc5",
+          "clock": "2026-12-21T11:55:32Z",
+          "controller_role_id": "8bf1b518-8d10-4bd9-9834-a9277c1abac8",
+          "db_uuid": "8113b1fe-91c7-4ff6-a16f-b875ab92fbe4",
+          "halt_reason": "WATCHER_OPERATIONAL_FAIL_CLOSED",
+          "history": [
+            {
+              "at": "2026-12-21T11:55:16Z",
+              "from": "NEW",
+              "role": "controller",
+              "step": "A",
+              "to": "ISSUE_RESERVED"
+            },
+            {
+              "at": "2026-12-21T11:55:18Z",
+              "from": "ISSUE_RESERVED",
+              "role": "controller",
+              "step": "A",
+              "to": "ISSUE_CONFIRMED"
+            },
+            {
+              "at": "2026-12-21T11:55:18Z",
+              "from": "ISSUE_CONFIRMED",
+              "role": "controller",
+              "step": "A",
+              "to": "DISPATCH_ARMED"
+            },
+            {
+              "at": "2026-12-21T11:55:18Z",
+              "from": "DISPATCH_ARMED",
+              "role": "watcher",
+              "step": "A",
+              "to": "DISPATCH_RESERVED"
+            }
+          ],
+          "journal_path": "D:\\AI-SYSTEM\\AB84D_B42C_READY_FIXTURE_01\\sessions\\live_inv_r02_05\\journal.db",
+          "leases": {
+            "controller": {
+              "active": false,
+              "lease_id": "836c9d2b-4fba-4fba-88e4-3567c6af43d3",
+              "pid": 11680,
+              "role_id": "8bf1b518-8d10-4bd9-9834-a9277c1abac8"
+            },
+            "watcher": {
+              "active": false,
+              "lease_id": "77db8c18-ebc6-491f-8579-9b0e90197c5c",
+              "pid": 30664,
+              "role_id": "15e8ece2-f99d-4095-8aae-ef447d45d829"
+            }
+          },
+          "permit": {
+            "authority_db_uuid": "8113b1fe-91c7-4ff6-a16f-b875ab92fbe4",
+            "candidate_sha256": "6c8c90e66db8a37a1a707739f688c2f314c2e2636a5a29236c7d97a471542bc5",
+            "ceilings": {
+              "max_comment_post": 2,
+              "max_dispatch": 2,
+              "max_duration_seconds": 7200,
+              "max_echo": 2,
+              "max_get": 32,
+              "max_issue_post": 2,
+              "max_uncertain_retry": 0
+            },
+            "confirmed_at": "2026-12-21T11:55:14Z",
+            "consent_proof_sha256": "7881c9c74199073de32cab7edc8d10e9b227cdf5523bb75ce6118624453b4d44",
+            "controller_role_id": "8bf1b518-8d10-4bd9-9834-a9277c1abac8",
+            "expires_at": "2026-12-21T12:03:53Z",
+            "issued_at": "2026-12-21T11:55:07Z",
+            "live_authorized": true,
+            "mode": "LIVE_BOUNDED",
+            "permit_id": "PRM-LIVE05INVR0201",
+            "plan_sha256": "055b9c9b67b344a79a932a6c1c0dc06a8bb66bac97f73028021dcf3bbc1efaa3",
+            "repository": "ngoduyhung2003/ai-agent-bridge-queue",
+            "repository_id": 1476547815,
+            "session_id": "4c4d43dd-ebac-4647-8b43-38614d64fb6e",
+            "watcher_role_id": "15e8ece2-f99d-4095-8aae-ef447d45d829"
+          },
+          "plan_sha256": "055b9c9b67b344a79a932a6c1c0dc06a8bb66bac97f73028021dcf3bbc1efaa3",
+          "session_id": "4c4d43dd-ebac-4647-8b43-38614d64fb6e",
+          "status": "HALT_RECONCILE_REQUIRED",
+          "steps": [
+            {
+              "issue": 19,
+              "issue_created_at": "2026-12-21T11:55:16Z",
+              "issue_id": 7155373302,
+              "nonce": "<REDACTED_NONCE_A>",
+              "phase": "DISPATCH_RESERVED",
+              "step": "A",
+              "task_id": "AB7-AB84D-LIVE-D4A8E9F0DDE7C76A-A"
+            },
+            {
+              "nonce": "<REDACTED_NONCE_B>",
+              "phase": "NEW",
+              "step": "B",
+              "task_id": "AB7-AB84D-LIVE-D4A8E9F0DDE7C76A-B"
+            }
+          ],
+          "used_journal_seqs": [
+            3,
+            4
+          ],
+          "watcher_role_id": "15e8ece2-f99d-4095-8aae-ef447d45d829",
+          "workspace_path": "D:\\AI-SYSTEM\\AB84D_B42C_READY_FIXTURE_01\\AI_AGENT_BRIDGE_AB1_1A"
+        }
+      }
+    ],
+    "ready_admissions": [
+      {
+        "role": "controller",
+        "attempt_id": "a28f4fff-5c91-49c9-8feb-d7e2f9d76aae",
+        "pid": 11680,
+        "lease_id": "836c9d2b-4fba-4fba-88e4-3567c6af43d3",
+        "nonce": "1685c9bd27732b8d6cc4c4dd096a34f4",
+        "admitted_at": "2026-12-21T11:54:58Z"
+      },
+      {
+        "role": "watcher",
+        "attempt_id": "1a60b42f-a2b0-4675-95b7-059b31a091f4",
+        "pid": 30664,
+        "lease_id": "77db8c18-ebc6-491f-8579-9b0e90197c5c",
+        "nonce": "<REDACTED_READY_NONCE>",
+        "admitted_at": "2026-12-21T11:55:06Z"
+      }
+    ]
+  },
+  "journal_db": {
+    "attempts": [
+      {
+        "seq": 1,
+        "key": "U:1:REPO",
+        "bucket": "GET",
+        "request_hash": "028b378af1552d759b34bada13dbc52f8842baf71dc216541154065561b98a8c",
+        "state": "CONFIRMED",
+        "response_hash": "9a67a01a57974a63ca9cc3b2777f9c9dd97540e129dcbb8829436ca316a4c8ec"
+      },
+      {
+        "seq": 2,
+        "key": "U:2:INVENTORY",
+        "bucket": "GET",
+        "request_hash": "1769a63be9b16a97782b73ebba7ce305b857f716aca30b05c430864ea76b3603",
+        "state": "CONFIRMED",
+        "response_hash": "153d111d57f9196dcab85c60277d307e45a16d7fcba5ad30c42f551c28ed7171"
+      },
+      {
+        "seq": 3,
+        "key": "U:3:CREATE",
+        "bucket": "ISSUE_POST",
+        "request_hash": "6443baa07ef9aa5a73a2db12c40ae6a708eb359eb7ea193da98057851f15bd26",
+        "state": "CONFIRMED",
+        "response_hash": "48065f050b27bea9747028a1bb4360f3ebf4dce973e067687300136806116a9a"
+      },
+      {
+        "seq": 4,
+        "key": "U:4:ISSUE",
+        "bucket": "GET",
+        "request_hash": "2b374b26d4edb72736a0036f2f78d3c7f2dac5614eee70cd33c905be2a80b380",
+        "state": "CONFIRMED",
+        "response_hash": "71afc5e4e27b6d182cfd00fa14a3ad351cac2600464069bf1d2e12228aa7203b"
+      },
+      {
+        "seq": 5,
+        "key": "U:5:COMMENTS",
+        "bucket": "GET",
+        "request_hash": "9ddf4a02b68de48bbbb5f86033742a6aca8fdef03db062e6665f354f892bd9c6",
+        "state": "CONFIRMED",
+        "response_hash": "2a8f45cae8cb4a2c1cc18c7229552e5c21153a498009a8950bed47b47ab1365f"
+      }
+    ],
+    "meta": [
+      {
+        "plan": "055b9c9b67b344a79a932a6c1c0dc06a8bb66bac97f73028021dcf3bbc1efaa3",
+        "expiry": "2026-12-21T12:03:53Z",
+        "halted": 0,
+        "clock": "2026-12-21T11:55:18Z"
+      }
+    ],
+    "operational_wire_claims": [
+      {
+        "seq": 1
+      },
+      {
+        "seq": 2
+      },
+      {
+        "seq": 3
+      },
+      {
+        "seq": 4
+      },
+      {
+        "seq": 5
+      }
+    ]
+  },
+  "anchor_db": {
+    "consent_issuances": [
+      {
+        "seal_id": "fc125f7cf0139952b9fa1325074e7ef947dad62e154db22c9dc710919968e9e7",
+        "issuance_origin": "OWNER_FOREGROUND_CONSOLE",
+        "permit_id": "PRM-LIVE05INVR0201",
+        "permit_digest": "961df7fd316f21f213d5185382e2746c9687cb5e3355ad14117dcf5a06d36755",
+        "session_id": "4c4d43dd-ebac-4647-8b43-38614d64fb6e",
+        "authority_db_uuid": "8113b1fe-91c7-4ff6-a16f-b875ab92fbe4",
+        "plan_sha256": "055b9c9b67b344a79a932a6c1c0dc06a8bb66bac97f73028021dcf3bbc1efaa3",
+        "candidate_sha256": "6c8c90e66db8a37a1a707739f688c2f314c2e2636a5a29236c7d97a471542bc5",
+        "controller_role_id": "8bf1b518-8d10-4bd9-9834-a9277c1abac8",
+        "watcher_role_id": "15e8ece2-f99d-4095-8aae-ef447d45d829",
+        "owner_account_id": "Asus-FPT",
+        "console_session_id": 37,
+        "expires_at": "2026-12-21T12:03:53Z",
+        "ceilings_sha256": "4281600658b62cfe45a5261b8200c1e9b2f87d70130f778d0448edad38cfbd92",
+        "platform_evidence_sha256": "d30b3cda1e3c3aa6e73b7221e3bbd337d716246debb668eba0825d5b7c04c883",
+        "cutover_evidence_sha256": "0ece4e791c9c287f178483dd6e8aa64e17b39e76cb277c70a79e2d86225823cd",
+        "watcher_lease_evidence_sha256": "32355a4220f3e59143205c538a42bd6b26ecbf40c8693f8e459df4c08b21334d",
+        "issued_at": "2026-12-21T11:55:07Z",
+        "confirmed_at": "2026-12-21T11:55:14Z"
+      }
+    ],
+    "permits": [
+      {
+        "permit_id": "PRM-LIVE05INVR0201",
+        "db_uuid": "8113b1fe-91c7-4ff6-a16f-b875ab92fbe4",
+        "session_id": "4c4d43dd-ebac-4647-8b43-38614d64fb6e",
+        "plan_sha256": "055b9c9b67b344a79a932a6c1c0dc06a8bb66bac97f73028021dcf3bbc1efaa3",
+        "candidate_sha256": "6c8c90e66db8a37a1a707739f688c2f314c2e2636a5a29236c7d97a471542bc5",
+        "status": "HALT_RECONCILE_REQUIRED",
+        "clock": "2026-12-21T11:55:32Z",
+        "seq": 23
+      }
+    ]
+  }
+}

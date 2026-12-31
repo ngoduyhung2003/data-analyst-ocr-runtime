@@ -1,0 +1,132 @@
+=== B4.2b-R02 EXTERNAL WATCHER ADAPTER SUITE (21 TESTS) ===
+COMMAND: python -B -X dev -m unittest test_external_watcher_adapter -v
+EXIT_CODE: 0 | ELAPSED_SECONDS: 26.157
+
+test_01_external_watcher_handshake_happy_path (test_external_watcher_adapter.TestExternalWatcherAdapter.test_01_external_watcher_handshake_happy_path) ... ok
+test_02_duplicate_watcher_rejected (test_external_watcher_adapter.TestExternalWatcherAdapter.test_02_duplicate_watcher_rejected) ... ok
+test_03_wrong_session_nonce_or_pid_identity_rejected (test_external_watcher_adapter.TestExternalWatcherAdapter.test_03_wrong_session_nonce_or_pid_identity_rejected) ... ok
+test_04_stale_ready_receipt_rejected_single_use (test_external_watcher_adapter.TestExternalWatcherAdapter.test_04_stale_ready_receipt_rejected_single_use) ... ok
+test_05_late_launch_after_timeout_rejected (test_external_watcher_adapter.TestExternalWatcherAdapter.test_05_late_launch_after_timeout_rejected) ... ok
+test_06_natural_exit_before_stop_rejected (test_external_watcher_adapter.TestExternalWatcherAdapter.test_06_natural_exit_before_stop_rejected) ... ok
+test_07_watcher_crash_rejected (test_external_watcher_adapter.TestExternalWatcherAdapter.test_07_watcher_crash_rejected) ... ok
+test_08_cleanup_uncertainty_blocks_uncertain_no_retry (test_external_watcher_adapter.TestExternalWatcherAdapter.test_08_cleanup_uncertainty_blocks_uncertain_no_retry) ... ok
+test_09_terminal_session_replay_rejected (test_external_watcher_adapter.TestExternalWatcherAdapter.test_09_terminal_session_replay_rejected) ... ok
+test_10_r02_r03_integrity_and_static_safety_boundaries (test_external_watcher_adapter.TestExternalWatcherAdapter.test_10_r02_r03_integrity_and_static_safety_boundaries) ... ok
+test_11_adp_e01_barrier_after_admission_revocation_race (test_external_watcher_adapter.TestExternalWatcherAdapter.test_11_adp_e01_barrier_after_admission_revocation_race) ... ok
+test_12_adp_e02_barrier_before_ready_blocks_uncertain (test_external_watcher_adapter.TestExternalWatcherAdapter.test_12_adp_e02_barrier_before_ready_blocks_uncertain) ... ok
+test_13_adp_e02_invalid_ready_with_busy_watch_lock_blocks_uncertain (test_external_watcher_adapter.TestExternalWatcherAdapter.test_13_adp_e02_invalid_ready_with_busy_watch_lock_blocks_uncertain) ... ok
+test_14_hardening_contract_hold_bound_and_operational_requirements (test_external_watcher_adapter.TestExternalWatcherAdapter.test_14_hardening_contract_hold_bound_and_operational_requirements) ... ok
+test_15_hardening_executable_mismatch_rejected (test_external_watcher_adapter.TestExternalWatcherAdapter.test_15_hardening_executable_mismatch_rejected) ... ok
+test_16_adapter_v1_baseline_preserved_unmodified (test_external_watcher_adapter.TestExternalWatcherAdapter.test_16_adapter_v1_baseline_preserved_unmodified) ... ok
+test_17_adp_e03_os_query_failure_no_stop_written (test_external_watcher_adapter.TestExternalWatcherAdapter.test_17_adp_e03_os_query_failure_no_stop_written) ... ok
+test_18_adp_e03_pid_reuse_creation_and_exe_mismatch_no_stop (test_external_watcher_adapter.TestExternalWatcherAdapter.test_18_adp_e03_pid_reuse_creation_and_exe_mismatch_no_stop) ... ok
+test_19_adp_e03_db_lease_mismatch_no_stop_written (test_external_watcher_adapter.TestExternalWatcherAdapter.test_19_adp_e03_db_lease_mismatch_no_stop_written) ... ok
+test_20_adp_e03_cleanup_recheck_omits_stop_and_no_overwrite (test_external_watcher_adapter.TestExternalWatcherAdapter.test_20_adp_e03_cleanup_recheck_omits_stop_and_no_overwrite) ... ok
+test_21_adapter_r01_baseline_preserved_unmodified (test_external_watcher_adapter.TestExternalWatcherAdapter.test_21_adapter_r01_baseline_preserved_unmodified) ... ok
+
+----------------------------------------------------------------------
+Ran 21 tests in 25.378s
+
+OK
+
+=== R03 REGRESSION SUITE (62 TESTS) ===
+COMMAND: python -B -X dev -m unittest test_unified_live_candidate test_sidecar_permit_candidate test_live_publisher_candidate test_windows_sidecar_probe test_cutover_lock_gate -v
+EXIT_CODE: 0 | ELAPSED_SECONDS: 19.522
+
+test_f01_manifest_rejects_secret_and_real_adapter (test_unified_live_candidate.UnifiedCandidateTests.test_f01_manifest_rejects_secret_and_real_adapter) ... ok
+test_f01_two_processes_open_existing_db_and_reject_mismatches (test_unified_live_candidate.UnifiedCandidateTests.test_f01_two_processes_open_existing_db_and_reject_mismatches) ... ok
+test_f02_f06_full_two_step_A_to_B_and_unmetered_egress_denied (test_unified_live_candidate.UnifiedCandidateTests.test_f02_f06_full_two_step_A_to_B_and_unmetered_egress_denied) ... ok
+test_f02_fault_hard_exit_after_dispatch_before_receipt (test_unified_live_candidate.UnifiedCandidateTests.test_f02_fault_hard_exit_after_dispatch_before_receipt) ... ok
+test_f02_fault_hard_exit_after_issue_post_before_receipt (test_unified_live_candidate.UnifiedCandidateTests.test_f02_fault_hard_exit_after_issue_post_before_receipt) ... ok
+test_f02_fault_hard_exit_after_result_post_before_receipt (test_unified_live_candidate.UnifiedCandidateTests.test_f02_fault_hard_exit_after_result_post_before_receipt) ... ok
+test_f08_fault_hard_exit_after_cleanup_before_release_commit (test_unified_live_candidate.UnifiedCandidateTests.test_f08_fault_hard_exit_after_cleanup_before_release_commit) ... ok
+test_f08_stale_A_artifacts_and_late_write_refusal (test_unified_live_candidate.UnifiedCandidateTests.test_f08_stale_A_artifacts_and_late_write_refusal) ... ok
+test_p01_legal_edge_chain_without_evidence_and_fake_evidence_rejected (test_unified_live_candidate.UnifiedCandidateTests.test_p01_legal_edge_chain_without_evidence_and_fake_evidence_rejected) ... ok
+test_p02_once_only_post_consumption_wrong_body_target_and_receipt (test_unified_live_candidate.UnifiedCandidateTests.test_p02_once_only_post_consumption_wrong_body_target_and_receipt) ... ok
+test_p03_ready_diagnostic_vs_two_process_sustained_ready_handshake (test_unified_live_candidate.UnifiedCandidateTests.test_p03_ready_diagnostic_vs_two_process_sustained_ready_handshake) ... ok
+test_q01_direct_issue_receipt_without_journal_and_without_readback_rejected (test_unified_live_candidate.UnifiedCandidateTests.test_q01_direct_issue_receipt_without_journal_and_without_readback_rejected) ... ok
+test_q01_result_receipt_without_journal_or_readback_rejected (test_unified_live_candidate.UnifiedCandidateTests.test_q01_result_receipt_without_journal_or_readback_rejected) ... ok
+test_r01_fault_hard_exit_after_result_confirmed_before_cleanup_halts_on_reopen (test_unified_live_candidate.UnifiedCandidateTests.test_r01_fault_hard_exit_after_result_confirmed_before_cleanup_halts_on_reopen)
+R01 fix proof: hard exit at RESULT_CONFIRMED before cleanup MUST ... ok
+test_r02_r06_live_consent_guards_and_cross_db_replay (test_unified_live_candidate.UnifiedCandidateTests.test_r02_r06_live_consent_guards_and_cross_db_replay) ... ok
+test_r03_reject_phase_skip_wrong_role_and_arbitrary_update (test_unified_live_candidate.UnifiedCandidateTests.test_r03_reject_phase_skip_wrong_role_and_arbitrary_update) ... ok
+test_r04_f04_canonical_lock_store_binding_and_one_sided_handoff (test_unified_live_candidate.UnifiedCandidateTests.test_r04_f04_canonical_lock_store_binding_and_one_sided_handoff) ... ok
+test_r05_f06_transport_gates_revoke_journal_and_digest_recheck (test_unified_live_candidate.UnifiedCandidateTests.test_r05_f06_transport_gates_revoke_journal_and_digest_recheck) ... ok
+test_B_first (test_sidecar_permit_candidate.PermitTests.test_B_first) ... ok
+test_changed_claim (test_sidecar_permit_candidate.PermitTests.test_changed_claim) ... ok
+test_confirm_rehearsal_only (test_sidecar_permit_candidate.PermitTests.test_confirm_rehearsal_only) ... ok
+test_context_exact (test_sidecar_permit_candidate.PermitTests.test_context_exact) ... ok
+test_context_missing (test_sidecar_permit_candidate.PermitTests.test_context_missing) ... ok
+test_context_missing_agentapi (test_sidecar_permit_candidate.PermitTests.test_context_missing_agentapi) ... ok
+test_cross_process_reservation (test_sidecar_permit_candidate.PermitTests.test_cross_process_reservation) ... ok
+test_expiry (test_sidecar_permit_candidate.PermitTests.test_expiry) ... ok
+test_live_receipt_rejected (test_sidecar_permit_candidate.PermitTests.test_live_receipt_rejected) ... ok
+test_missing_inbox (test_sidecar_permit_candidate.PermitTests.test_missing_inbox) ... ok
+test_missing_stop (test_sidecar_permit_candidate.PermitTests.test_missing_stop) ... ok
+test_publisher_gate_handoff (test_sidecar_permit_candidate.PermitTests.test_publisher_gate_handoff) ... ok
+test_recreate_denied (test_sidecar_permit_candidate.PermitTests.test_recreate_denied) ... ok
+test_restart_after_reservation (test_sidecar_permit_candidate.PermitTests.test_restart_after_reservation) ... ok
+test_revoke (test_sidecar_permit_candidate.PermitTests.test_revoke) ... ok
+test_role_locks (test_sidecar_permit_candidate.PermitTests.test_role_locks) ... ok
+test_stop_verification (test_sidecar_permit_candidate.PermitTests.test_stop_verification) ... ok
+test_wrong_confirmation (test_sidecar_permit_candidate.PermitTests.test_wrong_confirmation) ... ok
+test_wrong_task (test_sidecar_permit_candidate.PermitTests.test_wrong_task) ... ok
+test_B_first (test_live_publisher_candidate.LivePublisherTests.test_B_first) ... ok
+test_checkpoint_changed (test_live_publisher_candidate.LivePublisherTests.test_checkpoint_changed) ... ok
+test_comment_edited (test_live_publisher_candidate.LivePublisherTests.test_comment_edited) ... ok
+test_default_live_disabled (test_live_publisher_candidate.LivePublisherTests.test_default_live_disabled) ... ok
+test_expired (test_live_publisher_candidate.LivePublisherTests.test_expired) ... ok
+test_gate_denied (test_live_publisher_candidate.LivePublisherTests.test_gate_denied) ... ok
+test_issue_exact_and_readback (test_live_publisher_candidate.LivePublisherTests.test_issue_exact_and_readback) ... ok
+test_missing_stop (test_live_publisher_candidate.LivePublisherTests.test_missing_stop) ... ok
+test_pagination (test_live_publisher_candidate.LivePublisherTests.test_pagination) ... ok
+test_result_retained (test_live_publisher_candidate.LivePublisherTests.test_result_retained) ... ok
+test_result_uncertain (test_live_publisher_candidate.LivePublisherTests.test_result_uncertain) ... ok
+test_reused_journal (test_live_publisher_candidate.LivePublisherTests.test_reused_journal) ... ok
+test_uncertain_issue (test_live_publisher_candidate.LivePublisherTests.test_uncertain_issue) ... ok
+test_wrong_readback (test_live_publisher_candidate.LivePublisherTests.test_wrong_readback) ... ok
+test_bad_args (test_windows_sidecar_probe.ProbeTests.test_bad_args) ... ok
+test_grants (test_windows_sidecar_probe.ProbeTests.test_grants) ... ok
+test_safe_summary (test_windows_sidecar_probe.ProbeTests.test_safe_summary) ... ok
+test_both_original_locks (test_cutover_lock_gate.CutoverTests.test_both_original_locks) ... ok
+test_checkpoint_failure_releases_locks (test_cutover_lock_gate.CutoverTests.test_checkpoint_failure_releases_locks) ... ok
+test_checkpoint_rechecked (test_cutover_lock_gate.CutoverTests.test_checkpoint_rechecked) ... ok
+test_child_process_excluded (test_cutover_lock_gate.CutoverTests.test_child_process_excluded) ... ok
+test_missing_lock_not_created (test_cutover_lock_gate.CutoverTests.test_missing_lock_not_created) ... ok
+test_non_windows_live_entry_rejected (test_cutover_lock_gate.CutoverTests.test_non_windows_live_entry_rejected) ... skipped 'Linux rejection only'
+test_watcher_busy_releases_worker (test_cutover_lock_gate.CutoverTests.test_watcher_busy_releases_worker) ... ok
+test_worker_busy (test_cutover_lock_gate.CutoverTests.test_worker_busy) ... ok
+
+----------------------------------------------------------------------
+Ran 62 tests in 18.801s
+
+OK (skipped=1)
+
+=== SUPERVISOR PROBE (ADP-E03) — BEFORE (ADAPTER R01) ===
+EXIT_CODE: 1 | ELAPSED_SECONDS: 1.257
+
+CONTROLLER_RESULT= Invalid:EXTERNAL_PROCESS_INSPECTION_UNVERIFIED
+FIRST_OS_IDENTITY_VERIFICATION=INJECTED_FALSE
+INSPECTION_CALLS= [(1520, True, True), (1520, True, True), (1520, True, True), (1520, True, False)]
+STOP_EXISTS= True
+TERMINAL_STATUS= HALT_RECONCILE_REQUIRED
+REVOKED= True
+Traceback (most recent call last):
+  File "C:\Users\Asus-FPT\.gemini\antigravity\brain\3fbac541-70fb-4c8a-9d56-995dc92fcc96\scratch\ext_r01_probe.py", line 39, in <module>
+    if __name__=='__main__': main()
+                             ~~~~^^
+  File "C:\Users\Asus-FPT\.gemini\antigravity\brain\3fbac541-70fb-4c8a-9d56-995dc92fcc96\scratch\ext_r01_probe.py", line 35, in main
+    assert not (s/'watcher.stop').exists(), 'STOP written even though OS identity was not verified'
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: STOP written even though OS identity was not verified
+
+=== SUPERVISOR PROBE (ADP-E03) — AFTER (ADAPTER R02) ===
+EXIT_CODE: 0 | ELAPSED_SECONDS: 1.108
+
+CONTROLLER_RESULT= Invalid:EXTERNAL_PROCESS_INSPECTION_UNVERIFIED
+FIRST_OS_IDENTITY_VERIFICATION=INJECTED_FALSE
+INSPECTION_CALLS= [(2496, True, True), (2496, True, True), (2496, True, False)]
+STOP_EXISTS= False
+TERMINAL_STATUS= HALT_RECONCILE_REQUIRED
+REVOKED= True
+PROBE_PASS

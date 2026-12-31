@@ -1,0 +1,184 @@
+{
+  "environment": {
+    "python_version": "3.15.2",
+    "platform": "Windows-11-10.0.22000-SP0",
+    "machine": "AMD64",
+    "pypdf_version": "7.4.2"
+  },
+  "test_summary": {
+    "scope": "PASS_ISOLATED_SYNTHETIC_ONLY",
+    "tests_run": 31,
+    "passed": 31,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "elapsed_seconds": 9.9404,
+    "cases": [
+      "PASS: test_preflight_core.TestPreflightCoreIsolated.test_01_valid_text_layer_pdf",
+      "PASS: test_preflight_core.TestPreflightCoreIsolated.test_02_vietnamese_unicode_pdf",
+      "PASS: test_preflight_core.TestPreflightCoreIsolated.test_03_image_scan_pdf",
+      "PASS: test_preflight_core.TestPreflightCoreIsolated.test_04a_mixed_single_page_pdf",
+      "PASS: test_preflight_core.TestPreflightCoreIsolated.test_04b_mixed_multipage_pdf",
+      "PASS: test_preflight_core.TestPreflightCoreIsolated.test_05a_truncated_pdf",
+      "PASS: test_preflight_core.TestPreflightCoreIsolated.test_05b_corrupted_pdf_structure",
+      "PASS: test_preflight_core.TestPreflightCoreIsolated.test_05c_non_pdf_and_empty_file",
+      "PASS: test_preflight_core.TestPreflightCoreIsolated.test_06_encrypted_pdf",
+      "PASS: test_preflight_core.TestPreflightCoreIsolated.test_07a_file_size_limit_exceeded",
+      "PASS: test_preflight_core.TestPreflightCoreIsolated.test_07b_page_count_limit_exceeded",
+      "PASS: test_preflight_core.TestPreflightCoreIsolated.test_07c_decompression_bomb_blocked",
+      "PASS: test_preflight_core.TestPreflightCoreIsolated.test_07d_page_char_limit_exceeded",
+      "PASS: test_preflight_core.TestPreflightCoreIsolated.test_08a_unreliable_garbled_pua_and_replacement",
+      "PASS: test_preflight_core.TestPreflightCoreIsolated.test_08b_unreliable_vietnamese_mojibake",
+      "PASS: test_preflight_core.TestPreflightCoreIsolated.test_08c_unreliable_symbol_soup_and_empty_page",
+      "PASS: test_preflight_core.TestPreflightCoreIsolated.test_09_subprocess_isolation_and_json_contract",
+      "PASS: test_preflight_core.TestPreflightCoreIsolated.test_10_borderline_unreliable_text_needs_review",
+      "PASS: test_preflight_core.TestPreflightCoreIsolated.test_11_clean_plus_garbled_multipage_needs_review",
+      "PASS: test_preflight_core.TestPreflightCoreIsolated.test_12_cyclic_form_xobject_safe",
+      "PASS: test_preflight_core.TestPreflightCoreIsolated.test_13_subprocess_isolation_decompression_bomb",
+      "PASS: test_runner_isolation_r02.TestRunnerIsolationR02.test_r02_01_pythonpath_module_shadowing_blocked",
+      "PASS: test_runner_isolation_r02.TestRunnerIsolationR02.test_r02_02_pythonhome_contamination_blocked",
+      "PASS: test_runner_isolation_r02.TestRunnerIsolationR02.test_r02_03_user_site_packages_contamination_blocked",
+      "PASS: test_runner_isolation_r02.TestRunnerIsolationR02.test_r02_04_cwd_module_shadowing_blocked",
+      "PASS: test_runner_isolation_r02.TestRunnerIsolationR02.test_r02_05_child_runtime_origin_under_combined_contamination",
+      "PASS: test_runner_isolation_r02.TestRunnerIsolationR02.test_r02_06_fail_closed_invalid_json_from_subprocess",
+      "PASS: test_runner_isolation_r02.TestRunnerIsolationR02.test_r02_07_fail_closed_tampered_verification_status_or_missing_keys",
+      "PASS: test_runner_isolation_r02.TestRunnerIsolationR02.test_r02_08_fail_closed_wrong_dependency_version_in_child",
+      "PASS: test_runner_isolation_r02.TestRunnerIsolationR02.test_r02_09_fail_closed_wrong_parser_version_in_stdout",
+      "PASS: test_runner_isolation_r02.TestRunnerIsolationR02.test_r02_10_regression_classification_parity_with_r01"
+    ]
+  },
+  "benchmarks": [
+    {
+      "fixture": "01_valid_text_1p",
+      "size_bytes": 700,
+      "status": "OK",
+      "classification": "TEXT_CLEAN",
+      "page_count": 1,
+      "reasons": [
+        "ALL_PAGES_TEXT_CLEAN"
+      ],
+      "elapsed_ms": 21.702,
+      "peak_tracemalloc_kib": 194.6,
+      "process_peak_rss_mib": 70.27
+    },
+    {
+      "fixture": "02_vietnamese_unicode_1p",
+      "size_bytes": 2338,
+      "status": "OK",
+      "classification": "TEXT_CLEAN",
+      "page_count": 1,
+      "reasons": [
+        "ALL_PAGES_TEXT_CLEAN"
+      ],
+      "elapsed_ms": 66.201,
+      "peak_tracemalloc_kib": 197.16,
+      "process_peak_rss_mib": 70.27
+    },
+    {
+      "fixture": "03_image_scan_2p",
+      "size_bytes": 916,
+      "status": "OK",
+      "classification": "IMAGE_SCAN",
+      "page_count": 2,
+      "reasons": [
+        "ALL_PAGES_IMAGE_SCAN"
+      ],
+      "elapsed_ms": 18.37,
+      "peak_tracemalloc_kib": 194.72,
+      "process_peak_rss_mib": 70.27
+    },
+    {
+      "fixture": "04_mixed_2p",
+      "size_bytes": 1057,
+      "status": "OK",
+      "classification": "MIXED",
+      "page_count": 2,
+      "reasons": [
+        "HETEROGENEOUS_TEXT_AND_IMAGE_PAGES"
+      ],
+      "elapsed_ms": 17.774,
+      "peak_tracemalloc_kib": 195.88,
+      "process_peak_rss_mib": 70.27
+    },
+    {
+      "fixture": "05_truncated",
+      "size_bytes": 180,
+      "status": "REJECTED",
+      "classification": "NEEDS_REVIEW",
+      "page_count": null,
+      "reasons": [
+        "PDF_EOF_MARKER_MISSING",
+        "PDF_STARTXREF_MISSING"
+      ],
+      "elapsed_ms": 4.631,
+      "peak_tracemalloc_kib": 193.99,
+      "process_peak_rss_mib": 70.27
+    },
+    {
+      "fixture": "06_encrypted",
+      "size_bytes": 856,
+      "status": "REJECTED",
+      "classification": "NEEDS_REVIEW",
+      "page_count": null,
+      "reasons": [
+        "ENCRYPTED_PDF"
+      ],
+      "elapsed_ms": 14.957,
+      "peak_tracemalloc_kib": 194.65,
+      "process_peak_rss_mib": 70.27
+    },
+    {
+      "fixture": "07_decompression_bomb_16mb",
+      "size_bytes": 16176,
+      "status": "REJECTED",
+      "classification": "NEEDS_REVIEW",
+      "page_count": null,
+      "reasons": [
+        "DECOMPRESSION_OR_PARSER_LIMIT_EXCEEDED"
+      ],
+      "elapsed_ms": 19.173,
+      "peak_tracemalloc_kib": 1696.46,
+      "process_peak_rss_mib": 70.27
+    },
+    {
+      "fixture": "08_garbled_pua_cid",
+      "size_bytes": 1522,
+      "status": "OK",
+      "classification": "TEXT_GARBLED",
+      "page_count": 1,
+      "reasons": [
+        "ALL_PAGES_TEXT_GARBLED"
+      ],
+      "elapsed_ms": 15.255,
+      "peak_tracemalloc_kib": 196.35,
+      "process_peak_rss_mib": 70.27
+    },
+    {
+      "fixture": "09_stress_50_pages_text",
+      "size_bytes": 96281,
+      "status": "OK",
+      "classification": "TEXT_CLEAN",
+      "page_count": 50,
+      "reasons": [
+        "ALL_PAGES_TEXT_CLEAN"
+      ],
+      "elapsed_ms": 1002.442,
+      "peak_tracemalloc_kib": 1939.67,
+      "process_peak_rss_mib": 70.27
+    },
+    {
+      "fixture": "10_subprocess_cold_vietnamese_1p",
+      "size_bytes": 2338,
+      "status": "OK",
+      "classification": "TEXT_CLEAN",
+      "page_count": 1,
+      "reasons": [
+        "ALL_PAGES_TEXT_CLEAN"
+      ],
+      "elapsed_ms": 815.587,
+      "child_internal_ms": 13.762,
+      "peak_tracemalloc_kib": 291.07,
+      "process_peak_rss_mib": 31.85
+    }
+  ]
+}

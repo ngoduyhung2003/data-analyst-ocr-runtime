@@ -1,0 +1,31 @@
+{
+  "quarantine_dest": "D:\\AI-SYSTEM\\AB84D_B42C_READY_FIXTURE_01\\sessions\\live_inv_r02_05\\quarantined_slot_artifacts",
+  "quarantine_manifest_path": "D:\\AI-SYSTEM\\AB84D_B42C_READY_FIXTURE_01\\sessions\\live_inv_r02_05\\quarantined_slot_artifacts\\QUARANTINE_MANIFEST.sha256",
+  "quarantine_manifest_sha256": "19039ac5b00978f8e7f644315279cccd48062ea03cc064f4b986c22ec78614b7",
+  "quarantined_files_verified": "7/7",
+  "post_recovery": {
+    "inbox_files": 0,
+    "outbox_files": 0,
+    "rec_inventory_count": 0,
+    "active_slot_7_files_cleared": true,
+    "historical_sessions_count": 17,
+    "safety_gates": {
+      "locks": {
+        "legacy_AB7_slot_recycle.lock": "FREE",
+        "legacy_watch.lock": "FREE",
+        "legacy_admission.fence.lock": "ABSENT (FREE)",
+        "fixture_AB7_slot_recycle.lock": "FREE",
+        "fixture_watch.lock": "FREE",
+        "fixture_admission.fence.lock": "ABSENT (FREE)",
+        "run_01_admission_fence.lock": "FREE",
+        "run_02_admission_fence.lock": "FREE",
+        "run_03_admission_fence.lock": "FREE"
+      },
+      "legacy_halt_sha256": "afe095b923a9fae93a734cde9bf4d602a0f34c30eabc69a7ef45ec6fb7ecddc0",
+      "fixture_halt_sha256": "fe320b7b548ac755d0626870ff8d8b261b522c7564b2a58c1086a0f514c23b95",
+      "sidecar_sha256": "fe1a501ede4edd740e91380f8253779fe21678e12f4630dc6606d608095fc80d",
+      "fixture_hooks_absent": true,
+      "scheduler_state": "Disabled"
+    }
+  }
+}

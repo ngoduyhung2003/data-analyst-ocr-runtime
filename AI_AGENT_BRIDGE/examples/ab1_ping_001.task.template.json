@@ -1,0 +1,18 @@
+{
+  "protocol_version": "1.0",
+  "project_id": "ai-agent-bridge",
+  "task_id": "AB1-PING-001",
+  "sender": "chatgpt-master-supervisor",
+  "receiver": "antigravity-orchestrator",
+  "nonce": "REPLACE_WITH_FRESH_RANDOM_NONCE",
+  "task_type": "echo_ping",
+  "instructions": "Echo the nonce back in result.echo_nonce. Do nothing else.",
+  "allowed_scope": ["echo", "write:bridge_outbox"],
+  "model_preference": null,
+  "expected_output": "JSON result whose echo_nonce equals the task nonce.",
+  "approval_required": false,
+  "max_attempts": 2,
+  "expires_at": "REPLACE_WITH_UTC_TIME_UP_TO_72H_AHEAD_YYYY-MM-DDTHH:MM:SSZ",
+  "status": "queued",
+  "checkpoint": {"step": 0, "note": "initial"}
+}

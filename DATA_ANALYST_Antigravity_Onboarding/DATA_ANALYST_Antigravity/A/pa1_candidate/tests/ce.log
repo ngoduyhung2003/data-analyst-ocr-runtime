@@ -1,0 +1,17 @@
+reference: writes=26 http=6 snap=a0d872c518ec
+single-crash cases=112 fails=0
+D1 double-crash: cases=2349 thirdExecutionRejected=2224 (allRowsCommittedButNotCOMPLETE=124, partial=2100) thirdAllowed=125
+D2 pause state: status=PAUSED_SAFE inflight={"seq":1,"symbol":"BBB","attempt":1,"page":1} used={"executions":1,"auth":0,"ohlc":2,"directory":0}
+D2 resume clean: ok=true final=COMPLETE snapEqualsRef=true ohlc=6 http=6
+CE1 ledger reset: committedRows=2 realHttp=3 control.used.ohlc forced to 0 -> admit ok=false err=LEDGER_BELOW_COMMITS
+CE2 forged COMMITTED prefix: reserve(seq=2) ok=false err=RESERVE_PREFIX_EVIDENCE (rows 0,1 marked COMMITTED with no commit evidence)
+CE3 same-row retries: reserves on one row before stop=3/200 stop=ATTEMPTS_ROW:AAA
+CE4 catch-up window: mode=CATCHUP from=2025-01-02 to=2026-11-27 spanDays=694 tradingDays~496 (no cap, 1 request budgeted)
+CE5 non-price field mutated in baseline candle: admit ok=false err=BASELINE_MISMATCH:AAA
+CE6 median20 (col 9) written after commit: committed symbol=AAA admit ok=false err=COMMIT_INTEGRITY
+CE6b saved_at ISO without ms on committed row: admit ok=false err=STAGING_TIMESTAMP_INVALID
+CE7 finalize-only stuck: rows committed=6/6 status=RUNNING used.executions=2 third admit ok=false err=BUDGET_executions
+CE8 malformed: reserve with null row: ok=false type=TypeError msg=Cannot read properties of null (reading 'status'); inherit null: type=TypeError msg=Cannot read properties of null (reading 'symbol')
+CE9 item.from inconsistent with baseline (hash re-derived): admit ok=false err=PLAN_ITEM_INCONSISTENT
+CE10 PAUSED_SAFE with request possibly in flight: admit ok=false action=PAUSED_WITH_INFLIGHT (labelled CLEAN though a request may have been sent)
+CE11 invariant used.ohlc >= committedRows + (pending inflight?1:0): checked 108 post-crash states, violations=0

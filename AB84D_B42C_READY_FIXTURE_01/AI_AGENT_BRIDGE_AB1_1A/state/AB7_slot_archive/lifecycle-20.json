@@ -1,0 +1,31 @@
+{
+  "comment_id": 7914662859,
+  "evidence": {
+    "state/AB74V32_conversation.json": {
+      "conversationId": "35e39d87-6737-4768-b3c4-3b0650eb969c",
+      "issue": 20,
+      "marker": "e768c46047b7bebfef584022300746cc9dd0231c102f06784c9edb9436087586",
+      "nonce": "398259942b2e9c1de9399d4fd635d8dd",
+      "result_sha256": "60dbdb8a5ae7d2d1f954978bd9831f58d89ac1a2499d3f14dd809905d8818ba1",
+      "task_id": "AB7-AB84D-LIVE-1A0FC69D332B5861-A"
+    },
+    "state/AB74V32_dispatch.json": {
+      "issue": 20,
+      "marker": "e768c46047b7bebfef584022300746cc9dd0231c102f06784c9edb9436087586",
+      "nonce": "398259942b2e9c1de9399d4fd635d8dd",
+      "task_id": "AB7-AB84D-LIVE-1A0FC69D332B5861-A"
+    },
+    "state/AB74V32_stop.json": {
+      "conversationId": "35e39d87-6737-4768-b3c4-3b0650eb969c",
+      "fullyIdle": true,
+      "issue": 20,
+      "marker": "e768c46047b7bebfef584022300746cc9dd0231c102f06784c9edb9436087586",
+      "nonce": "398259942b2e9c1de9399d4fd635d8dd",
+      "result_sha256": "60dbdb8a5ae7d2d1f954978bd9831f58d89ac1a2499d3f14dd809905d8818ba1",
+      "task_id": "AB7-AB84D-LIVE-1A0FC69D332B5861-A",
+      "terminationReason": "NO_TOOL_CALL"
+    }
+  },
+  "issue": 20,
+  "version": 1
+}

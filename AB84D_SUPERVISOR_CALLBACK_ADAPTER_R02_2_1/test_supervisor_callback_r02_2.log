@@ -1,0 +1,36 @@
+﻿python.exe : test_01_valid_sandbox_mocked_mode 
+(test_supervisor_callback_r02_2.TestSupervisorCallbackR022.test_01_valid_sandbox_mocked_mode) ... ok
+At line:5 char:12
++     $out = & python -B -m unittest -v $t 2>&1
++            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (test_01_valid_s...ed_mode) ... ok:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+test_02_valid_r04_live_bounded_with_v3_provenance_and_4_archives_and_ro_preservation (test_supervisor_callback_r02_2.Te
+stSupervisorCallbackR022.test_02_valid_r04_live_bounded_with_v3_provenance_and_4_archives_and_ro_preservation) ... ok
+test_03_missing_and_modified_archives_rejected 
+(test_supervisor_callback_r02_2.TestSupervisorCallbackR022.test_03_missing_and_modified_archives_rejected) ... ok
+test_04_cb_r02_02a_three_way_permit_mismatch_and_missing 
+(test_supervisor_callback_r02_2.TestSupervisorCallbackR022.test_04_cb_r02_02a_three_way_permit_mismatch_and_missing) 
+... ok
+test_05_cb_r02_02b_wrong_anchor_wrong_uuid_and_arbitrary_db_substitution (test_supervisor_callback_r02_2.TestSupervisor
+CallbackR022.test_05_cb_r02_02b_wrong_anchor_wrong_uuid_and_arbitrary_db_substitution) ... ok
+test_06_duplicate_task_id_and_cross_mode_replay_rejected 
+(test_supervisor_callback_r02_2.TestSupervisorCallbackR022.test_06_duplicate_task_id_and_cross_mode_replay_rejected) 
+... ok
+test_07_stale_high_water_mark_rollback_and_uuid_switch_rejected (test_supervisor_callback_r02_2.TestSupervisorCallbackR
+022.test_07_stale_high_water_mark_rollback_and_uuid_switch_rejected) ... ok
+test_08_concurrent_multiprocessing_ack_and_atomic_hwm 
+(test_supervisor_callback_r02_2.TestSupervisorCallbackR022.test_08_concurrent_multiprocessing_ack_and_atomic_hwm) ... 
+ok
+test_09_crash_recovery_before_during_after_persist_and_before_ack_plus_restart (test_supervisor_callback_r02_2.TestSupe
+rvisorCallbackR022.test_09_crash_recovery_before_during_after_persist_and_before_ack_plus_restart) ... ok
+test_10_silent_migration_forbidden_from_v1_v2_0_v2_1 
+(test_supervisor_callback_r02_2.TestSupervisorCallbackR022.test_10_silent_migration_forbidden_from_v1_v2_0_v2_1) ... ok
+test_11_offline_guard_blocks_network 
+(test_supervisor_callback_r02_2.TestSupervisorCallbackR022.test_11_offline_guard_blocks_network) ... ok
+
+----------------------------------------------------------------------
+Ran 11 tests in 2.844s
+
+OK

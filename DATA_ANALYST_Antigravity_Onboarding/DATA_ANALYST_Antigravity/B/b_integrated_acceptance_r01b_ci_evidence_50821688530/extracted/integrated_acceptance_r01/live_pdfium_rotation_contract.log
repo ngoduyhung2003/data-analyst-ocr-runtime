@@ -1,0 +1,27 @@
+test_09_live_pdfium_real_pdf_rotations_0_90_180_270 (test_integrated_r03_r16.IntegratedR03R16Tests.test_09_live_pdfium_real_pdf_rotations_0_90_180_270)
+Real pypdfium2 test (executed automatically inside R05 Wolfi container in CI; skipped only if pypdfium2 absent). ... FAIL
+
+======================================================================
+FAIL: test_09_live_pdfium_real_pdf_rotations_0_90_180_270 (test_integrated_r03_r16.IntegratedR03R16Tests.test_09_live_pdfium_real_pdf_rotations_0_90_180_270)
+Real pypdfium2 test (executed automatically inside R05 Wolfi container in CI; skipped only if pypdfium2 absent).
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/work/tests/test_integrated_r03_r16.py", line 422, in test_09_live_pdfium_real_pdf_rotations_0_90_180_270
+    self._run_rotation_validation(preflight_obj, unrot_w, unrot_h, rotations, pdf_sha)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/work/tests/test_integrated_r03_r16.py", line 307, in _run_rotation_validation
+    self.assertEqual(sp["page_rect_pt"], [0.0, 0.0, unrot_w, unrot_h])
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: [0.0, 0.0, 842.0399780273438, 595.4400024414062] != [0.0, 0.0, 842.04, 595.44]
+
+First differing element 2:
+842.0399780273438
+842.04
+
+- [0.0, 0.0, 842.0399780273438, 595.4400024414062]
++ [0.0, 0.0, 842.04, 595.44]
+
+----------------------------------------------------------------------
+Ran 1 test in 0.020s
+
+FAILED (failures=1)

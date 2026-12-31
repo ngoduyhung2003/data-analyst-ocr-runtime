@@ -1,0 +1,916 @@
+--- AB84D_SUPERVISOR_CALLBACK_ADAPTER_R02_1/supervisor_callback_adapter.py
++++ AB84D_SUPERVISOR_CALLBACK_ADAPTER_R02_2/supervisor_callback_adapter.py
+@@ -1,24 +1,28 @@
+-"""AB84D Supervisor Result Callback Adapter R02.1 (Schema v2.1 — CB-R02-01 & CB-R02-02 Remediated).
++"""AB84D Supervisor Result Callback Adapter R02.2 (Schema v2.2 — Canonical Provenance & 3-Way Permit Consistency).
++
++Integrates:
++- Provenance Store V3 R01.1 (`provenance_anchor.py`, `provenance_store_v3.py`, `read_provenance_readonly`).
++- Canonical Provenance Anchor (`PROVENANCE_ANCHOR.json` + externally pinned SHA-256 + non-symlink/junction path).
++- Four-archive byte-level verification contract (`CB-R02-01` / `V3-01`).
++- Runtime R04 `authority.db` strict read-only verification (`mode=ro`, `PRAGMA query_only=ON`).
++- Atomic idempotent ACK (`CB-01`) and full independent binding verification (`CB-02`).
++- Persistent `provenance_high_water_mark` in `callback.db` updated atomically with ACK.
+ 
+ Closes:
+-- CB-R02-01: Independent byte-level SHA-256 verification of all 4 actual R04 archive files on disk
+-  (`issue-<A>.json`, `lifecycle-<A>.json`, `issue-<B>.json`, `lifecycle-<B>.json`) resolved
+-  strictly from authoritative `authority.db` (`workspace_path` + `steps[*].issue`), rejecting
+-  missing, tampered, substituted, symlinked, or path-traversal archive files.
+-- CB-R02-02: Independent authoritative TASK_ID -> Proposal -> Admission -> R04 session_id
+-  provenance verification via read-only SQLite readback of the durable Proposal/Admission/Handoff
+-  store (`provenance_db_path`). Fails closed with `TASK_SESSION_PROVENANCE_UNAVAILABLE` when no
+-  authoritative provenance source exists; rejects caller-injected task_id/session_id pairs,
+-  duplicate mappings, and conflicting mappings.
+-
+-Preserves two-mode separation (SANDBOX_MOCKED vs R04_LIVE_BOUNDED), CB-01 atomic ACK,
+-CB-02 full binding checks, and zero silent migration from v1.0/v2.0.
++- CB-R02.02A: Three-way Permit ID consistency (`r04_permit_id == admission_permit_id == handoff_permit_id`).
++- CB-R02.02B: Provenance database source authenticity (pinned canonical DB path, pinned Anchor SHA-256,
++  `provenance_db_uuid`, schema v3.0, `repository_id=1507366094`, strict `mode=ro` + `PRAGMA query_only=ON`
++  + single `BEGIN DEFERRED` snapshot; never calls `recover_initialization()` from Supervisor path).
++
++Preserves strict two-mode separation (`SANDBOX_MOCKED` vs `R04_LIVE_BOUNDED`) and forbids silent
++migration from v1.0, v2.0, or v2.1.
+ """
+ from __future__ import annotations
+ 
+ import hashlib
+ import hmac
+ import json
++import os
+ import re
+ import secrets
+ import sqlite3
+@@ -32,9 +36,20 @@
+     HandoffDatabaseError,
+     ProposalHandoffAdapter,
+ )
+-
+-CALLBACK_SCHEMA_VERSION = '2.1'
+-CALLBACK_DOMAIN = 'AB84D/SUPERVISOR_RESULT_CALLBACK/v2.1'
++from provenance_anchor import (
++    CANONICAL_PROVENANCE_DB_PATH,
++    PROPOSAL_REPO_ID,
++    ProvenanceAnchorError,
++    verify_canonical_path,
++)
++from provenance_store_v3 import (
++    ProvenanceDatabaseError,
++    ProvenanceError,
++    read_provenance_readonly,
++)
++
++CALLBACK_SCHEMA_VERSION = '2.2'
++CALLBACK_DOMAIN = 'AB84D/SUPERVISOR_RESULT_CALLBACK/v2.2'
+ 
+ MODE_SANDBOX_MOCKED = 'SANDBOX_MOCKED'
+ MODE_R04_LIVE_BOUNDED = 'R04_LIVE_BOUNDED'
+@@ -71,6 +86,22 @@
+         execution_mode != 'R04_LIVE_BOUNDED' OR
+         (provenance_db_path IS NOT NULL AND length(provenance_db_path) > 0)
+     ),
++    provenance_anchor_path TEXT CHECK (
++        execution_mode != 'R04_LIVE_BOUNDED' OR
++        (provenance_anchor_path IS NOT NULL AND length(provenance_anchor_path) > 0)
++    ),
++    provenance_anchor_sha256 TEXT CHECK (
++        execution_mode != 'R04_LIVE_BOUNDED' OR
++        (provenance_anchor_sha256 IS NOT NULL AND length(provenance_anchor_sha256) = 64)
++    ),
++    provenance_db_uuid TEXT CHECK (
++        execution_mode != 'R04_LIVE_BOUNDED' OR
++        (provenance_db_uuid IS NOT NULL AND length(provenance_db_uuid) > 0)
++    ),
++    handoff_seq INTEGER CHECK (
++        execution_mode != 'R04_LIVE_BOUNDED' OR
++        (handoff_seq IS NOT NULL AND handoff_seq > 0)
++    ),
+     result_sha256 TEXT NOT NULL,
+     result_json TEXT NOT NULL,
+     archive_bundle_sha256 TEXT NOT NULL,
+@@ -104,15 +135,27 @@
+ )
+ """.strip()
+ 
++PROVENANCE_HWM_DDL = """
++CREATE TABLE provenance_high_water_mark (
++    id INTEGER PRIMARY KEY CHECK (id = 1),
++    provenance_db_uuid TEXT NOT NULL,
++    anchor_sha256 TEXT NOT NULL,
++    max_handoff_seq INTEGER NOT NULL CHECK (max_handoff_seq > 0),
++    last_handoff_digest TEXT NOT NULL,
++    updated_at TEXT NOT NULL
++)
++""".strip()
++
+ EXPECTED_CALLBACK_DDLS = {
+     'callback_meta': _canonical_ddl_sha256(CALLBACK_META_DDL),
+     'supervisor_callbacks': _canonical_ddl_sha256(SUPERVISOR_CALLBACKS_DDL),
+     'callback_journal': _canonical_ddl_sha256(CALLBACK_JOURNAL_DDL),
++    'provenance_high_water_mark': _canonical_ddl_sha256(PROVENANCE_HWM_DDL),
+ }
+ 
+ 
+ class CallbackError(ValueError):
+-    """Fail-closed Supervisor callback validation, provenance, archive, or binding error."""
++    """Fail-closed Supervisor callback validation, provenance, permit, HWM, archive, or binding error."""
+ 
+ 
+ class CallbackDatabaseError(RuntimeError):
+@@ -140,21 +183,34 @@
+     return hashlib.sha256(raw).hexdigest()
+ 
+ 
++def compute_handoff_digest(handoff: dict[str, Any]) -> str:
++    """Deterministic digest of the authoritative handoff row for high-water-mark tracking."""
++    obj = {
++        'handoff_seq': int(handoff['id']),
++        'task_id': str(handoff['task_id']),
++        'session_id': str(handoff['session_id']),
++        'permit_id': str(handoff['permit_id']),
++        'plan_sha256': str(handoff['plan_sha256']),
++        'candidate_sha256': str(handoff['candidate_sha256']),
++        'authority_db_uuid': str(handoff['authority_db_uuid']),
++    }
++    raw = json.dumps(obj, sort_keys=True, separators=(',', ':'), ensure_ascii=True).encode('utf-8')
++    return hashlib.sha256(raw).hexdigest()
++
++
+ def _verify_four_archive_files_on_disk(workspace_path: str, steps: list[dict[str, Any]]) -> dict[str, str]:
+-    """CB-R02-01: Resolve all 4 R04 archive files strictly from authoritative workspace_path
+-    and steps[*].issue, read actual file bytes, independently compute SHA-256, and compare
+-    against authoritative authority.db hashes. Rejects missing, altered, substituted, symlink,
+-    or path-traversal archive files.
++    """CB-R02-01 / V3-01: Resolve all 4 R04 archive files strictly from authoritative workspace_path
++    and steps[*].issue using canonical path checks (rejecting symlinks, NTFS reparse points/junctions,
++    path aliases, and traversal), read actual file bytes, independently compute SHA-256, and compare
++    against authoritative authority.db hashes.
+     """
+     if not isinstance(workspace_path, str) or not workspace_path.strip():
+         raise CallbackError('R04_WORKSPACE_PATH_MISSING')
+-    ws = Path(workspace_path)
+-    if not ws.is_dir() or ws.is_symlink():
+-        raise CallbackError('R04_WORKSPACE_DIR_MISSING')
+-    archive_dir = ws / 'state' / 'AB7_slot_archive'
+-    if not archive_dir.is_dir() or archive_dir.is_symlink():
+-        raise CallbackError('R04_ARCHIVE_DIR_MISSING')
+-    resolved_archive_dir = archive_dir.resolve()
++    try:
++        ws = verify_canonical_path(workspace_path, must_exist=True, is_dir=True)
++        archive_dir = verify_canonical_path(ws / 'state' / 'AB7_slot_archive', must_exist=True, is_dir=True)
++    except ProvenanceAnchorError as exc:
++        raise CallbackError(f'R04_ARCHIVE_PATH_INVALID:{exc}') from None
+ 
+     issue_a = steps[0].get('issue')
+     issue_b = steps[1].get('issue')
+@@ -184,8 +240,11 @@
+             raise CallbackError(f'R04_ARCHIVE_SYMLINK_FORBIDDEN:{key}')
+         if not candidate.is_file():
+             raise CallbackError(f'R04_ARCHIVE_FILE_MISSING:{key}')
+-        resolved = candidate.resolve()
+-        if resolved.parent != resolved_archive_dir or resolved.name != fname:
++        try:
++            resolved = verify_canonical_path(candidate, must_exist=True, is_dir=False)
++        except ProvenanceAnchorError as exc:
++            raise CallbackError(f'R04_ARCHIVE_PATH_INVALID:{key}:{exc}') from None
++        if resolved.parent != archive_dir or resolved.name != fname:
+             raise CallbackError(f'R04_ARCHIVE_PATH_AMBIGUOUS:{key}')
+         if resolved in seen_paths:
+             raise CallbackError(f'R04_ARCHIVE_PATH_DUPLICATE:{key}')
+@@ -205,105 +264,100 @@
+     return verified
+ 
+ 
+-def verify_task_session_provenance(
++def verify_canonical_provenance_and_permit(
+     *,
+-    provenance_db_path: Path | str | None,
++    anchor_path: Path | str,
++    expected_anchor_sha256: str,
++    expected_canonical_db_path: Path | str,
+     task_id: str,
+-    session_id: str,
+-    plan_sha256: str,
++    r04_evidence: dict[str, Any],
+ ) -> dict[str, Any]:
+-    """CB-R02-02: Independently verify authoritative TASK_ID -> Proposal -> Admission -> Session
+-    provenance from a durable SQLite store in read-only mode. Fails closed with
+-    TASK_SESSION_PROVENANCE_UNAVAILABLE if no valid provenance store or binding exists.
+-    Never accepts unauthenticated caller-supplied mappings or infers identity from timestamps/names.
++    """CB-R02.02A + CB-R02.02B:
++    1. Reads Provenance Store V3 strictly in read-only mode (`read_provenance_readonly`: mode=ro,
++       PRAGMA query_only=ON, single BEGIN DEFERRED snapshot, pinned Anchor SHA-256, canonical path,
++       provenance_db_uuid, schema v3.0, repository_id=1507366094). Never calls recover_initialization().
++    2. Enforces 3-way Permit ID consistency:
++       r04_evidence['permit_id'] == admission['permit_id'] == handoff['permit_id'].
++    3. Enforces exact session_id, plan_sha256, candidate_sha256, authority_db_uuid,
++       execution_mode == R04_LIVE_BOUNDED, and handoff state == COMPLETE.
+     """
+-    if provenance_db_path is None or not str(provenance_db_path).strip():
+-        raise CallbackError('TASK_SESSION_PROVENANCE_UNAVAILABLE')
+-    p = Path(provenance_db_path)
+-    if not p.is_file() or p.is_symlink():
+-        raise CallbackError('TASK_SESSION_PROVENANCE_UNAVAILABLE')
+-
+-    uri = f'file:{p.as_posix()}?mode=ro'
+     try:
+-        conn = sqlite3.connect(uri, uri=True, timeout=5.0)
+-        try:
+-            conn.row_factory = sqlite3.Row
+-            tables = {
+-                r[0]
+-                for r in conn.execute(
+-                    "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%';"
+-                ).fetchall()
+-            }
+-            required_tables = {'proposals', 'admissions', 'handoff_sessions'}
+-            if not required_tables.issubset(tables):
+-                raise CallbackError('TASK_SESSION_PROVENANCE_UNAVAILABLE')
+-
+-            prop_rows = conn.execute(
+-                'SELECT task_id, repository_id, issue_id, payload_sha256, canonical_digest, status '
+-                'FROM proposals WHERE task_id = ?;',
+-                (task_id,),
+-            ).fetchall()
+-            adm_rows = conn.execute(
+-                'SELECT task_id, permit_id, status FROM admissions WHERE task_id = ?;',
+-                (task_id,),
+-            ).fetchall()
+-            by_task = conn.execute(
+-                'SELECT task_id, session_id, plan_sha256, permit_id FROM handoff_sessions WHERE task_id = ?;',
+-                (task_id,),
+-            ).fetchall()
+-            by_session = conn.execute(
+-                'SELECT task_id, session_id, plan_sha256, permit_id FROM handoff_sessions WHERE session_id = ?;',
+-                (session_id,),
+-            ).fetchall()
+-        finally:
+-            conn.close()
+-    except CallbackError:
+-        raise
+-    except sqlite3.Error as exc:
+-        raise CallbackError(f'TASK_SESSION_PROVENANCE_READ_FAILED:{type(exc).__name__}') from None
+-
+-    if len(prop_rows) != 1 or len(adm_rows) != 1:
+-        raise CallbackError('TASK_SESSION_PROVENANCE_UNAVAILABLE')
+-    if len(by_task) > 1 or len(by_session) > 1:
+-        raise CallbackError('TASK_SESSION_PROVENANCE_CONFLICT')
+-    if len(by_task) == 0 and len(by_session) == 0:
+-        raise CallbackError('TASK_SESSION_PROVENANCE_UNAVAILABLE')
+-    if len(by_task) == 1 and len(by_session) == 0:
+-        raise CallbackError('TASK_SESSION_PROVENANCE_SESSION_MISMATCH')
+-    if len(by_task) == 0 and len(by_session) == 1:
+-        raise CallbackError('TASK_SESSION_PROVENANCE_TASK_MISMATCH')
+-
+-    h_task = dict(by_task[0])
+-    h_sess = dict(by_session[0])
+-    if h_task['task_id'] != h_sess['task_id'] or h_task['session_id'] != h_sess['session_id']:
+-        raise CallbackError('TASK_SESSION_PROVENANCE_CONFLICT')
+-    if h_task['session_id'] != session_id:
+-        raise CallbackError('TASK_SESSION_PROVENANCE_SESSION_MISMATCH')
+-    if h_task['plan_sha256'] != plan_sha256:
+-        raise CallbackError('TASK_SESSION_PROVENANCE_PLAN_MISMATCH')
++        prov = read_provenance_readonly(
++            anchor_path,
++            expected_anchor_sha256=expected_anchor_sha256,
++            task_id=task_id,
++            expected_canonical_db_path=expected_canonical_db_path,
++        )
++    except (ProvenanceAnchorError, ProvenanceDatabaseError, ProvenanceError) as exc:
++        raise CallbackError(f'PROVENANCE_VERIFICATION_FAILED:{exc}') from None
++
++    prop = prov['proposal']
++    adm = prov['admission']
++    h = prov['handoff']
++
++    if prop.get('repository_id') != PROPOSAL_REPO_ID:
++        raise CallbackError('PROVENANCE_REPOSITORY_ID_MISMATCH')
++    if h.get('execution_mode') != MODE_R04_LIVE_BOUNDED:
++        raise CallbackError('PROVENANCE_EXECUTION_MODE_MISMATCH')
++    if h.get('state') != 'COMPLETE':
++        raise CallbackError(f"PROVENANCE_HANDOFF_NOT_COMPLETE:{h.get('state')}")
++
++    # CB-R02.02A: Three-way Permit ID consistency (R04 authority.db == Admission == Handoff)
++    r04_pid = r04_evidence.get('permit_id')
++    adm_pid = adm.get('permit_id')
++    h_pid = h.get('permit_id')
++    for label, pid in (('R04', r04_pid), ('ADMISSION', adm_pid), ('HANDOFF', h_pid)):
++        if not isinstance(pid, str) or not pid.strip():
++            raise CallbackError(f'PERMIT_ID_MISSING:{label}')
++    if not hmac.compare_digest(r04_pid, adm_pid):
++        raise CallbackError('PERMIT_ID_THREE_WAY_MISMATCH:R04_VS_ADMISSION')
++    if not hmac.compare_digest(r04_pid, h_pid):
++        raise CallbackError('PERMIT_ID_THREE_WAY_MISMATCH:R04_VS_HANDOFF')
++    if not hmac.compare_digest(adm_pid, h_pid):
++        raise CallbackError('PERMIT_ID_THREE_WAY_MISMATCH:ADMISSION_VS_HANDOFF')
++
++    # Full authoritative session/plan/candidate/authority_db_uuid binding
++    if h.get('session_id') != r04_evidence.get('session_id'):
++        raise CallbackError('PROVENANCE_SESSION_ID_MISMATCH')
++    if h.get('plan_sha256') != r04_evidence.get('plan_sha256'):
++        raise CallbackError('PROVENANCE_PLAN_SHA256_MISMATCH')
++    if h.get('candidate_sha256') != r04_evidence.get('candidate_sha256'):
++        raise CallbackError('PROVENANCE_CANDIDATE_SHA256_MISMATCH')
++    if h.get('authority_db_uuid') != r04_evidence.get('db_uuid'):
++        raise CallbackError('PROVENANCE_AUTHORITY_DB_UUID_MISMATCH')
++
++    handoff_seq = int(h['id'])
++    max_handoff_seq = int(prov['max_handoff_seq'])
++    if handoff_seq <= 0 or max_handoff_seq < handoff_seq:
++        raise CallbackError('PROVENANCE_HANDOFF_SEQ_INVALID')
+ 
+     return {
+         'provenance_verified': True,
+-        'task_id': task_id,
+-        'session_id': session_id,
+-        'plan_sha256': plan_sha256,
+-        'proposal_repository_id': prop_rows[0]['repository_id'],
+-        'proposal_issue_id': prop_rows[0]['issue_id'],
+-        'admission_permit_id': adm_rows[0]['permit_id'],
++        'provenance_db_uuid': str(prov['provenance_db_uuid']),
++        'anchor_sha256': str(prov['anchor_sha256']),
++        'canonical_db_path': str(prov['canonical_db_path']),
++        'handoff_seq': handoff_seq,
++        'max_handoff_seq': max_handoff_seq,
++        'handoff_digest': compute_handoff_digest(h),
++        'permit_id': r04_pid,
++        'proposal_repository_id': prop['repository_id'],
++        'proposal_issue_id': prop['issue_id'],
+     }
+ 
+ 
+ def read_r04_live_authority_evidence(authority_db_path: Path | str) -> dict[str, Any]:
+     """Independently read and validate an already-completed R04 AuthorityStore (`authority.db`)
+-    using SQLite mode=ro AND verify all 4 actual archive files on disk (CB-R02-01).
++    using SQLite mode=ro + PRAGMA query_only=ON AND verify all 4 actual archive files on disk.
+     """
+-    p = Path(authority_db_path)
+-    if not p.is_file() or p.is_symlink():
+-        raise CallbackError('R04_AUTHORITY_DB_MISSING')
++    try:
++        p = verify_canonical_path(authority_db_path, must_exist=True, is_dir=False)
++    except ProvenanceAnchorError as exc:
++        raise CallbackError(f'R04_AUTHORITY_DB_PATH_INVALID:{exc}') from None
+     uri = f'file:{p.as_posix()}?mode=ro'
+     try:
+         c = sqlite3.connect(uri, uri=True, timeout=5.0)
+         try:
++            c.execute('PRAGMA query_only = ON;')
+             row = c.execute('SELECT record FROM meta WHERE id = 1;').fetchone()
+         finally:
+             c.close()
+@@ -370,7 +424,6 @@
+     if a_rel is None or b_first is None or not (a_rel < b_first):
+         raise CallbackError('R04_CAUSAL_ORDER_INVALID')
+ 
+-    # CB-R02-01: Verify all 4 ACTUAL archive files on disk byte-for-byte
+     archives = _verify_four_archive_files_on_disk(rec.get('workspace_path'), steps)
+     archive_bundle_sha = compute_archive_bundle_sha256(archives)
+ 
+@@ -436,9 +489,106 @@
+     _verify_sandbox_bindings(task_id, norm, hdict)
+ 
+ 
+-def _verify_r04_live_bindings(task_id: str, cdict: dict[str, Any]) -> None:
++def _check_high_water_mark(
++    conn: sqlite3.Connection,
++    prov: dict[str, Any],
++    *,
++    is_already_acknowledged: bool = False,
++) -> dict[str, Any] | None:
++    """Validate provenance against persisted `provenance_high_water_mark`.
++    Rejects conflicting provenance_db_uuid, conflicting anchor_sha256, and sequence rollback.
++    """
++    row = conn.execute(
++        'SELECT provenance_db_uuid, anchor_sha256, max_handoff_seq, last_handoff_digest, updated_at '
++        'FROM provenance_high_water_mark WHERE id = 1;'
++    ).fetchone()
++    if row is None:
++        return None
++    hwm = {
++        'provenance_db_uuid': str(row[0]),
++        'anchor_sha256': str(row[1]),
++        'max_handoff_seq': int(row[2]),
++        'last_handoff_digest': str(row[3]),
++        'updated_at': str(row[4]),
++    }
++    if hwm['provenance_db_uuid'] != prov['provenance_db_uuid']:
++        raise CallbackError('PROVENANCE_HWM_UUID_MISMATCH')
++    if not hmac.compare_digest(hwm['anchor_sha256'], prov['anchor_sha256']):
++        raise CallbackError('PROVENANCE_HWM_ANCHOR_MISMATCH')
++    if prov['max_handoff_seq'] < hwm['max_handoff_seq']:
++        raise CallbackError('PROVENANCE_ROLLBACK_DETECTED')
++    if (
++        not is_already_acknowledged
++        and prov['handoff_seq'] == hwm['max_handoff_seq']
++        and not hmac.compare_digest(prov['handoff_digest'], hwm['last_handoff_digest'])
++    ):
++        raise CallbackError('PROVENANCE_ROLLBACK_DIGEST_CONFLICT')
++    return hwm
++
++
++def _advance_high_water_mark(
++    conn: sqlite3.Connection,
++    prov: dict[str, Any],
++    now: str,
++) -> dict[str, Any]:
++    """Atomically insert or advance `provenance_high_water_mark` inside an active BEGIN IMMEDIATE tx."""
++    existing = _check_high_water_mark(conn, prov, is_already_acknowledged=False)
++    if existing is None:
++        conn.execute(
++            'INSERT INTO provenance_high_water_mark '
++            '(id, provenance_db_uuid, anchor_sha256, max_handoff_seq, last_handoff_digest, updated_at) '
++            'VALUES (1, ?, ?, ?, ?, ?);',
++            (
++                prov['provenance_db_uuid'],
++                prov['anchor_sha256'],
++                prov['max_handoff_seq'],
++                prov['handoff_digest'],
++                now,
++            ),
++        )
++        return {
++            'provenance_db_uuid': prov['provenance_db_uuid'],
++            'anchor_sha256': prov['anchor_sha256'],
++            'max_handoff_seq': prov['max_handoff_seq'],
++            'last_handoff_digest': prov['handoff_digest'],
++            'updated_at': now,
++        }
++
++    new_max_seq = max(existing['max_handoff_seq'], prov['max_handoff_seq'])
++    new_digest = prov['handoff_digest'] if prov['handoff_seq'] >= existing['max_handoff_seq'] else existing['last_handoff_digest']
++    conn.execute(
++        'UPDATE provenance_high_water_mark '
++        'SET max_handoff_seq = ?, last_handoff_digest = ?, updated_at = ? '
++        'WHERE id = 1 AND provenance_db_uuid = ? AND anchor_sha256 = ? AND max_handoff_seq <= ?;',
++        (
++            new_max_seq,
++            new_digest,
++            now,
++            prov['provenance_db_uuid'],
++            prov['anchor_sha256'],
++            new_max_seq,
++        ),
++    )
++    return {
++        'provenance_db_uuid': prov['provenance_db_uuid'],
++        'anchor_sha256': prov['anchor_sha256'],
++        'max_handoff_seq': new_max_seq,
++        'last_handoff_digest': new_digest,
++        'updated_at': now,
++    }
++
++
++def _verify_r04_live_bindings(
++    task_id: str,
++    cdict: dict[str, Any],
++    *,
++    pinned_anchor_path: Path,
++    pinned_anchor_sha256: str,
++    pinned_canonical_db_path: Path,
++) -> dict[str, Any]:
+     """R04_LIVE_BOUNDED independent verification: re-verifies authority.db (mode=ro),
+-    all 4 actual archive files on disk (CB-R02-01), and TASK_ID provenance (CB-R02-02).
++    all 4 actual archive files on disk (CB-R02-01 / V3-01), canonical Provenance Store V3
++    via pinned Anchor (CB-R02.02B), and 3-way Permit ID consistency (CB-R02.02A).
+     """
+     if cdict.get('execution_mode') != MODE_R04_LIVE_BOUNDED:
+         raise CallbackError('CALLBACK_EXECUTION_MODE_MISMATCH')
+@@ -448,23 +598,39 @@
+         raise CallbackError('CALLBACK_AUTHORIZATION_ORIGIN_INVALID')
+     if cdict.get('task_id') != task_id:
+         raise CallbackError('CALLBACK_TASK_MISMATCH')
++
+     auth_path = cdict.get('authority_db_path')
+     if not isinstance(auth_path, str) or not auth_path:
+         raise CallbackError('R04_AUTHORITY_DB_PATH_MISSING')
++
+     ev = read_r04_live_authority_evidence(auth_path)
+-    verify_task_session_provenance(
+-        provenance_db_path=cdict.get('provenance_db_path'),
++    prov = verify_canonical_provenance_and_permit(
++        anchor_path=pinned_anchor_path,
++        expected_anchor_sha256=pinned_anchor_sha256,
++        expected_canonical_db_path=pinned_canonical_db_path,
+         task_id=task_id,
+-        session_id=ev['session_id'],
+-        plan_sha256=ev['plan_sha256'],
++        r04_evidence=ev,
+     )
++
++    # Reject any mismatch between persisted callback provenance columns and live verified canonical provenance
++    if os.path.normcase(str(cdict.get('provenance_db_path') or '')) != os.path.normcase(prov['canonical_db_path']):
++        raise CallbackError('CALLBACK_PROVENANCE_DB_PATH_MISMATCH')
++    if os.path.normcase(str(cdict.get('provenance_anchor_path') or '')) != os.path.normcase(str(pinned_anchor_path)):
++        raise CallbackError('CALLBACK_PROVENANCE_ANCHOR_PATH_MISMATCH')
++    if not hmac.compare_digest(str(cdict.get('provenance_anchor_sha256') or ''), prov['anchor_sha256']):
++        raise CallbackError('CALLBACK_PROVENANCE_ANCHOR_SHA256_MISMATCH')
++    if str(cdict.get('provenance_db_uuid') or '') != prov['provenance_db_uuid']:
++        raise CallbackError('CALLBACK_PROVENANCE_DB_UUID_MISMATCH')
++    if cdict.get('handoff_seq') != prov['handoff_seq']:
++        raise CallbackError('CALLBACK_HANDOFF_SEQ_MISMATCH')
++
+     if cdict.get('session_id') != ev['session_id']:
+         raise CallbackError('CALLBACK_SESSION_MISMATCH')
+     if cdict.get('plan_sha256') != ev['plan_sha256']:
+         raise CallbackError('CALLBACK_PLAN_MISMATCH')
+     if cdict.get('candidate_sha256') != ev['candidate_sha256']:
+         raise CallbackError('CALLBACK_CANDIDATE_MISMATCH')
+-    if cdict.get('permit_id') != ev['permit_id']:
++    if not hmac.compare_digest(str(cdict.get('permit_id') or ''), ev['permit_id']):
+         raise CallbackError('CALLBACK_PERMIT_MISMATCH')
+     if bool(cdict.get('live_authorized')) is not ev['live_authorized']:
+         raise CallbackError('CALLBACK_LIVE_AUTHORIZED_TAMPERED')
+@@ -475,10 +641,11 @@
+         raise CallbackError('CALLBACK_STORED_DIGEST_TAMPERED')
+     if not hmac.compare_digest(ev['archive_bundle_sha256'], str(cdict['archive_bundle_sha256'])):
+         raise CallbackError('CALLBACK_ARCHIVE_BUNDLE_MISMATCH')
++    return prov
+ 
+ 
+ class SupervisorCallbackAdapter:
+-    """R02.1 (Schema v2.1) Supervisor Callback Adapter supporting SANDBOX_MOCKED and R04_LIVE_BOUNDED."""
++    """R02.2 (Schema v2.2) Supervisor Callback Adapter supporting SANDBOX_MOCKED and R04_LIVE_BOUNDED."""
+ 
+     def __init__(
+         self,
+@@ -486,11 +653,18 @@
+         *,
+         db_path: Path | str | None = None,
+         execution_mode: str = MODE_SANDBOX_MOCKED,
++        anchor_path: Path | str | None = None,
++        expected_anchor_sha256: str | None = None,
++        expected_canonical_db_path: Path | str | None = None,
+         trusted_clock: TrustedClock | None = None,
+     ):
+         if execution_mode not in VALID_EXECUTION_MODES:
+             raise CallbackError('CALLBACK_EXECUTION_MODE_INVALID')
+         self.execution_mode = execution_mode
++        self._anchor_path: Path | None = None
++        self._expected_anchor_sha256: str | None = None
++        self._expected_canonical_db_path: Path | None = None
++
+         if execution_mode == MODE_SANDBOX_MOCKED:
+             if not isinstance(handoff, ProposalHandoffAdapter):
+                 raise CallbackError('VALID_HANDOFF_ADAPTER_REQUIRED')
+@@ -502,14 +676,41 @@
+                 raise CallbackError('R04_LIVE_MODE_FORBIDS_SANDBOX_HANDOFF')
+             if db_path is None:
+                 raise CallbackError('R04_LIVE_CALLBACK_DB_PATH_REQUIRED')
++            if anchor_path is None or not str(anchor_path).strip():
++                raise CallbackError('PROVENANCE_ANCHOR_PATH_REQUIRED')
++            if not isinstance(expected_anchor_sha256, str) or not HEX64_RE.fullmatch(expected_anchor_sha256):
++                raise CallbackError('PROVENANCE_ANCHOR_SHA256_REQUIRED')
++            try:
++                self._anchor_path = verify_canonical_path(anchor_path, must_exist=True, is_dir=False)
++                canon_db = expected_canonical_db_path if expected_canonical_db_path is not None else CANONICAL_PROVENANCE_DB_PATH
++                self._expected_canonical_db_path = verify_canonical_path(canon_db, must_exist=True, is_dir=False)
++            except ProvenanceAnchorError as exc:
++                raise CallbackError(f'PROVENANCE_CANONICAL_CONFIG_INVALID:{exc}') from None
++            self._expected_anchor_sha256 = expected_anchor_sha256
+             self.handoff = None
+             self.db_path = Path(db_path)
+             self._clock = trusted_clock if trusted_clock is not None else SystemUtcClock()
+         self._init_callback_schema()
+ 
+     @classmethod
+-    def for_r04_live(cls, db_path: Path | str, *, trusted_clock: TrustedClock | None = None) -> 'SupervisorCallbackAdapter':
+-        return cls(handoff=None, db_path=db_path, execution_mode=MODE_R04_LIVE_BOUNDED, trusted_clock=trusted_clock)
++    def for_r04_live(
++        cls,
++        db_path: Path | str,
++        *,
++        anchor_path: Path | str,
++        expected_anchor_sha256: str,
++        expected_canonical_db_path: Path | str | None = None,
++        trusted_clock: TrustedClock | None = None,
++    ) -> 'SupervisorCallbackAdapter':
++        return cls(
++            handoff=None,
++            db_path=db_path,
++            execution_mode=MODE_R04_LIVE_BOUNDED,
++            anchor_path=anchor_path,
++            expected_anchor_sha256=expected_anchor_sha256,
++            expected_canonical_db_path=expected_canonical_db_path,
++            trusted_clock=trusted_clock,
++        )
+ 
+     def _connect(self) -> sqlite3.Connection:
+         if self.handoff is not None:
+@@ -529,7 +730,7 @@
+         if meta_tbl is None or not meta_tbl[0]:
+             raise CallbackDatabaseError('CALLBACK_TABLE_MISSING:callback_meta')
+         meta = [tuple(r) for r in conn.execute('SELECT id, schema_version, domain FROM callback_meta;').fetchall()]
+-        if meta and meta[0][1] in ('1.0', '2.0'):
++        if meta and meta[0][1] in ('1.0', '2.0', '2.1'):
+             raise CallbackDatabaseError('CALLBACK_SILENT_MIGRATION_FORBIDDEN')
+         if meta != [(1, CALLBACK_SCHEMA_VERSION, CALLBACK_DOMAIN)]:
+             raise CallbackDatabaseError('CALLBACK_META_MISMATCH')
+@@ -555,6 +756,7 @@
+                 conn.execute(CALLBACK_META_DDL + ';')
+                 conn.execute(SUPERVISOR_CALLBACKS_DDL + ';')
+                 conn.execute(CALLBACK_JOURNAL_DDL + ';')
++                conn.execute(PROVENANCE_HWM_DDL + ';')
+                 conn.execute(
+                     'INSERT INTO callback_meta (id, schema_version, domain) VALUES (1, ?, ?);',
+                     (CALLBACK_SCHEMA_VERSION, CALLBACK_DOMAIN),
+@@ -644,9 +846,10 @@
+                 """INSERT INTO supervisor_callbacks (
+                     callback_id, task_id, session_id, execution_mode, terminal_state, authorization_origin,
+                     permit_id, plan_sha256, candidate_sha256, authority_db_path, provenance_db_path,
++                    provenance_anchor_path, provenance_anchor_sha256, provenance_db_uuid, handoff_seq,
+                     result_sha256, result_json, archive_bundle_sha256, state, ack_id, acknowledged_at,
+                     live_authorized, dispatch_authorized, created_at, updated_at, reason
+-                ) VALUES (?, ?, ?, ?, 'COMPLETE_MOCKED', ?, ?, ?, ?, NULL, NULL, ?, ?, ?, 'CALLBACK_RECEIVED', NULL, NULL, 0, 0, ?, ?, NULL);""",
++                ) VALUES (?, ?, ?, ?, 'COMPLETE_MOCKED', ?, ?, ?, ?, NULL, NULL, NULL, NULL, NULL, NULL, ?, ?, ?, 'CALLBACK_RECEIVED', NULL, NULL, 0, 0, ?, ?, NULL);""",
+                 (
+                     cid, task_id, session_id, MODE_SANDBOX_MOCKED, MOCK_AUTH_ORIGIN,
+                     hdict['permit_id'], hdict['plan_sha256'], candidate_sha256,
+@@ -700,17 +903,24 @@
+         expected_plan_sha256: str,
+         expected_candidate_sha256: str,
+         authority_db_path: Path | str,
+-        provenance_db_path: Path | str | None,
+         result_payload: dict[str, Any],
+         expected_result_sha256: str,
+         callback_id: str | None = None,
++        _fault: str | None = None,
+     ) -> dict[str, Any]:
+-        """R04_LIVE_BOUNDED callback submission: independently verifies authority.db (mode=ro),
+-        all 4 actual archive files on disk (CB-R02-01), and authoritative TASK_ID -> Proposal ->
+-        Admission -> R04 session_id provenance (CB-R02-02).
++        """R04_LIVE_BOUNDED callback submission:
++        1. Independently reads R04 authority.db (mode=ro, PRAGMA query_only=ON) and verifies
++           all 4 actual archive files on disk (CB-R02-01 / V3-01).
++        2. Independently verifies canonical Provenance Store V3 via pinned Anchor (CB-R02.02B)
++           and 3-way Permit ID consistency (CB-R02.02A).
++        3. Validates monotonic `provenance_high_water_mark` before persisting callback.
+         """
+         if self.execution_mode != MODE_R04_LIVE_BOUNDED:
+             raise CallbackError('R04_LIVE_MODE_REQUIRED')
++        assert self._anchor_path is not None
++        assert self._expected_anchor_sha256 is not None
++        assert self._expected_canonical_db_path is not None
++
+         if not isinstance(task_id, str) or not re.fullmatch(r'[A-Za-z0-9_.-]{4,96}', task_id):
+             raise CallbackError('CALLBACK_TASK_ID_INVALID')
+         if not isinstance(expected_result_sha256, str) or not HEX64_RE.fullmatch(expected_result_sha256):
+@@ -727,10 +937,8 @@
+         if not isinstance(cid, str) or not re.fullmatch(r'CBK-[A-Za-z0-9_-]{8,48}', cid):
+             raise CallbackError('CALLBACK_ID_INVALID')
+ 
+-        # CB-R02-01: Read authority.db (mode=ro) AND verify all 4 actual archive files on disk
+         auth_resolved = str(Path(authority_db_path).resolve())
+         ev = read_r04_live_authority_evidence(auth_resolved)
+-
+         if ev['session_id'] != expected_session_id:
+             raise CallbackError('CALLBACK_SESSION_MISMATCH')
+         if ev['plan_sha256'] != expected_plan_sha256:
+@@ -738,16 +946,16 @@
+         if ev['candidate_sha256'] != expected_candidate_sha256:
+             raise CallbackError('CALLBACK_CANDIDATE_MISMATCH')
+ 
+-        # CB-R02-02: Verify authoritative TASK_ID -> Proposal -> Admission -> Session provenance
+-        if provenance_db_path is None or not str(provenance_db_path).strip():
+-            raise CallbackError('TASK_SESSION_PROVENANCE_UNAVAILABLE')
+-        prov_resolved = str(Path(provenance_db_path).resolve())
+-        verify_task_session_provenance(
+-            provenance_db_path=prov_resolved,
++        prov = verify_canonical_provenance_and_permit(
++            anchor_path=self._anchor_path,
++            expected_anchor_sha256=self._expected_anchor_sha256,
++            expected_canonical_db_path=self._expected_canonical_db_path,
+             task_id=task_id,
+-            session_id=ev['session_id'],
+-            plan_sha256=ev['plan_sha256'],
++            r04_evidence=ev,
+         )
++
++        if _fault == 'CRASH_BEFORE_PERSIST':
++            raise RuntimeError('INJECTED_CRASH_BEFORE_PERSIST')
+ 
+         now = self._clock.now_utc()
+         conn = self._connect()
+@@ -755,6 +963,7 @@
+             conn.row_factory = sqlite3.Row
+             conn.execute('BEGIN IMMEDIATE;')
+             self._verify_callback_schema(conn)
++            _check_high_water_mark(conn, prov, is_already_acknowledged=False)
+ 
+             existing = conn.execute(
+                 'SELECT callback_id, execution_mode FROM supervisor_callbacks WHERE task_id = ? OR session_id = ? OR callback_id = ?;',
+@@ -769,22 +978,33 @@
+                 """INSERT INTO supervisor_callbacks (
+                     callback_id, task_id, session_id, execution_mode, terminal_state, authorization_origin,
+                     permit_id, plan_sha256, candidate_sha256, authority_db_path, provenance_db_path,
++                    provenance_anchor_path, provenance_anchor_sha256, provenance_db_uuid, handoff_seq,
+                     result_sha256, result_json, archive_bundle_sha256, state, ack_id, acknowledged_at,
+                     live_authorized, dispatch_authorized, created_at, updated_at, reason
+-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'CALLBACK_RECEIVED', NULL, NULL, ?, ?, ?, ?, NULL);""",
++                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'CALLBACK_RECEIVED', NULL, NULL, ?, ?, ?, ?, NULL);""",
+                 (
+                     cid, task_id, ev['session_id'], MODE_R04_LIVE_BOUNDED, ev['terminal_state'],
+                     ev['authorization_origin'], ev['permit_id'], ev['plan_sha256'], ev['candidate_sha256'],
+-                    auth_resolved, prov_resolved, actual_sha, raw_bytes.decode('utf-8'),
++                    auth_resolved, prov['canonical_db_path'], str(self._anchor_path), prov['anchor_sha256'],
++                    prov['provenance_db_uuid'], prov['handoff_seq'], actual_sha, raw_bytes.decode('utf-8'),
+                     ev['archive_bundle_sha256'], 1 if ev['live_authorized'] else 0,
+                     1 if ev['dispatch_authorized'] else 0, now, now,
+                 ),
+             )
+             self._log(conn, task_id, cid, 'CALLBACK_PERSISTED', now, actual_sha)
++            if _fault == 'CRASH_DURING_PERSIST':
++                raise RuntimeError('INJECTED_CRASH_DURING_PERSIST')
+             conn.execute('COMMIT;')
+         except (CallbackError, CallbackDatabaseError):
+             try:
+                 conn.execute('ROLLBACK;')
++            except sqlite3.Error:
++                pass
++            raise
++        except RuntimeError:
++            try:
++                if conn.in_transaction:
++                    conn.execute('ROLLBACK;')
+             except sqlite3.Error:
+                 pass
+             raise
+@@ -803,6 +1023,9 @@
+         finally:
+             conn.close()
+ 
++        if _fault == 'CRASH_AFTER_PERSIST':
++            raise RuntimeError('INJECTED_CRASH_AFTER_PERSIST')
++
+         return {
+             'callback_id': cid,
+             'task_id': task_id,
+@@ -813,6 +1036,9 @@
+             'permit_id': ev['permit_id'],
+             'plan_sha256': ev['plan_sha256'],
+             'candidate_sha256': ev['candidate_sha256'],
++            'provenance_db_uuid': prov['provenance_db_uuid'],
++            'provenance_anchor_sha256': prov['anchor_sha256'],
++            'handoff_seq': prov['handoff_seq'],
+             'result_sha256': actual_sha,
+             'archive_bundle_sha256': ev['archive_bundle_sha256'],
+             'state': 'CALLBACK_RECEIVED',
+@@ -822,11 +1048,12 @@
+         }
+ 
+     def readback_and_verify(self, task_id: str) -> dict[str, Any]:
+-        """Independent SQLite mode=ro readback + mode-specific full binding verification."""
++        """Independent SQLite mode=ro readback + mode-specific full binding + HWM verification."""
+         uri = f'file:{self.db_path.as_posix()}?mode=ro'
+         conn = sqlite3.connect(uri, uri=True, timeout=10.0)
+         try:
+             conn.row_factory = sqlite3.Row
++            conn.execute('PRAGMA query_only = ON;')
+             self._verify_callback_schema(conn)
+             crow = conn.execute('SELECT * FROM supervisor_callbacks WHERE task_id = ?;', (task_id,)).fetchone()
+             if crow is None:
+@@ -838,19 +1065,33 @@
+                 if hrow is None:
+                     raise CallbackError('CALLBACK_HANDOFF_MISSING')
+                 hdict = dict(hrow)
++
++            if cdict['execution_mode'] != self.execution_mode:
++                raise CallbackError('CALLBACK_EXECUTION_MODE_MISMATCH')
++            if cdict['state'] == 'UNCERTAIN_CALLBACK':
++                raise CallbackError('CALLBACK_UNCERTAIN_FAIL_CLOSED')
++
++            if self.execution_mode == MODE_SANDBOX_MOCKED:
++                assert hdict is not None
++                _verify_sandbox_bindings(task_id, cdict, hdict)
++            else:
++                assert self._anchor_path is not None
++                assert self._expected_anchor_sha256 is not None
++                assert self._expected_canonical_db_path is not None
++                prov = _verify_r04_live_bindings(
++                    task_id,
++                    cdict,
++                    pinned_anchor_path=self._anchor_path,
++                    pinned_anchor_sha256=self._expected_anchor_sha256,
++                    pinned_canonical_db_path=self._expected_canonical_db_path,
++                )
++                _check_high_water_mark(
++                    conn,
++                    prov,
++                    is_already_acknowledged=(cdict['state'] == 'ACKNOWLEDGED'),
++                )
+         finally:
+             conn.close()
+-
+-        if cdict['execution_mode'] != self.execution_mode:
+-            raise CallbackError('CALLBACK_EXECUTION_MODE_MISMATCH')
+-        if cdict['state'] == 'UNCERTAIN_CALLBACK':
+-            raise CallbackError('CALLBACK_UNCERTAIN_FAIL_CLOSED')
+-
+-        if self.execution_mode == MODE_SANDBOX_MOCKED:
+-            assert hdict is not None
+-            _verify_sandbox_bindings(task_id, cdict, hdict)
+-        else:
+-            _verify_r04_live_bindings(task_id, cdict)
+ 
+         return {
+             'verified': True,
+@@ -863,6 +1104,9 @@
+             'permit_id': cdict['permit_id'],
+             'plan_sha256': cdict['plan_sha256'],
+             'candidate_sha256': cdict['candidate_sha256'],
++            'provenance_db_uuid': cdict['provenance_db_uuid'],
++            'provenance_anchor_sha256': cdict['provenance_anchor_sha256'],
++            'handoff_seq': cdict['handoff_seq'],
+             'result_sha256': cdict['result_sha256'],
+             'archive_bundle_sha256': cdict['archive_bundle_sha256'],
+             'result_payload': json.loads(cdict['result_json']),
+@@ -875,7 +1119,7 @@
+ 
+     def acknowledge(self, task_id: str, *, _fault: str | None = None) -> dict[str, Any]:
+         """Atomic, concurrency-safe acknowledgment (CB-01) with full independent mode-specific
+-        binding verification (CB-02, CB-R02-01, CB-R02-02).
++        binding verification (CB-02, CB-R02-01, CB-R02.02A, CB-R02.02B) and atomic HWM advancement.
+         """
+         now = self._clock.now_utc()
+         conn = self._connect()
+@@ -893,13 +1137,28 @@
+             if cdict['state'] == 'UNCERTAIN_CALLBACK':
+                 raise CallbackError('CALLBACK_UNCERTAIN_FAIL_CLOSED')
+ 
++            prov: dict[str, Any] | None = None
+             if self.execution_mode == MODE_SANDBOX_MOCKED:
+                 hrow = conn.execute('SELECT * FROM handoff_sessions WHERE task_id = ?;', (task_id,)).fetchone()
+                 if hrow is None:
+                     raise CallbackError('CALLBACK_HANDOFF_MISSING')
+                 _verify_sandbox_bindings(task_id, cdict, dict(hrow))
+             else:
+-                _verify_r04_live_bindings(task_id, cdict)
++                assert self._anchor_path is not None
++                assert self._expected_anchor_sha256 is not None
++                assert self._expected_canonical_db_path is not None
++                prov = _verify_r04_live_bindings(
++                    task_id,
++                    cdict,
++                    pinned_anchor_path=self._anchor_path,
++                    pinned_anchor_sha256=self._expected_anchor_sha256,
++                    pinned_canonical_db_path=self._expected_canonical_db_path,
++                )
++                _check_high_water_mark(
++                    conn,
++                    prov,
++                    is_already_acknowledged=(cdict['state'] == 'ACKNOWLEDGED'),
++                )
+ 
+             if cdict['state'] == 'ACKNOWLEDGED':
+                 if not cdict.get('ack_id') or not cdict.get('acknowledged_at'):
+@@ -945,6 +1204,18 @@
+             if cur2.rowcount != 1:
+                 raise CallbackDatabaseError('CALLBACK_ACK_ROWCOUNT_MISMATCH')
+             self._log(conn, task_id, cdict['callback_id'], 'CALLBACK_ACKNOWLEDGED', ack_at, ack_id)
++
++            if prov is not None:
++                hwm = _advance_high_water_mark(conn, prov, ack_at)
++                self._log(
++                    conn,
++                    task_id,
++                    cdict['callback_id'],
++                    'PROVENANCE_HWM_ADVANCED',
++                    ack_at,
++                    f"max_handoff_seq={hwm['max_handoff_seq']}",
++                )
++
+             conn.execute('COMMIT;')
+         except (CallbackError, CallbackDatabaseError, HandoffDatabaseError):
+             try:
+@@ -977,6 +1248,22 @@
+             'live_authorized': bool(cdict['live_authorized']),
+             'dispatch_authorized': bool(cdict['dispatch_authorized']),
+         }
++
++    def get_high_water_mark(self) -> dict[str, Any] | None:
++        """Read-only inspection of persisted `provenance_high_water_mark`."""
++        uri = f'file:{self.db_path.as_posix()}?mode=ro'
++        conn = sqlite3.connect(uri, uri=True, timeout=10.0)
++        try:
++            conn.row_factory = sqlite3.Row
++            conn.execute('PRAGMA query_only = ON;')
++            self._verify_callback_schema(conn)
++            row = conn.execute(
++                'SELECT provenance_db_uuid, anchor_sha256, max_handoff_seq, last_handoff_digest, updated_at '
++                'FROM provenance_high_water_mark WHERE id = 1;'
++            ).fetchone()
++            return dict(row) if row is not None else None
++        finally:
++            conn.close()
+ 
+     def mark_uncertain(self, task_id: str, reason: str) -> str:
+         """Fail-closed transition for uncertain callback state; never retries Worker."""
+@@ -1003,6 +1290,7 @@
+         conn = sqlite3.connect(uri, uri=True, timeout=10.0)
+         try:
+             conn.row_factory = sqlite3.Row
++            conn.execute('PRAGMA query_only = ON;')
+             self._verify_callback_schema(conn)
+             if task_id is None:
+                 rows = conn.execute('SELECT * FROM callback_journal ORDER BY seq;').fetchall()

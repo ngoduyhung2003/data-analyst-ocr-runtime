@@ -1,0 +1,49 @@
+{
+  "challenge_state": {
+    "challenge_id": "525123f4898ec32f619665cfbe62237a",
+    "consent_id": null,
+    "phrase_sha256": "32d447c0230e2c94df70d964a6f979e53ff58ab0a97c3364538b880623ff90d8",
+    "reason": "CONSENT_RESPONSE_MISMATCH",
+    "receipt_json": null,
+    "state": "REJECTED",
+    "task_id": "SYNTH-R012-REV-001"
+  },
+  "guard_proof": {
+    "agentapi_blocked": true,
+    "guard_path": "D:\\AI-SYSTEM\\AB84D_OWNER_VERIFICATION_INPUT_REVIEW_R01_2\\candidate\\offline_test_guard\\sitecustomize.py",
+    "guard_sha256": "7a1c2b28fc82a4847d9f3b7aacdd417220d8126c672dc37521347a8b203ecab7",
+    "guard_verified": true,
+    "socket_blocked": true
+  },
+  "journal": [
+    {
+      "at": "2026-12-01T10:01:00Z",
+      "challenge_id": "525123f4898ec32f619665cfbe62237a",
+      "detail": null,
+      "event": "CHALLENGE_ISSUED",
+      "seq": 1
+    },
+    {
+      "at": "2026-12-01T10:01:00Z",
+      "challenge_id": "525123f4898ec32f619665cfbe62237a",
+      "detail": "{\"error\":\"CONSENT_RESPONSE_MISMATCH\",\"input_diagnostics\":{\"expected_len\":82,\"has_leading_or_trailing_whitespace\":true,\"is_ascii\":true,\"received_len\":123,\"trimmed_match_would_succeed\":false}}",
+      "event": "CONSUME_REJECTED",
+      "seq": 2
+    }
+  ],
+  "parsed_reject_detail": {
+    "error": "CONSENT_RESPONSE_MISMATCH",
+    "input_diagnostics": {
+      "expected_len": 82,
+      "has_leading_or_trailing_whitespace": true,
+      "is_ascii": true,
+      "received_len": 123,
+      "trimmed_match_would_succeed": false
+    }
+  },
+  "sanitization_checks": {
+    "exact_5_keys_only": true,
+    "full_phrase_absent": true,
+    "raw_input_absent": true
+  }
+}

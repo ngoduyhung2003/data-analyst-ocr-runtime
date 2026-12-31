@@ -1,0 +1,47 @@
+PASS startup rejects invalid OCR_SANDBOX_SECRET
+PASS startup rejects invalid OCR_SANDBOX_PDF_SHA256
+PASS startup rejects invalid OCR_SANDBOX_PAGES
+PASS health ready
+PASS secret removed from inherited environment
+PASS unprivileged test uid
+PASS same-UID child denied reading parent /proc/environ
+PASS missing auth
+PASS stale
+PASS wrong key
+PASS unknown job
+PASS same boot replay
+PASS query rejected
+PASS duplicate signed header rejected
+PASS unexpected body rejected
+PASS signed pages tamper
+PASS unapproved digest rejected
+PASS unapproved page rejected
+PASS duplicate page rejected
+PASS batch cap
+PASS pinned digest but tampered body rejected
+PASS size cap
+PASS fixture admitted
+PASS partial result retained on invalid page
+PASS page evidence unverified
+PASS missing page not invented
+PASS idempotent same job
+PASS job conflict
+PASS ACK_REQUIRED
+PASS acknowledged
+PASS ack removes state
+PASS bad upload rejected
+PASS bad upload rejected
+PASS bad upload rejected
+PASS failed uploads do not consume job budget
+PASS valid job admitted after three bad uploads
+PASS second fixture complete
+PASS expired result removed after simulated age
+PASS TTL releases slot
+PASS new boot
+PASS old POST rejected after boot change
+PASS old GET rejected after boot change
+PASS old DELETE rejected after boot change
+PASS rewriting boot header cannot rescue old signature
+PASS fresh signed poll confirms lost state
+PASS no replay job admitted
+SUMMARY 46 PASS

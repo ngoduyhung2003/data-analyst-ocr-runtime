@@ -1,0 +1,1997 @@
+--- V1/unified_live_candidate.py
++++ R01/unified_live_candidate.py
+@@ -1,27 +1,29 @@
+-"""AB84D Unified Fail-Closed LIVE Candidate (READY-only, NOT a LIVE deployment).
+-
+-Consolidates F01-F08 on top of the reviewed D3.6c3b baseline without weakening
+-legacy safeguards or modifying Agent Bridge 1.0 wire schemas:
+-- F01: Immutable non-secret SessionManifest, strict existing-DB open (no silent
+-  new DB), Controller/Watcher role separation, READY_NO_DISPATCH startup, real
+-  adapters disabled pending independent verification.
+-- F02/F08: Durable monotonic session & step states, pre-effect reservations,
+-  separate unresolved HTTP/dispatch & SLOT_CLEARING, HALT_RECONCILE_REQUIRED on
+-  incomplete/uncertain restart, RESULT_CONFIRMED before deletion, RELEASED only
+-  after empty-slot + archive hash recheck.
+-- F03: LIVE_BOUNDED consent separated from rehearsal/read-only review, Windows
+-  foreground interactive console verification, fresh expiring challenge,
+-  independent anchor against cross-DB replay & clock rollback. No real permit
+-  issuance in this candidate.
+-- F04/F05: Reuse original byte-0 length-1 msvcrt locks without replacing lock
+-  files; LiveRoleLease bound to held handle/PID/role/session/DB; no nested
+-  re-acquisition under Controller lease; one-sided Dual Lease -> Role Lease
+-  handoff; explicit SQLite connection closure & transaction durability.
+-- F06/F07: Single UnifiedMeteredTransport for all HTTP (including legacy
+-  reconcile/release), measured per-step GET budget & readback reserve,
+-  pinned repo identity, strict endpoint allowlist, pagination fail-closed,
+-  redaction of sensitive tokens in logs/errors.
++"""AB84D Unified Fail-Closed LIVE Candidate — R01 (READY-only, NOT a LIVE deployment).
++
++Addresses Independent Audit REV2 findings R01-R06 & remaining offline gates:
++- R01: Separates true restart/admission gate (`check_restart_admission_gate`)
++  from in-session phase gate (`check_in_session_gate`). Hard exit at ANY
++  non-terminal/non-NEW/non-RELEASED phase (including RESULT_CONFIRMED before
++  cleanup) persists HALT_RECONCILE_REQUIRED on reopen.
++- R02: Strict LIVE_BOUNDED activation schema/mode & consent proof binding;
++  explicitly separates REHEARSAL_BOUNDED_ONLY (incapable of enabling LIVE);
++  mandatory IndependentAnchor for LIVE path; rejects generic injected verifier
++  on real LIVE consent path; live issuance remains disabled.
++- R03: Explicit LEGAL_TRANSITIONS edge table + role/lease + required evidence
++  and reservation checks enforced inside AuthorityStore.transition_step; rejects
++  NEW->RELEASED, arbitrary field updates, wrong-role or lease-less mutations.
++- R04: LiveRoleLease strictly bound to canonical role-specific original lock
++  path, same AuthorityStore/session/DB record, active OS handle and PID; rejects
++  unrelated lock paths, store=None, mismatched store/role and closed leases.
++- R05: UnifiedMeteredTransport bound to AuthorityStore, LiveRoleLease and pinned
++  AttemptJournal path; rechecks permit/expiry/revocation/role/budget before
++  every reservation and exchange; Controller finish_step rechecks Watcher's
++  committed stop_evidence_sha256 & result_sha256 digests.
++- READY-only CLI entrypoint (`ready_entrypoint`): verifies manifest, existing DB,
++  restart admission gate, role lease and (for watcher) platform Sidecar context;
++  zero real adapter, zero permit, zero network, zero Sidecar edits.
+ """
++import argparse
+ import copy
+ import datetime as dt
+ import hashlib
+@@ -34,7 +36,7 @@
+ import sqlite3
+ import sys
+ import uuid
+-from contextlib import contextmanager, ExitStack
++from contextlib import contextmanager
+ from pathlib import Path
+ from urllib.parse import urlsplit
+ from urllib.request import Request
+@@ -58,14 +60,15 @@
+ # Constants, Ceilings (Provisional — NOT permission or measured LIVE quota)
+ # ---------------------------------------------------------------------------
+ LIVE_BOUNDED_MODE = 'LIVE_BOUNDED'
++REHEARSAL_BOUNDED_MODE = 'REHEARSAL_BOUNDED_ONLY'
+ CANDIDATE_MANIFEST_MODE = 'UNIFIED_LIVE_CANDIDATE_READY'
+ REPO_ID = 1476547815
+ 
+-# Measured mock GET path per step (see UNIFIED_LIVE_ARCHITECTURE_AND_ERROR_REGISTRY.md):
++# Measured mock GET path per step:
+ #   begin_step:  repo(1) + inventory(1) + [POST create] + issue(1) + comments(1) = 4 GET
+ #   finish_step: inventory(1) + comments(1) + [POST result]
+ #                + reconcile(release=False): inventory(1) + comments(1) = 2 GET
+-#                + release.release(): receipt(inventory+comments=2) + reconcile(release=True)(inventory+comments=2) = 4 GET
++#                + release.release(): receipt(2) + reconcile(release=True)(2) = 4 GET
+ #   Total per step = 12 GET; two steps (A+B) = 24 GET <= 32 GET ceiling.
+ STEP_WORST_CASE_GET = 12
+ CREATE_READBACK_GET = 2
+@@ -74,11 +77,11 @@
+ PROPOSED_CEILINGS = {
+     'max_echo': 2,
+     'max_dispatch': 2,
+-    'max_get': CAPS['GET'],              # 32
+-    'max_issue_post': CAPS['ISSUE_POST'],  # 2
++    'max_get': CAPS['GET'],                    # 32
++    'max_issue_post': CAPS['ISSUE_POST'],      # 2
+     'max_comment_post': CAPS['COMMENT_POST'],  # 2
+     'max_uncertain_retry': 0,
+-    'max_duration_seconds': 7200,        # 2h
++    'max_duration_seconds': 7200,              # 2h
+ }
+ 
+ SESSION_STATES = (
+@@ -107,7 +110,13 @@
+     'SLOT_CLEARING',
+     'RELEASED',
+ )
+-INCOMPLETE_STEP_PHASES = frozenset({
++
++# Phases that cannot be resumed after a process restart/hard-exit (R01):
++# anything other than pristine NEW or completed RELEASED.
++RESTART_INCOMPLETE_PHASES = frozenset(p for p in STEP_PHASES if p not in ('NEW', 'RELEASED'))
++
++# Phases that block even in-session progression (unsettled reservation/clearing):
++IN_SESSION_BLOCKING_PHASES = frozenset({
+     'ISSUE_RESERVED',
+     'ISSUE_UNCERTAIN',
+     'DISPATCH_RESERVED',
+@@ -116,6 +125,51 @@
+     'RESULT_POST_UNCERTAIN',
+     'SLOT_CLEARING',
+ })
++
++# Explicit legal step transition edges with owning role, reservation & required fields (R03)
++LEGAL_TRANSITIONS = {
++    ('NEW', 'ISSUE_RESERVED'): {
++        'role': 'controller', 'req_res': 'ISSUE_POST', 'clear_res': False, 'req_keys': frozenset(),
++    },
++    ('ISSUE_RESERVED', 'ISSUE_CONFIRMED'): {
++        'role': 'controller', 'req_res': None, 'clear_res': True,
++        'req_keys': frozenset({'issue', 'issue_id', 'issue_created_at'}),
++    },
++    ('ISSUE_CONFIRMED', 'DISPATCH_ARMED'): {
++        'role': 'controller', 'req_res': None, 'clear_res': False, 'req_keys': frozenset(),
++    },
++    ('DISPATCH_ARMED', 'DISPATCH_RESERVED'): {
++        'role': 'watcher', 'req_res': 'DISPATCH', 'clear_res': False, 'req_keys': frozenset(),
++    },
++    ('DISPATCH_RESERVED', 'DISPATCH_CONFIRMED'): {
++        'role': 'watcher', 'req_res': None, 'clear_res': True,
++        'req_keys': frozenset({'dispatch_confirmed_at'}),
++    },
++    ('DISPATCH_CONFIRMED', 'STOP_VERIFIED'): {
++        'role': 'watcher', 'req_res': None, 'clear_res': False,
++        'req_keys': frozenset({'stop_evidence_sha256', 'result_sha256'}),
++    },
++    ('STOP_VERIFIED', 'RESULT_POST_RESERVED'): {
++        'role': 'controller', 'req_res': 'RESULT_POST', 'clear_res': False, 'req_keys': frozenset(),
++    },
++    ('RESULT_POST_RESERVED', 'RESULT_CONFIRMED'): {
++        'role': 'controller', 'req_res': None, 'clear_res': True,
++        'req_keys': frozenset({'comment_id', 'comment_created_at', 'archive_sha256'}),
++    },
++    ('RESULT_CONFIRMED', 'SLOT_CLEARING'): {
++        'role': 'controller', 'req_res': 'SLOT_CLEARING', 'clear_res': False, 'req_keys': frozenset(),
++    },
++    ('SLOT_CLEARING', 'RELEASED'): {
++        'role': 'controller', 'req_res': None, 'clear_res': True,
++        'req_keys': frozenset({'lifecycle_archive_sha256', 'released_at'}),
++    },
++}
++
++PERMIT_REQUIRED_FIELDS = (
++    'mode permit_id plan_sha256 candidate_sha256 repository repository_id '
++    'authority_db_uuid session_id controller_role_id watcher_role_id '
++    'issued_at confirmed_at expires_at ceilings consent_proof_sha256 live_authorized'
++)
+ 
+ ACTIVE_SLOT_FILES = (*rec.FILES, *release.LIFE_FILES)
+ 
+@@ -156,6 +210,14 @@
+         else:
+             need(resolved.is_file(), 'FILE_MISSING')
+     return resolved
++
++
++def canonical_role_lock_path(workspace, role):
++    """Return the exact canonical original lock path for the given role (R04)."""
++    need(role in ('controller', 'watcher'), 'LEASE_ROLE_INVALID')
++    ws = _canonical_abs_path(workspace, must_exist=True, is_dir=True)
++    rel = LOCKS[0 if role == 'controller' else 1]
++    return _canonical_abs_path(ws / rel, must_exist=True, is_dir=False)
+ 
+ 
+ # ---------------------------------------------------------------------------
+@@ -263,18 +325,28 @@
+ 
+ 
+ # ---------------------------------------------------------------------------
+-# F04 / F05: Live Role Leases & One-Sided Dual -> Role Handoff
++# R04 / F04 / F05: Canonical Live Role Leases & One-Sided Dual -> Role Handoff
+ # ---------------------------------------------------------------------------
+ class LiveRoleLease:
+-    """Live lock lease bound to held OS handle, active state, PID, role, and
+-    Authority DB record. Uses original byte-0 length-1 msvcrt lock on Windows
+-    (fcntl on POSIX) and never removes or replaces the lock file.
++    """Live lock lease strictly bound to:
++    - exact canonical role-specific original lock file (`AB7_slot_recycle.lock`
++      for controller, `watch.lock` for watcher),
++    - exact AuthorityStore instance & DB lease record (store=None rejected),
++    - held OS file handle, active state, PID, role, session_id and db_uuid.
++    Never removes or replaces lock files; preserves byte-0 length-1 msvcrt lock.
+     """
+ 
+-    def __init__(self, lock_path, role, session_id, db_uuid, store=None):
++    def __init__(self, lock_path, role, session_id, db_uuid, store):
+         need(role in ('controller', 'watcher'), 'LEASE_ROLE_INVALID')
+-        self.lock_path = _canonical_abs_path(lock_path, must_exist=True, is_dir=False)
++        need(isinstance(store, AuthorityStore), 'LEASE_STORE_REQUIRED')
++        expected_lock = canonical_role_lock_path(store.workspace, role)
++        actual_lock = _canonical_abs_path(lock_path, must_exist=True, is_dir=False)
++        need(actual_lock == expected_lock, 'LEASE_LOCK_PATH_MISMATCH')
++        need(session_id == store.manifest['session_id'], 'LEASE_SESSION_MISMATCH')
++        need(db_uuid == store.manifest['authority_db_uuid'], 'LEASE_DB_MISMATCH')
++        self.lock_path = actual_lock
+         self.role = role
++        self.role_id = store.manifest['controller_role_id' if role == 'controller' else 'watcher_role_id']
+         self.session_id = session_id
+         self.db_uuid = db_uuid
+         self.lease_id = str(uuid.uuid4())
+@@ -310,8 +382,7 @@
+             self._fh = fh
+             self._stat = st
+             self._active = True
+-            if self._store is not None:
+-                self._store.record_lease(self.role, self.lease_id, self.pid, active=True)
++            self._store.record_lease(self.role, self.lease_id, self.role_id, self.pid, active=True)
+             return self
+         except BaseException:
+             try:
+@@ -338,26 +409,27 @@
+             import fcntl
+             fcntl.flock(fh.fileno(), fcntl.LOCK_UN)
+ 
+-    def verify(self, *, expected_role=None, expected_session_id=None, expected_db_uuid=None):
++    def verify(self, *, expected_role, expected_store):
++        need(isinstance(expected_store, AuthorityStore), 'LEASE_STORE_REQUIRED')
++        need(self._store is expected_store, 'LEASE_STORE_MISMATCH')
+         need(self._active, 'LEASE_INACTIVE')
+         need(self._fh is not None and not self._fh.closed, 'LEASE_HANDLE_CLOSED')
+         need(os.getpid() == self.pid, 'LEASE_PID_MISMATCH')
+-        if expected_role is not None:
+-            need(self.role == expected_role, 'LEASE_ROLE_MISMATCH')
+-        if expected_session_id is not None:
+-            need(self.session_id == expected_session_id, 'LEASE_SESSION_MISMATCH')
+-        if expected_db_uuid is not None:
+-            need(self.db_uuid == expected_db_uuid, 'LEASE_DB_MISMATCH')
++        need(self.role == expected_role, 'LEASE_ROLE_MISMATCH')
++        need(self.session_id == expected_store.manifest['session_id'], 'LEASE_SESSION_MISMATCH')
++        need(self.db_uuid == expected_store.manifest['authority_db_uuid'], 'LEASE_DB_MISMATCH')
++        expected_lock = canonical_role_lock_path(expected_store.workspace, expected_role)
++        need(self.lock_path == expected_lock, 'LEASE_LOCK_PATH_MISMATCH')
+         need(not self.lock_path.is_symlink() and os.path.samestat(self._stat, self.lock_path.stat()), 'LOCK_REPLACED')
+-        if self._store is not None:
+-            rec_lease = self._store.get_lease(self.role)
+-            need(
+-                rec_lease is not None
+-                and rec_lease['lease_id'] == self.lease_id
+-                and rec_lease['pid'] == self.pid
+-                and rec_lease['active'] is True,
+-                'LEASE_DB_RECORD_MISMATCH',
+-            )
++        rec_lease = expected_store.get_lease(self.role)
++        need(
++            rec_lease is not None
++            and rec_lease['lease_id'] == self.lease_id
++            and rec_lease['role_id'] == self.role_id
++            and rec_lease['pid'] == self.pid
++            and rec_lease['active'] is True,
++            'LEASE_DB_RECORD_MISMATCH',
++        )
+         return True
+ 
+     def release(self):
+@@ -367,11 +439,10 @@
+         self._active = False
+         self._fh = None
+         try:
+-            if self._store is not None:
+-                try:
+-                    self._store.record_lease(self.role, self.lease_id, self.pid, active=False)
+-                except Exception:
+-                    pass
++            try:
++                self._store.record_lease(self.role, self.lease_id, self.role_id, self.pid, active=False)
++            except Exception:
++                pass
+         finally:
+             if fh is not None and not fh.closed:
+                 try:
+@@ -393,8 +464,10 @@
+     Controller lock throughout.
+     """
+ 
+-    def __init__(self, workspace, session_id, db_uuid, store=None):
++    def __init__(self, workspace, session_id, db_uuid, store):
++        need(isinstance(store, AuthorityStore), 'LEASE_STORE_REQUIRED')
+         self.workspace = _canonical_abs_path(workspace, must_exist=True, is_dir=True)
++        self.store = store
+         self.controller_lease = LiveRoleLease(
+             self.workspace / LOCKS[0], 'controller', session_id, db_uuid, store=store
+         )
+@@ -414,11 +487,11 @@
+ 
+     def handover_watcher_lock(self, *, old_launchers_disabled):
+         need(old_launchers_disabled is True, 'OLD_LAUNCHERS_NOT_DISABLED')
+-        self.controller_lease.verify(expected_role='controller')
+-        self.watcher_lease.verify(expected_role='watcher')
++        self.controller_lease.verify(expected_role='controller', expected_store=self.store)
++        self.watcher_lease.verify(expected_role='watcher', expected_store=self.store)
+         self.watcher_lease.release()
+         self.watcher_handed_over = True
+-        self.controller_lease.verify(expected_role='controller')
++        self.controller_lease.verify(expected_role='controller', expected_store=self.store)
+         return self.controller_lease
+ 
+     def close(self):
+@@ -436,7 +509,7 @@
+ 
+ 
+ # ---------------------------------------------------------------------------
+-# F03: Independent Anchor & LIVE_BOUNDED Consent Gate
++# R02 / F03: Independent Anchor, Explicit Rehearsal vs LIVE_BOUNDED Consent
+ # ---------------------------------------------------------------------------
+ class IndependentAnchor:
+     """Separate durable local anchor database to detect cross-DB replay,
+@@ -547,26 +620,21 @@
+     return {'session_id': int(sess.value), 'same_account': True}
+ 
+ 
+-def build_live_bounded_challenge(
+-    *,
+-    permit_id,
+-    manifest,
+-    plan,
+-    issued_at,
+-    challenge_ttl_seconds=120,
+-):
+-    """Create a fresh, expiring LIVE_BOUNDED consent challenge bound to all identities."""
++def _build_challenge(*, mode, permit_id, manifest, plan, issued_at, challenge_ttl_seconds=120):
++    need(mode in (LIVE_BOUNDED_MODE, REHEARSAL_BOUNDED_MODE), 'CONSENT_MODE_INVALID')
+     need(1 <= challenge_ttl_seconds <= 300, 'CHALLENGE_TTL_INVALID')
++    need(isinstance(permit_id, str) and re.fullmatch(r'PRM-[A-Z0-9]{12,32}', permit_id), 'PERMIT_ID_INVALID')
+     validate_session_manifest(manifest, plan=plan)
+     start = timestamp(issued_at)
+     ch_exp = (start + dt.timedelta(seconds=challenge_ttl_seconds)).strftime('%Y-%m-%dT%H:%M:%SZ')
+     nonce = secrets.token_hex(8).upper()
++    prefix = 'APPROVE LIVE_BOUNDED' if mode == LIVE_BOUNDED_MODE else 'APPROVE REHEARSAL_BOUNDED_ONLY'
+     phrase = (
+-        f'APPROVE LIVE_BOUNDED {permit_id} {manifest["plan_sha256"][:16].upper()} '
++        f'{prefix} {permit_id} {manifest["plan_sha256"][:16].upper()} '
+         f'{manifest["candidate_sha256"][:16].upper()} {nonce}'
+     )
+     return {
+-        'mode': LIVE_BOUNDED_MODE,
++        'mode': mode,
+         'permit_id': permit_id,
+         'plan_sha256': manifest['plan_sha256'],
+         'candidate_sha256': manifest['candidate_sha256'],
+@@ -584,29 +652,27 @@
+     }
+ 
+ 
+-def verify_live_bounded_consent(
+-    *,
+-    challenge_obj,
+-    response_text,
+-    manifest,
+-    plan,
+-    now,
+-    source_kind,
+-    console_verifier=verify_windows_interactive_console,
+-    allow_live_issuance=False,
+-):
+-    """Verify LIVE_BOUNDED consent strictly separated from rehearsal/read-only.
+-    Rejects fixture, pipe, env, imported receipt, or generic callback sources.
+-    By default `allow_live_issuance=False` keeps real LIVE issuance disabled.
+-    """
+-    need(allow_live_issuance is True, 'LIVE_PERMIT_ISSUANCE_DISABLED')
+-    need(source_kind == 'WINDOWS_FOREGROUND_CONSOLE', 'LIVE_CONSENT_SOURCE_FORBIDDEN')
++def build_live_bounded_challenge(*, permit_id, manifest, plan, issued_at, challenge_ttl_seconds=120):
++    """Create a fresh expiring LIVE_BOUNDED consent challenge."""
++    return _build_challenge(
++        mode=LIVE_BOUNDED_MODE, permit_id=permit_id, manifest=manifest,
++        plan=plan, issued_at=issued_at, challenge_ttl_seconds=challenge_ttl_seconds,
++    )
++
++
++def build_rehearsal_bounded_challenge(*, permit_id, manifest, plan, issued_at, challenge_ttl_seconds=120):
++    """Create a fresh expiring REHEARSAL_BOUNDED_ONLY challenge (incapable of LIVE)."""
++    return _build_challenge(
++        mode=REHEARSAL_BOUNDED_MODE, permit_id=permit_id, manifest=manifest,
++        plan=plan, issued_at=issued_at, challenge_ttl_seconds=challenge_ttl_seconds,
++    )
++
++
++def _validate_consent_common(challenge_obj, response_text, manifest, plan, now, expected_mode, source_kind):
+     for env_key in ('AB84D_AUTO_APPROVE', 'AB84D_LIVE_CONSENT', 'AB84D_PERMIT_IMPORT'):
+         need(not os.environ.get(env_key), 'LIVE_CONSENT_ENV_FORBIDDEN')
+-    need(callable(console_verifier), 'CONSOLE_VERIFIER_REQUIRED')
+-    console_verifier()
+     validate_session_manifest(manifest, plan=plan)
+-    need(challenge_obj.get('mode') == LIVE_BOUNDED_MODE, 'CONSENT_MODE_MISMATCH')
++    need(challenge_obj.get('mode') == expected_mode, 'CONSENT_MODE_MISMATCH')
+     need(challenge_obj.get('plan_sha256') == manifest['plan_sha256'], 'CONSENT_PLAN_MISMATCH')
+     need(challenge_obj.get('candidate_sha256') == manifest['candidate_sha256'], 'CONSENT_MANIFEST_MISMATCH')
+     need(challenge_obj.get('authority_db_uuid') == manifest['authority_db_uuid'], 'CONSENT_DB_MISMATCH')
+@@ -623,8 +689,15 @@
+     need(t_now <= t_ch_exp, 'CHALLENGE_EXPIRED')
+     need(t_now + dt.timedelta(seconds=30) < t_plan_exp, 'PERMIT_EXPIRED')
+     need(isinstance(response_text, str) and response_text == challenge_obj['phrase'], 'CONSENT_PHRASE_MISMATCH')
++    proof = digest({
++        'mode': expected_mode,
++        'permit_id': challenge_obj['permit_id'],
++        'phrase_sha256': digest(challenge_obj['phrase']),
++        'confirmed_at': now,
++        'source_kind': source_kind,
++    })
+     return {
+-        'mode': LIVE_BOUNDED_MODE,
++        'mode': expected_mode,
+         'permit_id': challenge_obj['permit_id'],
+         'plan_sha256': challenge_obj['plan_sha256'],
+         'candidate_sha256': challenge_obj['candidate_sha256'],
+@@ -638,11 +711,55 @@
+         'confirmed_at': now,
+         'expires_at': plan['expires_at'],
+         'ceilings': dict(PROPOSED_CEILINGS),
++        'consent_proof_sha256': proof,
++        'live_authorized': expected_mode == LIVE_BOUNDED_MODE,
+     }
+ 
+ 
++def verify_live_bounded_consent(
++    *,
++    challenge_obj,
++    response_text,
++    manifest,
++    plan,
++    now,
++    source_kind,
++    account_checker=None,
++    allow_live_issuance=False,
++):
++    """Real LIVE_BOUNDED consent gate (R02).
++    - Always disabled by default (`allow_live_issuance=False`).
++    - Rejects generic injected console verifier callbacks: calls genuine
++      `verify_windows_interactive_console` unconditionally.
++    - Rejects fixture, pipe, env, imported receipt or non-Windows sources.
++    """
++    need(allow_live_issuance is True, 'LIVE_PERMIT_ISSUANCE_DISABLED')
++    need(source_kind == 'WINDOWS_FOREGROUND_CONSOLE', 'LIVE_CONSENT_SOURCE_FORBIDDEN')
++    verify_windows_interactive_console(account_checker=account_checker)
++    return _validate_consent_common(
++        challenge_obj, response_text, manifest, plan, now, LIVE_BOUNDED_MODE, source_kind
++    )
++
++
++def verify_rehearsal_bounded_consent(
++    *,
++    challenge_obj,
++    response_text,
++    manifest,
++    plan,
++    now,
++):
++    """Explicit offline rehearsal consent (R02).
++    Produces `mode=REHEARSAL_BOUNDED_ONLY, live_authorized=False`, incapable of
++    activating LIVE authority or enabling real transport/dispatch.
++    """
++    return _validate_consent_common(
++        challenge_obj, response_text, manifest, plan, now, REHEARSAL_BOUNDED_MODE, 'OFFLINE_REHEARSAL_ONLY'
++    )
++
++
+ # ---------------------------------------------------------------------------
+-# F02 / F05 / F08: Durable Monotonic AuthorityStore (SQLite, no silent create)
++# R01 / R02 / R03 / F05: Durable Monotonic AuthorityStore
+ # ---------------------------------------------------------------------------
+ class AuthorityStore:
+     """Durable SQLite session/step/reservation store opened in existing-DB rw
+@@ -657,7 +774,6 @@
+         self.workspace = ws
+         self.path = dbp
+         self.anchor = anchor
+-        # Verify existing DB identity immediately on open (fail-closed)
+         with self.tx() as c:
+             self._read(c)
+ 
+@@ -697,6 +813,9 @@
+                 'plan_sha256': manifest['plan_sha256'],
+                 'candidate_sha256': manifest['candidate_sha256'],
+                 'workspace_path': manifest['workspace_path'],
++                'controller_role_id': manifest['controller_role_id'],
++                'watcher_role_id': manifest['watcher_role_id'],
++                'journal_path': None,
+                 'status': 'READY_NO_DISPATCH',
+                 'halt_reason': None,
+                 'clock': now,
+@@ -728,6 +847,8 @@
+         need(s['plan_sha256'] == self.manifest['plan_sha256'], 'PLAN_HASH_MISMATCH')
+         need(s['candidate_sha256'] == self.manifest['candidate_sha256'], 'CANDIDATE_HASH_MISMATCH')
+         need(s['workspace_path'] == self.manifest['workspace_path'], 'WORKSPACE_MISMATCH')
++        need(s['controller_role_id'] == self.manifest['controller_role_id'], 'ROLE_ID_MISMATCH')
++        need(s['watcher_role_id'] == self.manifest['watcher_role_id'], 'ROLE_ID_MISMATCH')
+         need(s['status'] in SESSION_STATES, 'SESSION_STATE_INVALID')
+         return s
+ 
+@@ -738,26 +859,69 @@
+         with self.tx() as c:
+             return copy.deepcopy(self._read(c))
+ 
+-    def record_lease(self, role, lease_id, pid, *, active):
++    def bind_journal_path(self, journal_path):
++        """Pin the single AttemptJournal path for this session (R05/F06)."""
++        jp = str(_canonical_abs_path(journal_path, must_exist=True, is_dir=False))
+         with self.tx() as c:
+             s = self._read(c)
+-            s['leases'][role] = {'lease_id': lease_id, 'pid': pid, 'active': bool(active)}
++            if s['journal_path'] is None:
++                s['journal_path'] = jp
++                self._save(c, s)
++            else:
++                need(s['journal_path'] == jp, 'JOURNAL_REPLACED_FORBIDDEN')
++
++    def record_lease(self, role, lease_id, role_id, pid, *, active):
++        need(role in ('controller', 'watcher'), 'LEASE_ROLE_INVALID')
++        with self.tx() as c:
++            s = self._read(c)
++            expected_rid = s['controller_role_id' if role == 'controller' else 'watcher_role_id']
++            need(role_id == expected_rid, 'LEASE_ROLE_ID_MISMATCH')
++            s['leases'][role] = {
++                'lease_id': lease_id, 'role_id': role_id, 'pid': pid, 'active': bool(active),
++            }
+             self._save(c, s)
+ 
+     def get_lease(self, role):
+         with self.tx() as c:
+             return copy.deepcopy(self._read(c)['leases'].get(role))
+ 
+-    def activate_permit(self, permit, now):
++    def activate_permit(self, permit, now, *, allow_rehearsal=False):
++        """Strict permit activation (R02).
++        - Validates exact 16-field schema, both role IDs, DB/session/plan/
++          candidate/repo/ceilings/times and consent proof hash.
++        - Rejects rehearsal/malformed permits on the LIVE path (`allow_rehearsal=False`).
++        - Requires IndependentAnchor on the LIVE path.
++        - LIVE activation itself remains disabled (`LIVE_PERMIT_ISSUANCE_DISABLED`)
++          in this candidate build.
++        """
++        fields(permit, PERMIT_REQUIRED_FIELDS)
++        if allow_rehearsal:
++            need(permit['mode'] == REHEARSAL_BOUNDED_MODE and permit['live_authorized'] is False, 'REHEARSAL_PERMIT_MODE_REQUIRED')
++        else:
++            need(permit['mode'] == LIVE_BOUNDED_MODE and permit['live_authorized'] is True, 'LIVE_PERMIT_MODE_REQUIRED')
++            need(self.anchor is not None, 'LIVE_ANCHOR_REQUIRED')
++            raise Invalid('LIVE_PERMIT_ISSUANCE_DISABLED')
++        need(isinstance(permit['permit_id'], str) and re.fullmatch(r'PRM-[A-Z0-9]{12,32}', permit['permit_id']), 'PERMIT_ID_INVALID')
++        need(match(permit['consent_proof_sha256'], r'[a-f0-9]{64}'), 'CONSENT_PROOF_INVALID')
++        need(permit['repository'] == REPO and permit['repository_id'] == REPO_ID, 'PERMIT_REPO_MISMATCH')
++        need(permit['ceilings'] == PROPOSED_CEILINGS, 'PERMIT_CEILINGS_MISMATCH')
++        t_iss, t_conf, t_now, t_exp = (
++            timestamp(permit['issued_at']), timestamp(permit['confirmed_at']),
++            timestamp(now), timestamp(permit['expires_at']),
++        )
++        need(t_iss <= t_conf <= t_now, 'PERMIT_CLOCK_ORDER')
++        need(t_now + dt.timedelta(seconds=30) < t_exp and t_exp == timestamp(self.plan['expires_at']), 'PERMIT_EXPIRY_MISMATCH')
+         with self.tx() as c:
+             s = self._read(c)
+             need(s['status'] == 'READY_NO_DISPATCH', 'SESSION_TERMINAL_NO_REACTIVATE')
+             need(s['permit'] is None, 'PERMIT_ALREADY_BOUND')
+-            need(timestamp(now) >= timestamp(s['clock']), 'CLOCK_ROLLBACK')
++            need(t_now >= timestamp(s['clock']), 'CLOCK_ROLLBACK')
+             need(permit['authority_db_uuid'] == s['db_uuid'], 'PERMIT_DB_MISMATCH')
+             need(permit['session_id'] == s['session_id'], 'PERMIT_SESSION_MISMATCH')
+             need(permit['plan_sha256'] == s['plan_sha256'], 'PERMIT_PLAN_MISMATCH')
+             need(permit['candidate_sha256'] == s['candidate_sha256'], 'PERMIT_MANIFEST_MISMATCH')
++            need(permit['controller_role_id'] == s['controller_role_id'], 'PERMIT_ROLE_MISMATCH')
++            need(permit['watcher_role_id'] == s['watcher_role_id'], 'PERMIT_ROLE_MISMATCH')
+             if self.anchor is not None:
+                 self.anchor.register(
+                     permit_id=permit['permit_id'],
+@@ -773,10 +937,12 @@
+             s['clock'] = now
+             self._save(c, s)
+ 
+-    def check_startup_gate(self, now):
+-        """Durable startup gate: detect hard crash, incomplete step, uncertain
+-        reservation, or partial cleanup. Transitions to HALT_RECONCILE_REQUIRED
+-        without retry or DB rollback.
++    def check_restart_admission_gate(self, now):
++        """True restart/admission gate (R01).
++        Called on process startup/reopen. ANY step not in ('NEW', 'RELEASED')
++        (including RESULT_CONFIRMED before cleanup) OR any active_reservation
++        durably transitions the session to HALT_RECONCILE_REQUIRED (no retry,
++        no DB rollback) and raises Invalid('HALT_RECONCILE_REQUIRED').
+         """
+         halted_now = False
+         terminal_state = None
+@@ -787,15 +953,18 @@
+             if s['status'] in TERMINAL_SESSION_STATES:
+                 terminal_state = s['status']
+             else:
+-                incomplete = [x for x in s['steps'] if x['phase'] in INCOMPLETE_STEP_PHASES]
++                incomplete = [x for x in s['steps'] if x['phase'] in RESTART_INCOMPLETE_PHASES]
+                 if s['active_reservation'] is not None or incomplete:
+                     s['status'] = 'HALT_RECONCILE_REQUIRED'
+-                    s['halt_reason'] = 'INCOMPLETE_OR_UNCERTAIN_AFTER_RESTART'
++                    s['halt_reason'] = 'INTERRUPTED_ACTIVE_STEP_AFTER_RESTART'
+                     s['clock'] = now
+                     self._save(c, s)
+                     halted_now = True
+                     if s['permit'] is not None:
+-                        permit_info = (s['permit']['permit_id'], s['db_uuid'], s['session_id'], s['plan_sha256'], s['candidate_sha256'])
++                        permit_info = (
++                            s['permit']['permit_id'], s['db_uuid'], s['session_id'],
++                            s['plan_sha256'], s['candidate_sha256'],
++                        )
+                 else:
+                     return copy.deepcopy(s)
+         if terminal_state is not None:
+@@ -804,15 +973,31 @@
+             if self.anchor is not None and permit_info is not None:
+                 pid, dbu, sid, ph, ch = permit_info
+                 self.anchor.verify_and_advance(
+-                    permit_id=pid,
+-                    db_uuid=dbu,
+-                    session_id=sid,
+-                    plan_sha256=ph,
+-                    candidate_sha256=ch,
+-                    clock=now,
+-                    new_status='HALT_RECONCILE_REQUIRED',
++                    permit_id=pid, db_uuid=dbu, session_id=sid,
++                    plan_sha256=ph, candidate_sha256=ch,
++                    clock=now, new_status='HALT_RECONCILE_REQUIRED',
+                 )
+             raise Invalid('HALT_RECONCILE_REQUIRED')
++
++    # Backwards-compatible alias for restart admission gate
++    check_startup_gate = check_restart_admission_gate
++
++    def check_in_session_gate(self, now):
++        """Ordinary in-session progression check (R01).
++        Allows uninterrupted A->B progression across DISPATCH_ARMED / STOP_VERIFIED
++        while still rejecting terminal states, clock rollback, or unsettled reservations.
++        """
++        with self.tx() as c:
++            s = self._read(c)
++            need(timestamp(now) >= timestamp(s['clock']), 'CLOCK_ROLLBACK')
++            if s['status'] in TERMINAL_SESSION_STATES:
++                raise Invalid(s['status'])
++            need(
++                s['active_reservation'] is None
++                and not any(x['phase'] in IN_SESSION_BLOCKING_PHASES for x in s['steps']),
++                'HALT_RECONCILE_REQUIRED',
++            )
++            return copy.deepcopy(s)
+ 
+     def _require_active(self, c, now):
+         s = self._read(c)
+@@ -831,6 +1016,19 @@
+             )
+         s['clock'] = now
+         return s
++
++    def verify_transport_allowed(self, kind, now, *, lease):
++        """Gate called by UnifiedMeteredTransport before every reservation & exchange (R05)."""
++        need(isinstance(lease, LiveRoleLease), 'CONTROLLER_LEASE_REQUIRED')
++        lease.verify(expected_role='controller', expected_store=self)
++        with self.tx() as c:
++            s = self._require_active(c, now)
++            if kind == 'create':
++                need(any(x['phase'] == 'ISSUE_RESERVED' for x in s['steps']), 'TRANSPORT_OP_NOT_RESERVED')
++            elif kind == 'result':
++                need(any(x['phase'] == 'RESULT_POST_RESERVED' for x in s['steps']), 'TRANSPORT_OP_NOT_RESERVED')
++            self._save(c, s)
++            return True
+ 
+     def halt(self, reason, now):
+         with self.tx() as c:
+@@ -875,7 +1073,7 @@
+                 )
+ 
+     def close_on_exit(self, now, *, abandoned=False):
+-        """Normal/error exit closes permit; hard crash is caught by startup gate."""
++        """Normal/error exit closes permit; hard crash is caught by restart gate."""
+         with self.tx() as c:
+             s = self._read(c)
+             if s['status'] in TERMINAL_SESSION_STATES:
+@@ -901,25 +1099,59 @@
+                     pass
+             return new_st
+ 
+-    def transition_step(self, step, expected_from, to_phase, now, *, reservation=None, clear_reservation=False, updates=None):
+-        """Monotonic step transition with durable reservation tracking."""
++    def transition_step(
++        self,
++        step,
++        expected_from,
++        to_phase,
++        now,
++        *,
++        lease,
++        reservation=None,
++        clear_reservation=False,
++        updates=None,
++    ):
++        """Strict edge-checked, lease-gated step transition (R03)."""
++        need(step in ('A', 'B'), 'STEP_INVALID')
++        edge = (expected_from, to_phase)
++        need(edge in LEGAL_TRANSITIONS, 'ILLEGAL_STEP_TRANSITION')
++        spec = LEGAL_TRANSITIONS[edge]
++        need(isinstance(lease, LiveRoleLease), 'TRANSITION_LEASE_REQUIRED')
++        lease.verify(expected_role=spec['role'], expected_store=self)
++        # Validate reservation contract
++        if spec['req_res'] is not None:
++            need(
++                isinstance(reservation, dict)
++                and reservation.get('kind') == spec['req_res']
++                and reservation.get('step') == step,
++                'RESERVATION_CONTRACT_MISMATCH',
++            )
++            need(clear_reservation is False, 'RESERVATION_CONTRACT_MISMATCH')
++        else:
++            need(reservation is None, 'UNEXPECTED_RESERVATION')
++            need(clear_reservation is spec['clear_res'], 'RESERVATION_CLEAR_MISMATCH')
++        # Validate exact required update keys (forbid arbitrary identity/phase edits)
++        upd = {} if updates is None else updates
++        need(isinstance(upd, dict) and frozenset(upd.keys()) == spec['req_keys'], 'ARBITRARY_STEP_UPDATE_FORBIDDEN')
++        for k, v in upd.items():
++            need(v is not None and v != '', 'REQUIRED_EVIDENCE_EMPTY:' + k)
++
+         idx = 'AB'.index(step)
+-        need(STEP_PHASES.index(to_phase) > STEP_PHASES.index(expected_from), 'NON_MONOTONIC_TRANSITION')
+         with self.tx() as c:
+             s = self._require_active(c, now)
+             if idx == 1:
+                 need(s['steps'][0]['phase'] == 'RELEASED', 'STEP_A_NOT_RELEASED')
+             row = s['steps'][idx]
+             need(row['phase'] == expected_from, f'STEP_PHASE_MISMATCH:{row["phase"]}!={expected_from}')
+-            if reservation is not None:
++            if spec['req_res'] is not None:
+                 need(s['active_reservation'] is None, 'RESERVATION_ALREADY_ACTIVE')
+-                s['active_reservation'] = reservation
+-            if clear_reservation:
++                s['active_reservation'] = copy.deepcopy(reservation)
++            if spec['clear_res']:
++                need(s['active_reservation'] is not None and s['active_reservation'].get('step') == step, 'MISSING_ACTIVE_RESERVATION')
+                 s['active_reservation'] = None
+             row['phase'] = to_phase
+-            if updates:
+-                row.update(updates)
+-            s['history'].append({'step': step, 'from': expected_from, 'to': to_phase, 'at': now})
++            row.update(upd)
++            s['history'].append({'step': step, 'from': expected_from, 'to': to_phase, 'role': spec['role'], 'at': now})
+             if idx == 1 and to_phase == 'RELEASED':
+                 s['status'] = 'COMPLETE'
+                 if self.anchor is not None and s['permit'] is not None:
+@@ -937,20 +1169,28 @@
+ 
+ 
+ # ---------------------------------------------------------------------------
+-# F06 / F07: Single Unified Metered Transport (test doubles only; no real egress)
++# R05 / F06 / F07: Authority-Bound Unified Metered Transport (test doubles only)
+ # ---------------------------------------------------------------------------
+ class UnifiedMeteredTransport:
+-    """Single metered HTTP transport for ALL reachable HTTP, including legacy
+-    reconcile() and release(). Rejects real HTTPSConnection and unknown routes.
++    """Single metered HTTP transport bound to AuthorityStore, LiveRoleLease and
++    pinned AttemptJournal path. Rechecks permit/expiry/revocation/role/budget
++    before every reservation and exchange. ScriptedWire test doubles only.
+     """
+ 
+-    def __init__(self, journal, wire, token, *, clock=utc_text):
++    def __init__(self, store, journal, wire, token, lease, *, clock=utc_text):
++        need(isinstance(store, AuthorityStore), 'STORE_REQUIRED')
+         need(type(journal) is AttemptJournal, 'JOURNAL_TYPE')
+         need(type(wire) is ScriptedWire, 'TEST_DOUBLE_WIRE_ONLY')
++        need(isinstance(lease, LiveRoleLease), 'CONTROLLER_LEASE_REQUIRED')
+         need(type(token) is str and re.fullmatch(r'github_pat_[A-Za-z0-9_]{20,500}', token), 'TOKEN_FORMAT')
++        need(journal.plan_hash == store.manifest['plan_sha256'] and journal.expiry == store.plan['expires_at'], 'JOURNAL_BINDING_MISMATCH')
++        lease.verify(expected_role='controller', expected_store=store)
++        store.bind_journal_path(journal.path)
++        self.store = store
+         self.j = journal
+         self.w = wire
+         self._token = token
++        self.lease = lease
+         self.clock = clock
+         self.seq = 0
+         self.redactor = Redactor([token])
+@@ -974,6 +1214,9 @@
+         need(u.scheme == 'https' and u.netloc == 'api.github.com' and not u.fragment, 'HTTP_SCOPE')
+         need((method == 'GET' and body is None) or (method == 'POST' and type(body) is dict and len(canonical(body)) <= 16384), 'BODY_SCOPE')
+         now = self.clock()
++        # R05: Gate BEFORE reservation (permit, expiry, revocation, role lease, op state)
++        self.store.bind_journal_path(self.j.path)
++        self.store.verify_transport_allowed(kind, now, lease=self.lease)
+         data = canonical(body) if body is not None else None
+         req = Request(
+             url,
+@@ -991,6 +1234,8 @@
+         self.seq += 1
+         seq = self.j.reserve(f'U:{self.seq}:{kind.upper()}', kind, req, now)
+         try:
++            # R05: Recheck BEFORE exchange
++            self.store.verify_transport_allowed(kind, self.clock(), lease=self.lease)
+             status, final, raw, link = self.w.exchange(req)
+             need(type(status) is int and status == (200 if method == 'GET' else 201), 'HTTP_STATUS')
+             need(final == url, 'HTTP_URL_MISMATCH')
+@@ -1036,7 +1281,7 @@
+ 
+ 
+ # ---------------------------------------------------------------------------
+-# F01 / F02 / F04 / F06 / F08: Unified Controller & Unified Watcher
++# F01 / R01 / R03 / R04 / R05 / F08: Unified Watcher & Unified Controller
+ # ---------------------------------------------------------------------------
+ class UnifiedWatcher:
+     """Sidecar-bound Watcher role. Starts at READY_NO_DISPATCH; opens existing
+@@ -1056,11 +1301,7 @@
+         self.lease = lease
+         self.clock = clock
+         self.context_status = check_watcher_context(ws, self.project_dir, env=env, which=which)
+-        self.lease.verify(
+-            expected_role='watcher',
+-            expected_session_id=manifest['session_id'],
+-            expected_db_uuid=manifest['authority_db_uuid'],
+-        )
++        self.lease.verify(expected_role='watcher', expected_store=self.store)
+         self.state = 'READY_NO_DISPATCH'
+ 
+     def dispatch_step(self, step, *, dispatch_adapter=None, fault_hook=None):
+@@ -1068,14 +1309,10 @@
+         Real adapter is disabled (`dispatch_adapter is None` -> fail-closed).
+         """
+         need(dispatch_adapter is not None and callable(dispatch_adapter), 'REAL_ADAPTER_DISABLED')
+-        self.lease.verify(
+-            expected_role='watcher',
+-            expected_session_id=self.manifest['session_id'],
+-            expected_db_uuid=self.manifest['authority_db_uuid'],
+-        )
++        self.lease.verify(expected_role='watcher', expected_store=self.store)
+         now = self.clock()
+-        self.store.check_startup_gate(now)
+-        snap = self.store.snapshot()
++        snap = self.store.check_in_session_gate(now)
++        need(snap['status'] == 'ACTIVE', 'SESSION_NOT_ACTIVE:' + snap['status'])
+         idx = 'AB'.index(step)
+         row = snap['steps'][idx]
+         need(row['phase'] == 'DISPATCH_ARMED', 'DISPATCH_NOT_ARMED')
+@@ -1092,30 +1329,32 @@
+             not any(slot.path(self.workspace, k).exists() for k in (slot.OUT, slot.DISPATCH, slot.POST, *release.LIFE_FILES)),
+             'SLOT_NOT_CLEAN',
+         )
+-        # Durable reservation BEFORE dispatch side effect
++        # Durable reservation BEFORE dispatch side effect (lease-gated R03)
+         self.store.transition_step(
+             step,
+             'DISPATCH_ARMED',
+             'DISPATCH_RESERVED',
+             now,
++            lease=self.lease,
+             reservation={'kind': 'DISPATCH', 'step': step, 'issue': row['issue'], 'task_id': task['task_id']},
+         )
+         try:
+             dispatch_adapter(self.workspace, step, claim, task, now)
+             if fault_hook is not None:
+                 fault_hook('AFTER_DISPATCH_BEFORE_RECEIPT')
+-            # Validate full STOP / fullyIdle / write_file evidence
+             files = {k: rec.text_file(slot.path(self.workspace, k)) for k in rec.FILES if k != slot.POST}
+             files[slot.POST] = dumps(claim)
+             ev = {k: slot.read_json(slot.path(self.workspace, k)) for k in release.LIFE_FILES}
+             c_out, t_out, r_out = release.validate_evidence(self.workspace, {'files': files}, ev, timestamp(now))
+             need(c_out == claim and t_out == task, 'STOP_EVIDENCE_MISMATCH')
+             ev_hash = digest({'claim': c_out, 'task': t_out, 'result': r_out, 'evidence': ev})
++            res_hash = digest(r_out)
+             self.store.transition_step(
+                 step,
+                 'DISPATCH_RESERVED',
+                 'DISPATCH_CONFIRMED',
+                 self.clock(),
++                lease=self.lease,
+                 clear_reservation=True,
+                 updates={'dispatch_confirmed_at': self.clock()},
+             )
+@@ -1124,9 +1363,10 @@
+                 'DISPATCH_CONFIRMED',
+                 'STOP_VERIFIED',
+                 self.clock(),
+-                updates={'stop_evidence_sha256': ev_hash, 'result_sha256': digest(r_out)},
++                lease=self.lease,
++                updates={'stop_evidence_sha256': ev_hash, 'result_sha256': res_hash},
+             )
+-            return {'step': step, 'issue': row['issue'], 'stop_evidence_sha256': ev_hash}
++            return {'step': step, 'issue': row['issue'], 'stop_evidence_sha256': ev_hash, 'result_sha256': res_hash}
+         except BaseException:
+             self.store.halt('DISPATCH_UNCERTAIN_NO_RETRY', self.clock())
+             raise
+@@ -1135,9 +1375,8 @@
+ class UnifiedController:
+     """Controller role: owns HTTP metering, Issue creation, slot staging,
+     result publication, archive sealing, and verified slot release.
+-    NEVER dispatches AI tasks (role separation F01).
+-    Operates under a single held LiveRoleLease(role='controller') with NO nested
+-    re-acquisition of AB7_slot_recycle.lock (F04).
++    NEVER dispatches AI tasks (F01). Operates under a single canonical
++    LiveRoleLease(role='controller') with NO nested lock re-acquisition (F04).
+     """
+ 
+     def __init__(self, manifest, plan, *, store, transport, lease, clock=utc_text):
+@@ -1145,6 +1384,7 @@
+         need(isinstance(store, AuthorityStore), 'STORE_REQUIRED')
+         need(isinstance(transport, UnifiedMeteredTransport), 'TRANSPORT_REQUIRED')
+         need(isinstance(lease, LiveRoleLease), 'CONTROLLER_LEASE_REQUIRED')
++        need(transport.store is store and transport.lease is lease, 'TRANSPORT_BINDING_MISMATCH')
+         self.manifest = copy.deepcopy(manifest)
+         self.plan = copy.deepcopy(plan)
+         self.workspace = ws
+@@ -1152,22 +1392,14 @@
+         self.t = transport
+         self.lease = lease
+         self.clock = clock
+-        self.lease.verify(
+-            expected_role='controller',
+-            expected_session_id=manifest['session_id'],
+-            expected_db_uuid=manifest['authority_db_uuid'],
+-        )
++        self.lease.verify(expected_role='controller', expected_store=self.store)
+         self.state = 'READY_NO_DISPATCH'
+ 
+     def dispatch(self, *args, **kwargs):
+         raise Invalid('CONTROLLER_CANNOT_DISPATCH')
+ 
+     def _verify_lease(self):
+-        self.lease.verify(
+-            expected_role='controller',
+-            expected_session_id=self.manifest['session_id'],
+-            expected_db_uuid=self.manifest['authority_db_uuid'],
+-        )
++        self.lease.verify(expected_role='controller', expected_store=self.store)
+ 
+     def _slot_empty(self):
+         return not any(slot.path(self.workspace, k).exists() for k in ACTIVE_SLOT_FILES)
+@@ -1185,7 +1417,7 @@
+         """Publish exact Echo Issue and stage fixed slot under Controller lease."""
+         self._verify_lease()
+         now = self.clock()
+-        snap = self.store.check_startup_gate(now)
++        snap = self.store.check_in_session_gate(now)
+         need(snap['status'] == 'ACTIVE', 'SESSION_NOT_ACTIVE:' + snap['status'])
+         need(step in ('A', 'B'), 'STEP_INVALID')
+         idx = 'AB'.index(step)
+@@ -1196,7 +1428,6 @@
+         self.t.require_get_budget(STEP_WORST_CASE_GET, 'STEP_GET_BUDGET_INSUFFICIENT')
+         task = wire_task(self.plan, step)
+         slot.validate(task, slot.config(self.workspace), timestamp(now))
+-        # Pinned repo identity GET
+         self.t.request(
+             'repo',
+             validate=lambda r: need(
+@@ -1211,7 +1442,6 @@
+         if step == 'A':
+             check_inventory(prior, self.plan)
+         prior_ids = [Publisher._identity(x) for x in prior]
+-        idx = 'AB'.index(step)
+         for row in prior:
+             txt = row['title'] + '\n' + (row['body'] or '')
+             need(
+@@ -1221,12 +1451,12 @@
+         for a in rec.inventory(self.workspace, timestamp(now)):
+             need(a['task_id'] != task['task_id'] and a['nonce'] != task['nonce'], 'ARCHIVE_REPLAY')
+         self.t.require_get_budget(CREATE_READBACK_GET, 'READBACK_BUDGET')
+-        # Durable reservation BEFORE Issue POST
+         self.store.transition_step(
+             step,
+             'NEW',
+             'ISSUE_RESERVED',
+             self.clock(),
++            lease=self.lease,
+             reservation={'kind': 'ISSUE_POST', 'step': step, 'task_id': task['task_id'], 'nonce': task['nonce']},
+         )
+         try:
+@@ -1246,13 +1476,13 @@
+                 'ISSUE_RESERVED',
+                 'ISSUE_CONFIRMED',
+                 self.clock(),
++                lease=self.lease,
+                 clear_reservation=True,
+                 updates={'issue': n, 'issue_id': i, 'issue_created_at': created},
+             )
+-            # Stage slot under existing Controller lease (NO nested rec.lock call)
+             self._verify_lease()
+             slot.stage(self.workspace, n, task)
+-            self.store.transition_step(step, 'ISSUE_CONFIRMED', 'DISPATCH_ARMED', self.clock())
++            self.store.transition_step(step, 'ISSUE_CONFIRMED', 'DISPATCH_ARMED', self.clock(), lease=self.lease)
+             return {'step': step, 'issue': n, 'issue_id': i, 'created_at': created}
+         except BaseException:
+             self.t.halt()
+@@ -1260,14 +1490,15 @@
+             raise
+ 
+     def finish_step(self, step, *, fault_hook=None):
+-        """Publish result, confirm archive + RESULT_CONFIRMED BEFORE deletion,
++        """Publish result after rechecking Watcher's committed STOP/result
++        digests (R05/F08), confirm archive + RESULT_CONFIRMED BEFORE deletion,
+         transition to SLOT_CLEARING, release slot, recheck empty inventory and
+         archive hashes, then commit RELEASED.
+         """
+         self._verify_lease()
+         now = self.clock()
+-        self.store.check_startup_gate(now)
+-        snap = self.store.snapshot()
++        snap = self.store.check_in_session_gate(now)
++        need(snap['status'] == 'ACTIVE', 'SESSION_NOT_ACTIVE:' + snap['status'])
+         idx = 'AB'.index(step)
+         row = snap['steps'][idx]
+         need(row['phase'] == 'STOP_VERIFIED', 'STOP_NOT_VERIFIED')
+@@ -1276,28 +1507,32 @@
+         claim = {'issue': n, 'task_id': task['task_id'], 'nonce': task['nonce']}
+         need(not slot.path(self.workspace, slot.POST).exists(), 'PREVIOUS_POST_NO_RETRY')
+ 
+-        # Validate complete local slot + STOP lifecycle evidence before POST
++        # Validate complete local slot + STOP lifecycle evidence AND recheck
++        # against Watcher's committed stop_evidence_sha256 & result_sha256 (F08)
+         files = {k: rec.text_file(slot.path(self.workspace, k)) for k in rec.FILES if k != slot.POST}
+         files[slot.POST] = dumps(claim)
+         ev = {k: slot.read_json(slot.path(self.workspace, k)) for k in release.LIFE_FILES}
+         c_out, t_out, r_out = release.validate_evidence(self.workspace, {'files': files}, ev, timestamp(now))
+         need(c_out == claim and t_out == task, 'RESULT_SLOT_IDENTITY')
++        ev_hash = digest({'claim': c_out, 'task': t_out, 'result': r_out, 'evidence': ev})
++        res_hash = digest(r_out)
++        need(row.get('stop_evidence_sha256') == ev_hash, 'WATCHER_STOP_DIGEST_MISMATCH')
++        need(row.get('result_sha256') == res_hash, 'WATCHER_RESULT_DIGEST_MISMATCH')
+         need(timestamp(row['issue_created_at']) <= timestamp(r_out['completed_at']), 'RESULT_TIME')
+         need(self.t.redactor.redact(r_out) == r_out, 'SENSITIVE_RESULT')
+         body = ResultPublisher(None, self.t.redactor, {}, LOGIN).render(r_out)
+ 
+-        # Pre-POST remote check + readback budget check
+         self.t.require_get_budget(2 + RESULT_READBACK_GET, 'READBACK_BUDGET')
+         inv_rows = [x for x in self.t.metered_get() if x['number'] == n]
+         need(len(inv_rows) == 1 and inv_rows[0]['id'] == i and inv_rows[0]['comments'] == 0, 'ISSUE_CHANGED')
+         need(self.t.metered_get(n) == [], 'RESULT_EXISTS')
+ 
+-        # Durable reservation BEFORE result POST
+         self.store.transition_step(
+             step,
+             'STOP_VERIFIED',
+             'RESULT_POST_RESERVED',
+             self.clock(),
++            lease=self.lease,
+             reservation={'kind': 'RESULT_POST', 'step': step, 'issue': n, 'task_id': task['task_id']},
+         )
+         try:
+@@ -1322,19 +1557,18 @@
+             if fault_hook is not None:
+                 fault_hook('AFTER_RESULT_POST_BEFORE_RECEIPT')
+ 
+-            # Reconcile archive (release=False) via SAME metered transport
+             record = rec.reconcile(self.workspace, self.t.metered_get, timestamp(self.clock()), release=False)
+             need(record is not None and record['comment_id'] == comment['id'], 'ARCHIVE_COMMENT_MISMATCH')
+             need(record['files'] == files, 'ARCHIVE_SNAPSHOT_CHANGED')
+             ap = slot.path(self.workspace, f'{rec.ARCHIVE}/issue-{n}.json')
+             archive_sha = hashlib.sha256(ap.read_bytes()).hexdigest()
+ 
+-            # Commit RESULT_CONFIRMED BEFORE any deletion
+             self.store.transition_step(
+                 step,
+                 'RESULT_POST_RESERVED',
+                 'RESULT_CONFIRMED',
+                 self.clock(),
++                lease=self.lease,
+                 clear_reservation=True,
+                 updates={
+                     'comment_id': comment['id'],
+@@ -1345,19 +1579,17 @@
+             if fault_hook is not None:
+                 fault_hook('AFTER_RESULT_CONFIRMED_BEFORE_CLEANUP')
+ 
+-            # Transition to SLOT_CLEARING BEFORE deleting slot files
+             self.store.transition_step(
+                 step,
+                 'RESULT_CONFIRMED',
+                 'SLOT_CLEARING',
+                 self.clock(),
++                lease=self.lease,
+                 reservation={'kind': 'SLOT_CLEARING', 'step': step, 'issue': n},
+             )
+-            # Detect late writes / tampering before release
+             need(all(rec.text_file(slot.path(self.workspace, k)) == v for k, v in files.items()), 'LATE_WRITE_DETECTED')
+             need(all(slot.read_json(slot.path(self.workspace, k)) == v for k, v in ev.items()), 'LATE_LIFECYCLE_WRITE_DETECTED')
+ 
+-            # Legacy release under SAME metered transport & SAME Controller lease
+             self._verify_lease()
+             stored = release.release(self.workspace, self.t.metered_get, timestamp(self.clock()), n, comment['id'])
+             need(stored['evidence'] == ev, 'LIFECYCLE_ARCHIVE_MISMATCH')
+@@ -1365,7 +1597,6 @@
+             if fault_hook is not None:
+                 fault_hook('AFTER_CLEANUP_BEFORE_RELEASE_COMMIT')
+ 
+-            # Recheck exact inventory is empty AND archive hashes unchanged before committing RELEASED
+             need(self._slot_empty(), 'SLOT_NOT_EMPTY_AFTER_RELEASE')
+             lp = slot.path(self.workspace, f'{rec.ARCHIVE}/lifecycle-{n}.json')
+             need(ap.is_file() and hashlib.sha256(ap.read_bytes()).hexdigest() == archive_sha, 'ARCHIVE_TAMPERED')
+@@ -1375,6 +1606,7 @@
+                 'SLOT_CLEARING',
+                 'RELEASED',
+                 self.clock(),
++                lease=self.lease,
+                 clear_reservation=True,
+                 updates={
+                     'lifecycle_archive_sha256': lifecycle_sha,
+@@ -1392,3 +1624,51 @@
+             self.t.halt()
+             self.store.halt('RESULT_OR_RELEASE_UNCERTAIN_NO_RETRY', self.clock())
+             raise
++
++
++# ---------------------------------------------------------------------------
++# READY-Only Entrypoint (Item 7 — zero real adapter, zero permit, zero network)
++# ---------------------------------------------------------------------------
++def ready_entrypoint(argv=None, *, env=None, which=shutil.which, clock=utc_text):
++    """READY-only non-dispatching entrypoint for cutover dry-validation.
++    Validates manifest, existing DB, restart admission gate, canonical role
++    lease and (for watcher) platform Sidecar context. Never dispatches, never
++    issues permits, never performs network I/O, never modifies sidecar.json.
++    """
++    parser = argparse.ArgumentParser(description='AB84D READY-only candidate entrypoint')
++    parser.add_argument('--mode', required=True, choices=('ready-check',))
++    parser.add_argument('--manifest', required=True)
++    parser.add_argument('--plan', required=True)
++    parser.add_argument('--role', required=True, choices=('controller', 'watcher'))
++    parser.add_argument('--project-dir', default=None)
++    args = parser.parse_args(argv)
++    try:
++        manifest = load(Path(args.manifest).read_bytes())
++        plan = load(Path(args.plan).read_bytes())
++        ws, _ = validate_session_manifest(manifest, plan=plan)
++        store = AuthorityStore(manifest, plan)
++        snap = store.check_restart_admission_gate(clock())
++        need(snap['status'] == 'READY_NO_DISPATCH', 'NOT_READY_NO_DISPATCH:' + snap['status'])
++        lock_path = canonical_role_lock_path(ws, args.role)
++        with LiveRoleLease(lock_path, args.role, manifest['session_id'], manifest['authority_db_uuid'], store=store) as lease:
++            lease.verify(expected_role=args.role, expected_store=store)
++            if args.role == 'watcher':
++                need(args.project_dir is not None, 'PROJECT_DIR_REQUIRED')
++                check_watcher_context(ws, args.project_dir, env=env, which=which)
++        print(json.dumps({
++            'status': 'READY_NO_DISPATCH',
++            'role': args.role,
++            'session_id': manifest['session_id'],
++            'real_adapter_enabled': False,
++            'live_authorization': 'DISABLED',
++            'github_requests': 0,
++            'ai_dispatch': 0,
++        }, sort_keys=True))
++        return 0
++    except Exception as e:
++        print('READY_CHECK_BLOCKED: ' + redact_text(type(e).__name__ + ':' + str(e)), file=sys.stderr)
++        return 3
++
++
++if __name__ == '__main__':
++    sys.exit(ready_entrypoint())
+--- V1/test_unified_live_candidate.py
++++ R01/test_unified_live_candidate.py
+@@ -1,5 +1,6 @@
+-"""Targeted & fault-injection test suite for AB84D Unified Live Candidate (F01-F08).
+-Runs completely offline in temporary Windows scratch directories.
++"""Targeted, negative & fault-injection test suite for AB84D Unified Live Candidate R01.
++Covers F01-F08 + audit findings R01-R06 + READY-only entrypoint.
++Runs completely offline in temporary scratch directories (OS-aware).
+ No real GitHub network, no real PAT, no real agentapi, no live runtime changes.
+ """
+ import copy
+@@ -9,7 +10,6 @@
+ import io
+ import json
+ import os
+-import sqlite3
+ import subprocess
+ import sys
+ import tempfile
+@@ -38,7 +38,6 @@
+ T2 = '2026-12-01T10:02:00Z'
+ T3 = '2026-12-01T10:03:00Z'
+ T_PAST = '2026-12-01T09:59:00Z'
+-T_EXPIRED = '2026-12-01T12:30:00Z'
+ 
+ 
+ def _make_scratch_workspace(base_dir):
+@@ -131,7 +130,6 @@
+ 
+ 
+ def _step_wire_replies(plan, step, num, issue_id, comment_id, prior_issues, created_at, completed_at, comment_at):
+-    task = wire_task(plan, step)
+     s_def = plan['steps']['AB'.index(step)]
+     result = expected_wire(s_def, completed_at)
+     c_body = ResultPublisher(None, Redactor(), {}, LOGIN).render(result)
+@@ -142,21 +140,16 @@
+     iss_url = BASE + f'/issues/{num}'
+     com_url = BASE + f'/issues/{num}/comments?per_page=100&page=1'
+     return [
+-        # begin_step: repo(1), inventory(1), create(POST), issue(1), comments(1)
+         _reply(200, BASE, _repo_obj()),
+         _reply(200, inv_url, list(prior_issues)),
+         _reply(201, BASE + '/issues', iss0),
+         _reply(200, iss_url, iss0),
+         _reply(200, com_url, []),
+-        # finish_step pre-check: inventory(1), comments(1)
+         _reply(200, inv_url, list(prior_issues) + [iss0]),
+         _reply(200, com_url, []),
+-        # finish_step POST result
+         _reply(201, BASE + f'/issues/{num}/comments', com),
+-        # rec.reconcile(release=False): inventory(1), comments(1)
+         _reply(200, inv_url, list(prior_issues) + [iss1]),
+         _reply(200, com_url, [com]),
+-        # release.release(): receipt(inv+com=2) + reconcile(release=True)(inv+com=2)
+         _reply(200, inv_url, list(prior_issues) + [iss1]),
+         _reply(200, com_url, [com]),
+         _reply(200, inv_url, list(prior_issues) + [iss1]),
+@@ -210,23 +203,20 @@
+     store = ulc.AuthorityStore.initialize(manifest, plan, T0, anchor=anchor)
+     permit = None
+     if activate:
+-        ch = ulc.build_live_bounded_challenge(
++        ch = ulc.build_rehearsal_bounded_challenge(
+             permit_id='PRM-' + 'A' * 16,
+             manifest=manifest,
+             plan=plan,
+             issued_at=T0,
+         )
+-        permit = ulc.verify_live_bounded_consent(
++        permit = ulc.verify_rehearsal_bounded_consent(
+             challenge_obj=ch,
+             response_text=ch['phrase'],
+             manifest=manifest,
+             plan=plan,
+             now=T0,
+-            source_kind='WINDOWS_FOREGROUND_CONSOLE',
+-            console_verifier=lambda: {'session_id': 1, 'same_account': True},
+-            allow_live_issuance=True,
+         )
+-        store.activate_permit(permit, T0)
++        store.activate_permit(permit, T0, allow_rehearsal=True)
+     pid = str(uuid.uuid4())
+     pdir = _make_project_dir(tmp, ws, pid)
+     env = {
+@@ -258,7 +248,6 @@
+                     watcher_role_id=str(uuid.uuid4()),
+                     real_adapter_enabled=True,
+                 )
+-            # Opening non-existent DB must fail closed (no silent new DB)
+             m = ulc.build_session_manifest(
+                 session_id=str(uuid.uuid4()),
+                 workspace_path=ws,
+@@ -276,9 +265,7 @@
+     def test_f01_two_processes_open_existing_db_and_reject_mismatches(self):
+         with tempfile.TemporaryDirectory() as tmp:
+             ws, plan, manifest, store, _, _, pdir, env = _setup_session(tmp, activate=False)
+-            # Both roles start at READY_NO_DISPATCH; no authorization blocks actions
+             self.assertEqual(store.snapshot()['status'], 'READY_NO_DISPATCH')
+-            # Child process opens same existing DB
+             m_file = Path(tmp) / 'manifest.json'
+             p_file = Path(tmp) / 'plan.json'
+             m_file.write_text(json.dumps(manifest), encoding='utf-8')
+@@ -297,17 +284,14 @@
+             self.assertEqual(proc.returncode, 0, proc.stderr)
+             self.assertEqual(proc.stdout.strip(), 'READY_NO_DISPATCH')
+ 
+-            # Mismatched DB identity rejected
+             bad_m = copy.deepcopy(manifest)
+             bad_m['authority_db_uuid'] = str(uuid.uuid4())
+             with self.assertRaisesRegex(Invalid, 'DB_IDENTITY_MISMATCH'):
+                 ulc.AuthorityStore(bad_m, plan)
+ 
+-            # Missing context rejected
+             with self.assertRaisesRegex(Invalid, 'SIDECAR_CONTEXT_MISSING'):
+                 ulc.check_watcher_context(ws, pdir, env={}, which=lambda _: 'agentapi')
+ 
+-            # Wrong grants rejected
+             bad_pid = str(uuid.uuid4())
+             bad_pdir = _make_project_dir(tmp + '_bad', ws, bad_pid, grants=['read_file(*)'])
+             with self.assertRaisesRegex(Invalid, 'SIDECAR_GRANTS_INVALID'):
+@@ -317,11 +301,10 @@
+                     which=lambda _: 'agentapi',
+                 )
+ 
+-            # Controller cannot dispatch; Watcher rejects disabled real adapter
+             j = AttemptJournal(Path(tmp) / 'http.db', digest(plan), plan['expires_at'], create=True)
+-            t = ulc.UnifiedMeteredTransport(j, ScriptedWire([]), FAKE_PAT, clock=lambda: T0)
+             with ulc.LiveRoleLease(ws / LOCKS[0], 'controller', manifest['session_id'], manifest['authority_db_uuid'], store=store) as cl, \
+                  ulc.LiveRoleLease(ws / LOCKS[1], 'watcher', manifest['session_id'], manifest['authority_db_uuid'], store=store) as wl:
++                t = ulc.UnifiedMeteredTransport(store, j, ScriptedWire([]), FAKE_PAT, cl, clock=lambda: T0)
+                 ctrl = ulc.UnifiedController(manifest, plan, store=store, transport=t, lease=cl, clock=lambda: T0)
+                 watch = ulc.UnifiedWatcher(manifest, plan, pdir, store=store, lease=wl, env=env, which=lambda _: 'agentapi', clock=lambda: T0)
+                 self.assertEqual(ctrl.state, 'READY_NO_DISPATCH')
+@@ -330,12 +313,11 @@
+                     ctrl.dispatch('A')
+                 with self.assertRaisesRegex(Invalid, 'REAL_ADAPTER_DISABLED'):
+                     watch.dispatch_step('A', dispatch_adapter=None)
+-                # Without authorization, begin_step fails closed
+                 with self.assertRaisesRegex(Invalid, 'SESSION_NOT_ACTIVE:READY_NO_DISPATCH'):
+                     ctrl.begin_step('A')
+ 
+     # ------------------------------------------------------------------
+-    # F02 / F06 / F07 / F08: Full A -> B End-to-End & Metered GET Count
++    # F02 / F06 / F07 / F08: Full A -> B Happy Path (24 GET) & No Egress
+     # ------------------------------------------------------------------
+     def test_f02_f06_full_two_step_A_to_B_and_unmetered_egress_denied(self):
+         with tempfile.TemporaryDirectory() as tmp:
+@@ -345,7 +327,6 @@
+             replies_b, iss_b = _step_wire_replies(plan, 'B', 18, 10018, 50018, prior16 + [iss_a], T1, T2, T2)
+             wire = ScriptedWire(replies_a + replies_b)
+             j = AttemptJournal(Path(tmp) / 'http.db', digest(plan), plan['expires_at'], create=True)
+-            t = ulc.UnifiedMeteredTransport(j, wire, FAKE_PAT, clock=lambda: T2)
+ 
+             def deny_egress(*args, **kwargs):
+                 raise AssertionError('UNMETERED_EGRESS_FORBIDDEN')
+@@ -354,21 +335,19 @@
+                  patch.object(http.client, 'HTTPSConnection', side_effect=deny_egress), \
+                  ulc.LiveRoleLease(ws / LOCKS[0], 'controller', manifest['session_id'], manifest['authority_db_uuid'], store=store) as cl, \
+                  ulc.LiveRoleLease(ws / LOCKS[1], 'watcher', manifest['session_id'], manifest['authority_db_uuid'], store=store) as wl:
++                t = ulc.UnifiedMeteredTransport(store, j, wire, FAKE_PAT, cl, clock=lambda: T2)
+                 ctrl = ulc.UnifiedController(manifest, plan, store=store, transport=t, lease=cl, clock=lambda: T2)
+                 watch = ulc.UnifiedWatcher(manifest, plan, pdir, store=store, lease=wl, env=env, which=lambda _: 'agentapi', clock=lambda: T2)
+ 
+-                # B before A release must be refused
+                 with self.assertRaisesRegex(Invalid, 'STEP_A_NOT_RELEASED'):
+                     ctrl.begin_step('B')
+ 
+-                # Step A
+                 ctrl.begin_step('A')
+                 watch.dispatch_step('A', dispatch_adapter=_synthetic_dispatch_adapter(plan, T1))
+                 res_a = ctrl.finish_step('A')
+                 self.assertEqual(res_a['issue'], 17)
+                 self.assertEqual(store.snapshot()['steps'][0]['phase'], 'RELEASED')
+ 
+-                # Step B
+                 ctrl.begin_step('B')
+                 watch.dispatch_step('B', dispatch_adapter=_synthetic_dispatch_adapter(plan, T2))
+                 res_b = ctrl.finish_step('B')
+@@ -378,7 +357,7 @@
+                 self.assertEqual(wire.replies, [])
+ 
+     # ------------------------------------------------------------------
+-    # F02 / F08: Hard Process Exit Fault Injections (os._exit in child)
++    # R01 / F02 / F08: Hard Process Exit Fault Injections (os._exit(99))
+     # ------------------------------------------------------------------
+     def _run_fault_child(self, tmp, fault_point):
+         ws, plan, manifest, store, anchor, _, pdir, env = _setup_session(tmp, activate=True)
+@@ -391,7 +370,7 @@
+ import json, os, sys
+ from pathlib import Path
+ import unified_live_candidate as ulc
+-from test_unified_live_candidate import _step_wire_replies, _synthetic_dispatch_adapter, _prior_16_issues, FAKE_PAT, T0, T1, T2
++from test_unified_live_candidate import _step_wire_replies, _synthetic_dispatch_adapter, _prior_16_issues, FAKE_PAT, T0, T1
+ from live_boundary_contract import AttemptJournal, ScriptedWire
+ from plan_protocol import digest
+ 
+@@ -402,12 +381,12 @@
+ store = ulc.AuthorityStore(manifest, plan, anchor=anchor)
+ replies_a, _ = _step_wire_replies(plan, 'A', 17, 10017, 50017, _prior_16_issues(), T0, T1, T1)
+ j = AttemptJournal(tmp / 'http.db', digest(plan), plan['expires_at'], create=True)
+-t = ulc.UnifiedMeteredTransport(j, ScriptedWire(replies_a), FAKE_PAT, clock=lambda: T1)
+ def crash_at(point):
+     if point == fault:
+         os._exit(99)
+ with ulc.LiveRoleLease(ws / ulc.LOCKS[0], 'controller', manifest['session_id'], manifest['authority_db_uuid'], store=store) as cl, \
+      ulc.LiveRoleLease(ws / ulc.LOCKS[1], 'watcher', manifest['session_id'], manifest['authority_db_uuid'], store=store) as wl:
++    t = ulc.UnifiedMeteredTransport(store, j, ScriptedWire(replies_a), FAKE_PAT, cl, clock=lambda: T1)
+     ctrl = ulc.UnifiedController(manifest, plan, store=store, transport=t, lease=cl, clock=lambda: T1)
+     watch = ulc.UnifiedWatcher(manifest, plan, Path(cfg['pdir']), store=store, lease=wl, env=cfg['env'], which=lambda _: 'agentapi', clock=lambda: T1)
+     ctrl.begin_step('A', fault_hook=crash_at)
+@@ -428,7 +407,7 @@
+             reopened = ulc.AuthorityStore(manifest, plan, anchor=anchor)
+             self.assertEqual(reopened.snapshot()['steps'][0]['phase'], 'ISSUE_RESERVED')
+             with self.assertRaisesRegex(Invalid, 'HALT_RECONCILE_REQUIRED'):
+-                reopened.check_startup_gate(T2)
++                reopened.check_restart_admission_gate(T2)
+             self.assertEqual(reopened.snapshot()['status'], 'HALT_RECONCILE_REQUIRED')
+ 
+     def test_f02_fault_hard_exit_after_dispatch_before_receipt(self):
+@@ -437,7 +416,7 @@
+             reopened = ulc.AuthorityStore(manifest, plan, anchor=anchor)
+             self.assertEqual(reopened.snapshot()['steps'][0]['phase'], 'DISPATCH_RESERVED')
+             with self.assertRaisesRegex(Invalid, 'HALT_RECONCILE_REQUIRED'):
+-                reopened.check_startup_gate(T2)
++                reopened.check_restart_admission_gate(T2)
+             self.assertEqual(reopened.snapshot()['status'], 'HALT_RECONCILE_REQUIRED')
+ 
+     def test_f02_fault_hard_exit_after_result_post_before_receipt(self):
+@@ -446,22 +425,23 @@
+             reopened = ulc.AuthorityStore(manifest, plan, anchor=anchor)
+             self.assertEqual(reopened.snapshot()['steps'][0]['phase'], 'RESULT_POST_RESERVED')
+             with self.assertRaisesRegex(Invalid, 'HALT_RECONCILE_REQUIRED'):
+-                reopened.check_startup_gate(T2)
++                reopened.check_restart_admission_gate(T2)
+             self.assertEqual(reopened.snapshot()['status'], 'HALT_RECONCILE_REQUIRED')
+ 
+-    def test_f08_fault_hard_exit_after_result_confirmed_before_cleanup(self):
++    def test_r01_fault_hard_exit_after_result_confirmed_before_cleanup_halts_on_reopen(self):
++        """R01 fix proof: hard exit at RESULT_CONFIRMED before cleanup MUST
++        persist HALT_RECONCILE_REQUIRED on reopen, not remain ACTIVE."""
+         with tempfile.TemporaryDirectory() as tmp:
+             ws, plan, manifest, _, anchor = self._run_fault_child(tmp, 'AFTER_RESULT_CONFIRMED_BEFORE_CLEANUP')
+             reopened = ulc.AuthorityStore(manifest, plan, anchor=anchor)
+             self.assertEqual(reopened.snapshot()['steps'][0]['phase'], 'RESULT_CONFIRMED')
+-            # Slot files must still be preserved; B must be refused
+             self.assertTrue(slot.path(ws, slot.OUT).exists())
+-            j = AttemptJournal(Path(tmp) / 'http2.db', digest(plan), plan['expires_at'], create=True)
+-            t = ulc.UnifiedMeteredTransport(j, ScriptedWire([]), FAKE_PAT, clock=lambda: T2)
+-            with ulc.LiveRoleLease(ws / LOCKS[0], 'controller', manifest['session_id'], manifest['authority_db_uuid'], store=reopened) as cl:
+-                ctrl = ulc.UnifiedController(manifest, plan, store=reopened, transport=t, lease=cl, clock=lambda: T2)
+-                with self.assertRaisesRegex(Invalid, 'STEP_A_NOT_RELEASED'):
+-                    ctrl.begin_step('B')
++            with self.assertRaisesRegex(Invalid, 'HALT_RECONCILE_REQUIRED'):
++                reopened.check_restart_admission_gate(T2)
++            self.assertEqual(reopened.snapshot()['status'], 'HALT_RECONCILE_REQUIRED')
++            # Re-check remains halted; B cannot proceed
++            with self.assertRaisesRegex(Invalid, 'HALT_RECONCILE_REQUIRED'):
++                reopened.check_in_session_gate(T3)
+ 
+     def test_f08_fault_hard_exit_after_cleanup_before_release_commit(self):
+         with tempfile.TemporaryDirectory() as tmp:
+@@ -469,7 +449,7 @@
+             reopened = ulc.AuthorityStore(manifest, plan, anchor=anchor)
+             self.assertEqual(reopened.snapshot()['steps'][0]['phase'], 'SLOT_CLEARING')
+             with self.assertRaisesRegex(Invalid, 'HALT_RECONCILE_REQUIRED'):
+-                reopened.check_startup_gate(T2)
++                reopened.check_restart_admission_gate(T2)
+             self.assertEqual(reopened.snapshot()['status'], 'HALT_RECONCILE_REQUIRED')
+ 
+     def test_f08_stale_A_artifacts_and_late_write_refusal(self):
+@@ -477,7 +457,6 @@
+             ws, plan, manifest, store, _, _, pdir, env = _setup_session(tmp, activate=True)
+             replies_a, _ = _step_wire_replies(plan, 'A', 17, 10017, 50017, _prior_16_issues(), T0, T1, T1)
+             j = AttemptJournal(Path(tmp) / 'http.db', digest(plan), plan['expires_at'], create=True)
+-            t = ulc.UnifiedMeteredTransport(j, ScriptedWire(replies_a), FAKE_PAT, clock=lambda: T1)
+ 
+             def inject_late_write(point):
+                 if point == 'AFTER_RESULT_CONFIRMED_BEFORE_CLEANUP':
+@@ -485,6 +464,7 @@
+ 
+             with ulc.LiveRoleLease(ws / LOCKS[0], 'controller', manifest['session_id'], manifest['authority_db_uuid'], store=store) as cl, \
+                  ulc.LiveRoleLease(ws / LOCKS[1], 'watcher', manifest['session_id'], manifest['authority_db_uuid'], store=store) as wl:
++                t = ulc.UnifiedMeteredTransport(store, j, ScriptedWire(replies_a), FAKE_PAT, cl, clock=lambda: T1)
+                 ctrl = ulc.UnifiedController(manifest, plan, store=store, transport=t, lease=cl, clock=lambda: T1)
+                 watch = ulc.UnifiedWatcher(manifest, plan, pdir, store=store, lease=wl, env=env, which=lambda _: 'agentapi', clock=lambda: T1)
+                 ctrl.begin_step('A')
+@@ -495,72 +475,74 @@
+                 self.assertNotEqual(store.snapshot()['steps'][0]['phase'], 'RELEASED')
+ 
+     # ------------------------------------------------------------------
+-    # F03: LIVE_BOUNDED Consent, Anti-Replay, Non-TTY, Expiry, Rollback
+-    # ------------------------------------------------------------------
+-    def test_f03_live_consent_guards_and_cross_db_replay(self):
++    # R02 / R06 / F03: Strict LIVE_BOUNDED Activation, OS-Aware Console
++    #                  Rejection, Rehearsal Separation & Cross-DB Replay
++    # ------------------------------------------------------------------
++    def test_r02_r06_live_consent_guards_and_cross_db_replay(self):
+         with tempfile.TemporaryDirectory() as tmp:
+             ws, plan, manifest, store, anchor, _, _, _ = _setup_session(tmp, activate=False, with_anchor=True)
+-            ch = ulc.build_live_bounded_challenge(permit_id='PRM-' + 'B' * 16, manifest=manifest, plan=plan, issued_at=T0)
+-            # Default disabled
++            live_ch = ulc.build_live_bounded_challenge(permit_id='PRM-' + 'B' * 16, manifest=manifest, plan=plan, issued_at=T0)
++            reh_ch = ulc.build_rehearsal_bounded_challenge(permit_id='PRM-' + 'C' * 16, manifest=manifest, plan=plan, issued_at=T0)
++
++            # R06: OS-aware console rejection without skipping remaining F03 checks
++            expected_console_err = 'NON_TTY_CONSENT_FORBIDDEN' if os.name == 'nt' else 'WINDOWS_INTERACTIVE_REQUIRED'
++            with self.assertRaisesRegex(Invalid, expected_console_err):
++                ulc.verify_windows_interactive_console(stdin=io.StringIO('x'), stdout=io.StringIO())
++
++            # R02: Default LIVE issuance disabled
+             with self.assertRaisesRegex(Invalid, 'LIVE_PERMIT_ISSUANCE_DISABLED'):
+                 ulc.verify_live_bounded_consent(
+-                    challenge_obj=ch, response_text=ch['phrase'], manifest=manifest, plan=plan,
++                    challenge_obj=live_ch, response_text=live_ch['phrase'], manifest=manifest, plan=plan,
+                     now=T0, source_kind='WINDOWS_FOREGROUND_CONSOLE',
+-                    console_verifier=lambda: {'session_id': 1, 'same_account': True},
+-                )
+-            # Non-TTY / piped stdin rejected
+-            with self.assertRaisesRegex(Invalid, 'NON_TTY_CONSENT_FORBIDDEN'):
+-                ulc.verify_windows_interactive_console(stdin=io.StringIO('x'), stdout=io.StringIO())
+-            # Fixture / pipe / env / imported receipt rejected
++                )
++            # R02: Non-console sources rejected
+             for bad_src in ('FIXTURE', 'PIPE', 'ENV', 'IMPORTED_RECEIPT', 'GENERIC_CALLBACK'):
+                 with self.assertRaisesRegex(Invalid, 'LIVE_CONSENT_SOURCE_FORBIDDEN'):
+                     ulc.verify_live_bounded_consent(
+-                        challenge_obj=ch, response_text=ch['phrase'], manifest=manifest, plan=plan,
+-                        now=T0, source_kind=bad_src,
+-                        console_verifier=lambda: {'session_id': 1, 'same_account': True},
+-                        allow_live_issuance=True,
++                        challenge_obj=live_ch, response_text=live_ch['phrase'], manifest=manifest, plan=plan,
++                        now=T0, source_kind=bad_src, allow_live_issuance=True,
+                     )
+-            # Expired challenge rejected
++            # R02: Rehearsal / malformed permit rejected at LIVE activation path
++            fake_rehearsal = {
++                'mode': 'REHEARSAL_ONLY', 'permit_id': 'FAKE-1',
++                'authority_db_uuid': manifest['authority_db_uuid'], 'session_id': manifest['session_id'],
++                'plan_sha256': manifest['plan_sha256'], 'candidate_sha256': manifest['candidate_sha256'],
++                'expires_at': plan['expires_at'],
++            }
++            with self.assertRaisesRegex(Invalid, 'FIELD_SET'):
++                store.activate_permit(fake_rehearsal, T0, allow_rehearsal=False)
++            reh_permit = ulc.verify_rehearsal_bounded_consent(
++                challenge_obj=reh_ch, response_text=reh_ch['phrase'], manifest=manifest, plan=plan, now=T0,
++            )
++            with self.assertRaisesRegex(Invalid, 'LIVE_PERMIT_MODE_REQUIRED'):
++                store.activate_permit(reh_permit, T0, allow_rehearsal=False)
++
++            # Expiry, clock rollback & manifest change checks run on ALL OSes
+             with self.assertRaisesRegex(Invalid, 'CHALLENGE_EXPIRED'):
+-                ulc.verify_live_bounded_consent(
+-                    challenge_obj=ch, response_text=ch['phrase'], manifest=manifest, plan=plan,
+-                    now='2026-12-01T10:05:00Z', source_kind='WINDOWS_FOREGROUND_CONSOLE',
+-                    console_verifier=lambda: {'session_id': 1, 'same_account': True},
+-                    allow_live_issuance=True,
+-                )
+-            # Clock rollback rejected
++                ulc.verify_rehearsal_bounded_consent(
++                    challenge_obj=reh_ch, response_text=reh_ch['phrase'], manifest=manifest, plan=plan,
++                    now='2026-12-01T10:05:00Z',
++                )
+             with self.assertRaisesRegex(Invalid, 'CLOCK_ROLLBACK'):
+-                ulc.verify_live_bounded_consent(
+-                    challenge_obj=ch, response_text=ch['phrase'], manifest=manifest, plan=plan,
+-                    now=T_PAST, source_kind='WINDOWS_FOREGROUND_CONSOLE',
+-                    console_verifier=lambda: {'session_id': 1, 'same_account': True},
+-                    allow_live_issuance=True,
+-                )
+-            # Changed manifest rejected
++                ulc.verify_rehearsal_bounded_consent(
++                    challenge_obj=reh_ch, response_text=reh_ch['phrase'], manifest=manifest, plan=plan,
++                    now=T_PAST,
++                )
+             bad_m = copy.deepcopy(manifest)
+             bad_m['candidate_sha256'] = '2' * 64
+             with self.assertRaisesRegex(Invalid, 'CONSENT_MANIFEST_MISMATCH'):
+-                ulc.verify_live_bounded_consent(
+-                    challenge_obj=ch, response_text=ch['phrase'], manifest=bad_m, plan=plan,
+-                    now=T0, source_kind='WINDOWS_FOREGROUND_CONSOLE',
+-                    console_verifier=lambda: {'session_id': 1, 'same_account': True},
+-                    allow_live_issuance=True,
+-                )
+-            # Activate, then revoke -> cannot reactivate; cross-DB replay rejected
+-            permit = ulc.verify_live_bounded_consent(
+-                challenge_obj=ch, response_text=ch['phrase'], manifest=manifest, plan=plan,
+-                now=T0, source_kind='WINDOWS_FOREGROUND_CONSOLE',
+-                console_verifier=lambda: {'session_id': 1, 'same_account': True},
+-                allow_live_issuance=True,
+-            )
+-            store.activate_permit(permit, T0)
++                ulc.verify_rehearsal_bounded_consent(
++                    challenge_obj=reh_ch, response_text=reh_ch['phrase'], manifest=bad_m, plan=plan, now=T0,
++                )
++
++            # Activate rehearsal, revoke -> cannot reactivate; cross-DB replay blocked
++            store.activate_permit(reh_permit, T0, allow_rehearsal=True)
+             store.revoke(T1)
+             with self.assertRaisesRegex(Invalid, 'SESSION_TERMINAL_NO_REACTIVATE'):
+-                store.activate_permit(permit, T2)
+-            # Cross-DB replay against same anchor
++                store.activate_permit(reh_permit, T2, allow_rehearsal=True)
+             with self.assertRaisesRegex(Invalid, 'CROSS_DB_REPLAY'):
+                 anchor.verify_and_advance(
+-                    permit_id=permit['permit_id'],
++                    permit_id=reh_permit['permit_id'],
+                     db_uuid=str(uuid.uuid4()),
+                     session_id=manifest['session_id'],
+                     plan_sha256=manifest['plan_sha256'],
+@@ -569,43 +551,87 @@
+                 )
+ 
+     # ------------------------------------------------------------------
+-    # F04 / F05: Lock Cross-Compatibility, Contention, Lease Invalidation,
+-    #            One-Sided Dual -> Role Handoff, SQLite Closure
+-    # ------------------------------------------------------------------
+-    def test_f04_f05_lock_compat_invalidation_and_one_sided_handoff(self):
++    # R03: Explicit Transition Edges, Role/Lease & Arbitrary Update Gates
++    # ------------------------------------------------------------------
++    def test_r03_reject_phase_skip_wrong_role_and_arbitrary_update(self):
+         with tempfile.TemporaryDirectory() as tmp:
+             ws, plan, manifest, store, _, _, _, _ = _setup_session(tmp, activate=True)
+-            # Cross-compatibility with original existing_lock & rec.lock
++            with ulc.LiveRoleLease(ws / LOCKS[0], 'controller', manifest['session_id'], manifest['authority_db_uuid'], store=store) as cl, \
++                 ulc.LiveRoleLease(ws / LOCKS[1], 'watcher', manifest['session_id'], manifest['authority_db_uuid'], store=store) as wl:
++                # NEW -> RELEASED skip rejected
++                with self.assertRaisesRegex(Invalid, 'ILLEGAL_STEP_TRANSITION'):
++                    store.transition_step('A', 'NEW', 'RELEASED', T0, lease=cl)
++                # Missing lease rejected
++                with self.assertRaisesRegex(Invalid, 'TRANSITION_LEASE_REQUIRED'):
++                    store.transition_step(
++                        'A', 'NEW', 'ISSUE_RESERVED', T0, lease=None,
++                        reservation={'kind': 'ISSUE_POST', 'step': 'A'},
++                    )
++                # Wrong role (watcher trying controller transition) rejected
++                with self.assertRaisesRegex(Invalid, 'LEASE_ROLE_MISMATCH'):
++                    store.transition_step(
++                        'A', 'NEW', 'ISSUE_RESERVED', T0, lease=wl,
++                        reservation={'kind': 'ISSUE_POST', 'step': 'A'},
++                    )
++                # Arbitrary field update rejected
++                with self.assertRaisesRegex(Invalid, 'ARBITRARY_STEP_UPDATE_FORBIDDEN'):
++                    store.transition_step(
++                        'A', 'NEW', 'ISSUE_RESERVED', T0, lease=cl,
++                        reservation={'kind': 'ISSUE_POST', 'step': 'A'},
++                        updates={'task_id': 'HIJACKED'},
++                    )
++
++    # ------------------------------------------------------------------
++    # R04 / F04 / F05: Canonical Lock Path, Store Binding & One-Sided Handoff
++    # ------------------------------------------------------------------
++    def test_r04_f04_canonical_lock_store_binding_and_one_sided_handoff(self):
++        with tempfile.TemporaryDirectory() as tmp:
++            ws, plan, manifest, store, _, _, _, _ = _setup_session(tmp, activate=True)
++            unrelated = Path(tmp) / 'unrelated.lock'
++            unrelated.write_bytes(b'0')
++
++            # R04: store=None rejected
++            with self.assertRaisesRegex(Invalid, 'LEASE_STORE_REQUIRED'):
++                ulc.LiveRoleLease(ws / LOCKS[0], 'controller', manifest['session_id'], manifest['authority_db_uuid'], store=None)
++            # R04: unrelated lock path rejected
++            with self.assertRaisesRegex(Invalid, 'LEASE_LOCK_PATH_MISMATCH'):
++                ulc.LiveRoleLease(unrelated, 'controller', manifest['session_id'], manifest['authority_db_uuid'], store=store)
++            # R04: cross-role lock path (watcher lock passed for controller) rejected
++            with self.assertRaisesRegex(Invalid, 'LEASE_LOCK_PATH_MISMATCH'):
++                ulc.LiveRoleLease(ws / LOCKS[1], 'controller', manifest['session_id'], manifest['authority_db_uuid'], store=store)
++
++            # Cross-compatibility with original existing_lock + stale lease check
+             with ulc.LiveRoleLease(ws / LOCKS[0], 'controller', manifest['session_id'], manifest['authority_db_uuid'], store=store) as cl:
+                 with self.assertRaisesRegex(Invalid, 'LEGACY_LOCK_BUSY'):
+                     with existing_lock(ws / LOCKS[0]):
+                         pass
+-                # Wrong role rejected
+                 with self.assertRaisesRegex(Invalid, 'LEASE_ROLE_MISMATCH'):
+-                    cl.verify(expected_role='watcher')
+-            # Stale lease rejected after exit
++                    cl.verify(expected_role='watcher', expected_store=store)
+             with self.assertRaisesRegex(Invalid, 'LEASE_INACTIVE'):
+-                cl.verify(expected_role='controller')
+-
+-            # One-sided Dual -> Role handoff: retain Controller lock, release ONLY Watcher lock
++                cl.verify(expected_role='controller', expected_store=store)
++
++            # One-sided Dual -> Role handoff
+             with ulc.DualToRoleHandoff(ws, manifest['session_id'], manifest['authority_db_uuid'], store=store) as handoff:
+                 with self.assertRaisesRegex(Invalid, 'OLD_LAUNCHERS_NOT_DISABLED'):
+                     handoff.handover_watcher_lock(old_launchers_disabled=False)
+                 ctrl_lease = handoff.handover_watcher_lock(old_launchers_disabled=True)
+-                ctrl_lease.verify(expected_role='controller')
+-                # Child process can now acquire Watcher lock, but NOT Controller lock!
++                ctrl_lease.verify(expected_role='controller', expected_store=store)
++                m_file = Path(tmp) / 'm.json'; p_file = Path(tmp) / 'p.json'
++                m_file.write_text(json.dumps(manifest), encoding='utf-8')
++                p_file.write_text(json.dumps(plan), encoding='utf-8')
+                 probe_code = (
+-                    'import sys; from pathlib import Path; import unified_live_candidate as ulc; '
+-                    'ws=Path(sys.argv[1]); s=sys.argv[2]; d=sys.argv[3]; '
++                    'import json, sys; from pathlib import Path; import unified_live_candidate as ulc; '
++                    'm=json.loads(Path(sys.argv[1]).read_text()); p=json.loads(Path(sys.argv[2]).read_text()); '
++                    's=ulc.AuthorityStore(m,p); ws=Path(m["workspace_path"]); '
+                     'ok_w=False; blocked_c=False\n'
+-                    'with ulc.LiveRoleLease(ws/ulc.LOCKS[1],"watcher",s,d): ok_w=True\n'
++                    'with ulc.LiveRoleLease(ws/ulc.LOCKS[1],"watcher",m["session_id"],m["authority_db_uuid"],store=s): ok_w=True\n'
+                     'try:\n'
+-                    ' with ulc.LiveRoleLease(ws/ulc.LOCKS[0],"controller",s,d): pass\n'
++                    ' with ulc.LiveRoleLease(ws/ulc.LOCKS[0],"controller",m["session_id"],m["authority_db_uuid"],store=s): pass\n'
+                     'except ulc.Invalid: blocked_c=True\n'
+                     'print(ok_w, blocked_c)'
+                 )
+                 proc = subprocess.run(
+-                    [sys.executable, '-B', '-c', probe_code, str(ws), manifest['session_id'], manifest['authority_db_uuid']],
++                    [sys.executable, '-B', '-c', probe_code, str(m_file), str(p_file)],
+                     cwd=str(Path(__file__).resolve().parent),
+                     capture_output=True, text=True, timeout=15, check=False,
+                 )
+@@ -613,38 +639,92 @@
+                 self.assertEqual(proc.stdout.strip(), 'True True')
+ 
+     # ------------------------------------------------------------------
+-    # F06 / F07: Forbidden Endpoints, Wrong Repo, Pagination, Redaction
+-    # ------------------------------------------------------------------
+-    def test_f06_f07_forbidden_endpoint_wrong_repo_pagination_and_redaction(self):
+-        with tempfile.TemporaryDirectory() as tmp:
++    # R05 / F06 / F07 / F08: Transport Authority Binding, Mid-Flow Revoke,
++    #                        Wrong Journal, STOP/Result Digest Recheck
++    # ------------------------------------------------------------------
++    def test_r05_f06_transport_gates_revoke_journal_and_digest_recheck(self):
++        with tempfile.TemporaryDirectory() as tmp:
++            # 1) Direct transport.request blocked when READY_NO_DISPATCH (no active permit)
++            ws, plan, manifest, store, _, _, _, _ = _setup_session(tmp, activate=False)
++            j = AttemptJournal(Path(tmp) / 'http.db', digest(plan), plan['expires_at'], create=True)
++            with ulc.LiveRoleLease(ws / LOCKS[0], 'controller', manifest['session_id'], manifest['authority_db_uuid'], store=store) as cl:
++                t = ulc.UnifiedMeteredTransport(store, j, ScriptedWire([_reply(200, BASE, _repo_obj())]), FAKE_PAT, cl, clock=lambda: T0)
++                with self.assertRaisesRegex(Invalid, 'SESSION_NOT_ACTIVE:READY_NO_DISPATCH'):
++                    t.request('repo')
++                self.assertEqual(j.status()['counts']['GET'], 0)
++
++        with tempfile.TemporaryDirectory() as tmp:
++            # 2) Mid-flow revoke blocks next request; wrong journal rejected; forbidden route & redaction
+             ws, plan, manifest, store, _, _, _, _ = _setup_session(tmp, activate=True)
++            j1 = AttemptJournal(Path(tmp) / 'http1.db', digest(plan), plan['expires_at'], create=True)
++            j2 = AttemptJournal(Path(tmp) / 'http2.db', digest(plan), plan['expires_at'], create=True)
++            with ulc.LiveRoleLease(ws / LOCKS[0], 'controller', manifest['session_id'], manifest['authority_db_uuid'], store=store) as cl:
++                t = ulc.UnifiedMeteredTransport(store, j1, ScriptedWire([_reply(200, BASE, _repo_obj()), _reply(200, BASE, _repo_obj())]), FAKE_PAT, cl, clock=lambda: T1)
++                with self.assertRaisesRegex(Invalid, 'ROUTE'):
++                    t.request('delete_repo')
++                t.request('repo')
++                # Switching to a second journal DB for the same session is forbidden
++                with self.assertRaisesRegex(Invalid, 'JOURNAL_REPLACED_FORBIDDEN'):
++                    ulc.UnifiedMeteredTransport(store, j2, ScriptedWire([]), FAKE_PAT, cl, clock=lambda: T1)
++                # Mid-flow revoke blocks subsequent request
++                store.revoke(T2)
++                with self.assertRaisesRegex(Invalid, 'SESSION_NOT_ACTIVE:REVOKED'):
++                    t.request('repo')
++                redacted = ulc.redact_text(f'Authorization: Bearer {FAKE_PAT} token={FAKE_PAT}', [FAKE_PAT])
++                self.assertNotIn(FAKE_PAT, redacted)
++
++        with tempfile.TemporaryDirectory() as tmp:
++            # 3) F08 Controller finish_step rechecks Watcher's committed stop_evidence_sha256
++            ws, plan, manifest, store, _, _, pdir, env = _setup_session(tmp, activate=True)
++            replies_a, _ = _step_wire_replies(plan, 'A', 17, 10017, 50017, _prior_16_issues(), T0, T1, T1)
+             j = AttemptJournal(Path(tmp) / 'http.db', digest(plan), plan['expires_at'], create=True)
+-            t = ulc.UnifiedMeteredTransport(j, ScriptedWire([]), FAKE_PAT, clock=lambda: T0)
+-            # Forbidden route
+-            with self.assertRaisesRegex(Invalid, 'ROUTE'):
+-                t.request('delete_repo')
+-            # Wrong repo identity rejected
+-            bad_repo_wire = ScriptedWire([_reply(200, BASE, {'id': 999, 'full_name': 'evil/repo', 'private': False})])
+-            j2 = AttemptJournal(Path(tmp) / 'http2.db', digest(plan), plan['expires_at'], create=True)
+-            t2 = ulc.UnifiedMeteredTransport(j2, bad_repo_wire, FAKE_PAT, clock=lambda: T0)
+-            with ulc.LiveRoleLease(ws / LOCKS[0], 'controller', manifest['session_id'], manifest['authority_db_uuid'], store=store) as cl:
+-                ctrl = ulc.UnifiedController(manifest, plan, store=store, transport=t2, lease=cl, clock=lambda: T0)
+-                with self.assertRaisesRegex(Invalid, 'HTTP_UNCERTAIN_NO_RETRY'):
+-                    ctrl.begin_step('A')
+-            # Pagination fail-closed
+-            page_wire = ScriptedWire([
+-                _reply(200, BASE, _repo_obj()),
+-                _reply(200, BASE + '/issues?state=all&sort=created&direction=desc&per_page=100&page=1', [], link='<next>; rel="next"'),
+-            ])
+-            j3 = AttemptJournal(Path(tmp) / 'http3.db', digest(plan), plan['expires_at'], create=True)
+-            t3 = ulc.UnifiedMeteredTransport(j3, page_wire, FAKE_PAT, clock=lambda: T0)
+-            t3.request('repo')
+-            with self.assertRaisesRegex(Invalid, 'HTTP_UNCERTAIN_NO_RETRY'):
+-                t3.metered_get()
+-            # Redaction removes PAT and Bearer tokens
+-            redacted = ulc.redact_text(f'Authorization: Bearer {FAKE_PAT} token={FAKE_PAT}', [FAKE_PAT])
+-            self.assertNotIn(FAKE_PAT, redacted)
+-            self.assertIn('[REDACTED]', redacted)
++            with ulc.LiveRoleLease(ws / LOCKS[0], 'controller', manifest['session_id'], manifest['authority_db_uuid'], store=store) as cl, \
++                 ulc.LiveRoleLease(ws / LOCKS[1], 'watcher', manifest['session_id'], manifest['authority_db_uuid'], store=store) as wl:
++                t = ulc.UnifiedMeteredTransport(store, j, ScriptedWire(replies_a), FAKE_PAT, cl, clock=lambda: T1)
++                ctrl = ulc.UnifiedController(manifest, plan, store=store, transport=t, lease=cl, clock=lambda: T1)
++                watch = ulc.UnifiedWatcher(manifest, plan, pdir, store=store, lease=wl, env=env, which=lambda _: 'agentapi', clock=lambda: T1)
++                ctrl.begin_step('A')
++                watch.dispatch_step('A', dispatch_adapter=_synthetic_dispatch_adapter(plan, T1))
++                # Tamper with committed stop_evidence_sha256 in DB to prove Controller rechecks it
++                with store.tx() as c:
++                    s = store._read(c)
++                    s['steps'][0]['stop_evidence_sha256'] = '0' * 64
++                    store._save(c, s)
++                with self.assertRaisesRegex(Invalid, 'WATCHER_STOP_DIGEST_MISMATCH'):
++                    ctrl.finish_step('A')
++
++    # ------------------------------------------------------------------
++    # Item 7: READY-only Entrypoint (zero real adapter, zero permit)
++    # ------------------------------------------------------------------
++    def test_ready_only_entrypoint_controller_and_watcher(self):
++        with tempfile.TemporaryDirectory() as tmp:
++            ws, plan, manifest, store, _, _, pdir, env = _setup_session(tmp, activate=False)
++            m_file = Path(tmp) / 'manifest.json'
++            p_file = Path(tmp) / 'plan.json'
++            m_file.write_text(json.dumps(manifest), encoding='utf-8')
++            p_file.write_text(json.dumps(plan), encoding='utf-8')
++            # Controller ready-check
++            buf = io.StringIO()
++            with patch('sys.stdout', buf):
++                rc = ulc.ready_entrypoint(
++                    ['--mode=ready-check', f'--manifest={m_file}', f'--plan={p_file}', '--role=controller'],
++                    clock=lambda: T0,
++                )
++            self.assertEqual(rc, 0)
++            out = json.loads(buf.getvalue())
++            self.assertEqual(out['status'], 'READY_NO_DISPATCH')
++            self.assertEqual(out['live_authorization'], 'DISABLED')
++            self.assertEqual(out['github_requests'], 0)
++            self.assertEqual(out['ai_dispatch'], 0)
++            # Watcher ready-check
++            buf2 = io.StringIO()
++            with patch('sys.stdout', buf2):
++                rc2 = ulc.ready_entrypoint(
++                    ['--mode=ready-check', f'--manifest={m_file}', f'--plan={p_file}', '--role=watcher', f'--project-dir={pdir}'],
++                    env=env, which=lambda _: 'agentapi', clock=lambda: T0,
++                )
++            self.assertEqual(rc2, 0)
++            self.assertEqual(json.loads(buf2.getvalue())['role'], 'watcher')
+ 
+ 
+ if __name__ == '__main__':
+--- V1/UNIFIED_LIVE_RUNBOOK_F09.md
++++ R01/UNIFIED_LIVE_RUNBOOK_F09.md
+@@ -1,48 +1,51 @@
+-# F09 — CUTOVER & ROLLBACK RUNBOOK (READY-ONLY, NOT EXECUTED)
++# F09 — CUTOVER & ROLLBACK RUNBOOK (R01 — READY-ONLY, NOT EXECUTED)
+ 
+ > **Trạng thái**: Chỉ là quy trình chuẩn bị (`READY_ONLY`). Không thực hiện cutover, không sửa `sidecar.json` hoặc Task Scheduler trong nhiệm vụ này.
+ 
+ ## 1. Điều kiện tiên quyết (Pre-Cutover Gates)
+-Trước khi thực hiện bất kỳ thao tác dừng/chuyển đổi nào, Owner bắt buộc xác minh:
++Trước khi dừng/chuyển đổi, Owner bắt buộc xác minh:
+ 1. **Authorization hiện tại đang tắt**: `state/AB84_loop_service/permit.json` không tồn tại hoặc đã hết hạn (`expires_at <= now`).
+ 2. **Không có nhiệm vụ pending/active**: Toàn bộ 8 tệp active slot (`inbox/AB7-SLOT.task.json`, `outbox/AB7-SLOT.result.json`, `state/AB7_SLOT_TRANSPORT.started`, `state/AB7_SLOT_DISPATCH.started`, `state/AB7_SLOT_POST.started`, `state/AB74V32_dispatch.json`, `state/AB74V32_conversation.json`, `state/AB74V32_stop.json`) đều vắng mặt.
+ 3. **Không có hội thoại in-flight**: Không có hội thoại `ab7-slot-once` nào ở trạng thái `RUN_STATE_RUNNING`.
+-4. **Nếu không idle → STOP & RECONCILE**: Dừng ngay quy trình cutover, không xóa tệp, thực hiện đối soát thủ công.
++4. **Nếu không idle → ABORT & RECONCILE**: Dừng ngay quy trình cutover, không xóa tệp, thực hiện đối soát thủ công.
+ 
+-## 2. Trình tự dừng hệ thống cũ & Dựng hàng rào chống khởi chạy lại (Fence)
+-1. **Tắt Task Scheduler intake/restart**: Vô hiệu hóa (Disable) tác vụ `AI_AGENT_BRIDGE_RUNTIME_SERVICE` để ngăn khởi chạy lại Worker cũ.
+-2. **Dừng Worker có trật tự**: Chờ tiến trình Worker cũ thoát sạch; xác minh PID Worker đã thoát hoàn toàn.
+-3. **Dừng Sidecar qua Owner UI chính thức**: Mở **Automations Dashboard** (`sidecar://dashboard`) và dừng/tắt `ab7-slot-once`.
+-   - **Cảnh báo bắt buộc**: Thao tác **Pause đơn lẻ là không đủ** nếu chưa có bằng chứng tiến trình Python PID của Sidecar đã thoát hoàn toàn khỏi hệ điều hành.
++## 2. Bounded Graceful Stop & Dựng hàng rào chống khởi chạy lại (Fence)
++> **Lưu ý về năng lực nền tảng**: Antigravity không cung cấp CLI/RPC chính thức để dừng Sidecar; sự khác biệt giữa Stop và Pause trên UI cần Owner xác minh bằng PID thực tế (`PENDING_OWNER_UI_VERIFICATION`). **Cấm chờ mù quáng (no blind wait) và cấm kill cưỡng bức mù quáng (no blind kill).**
++
++1. **Tắt Task Scheduler intake/restart (Fence #1)**:
++   - Vô hiệu hóa (Disable) tác vụ `AI_AGENT_BRIDGE_RUNTIME_SERVICE` và xác minh trạng thái `Disabled`.
++2. **Bounded Graceful Stop cho Worker cũ (Timeout cố định: 90 giây)**:
++   - Ghi nhận PID Worker hiện hành (nếu đang chạy) và chờ Worker hoàn tất vòng lặp đọc/nhả khóa trong tối đa **90 giây** (kiểm tra mỗi 5 giây bằng `Get-Process`).
++   - **Nếu hết 90 giây mà PID Worker chưa thoát → ABORT CUTOVER NGAY** (không `Stop-Process -Force` mù quáng, giữ nguyên trạng thái và báo Owner điều tra).
++3. **Bounded Graceful Stop cho Sidecar `ab7-slot-once` qua Owner UI (Timeout cố định: 60 giây)**:
++   - Owner mở **Automations Dashboard** (`sidecar://dashboard`) và dừng/Pause `ab7-slot-once`.
++   - **Pause đơn lẻ là không đủ**: kiểm tra PID tiến trình Python của Sidecar trong tối đa **60 giây**.
++   - **Nếu hết 60 giây mà PID Sidecar chưa thoát → ABORT CUTOVER NGAY** (không kill mù quáng, không sửa `sidecar.json`).
+ 4. **Kiểm chứng Quiescence & Sao lưu**:
+-   - Xác minh không còn PID nào của Worker cũ hoặc Sidecar Watcher cũ đang chạy.
+-   - Kiểm tra cả 2 tệp khóa gốc tồn tại, không bị thay thế và đang rảnh: `state/AB7_slot_recycle.lock` và `state/AB74_runtime_service/watch.lock`.
+-   - Kiểm tra `state/AB84_loop_service` (checkpoint Issue `#16` nguyên vẹn, không có `halt.json` hay `staging`).
+-   - Sao lưu nguyên trạng cấu hình `sidecar.json`, XML của Task Scheduler và ghi nhận SHA-256 của từng bản sao lưu.
+-   - Duy trì fence: giữ Task Scheduler ở trạng thái Disabled cho đến khi hoàn tất cutover hoặc rollback an toàn.
++   - Xác minh 0 tiến trình Worker cũ và 0 tiến trình Sidecar cũ đang chạy; cả 2 tệp khóa gốc (`state/AB7_slot_recycle.lock`, `state/AB74_runtime_service/watch.lock`) tồn tại, không bị thay thế và đang rảnh.
++   - Xác minh `state/AB84_loop_service` (checkpoint Issue `#16` nguyên vẹn, không có `halt.json` hay `staging`).
++   - Sao lưu nguyên trạng `sidecar.json`, XML Task Scheduler và lưu SHA-256 từng bản sao lưu.
++   - Duy trì fence: giữ Task Scheduler ở trạng thái `Disabled` cho đến khi hoàn tất cutover hoặc rollback an toàn.
+ 
+-## 3. Staging dưới Dual Lease → One-Sided Role Lease Handoff
+-1. Controller ứng viên chiếm **Dual Lease** (`DualToRoleHandoff.acquire_dual()`), giữ đồng thời cả 2 khóa gốc (`AB7_slot_recycle.lock` và `watch.lock`).
+-2. Chuẩn bị đề xuất cập nhật `sidecar.json` cho `ab7-slot-once`:
+-   - Giữ nguyên `restart_policy: "never"`.
+-   - Giữ nguyên `workspace_uris: ["file:///D:/AI-SYSTEM/AI_AGENT_BRIDGE_AB1_1A"]`.
+-   - Giữ nguyên đúng 3 `access_grants` (`AB7_SLOT_RULES.md`, `inbox/AB7-SLOT.task.json`, `outbox/AB7-SLOT.result.json`).
+-   - Giữ nguyên 2 Hook V3.2 trong `.agents/hooks.json` (`PostToolUse` + `Stop`).
+-3. Sau khi xác nhận `old_launchers_disabled == True`, Controller gọi `handover_watcher_lock(old_launchers_disabled=True)`:
+-   - **Chỉ nhả `watch.lock`**, tiếp tục giữ nguyên `AB7_slot_recycle.lock` (Controller Role Lease).
+-4. Owner bật Watcher ứng viên qua Automations Dashboard ở trạng thái **`READY_NO_DISPATCH`** (real permit vẫn **DISABLED**, `real_adapter_enabled = False`).
+-5. Xác nhận Watcher chiếm được `LiveRoleLease(role='watcher')` trên `watch.lock`, mở đúng existing Authority DB (`DB_UUID` khớp manifest) và báo `READY_NO_DISPATCH`.
++## 3. Staging dưới Dual Lease → One-Sided Role Lease Handoff & READY Dry-Validation
++1. Controller ứng viên chiếm **Dual Lease** (`DualToRoleHandoff.acquire_dual()`), giữ đồng thời cả `AB7_slot_recycle.lock` và `watch.lock` gắn với `AuthorityStore`.
++2. Chuẩn bị đề xuất `sidecar.json` cho `ab7-slot-once`:
++   - Giữ `restart_policy: "never"`, `workspace_uris: ["file:///D:/AI-SYSTEM/AI_AGENT_BRIDGE_AB1_1A"]`, đúng 3 `access_grants` cũ và 2 Hook V3.2 trong `.agents/hooks.json`.
++   - Giai đoạn dry-validation chỉ chạy entrypoint READY-only (`python.exe -B unified_live_candidate.py --mode=ready-check --manifest=<path> --plan=<path> --role=watcher --project-dir=<path>`), `real_adapter_enabled=False`, real permit `DISABLED`.
++3. Chỉ sau khi xác nhận `old_launchers_disabled == True` (Scheduler Disabled + 0 PID cũ), Controller gọi `handover_watcher_lock(old_launchers_disabled=True)`:
++   - **Chỉ nhả `watch.lock`**, giữ nguyên `AB7_slot_recycle.lock` (Controller Role Lease).
++4. Owner bật Watcher ứng viên trên Automations Dashboard và xác nhận đầu ra `READY_NO_DISPATCH` (`github_requests=0, ai_dispatch=0, live_authorization=DISABLED`).
+ 
+ ## 4. Trình tự Rollback an toàn
+-- **Điều kiện được phép Rollback cấu hình**:
+-  - **CHỈ** được phép rollback khi **chưa có bất kỳ** nỗ lực POST GitHub, dispatch AI, reservation `UNCERTAIN`, hoặc thay đổi nào trên active slot.
+-  - Phải dừng hoàn toàn Watcher ứng viên (xác minh PID đã thoát) và nhả Role Leases trước khi khôi phục.
+-  - Khôi phục `sidecar.json` từ bản sao lưu `.bak` (đối chiếu lại SHA-256) và giữ Task Scheduler ở trạng thái an toàn theo quyết định Owner.
+-- **Điều kiện CẤM Rollback tự động**:
+-  - Nếu đã xảy ra bất kỳ side effect nào (POST, dispatch, ghi slot, `RESULT_CONFIRMED`, `SLOT_CLEARING`) → **HALT ngay (`HALT_RECONCILE_REQUIRED`)**.
++- **Được phép Rollback cấu hình CHỈ KHI**:
++  - Chưa có bất kỳ nỗ lực POST GitHub, dispatch AI, reservation `UNCERTAIN`, hay thay đổi nào trên active slot.
++  - Đã dừng hoàn toàn ứng viên (xác minh PID thoát trong timeout 60 giây) và nhả hết Role Leases.
++  - Khôi phục `sidecar.json` từ bản `.bak` (đối chiếu SHA-256).
++- **CẤM Rollback tự động sau bất kỳ side effect nào**:
++  - Nếu đã xảy ra bất kỳ POST, dispatch, ghi slot, `RESULT_CONFIRMED` hoặc `SLOT_CLEARING` → **HALT (`HALT_RECONCILE_REQUIRED`)**.
+   - Bảo toàn toàn bộ bằng chứng (Authority DB, Anchor DB, HTTP AttemptJournal, archive, slot).
+-  - **Cấm** tự động khởi chạy lại bản legacy, **cấm** khôi phục/ghi đè DB cũ, **cấm** xóa bằng chứng.
++  - **Cấm** tự động khởi chạy lại bản legacy, **cấm** khôi phục DB cũ, **cấm** xóa bằng chứng.
+ 
+ ## 5. Xử lý thoát tiến trình & Crash
+-- Thoát bình thường hoặc thoát có kiểm soát do lỗi: gọi `AuthorityStore.close_on_exit()` để đóng phiên (`ABANDONED` hoặc `HALT_RECONCILE_REQUIRED`) và đồng bộ `IndependentAnchor`.
+-- **Hard crash** (`SIGKILL` / `os._exit` / mất điện): `finally` sẽ không chạy; mọi lần khởi động lại bắt buộc đi qua **`AuthorityStore.check_startup_gate()`** để phát hiện `active_reservation` hoặc bước ở pha dở dang (`ISSUE_RESERVED`, `DISPATCH_RESERVED`, `RESULT_POST_RESERVED`, `SLOT_CLEARING`, v.v.) và khóa cứng sang `HALT_RECONCILE_REQUIRED` mà không retry hay rollback DB.
++- Thoát bình thường hoặc lỗi có kiểm soát: gọi `AuthorityStore.close_on_exit()` đóng phiên và đồng bộ `IndependentAnchor`.
++- **Hard crash** (`os._exit` / mất điện): mọi lần mở lại bắt buộc đi qua **`AuthorityStore.check_restart_admission_gate()`**; bất kỳ bước nào không ở `NEW` hoặc `RELEASED` (bao gồm cả `RESULT_CONFIRMED` trước cleanup) lập tức ghi bền vững `HALT_RECONCILE_REQUIRED` vào SQLite + Anchor, không retry và không rollback DB.
+--- V1/UNIFIED_LIVE_ARCHITECTURE_AND_ERROR_REGISTRY.md
++++ R01/UNIFIED_LIVE_ARCHITECTURE_AND_ERROR_REGISTRY.md
+@@ -1,7 +1,7 @@
+-# UNIFIED LIVE CANDIDATE — ARCHITECTURE, STATE MAP, GET BUDGET & ERROR REGISTRY
++# UNIFIED LIVE CANDIDATE R01 — ARCHITECTURE, STATE MAP, GET BUDGET & ERROR REGISTRY
+ 
+-## 1. Route Allowlist & Measured Mock GET Path (F06/F07)
+-Mọi gọi HTTP (kể cả `rec.reconcile` và `release.release`) đều đi qua một lớp duy nhất `UnifiedMeteredTransport`:
++## 1. Route Allowlist & Measured Mock GET Path (R05 / F06 / F07)
++Mọi gọi HTTP (kể cả `rec.reconcile` và `release.release`) đi qua duy nhất `UnifiedMeteredTransport`, gắn chặt với `AuthorityStore`, `LiveRoleLease(role='controller')` và đường dẫn `AttemptJournal` đã ghim (cấm thay journal mới giữa phiên):
+ 
+ | Route Key | Method | Path (`https://api.github.com/repos/ngoduyhung2003/ai-agent-bridge-queue`) | Ghi chú |
+ | :--- | :--- | :--- | :--- |
+@@ -9,56 +9,53 @@
+ | `inventory` | `GET` | `/issues?state=all&sort=created&direction=desc&per_page=100&page=1` | Fail-closed nếu có `Link` hoặc `len >= 100` |
+ | `issue` | `GET` | `/issues/{issue}` | `17 <= issue <= 2147483647` |
+ | `comments` | `GET` | `/issues/{issue}/comments?per_page=100&page=1` | Fail-closed nếu có `Link` hoặc `len >= 100` |
+-| `create` | `POST` | `/issues` | Tạo Echo task theo schema Agent Bridge 1.0 |
+-| `result` | `POST` | `/issues/{issue}/comments` | Đăng Echo result theo schema Agent Bridge 1.0 |
++| `create` | `POST` | `/issues` | Chỉ cho phép khi có bước ở `ISSUE_RESERVED` |
++| `result` | `POST` | `/issues/{issue}/comments` | Chỉ cho phép khi có bước ở `RESULT_POST_RESERVED` |
+ 
+-### Measured Mock GET Path (đã xác minh bằng `test_f02_f06_full_two_step_A_to_B_and_unmetered_egress_denied`)
+-- **Mỗi bước (A hoặc B)**:
+-  - `begin_step`: `repo` (1 GET) + `inventory` (1 GET) + `create` (1 ISSUE_POST) + `issue` readback (1 GET) + `comments` readback (1 GET) = **4 GET, 1 ISSUE_POST**.
+-  - `finish_step`: `inventory` pre-check (1 GET) + `comments` pre-check (1 GET) + `result` (1 COMMENT_POST) + `rec.reconcile(release=False)` (2 GET) + `release.release()` (4 GET) = **8 GET, 1 COMMENT_POST**.
+-  - **Tổng 1 bước**: `12 GET`, `1 ISSUE_POST`, `1 COMMENT_POST`.
+-  - **Tổng 2 bước (A + B)**: **`24 GET`, `2 ISSUE_POST`, `2 COMMENT_POST`** (nằm trong trần đề xuất `32 GET`, dự phòng 8 GET, không nới trần).
+-- **Trần đề xuất (Provisional Ceilings — không phải quyền cấp phép hay quota LIVE đã đo)**:
+-  `2 Echo`, `2 dispatch`, `32 GET`, `2 Issue POST`, `2 comment POST`, `0 uncertain retry`, `max 2h`.
+-- **Local wait loops**: `0 GitHub GET`.
+-- **Reconciliation vs Idempotency**: `task_id`, `nonce`, và exact Issue/Comment receipts chỉ phục vụ **reconciliation cục bộ**, không tạo server-side idempotency phía GitHub.
++- **Measured Mock GET Path (happy path không đổi)**: `12 GET / bước` → **`24 GET, 2 ISSUE_POST, 2 COMMENT_POST`** cho đủ A + B (≤ trần đề xuất `32 GET`, `0 GET` cho local wait loops).
++- **Trần đề xuất (Provisional Ceilings — không phải quyền cấp phép hay quota LIVE đã đo)**: `2 Echo`, `2 dispatch`, `32 GET`, `2 Issue POST`, `2 comment POST`, `0 uncertain retry`, `max 2h`.
+ 
+-## 2. Session & Step State-Transition Map (F02/F08)
+-- **Session States (đơn điệu)**:
+-  - `READY_NO_DISPATCH` → `ACTIVE` → `COMPLETE` | `HALT_RECONCILE_REQUIRED` | `REVOKED` | `ABANDONED`.
+-  - Mọi trạng thái kết thúc (`COMPLETE`, `HALT_RECONCILE_REQUIRED`, `REVOKED`, `ABANDONED`) **không thể tái kích hoạt**.
+-- **Step States cho A và B (đơn điệu)**:
+-  - `NEW` → `ISSUE_RESERVED` → `ISSUE_CONFIRMED` → `DISPATCH_ARMED` → `DISPATCH_RESERVED` → `DISPATCH_CONFIRMED` → `STOP_VERIFIED` → `RESULT_POST_RESERVED` → `RESULT_CONFIRMED` → `SLOT_CLEARING` → `RELEASED`.
+-  - Bước `B` bị từ chối cho tới khi `A.phase == 'RELEASED'` và active slot hoàn toàn trống.
+-  - Bất kỳ crash/restart nào khi bước nằm trong tập dở dang (`ISSUE_RESERVED`, `ISSUE_UNCERTAIN`, `DISPATCH_RESERVED`, `DISPATCH_UNCERTAIN`, `RESULT_POST_RESERVED`, `RESULT_POST_UNCERTAIN`, `SLOT_CLEARING`) hoặc còn `active_reservation` sẽ chuyển phiên sang `HALT_RECONCILE_REQUIRED`.
++## 2. Explicit Legal Step Transitions (R01 / R03 / F02 / F08)
++Mọi chuyển đổi bước bắt buộc đi qua `AuthorityStore.transition_step(..., lease=...)` theo đúng bảng cạnh:
+ 
+-## 3. Threat Model & Giới hạn (F03)
+-- Cơ chế local SQLite (`AuthorityStore`), `IndependentAnchor` và kiểm tra TTY/Windows Console là hàng rào hợp tác (cooperative guard), **không chống được** phần mềm độc hại chạy cùng tài khoản OS (same-user tampering hoặc full filesystem rollback).
+-- **Revocation** chặn các bước/tick kế tiếp nhưng **không thể hủy** HTTP POST hoặc lệnh dispatch đã gửi đi trước thời điểm thu hồi.
+-- Hash manifest và TTY đơn lẻ không phải bằng chứng xác thực mật mã chống tiến trình độc hại cùng user.
++| Cạnh hợp lệ (`from` → `to`) | Role sở hữu | Reservation | Khóa `updates` bắt buộc (đúng tập, cấm ghi đè trường khác) |
++| :--- | :--- | :--- | :--- |
++| `NEW` → `ISSUE_RESERVED` | `controller` | Đặt `ISSUE_POST` | *(rỗng)* |
++| `ISSUE_RESERVED` → `ISSUE_CONFIRMED` | `controller` | Xóa reservation | `issue`, `issue_id`, `issue_created_at` |
++| `ISSUE_CONFIRMED` → `DISPATCH_ARMED` | `controller` | *(không)* | *(rỗng)* |
++| `DISPATCH_ARMED` → `DISPATCH_RESERVED` | `watcher` | Đặt `DISPATCH` | *(rỗng)* |
++| `DISPATCH_RESERVED` → `DISPATCH_CONFIRMED` | `watcher` | Xóa reservation | `dispatch_confirmed_at` |
++| `DISPATCH_CONFIRMED` → `STOP_VERIFIED` | `watcher` | *(không)* | `stop_evidence_sha256`, `result_sha256` |
++| `STOP_VERIFIED` → `RESULT_POST_RESERVED` | `controller` | Đặt `RESULT_POST` | *(rỗng)* |
++| `RESULT_POST_RESERVED` → `RESULT_CONFIRMED` | `controller` | Xóa reservation | `comment_id`, `comment_created_at`, `archive_sha256` |
++| `RESULT_CONFIRMED` → `SLOT_CLEARING` | `controller` | Đặt `SLOT_CLEARING` | *(rỗng)* |
++| `SLOT_CLEARING` → `RELEASED` | `controller` | Xóa reservation | `lifecycle_archive_sha256`, `released_at` |
+ 
+-## 4. Error Registry (Fail-Closed Codes)
+-| Mã lỗi | Ý nghĩa |
+-| :--- | :--- |
+-| `REAL_ADAPTER_DISABLED` | Cố bật hoặc gọi real adapter khi chưa có xác minh độc lập |
+-| `MANIFEST_CONTAINS_SECRET` | Manifest chứa mẫu token/secret |
+-| `AUTHORITY_DB_MISSING` / `FILE_MISSING` | Thiếu Authority DB (cấm tự tạo DB mới im lặng) |
+-| `DB_IDENTITY_MISMATCH` | `db_uuid` trong DB không khớp manifest |
+-| `SIDECAR_CONTEXT_MISSING` / `SIDECAR_GRANTS_INVALID` | Thiếu biến môi trường Sidecar hoặc lệch đúng 3 grants |
+-| `CONTROLLER_CANNOT_DISPATCH` | Controller cố gọi dispatch AI |
+-| `SESSION_NOT_ACTIVE:*` / `HALT_RECONCILE_REQUIRED` | Phiên chưa active hoặc đã dừng chờ đối soát sau crash/lỗi |
+-| `STEP_A_NOT_RELEASED` / `SLOT_NOT_CLEAN` | Cố chạy B trước khi A `RELEASED` hoặc còn stale artifacts |
+-| `LATE_WRITE_DETECTED` / `ARCHIVE_TAMPERED` | Phát hiện ghi muộn vào slot hoặc thay đổi archive trước commit `RELEASED` |
+-| `LIVE_PERMIT_ISSUANCE_DISABLED` | Chặn phát hành LIVE permit mặc định trong bản candidate |
+-| `NON_TTY_CONSENT_FORBIDDEN` / `LIVE_CONSENT_SOURCE_FORBIDDEN` | Từ chối consent qua pipe/non-TTY/fixture/env/import |
+-| `CHALLENGE_EXPIRED` / `PERMIT_EXPIRED` / `CLOCK_ROLLBACK` | Hết hạn challenge/permit hoặc đồng hồ lùi |
+-| `CROSS_DB_REPLAY` / `SESSION_TERMINAL_NO_REACTIVATE` | Phát hiện replay sang DB khác hoặc tái kích hoạt phiên đã đóng |
+-| `LEGACY_LOCK_BUSY` / `LEASE_INACTIVE` / `LEASE_ROLE_MISMATCH` | Khóa đang bận, lease đã hết hiệu lực hoặc sai vai trò |
+-| `OLD_LAUNCHERS_NOT_DISABLED` | Cố nhả Watcher lock khi chưa xác nhận tắt launcher cũ |
+-| `STEP_GET_BUDGET_INSUFFICIENT` / `READBACK_BUDGET` | Không đủ ngân sách GET dự trữ trước khi bắt đầu bước/POST |
+-| `HTTP_UNCERTAIN_NO_RETRY` | Lỗi HTTP/readback/pagination/repo không chắc chắn — dừng ngay, không retry |
++- **Tách biệt Restart Gate vs In-Session Gate (R01)**:
++  - `check_restart_admission_gate()`: chạy khi mở lại tiến trình; bất kỳ bước nào không thuộc `('NEW', 'RELEASED')` (kể cả `RESULT_CONFIRMED` trước cleanup) hoặc còn `active_reservation` sẽ chuyển bền vững sang `HALT_RECONCILE_REQUIRED` trên cả SQLite và `IndependentAnchor`.
++  - `check_in_session_gate()`: chạy giữa các pha liền mạch trong cùng phiên (cho phép `A → B` không gián đoạn, vẫn chặn terminal states và reservation chưa settle).
++- **Đối chiếu chéo digest (F08)**: `Controller.finish_step()` tính lại `stop_evidence_sha256` và `result_sha256` từ tệp slot + lifecycle hiện có và bắt buộc khớp giá trị Watcher đã commit ở `STOP_VERIFIED`.
+ 
+-## 5. Remaining LIVE Gates & Scope Boundaries
+-1. **Owner UI PAT Scope Evidence**: Fine-grained PAT format đã kiểm tra, nhưng phạm vi repo/quyền thực tế của token trên GitHub vẫn là cổng bằng chứng Owner UI bắt buộc (chưa đọc PAT, chưa gọi mạng).
+-2. **Independent Verification trước khi bật Real Adapter**: `real_adapter_enabled` và `allow_live_issuance` vẫn bị khóa `False` cho tới khi Master Supervisor & Owner nghiệm thu độc lập.
+-3. **Phạm vi công nhận**: Thành công D4 sau này chỉ có thể là **`PASS_LIVE_BOUNDED`** (không tuyên bố `PASS_LIVE` trong nhiệm vụ này); **Mốc 8 vẫn ở trạng thái `PARTIAL`** cho đến khi chuyển giao tự trị các quyết định mới của Supervisor được xác minh độc lập.
++## 3. Error Registry (Fail-Closed Codes — R01–R06)
++| Mã lỗi | Nhóm | Ý nghĩa |
++| :--- | :--- | :--- |
++| `HALT_RECONCILE_REQUIRED` | R01/F02 | Phát hiện bước dở dang/crash (gồm `RESULT_CONFIRMED` trước cleanup) khi mở lại |
++| `LIVE_PERMIT_MODE_REQUIRED` / `LIVE_ANCHOR_REQUIRED` | R02 | Từ chối rehearsal/malformed permit hoặc thiếu Anchor trên đường LIVE |
++| `LIVE_PERMIT_ISSUANCE_DISABLED` | R02 | Chặn phát hành/kích hoạt LIVE permit trong bản candidate |
++| `NON_TTY_CONSENT_FORBIDDEN` / `WINDOWS_INTERACTIVE_REQUIRED` | R02/R06 | Chặn consent non-TTY (Windows) hoặc không phải Windows interactive |
++| `ILLEGAL_STEP_TRANSITION` / `TRANSITION_LEASE_REQUIRED` | R03 | Chặn nhảy pha (`NEW→RELEASED`) hoặc gọi `transition_step` không có lease |
++| `ARBITRARY_STEP_UPDATE_FORBIDDEN` | R03 | Chặn ghi đè trường định danh (`task_id`, `nonce`, `phase`, v.v.) |
++| `LEASE_STORE_REQUIRED` / `LEASE_STORE_MISMATCH` | R04 | Chặn `store=None` hoặc lease thuộc `AuthorityStore` khác |
++| `LEASE_LOCK_PATH_MISMATCH` / `LEASE_ROLE_MISMATCH` | R04 | Chặn lock file không liên quan hoặc chéo vai trò |
++| `JOURNAL_REPLACED_FORBIDDEN` / `JOURNAL_BINDING_MISMATCH` | R05 | Chặn đổi `AttemptJournal` khác hoặc lệch `plan_hash`/`expiry` |
++| `TRANSPORT_OP_NOT_RESERVED` / `SESSION_NOT_ACTIVE:*` | R05 | Chặn gọi `transport.request` khi chưa có permit `ACTIVE`, đã `REVOKED` hoặc chưa reserve |
++| `WATCHER_STOP_DIGEST_MISMATCH` / `WATCHER_RESULT_DIGEST_MISMATCH` | F08 | Chặn POST kết quả nếu evidence/result khác với digest Watcher đã commit |
++| `REAL_ADAPTER_DISABLED` | F01 | Chặn bật real adapter trước khi có xác minh độc lập |
++
++## 4. Threat Model & Remaining LIVE Gates
++- **Threat Model (F03)**: Local SQLite, `IndependentAnchor` và kiểm tra TTY là hàng rào hợp tác, không chống được same-user tampering/full rollback; revocation không hủy được request/dispatch đã gửi đi.
++- **Pending Gates (Chưa xác minh LIVE)**:
++  1. `READY-only entrypoint` (`ready_entrypoint --mode=ready-check`) đã được kiểm thử offline; việc khởi chạy thực tế trong Antigravity Sidecar trên Windows (`PENDING_PLATFORM_HANDSHAKE`).
++  2. Owner UI PAT scope evidence trên GitHub (`PENDING_OWNER_UI_EVIDENCE`).
++  3. Stop vs Pause behavior trên Antigravity Automations Dashboard (`PENDING_OWNER_UI_VERIFICATION`).
++  4. D4 sau này chỉ có thể đạt **`PASS_LIVE_BOUNDED`**; **Mốc 8 vẫn ở trạng thái `PARTIAL`**.

@@ -1,0 +1,421 @@
+{
+  "schema": "b-generalized-table-extraction-r16-v1",
+  "six_indicators": {
+    "TOTAL_ASSETS": {
+      "indicator_key": "TOTAL_ASSETS",
+      "status": "NEEDS_REVIEW",
+      "verification_status": "NOT_PERFORMED",
+      "provenance_tier": "UNVERIFIED",
+      "normalized_value_vnd": null,
+      "reasons": [
+        "UNRESOLVED_ADDITIONAL_ROW"
+      ],
+      "unresolved_pages": [
+        4
+      ],
+      "candidates": [],
+      "issuer": "GMD",
+      "source_url": "https://www.gemadept.com.vn/wp-content/uploads/2026/10/20261030-GMD-Bao-cao-tai-chinh-me-Q3.2026.pdf",
+      "source_sha256": "f8961bd4d8fcee2256af4c51e798ef389cee1dc033b408d53e4c552b4efae3ac"
+    },
+    "TOTAL_LIABILITIES": {
+      "indicator_key": "TOTAL_LIABILITIES",
+      "status": "NEEDS_REVIEW",
+      "verification_status": "NOT_PERFORMED",
+      "provenance_tier": "UNVERIFIED",
+      "normalized_value_vnd": null,
+      "reasons": [
+        "UNRESOLVED_ADDITIONAL_ROW"
+      ],
+      "unresolved_pages": [
+        5
+      ],
+      "candidates": [],
+      "issuer": "GMD",
+      "source_url": "https://www.gemadept.com.vn/wp-content/uploads/2026/10/20261030-GMD-Bao-cao-tai-chinh-me-Q3.2026.pdf",
+      "source_sha256": "f8961bd4d8fcee2256af4c51e798ef389cee1dc033b408d53e4c552b4efae3ac"
+    },
+    "TOTAL_EQUITY": {
+      "indicator_key": "TOTAL_EQUITY",
+      "status": "NEEDS_REVIEW",
+      "verification_status": "NOT_PERFORMED",
+      "provenance_tier": "UNVERIFIED",
+      "normalized_value_vnd": null,
+      "reasons": [
+        "UNRESOLVED_ADDITIONAL_ROW"
+      ],
+      "unresolved_pages": [
+        6
+      ],
+      "candidates": [],
+      "issuer": "GMD",
+      "source_url": "https://www.gemadept.com.vn/wp-content/uploads/2026/10/20261030-GMD-Bao-cao-tai-chinh-me-Q3.2026.pdf",
+      "source_sha256": "f8961bd4d8fcee2256af4c51e798ef389cee1dc033b408d53e4c552b4efae3ac"
+    },
+    "NET_REVENUE": {
+      "indicator_key": "NET_REVENUE",
+      "status": "NEEDS_REVIEW",
+      "verification_status": "NOT_PERFORMED",
+      "provenance_tier": "UNVERIFIED",
+      "normalized_value_vnd": null,
+      "reasons": [
+        "UNRESOLVED_ADDITIONAL_ROW"
+      ],
+      "unresolved_pages": [
+        7
+      ],
+      "candidates": [],
+      "issuer": "GMD",
+      "source_url": "https://www.gemadept.com.vn/wp-content/uploads/2026/10/20261030-GMD-Bao-cao-tai-chinh-me-Q3.2026.pdf",
+      "source_sha256": "f8961bd4d8fcee2256af4c51e798ef389cee1dc033b408d53e4c552b4efae3ac"
+    },
+    "NET_PROFIT_AFTER_TAX": {
+      "indicator_key": "NET_PROFIT_AFTER_TAX",
+      "status": "NEEDS_REVIEW",
+      "verification_status": "NOT_PERFORMED",
+      "provenance_tier": "UNVERIFIED",
+      "normalized_value_vnd": null,
+      "reasons": [
+        "UNRESOLVED_ADDITIONAL_ROW"
+      ],
+      "unresolved_pages": [
+        7
+      ],
+      "candidates": [],
+      "issuer": "GMD",
+      "source_url": "https://www.gemadept.com.vn/wp-content/uploads/2026/10/20261030-GMD-Bao-cao-tai-chinh-me-Q3.2026.pdf",
+      "source_sha256": "f8961bd4d8fcee2256af4c51e798ef389cee1dc033b408d53e4c552b4efae3ac"
+    },
+    "OPERATING_CASH_FLOW": {
+      "indicator_key": "OPERATING_CASH_FLOW",
+      "status": "NEEDS_REVIEW",
+      "verification_status": "NOT_PERFORMED",
+      "provenance_tier": "UNVERIFIED",
+      "normalized_value_vnd": null,
+      "reasons": [
+        "UNRESOLVED_ADDITIONAL_ROW"
+      ],
+      "unresolved_pages": [
+        8
+      ],
+      "candidates": [],
+      "issuer": "GMD",
+      "source_url": "https://www.gemadept.com.vn/wp-content/uploads/2026/10/20261030-GMD-Bao-cao-tai-chinh-me-Q3.2026.pdf",
+      "source_sha256": "f8961bd4d8fcee2256af4c51e798ef389cee1dc033b408d53e4c552b4efae3ac"
+    }
+  },
+  "scans": [
+    {
+      "page": 3,
+      "grid": [
+        290.0,
+        1182.0,
+        1318.5,
+        1479.0,
+        1820.2,
+        2237.5
+      ],
+      "geometry": {
+        "mode": "TSV_BORDERLESS_CLUSTER",
+        "bar_corroborated_boundaries": 0,
+        "code_token_count": 18,
+        "value_envelopes": [
+          {
+            "min_x0": 1534,
+            "max_x1": 1804,
+            "med_x1": 1800.0,
+            "count": 18
+          },
+          {
+            "min_x0": 1928,
+            "max_x1": 2197,
+            "med_x1": 2192.5,
+            "count": 18
+          }
+        ],
+        "xs": [
+          290.0,
+          1182.0,
+          1318.5,
+          1479.0,
+          1820.2,
+          2237.5
+        ]
+      },
+      "reason": "NO_TARGET_INDICATOR_ON_PAGE",
+      "candidates": []
+    },
+    {
+      "page": 4,
+      "grid": [
+        290.0,
+        1152.0,
+        1316.0,
+        1468.5,
+        1816.6,
+        2234.0
+      ],
+      "geometry": {
+        "mode": "TSV_BORDERLESS_CLUSTER",
+        "bar_corroborated_boundaries": 0,
+        "code_token_count": 21,
+        "value_envelopes": [
+          {
+            "min_x0": 1514,
+            "max_x1": 1801,
+            "med_x1": 1799.0,
+            "count": 17
+          },
+          {
+            "min_x0": 1908,
+            "max_x1": 2195,
+            "med_x1": 2187.0,
+            "count": 22
+          }
+        ],
+        "xs": [
+          290.0,
+          1152.0,
+          1316.0,
+          1468.5,
+          1816.6,
+          2234.0
+        ]
+      },
+      "header": null,
+      "reason": "HEADER_COLUMN_UNRESOLVED",
+      "candidates": [
+        "TOTAL_ASSETS"
+      ]
+    },
+    {
+      "page": 5,
+      "grid": [
+        286.0,
+        1138.0,
+        1310.5,
+        1486.0,
+        1809.6,
+        2224.0
+      ],
+      "geometry": {
+        "mode": "TSV_BORDERLESS_CLUSTER",
+        "bar_corroborated_boundaries": 0,
+        "code_token_count": 12,
+        "value_envelopes": [
+          {
+            "min_x0": 1557,
+            "max_x1": 1794,
+            "med_x1": 1793.0,
+            "count": 13
+          },
+          {
+            "min_x0": 1950,
+            "max_x1": 2185,
+            "med_x1": 2185.0,
+            "count": 13
+          }
+        ],
+        "xs": [
+          286.0,
+          1138.0,
+          1310.5,
+          1486.0,
+          1809.6,
+          2224.0
+        ]
+      },
+      "header": null,
+      "reason": "HEADER_COLUMN_UNRESOLVED",
+      "candidates": [
+        "TOTAL_LIABILITIES"
+      ]
+    },
+    {
+      "page": 6,
+      "grid": [
+        288.0,
+        1090.0,
+        1312.5,
+        1471.5,
+        1812.2,
+        2229.5
+      ],
+      "geometry": {
+        "mode": "TSV_BORDERLESS_CLUSTER",
+        "bar_corroborated_boundaries": 0,
+        "code_token_count": 9,
+        "value_envelopes": [
+          {
+            "min_x0": 1517,
+            "max_x1": 1796,
+            "med_x1": 1795.0,
+            "count": 10
+          },
+          {
+            "min_x0": 1911,
+            "max_x1": 2189,
+            "med_x1": 2188.0,
+            "count": 9
+          }
+        ],
+        "xs": [
+          288.0,
+          1090.0,
+          1312.5,
+          1471.5,
+          1812.2,
+          2229.5
+        ]
+      },
+      "header": null,
+      "reason": "HEADER_COLUMN_UNRESOLVED",
+      "candidates": [
+        "TOTAL_EQUITY"
+      ]
+    },
+    {
+      "page": 7,
+      "grid": [
+        175.0,
+        918.5,
+        1035.5,
+        1175.0,
+        1441.0,
+        1747.0,
+        2056.0,
+        2374.0
+      ],
+      "geometry": {
+        "mode": "TSV_BORDERLESS_CLUSTER",
+        "bar_corroborated_boundaries": 0,
+        "code_token_count": 14,
+        "value_envelopes": [
+          {
+            "min_x0": 1233,
+            "max_x1": 1427,
+            "med_x1": 1426.0,
+            "count": 13
+          },
+          {
+            "min_x0": 1536,
+            "max_x1": 1733,
+            "med_x1": 1730.0,
+            "count": 17
+          },
+          {
+            "min_x0": 1824,
+            "max_x1": 2042,
+            "med_x1": 2039.0,
+            "count": 16
+          },
+          {
+            "min_x0": 2138,
+            "max_x1": 2339,
+            "med_x1": 2335.0,
+            "count": 17
+          }
+        ],
+        "xs": [
+          175.0,
+          918.5,
+          1035.5,
+          1175.0,
+          1441.0,
+          1747.0,
+          2056.0,
+          2374.0
+        ]
+      },
+      "reason": "UNIT_CONFLICT_OR_UNRESOLVED"
+    },
+    {
+      "page": 8,
+      "grid": [
+        291.0,
+        1200.5,
+        1265.5,
+        1515.5,
+        1884.8,
+        2333.0
+      ],
+      "geometry": {
+        "mode": "TSV_BORDERLESS_CLUSTER",
+        "bar_corroborated_boundaries": 0,
+        "code_token_count": 24,
+        "value_envelopes": [
+          {
+            "min_x0": 1551,
+            "max_x1": 1868,
+            "med_x1": 1862.0,
+            "count": 23
+          },
+          {
+            "min_x0": 1982,
+            "max_x1": 2291,
+            "med_x1": 2285.0,
+            "count": 21
+          }
+        ],
+        "xs": [
+          291.0,
+          1200.5,
+          1265.5,
+          1515.5,
+          1884.8,
+          2333.0
+        ]
+      },
+      "header": null,
+      "reason": "HEADER_COLUMN_UNRESOLVED",
+      "candidates": [
+        "OPERATING_CASH_FLOW"
+      ]
+    },
+    {
+      "page": 9,
+      "grid": [
+        286.0,
+        1146.5,
+        1297.5,
+        1487.5,
+        1874.4,
+        2323.5
+      ],
+      "geometry": {
+        "mode": "TSV_BORDERLESS_CLUSTER",
+        "bar_corroborated_boundaries": 0,
+        "code_token_count": 10,
+        "value_envelopes": [
+          {
+            "min_x0": 1576,
+            "max_x1": 1857,
+            "med_x1": 1857.0,
+            "count": 7
+          },
+          {
+            "min_x0": 1966,
+            "max_x1": 2280,
+            "med_x1": 2280.0,
+            "count": 10
+          }
+        ],
+        "xs": [
+          286.0,
+          1146.5,
+          1297.5,
+          1487.5,
+          1874.4,
+          2323.5
+        ]
+      },
+      "reason": "NO_TARGET_INDICATOR_ON_PAGE",
+      "candidates": []
+    }
+  ],
+  "pdf_sha256": "f8961bd4d8fcee2256af4c51e798ef389cee1dc033b408d53e4c552b4efae3ac",
+  "verification": "NOT_PERFORMED",
+  "runtime_scope": "LOCAL_OFFLINE_PURE_TSV_REPLAY",
+  "new_ocr_calls": 0,
+  "replayed_region_calls": 0
+}

@@ -1,0 +1,128 @@
+[
+  {
+    "id": 1,
+    "criterion": "Credential leakage (no token on stdout/stderr)",
+    "test": "test_02_no_credential_printed_on_startup",
+    "status": "PASS"
+  },
+  {
+    "id": 2,
+    "criterion": "Fail-closed startup when AI_CAD_API_TOKEN missing",
+    "test": "test_01_fail_closed_missing_and_weak_token",
+    "status": "PASS"
+  },
+  {
+    "id": 3,
+    "criterion": "Fail-closed startup when token weak/short",
+    "test": "test_01_fail_closed_missing_and_weak_token",
+    "status": "PASS"
+  },
+  {
+    "id": 4,
+    "criterion": "Parent session token generator (secrets.token_urlsafe(36))",
+    "test": "test_02_no_credential_printed_on_startup",
+    "status": "PASS"
+  },
+  {
+    "id": 5,
+    "criterion": "Auth negative: missing/wrong scheme/wrong token",
+    "test": "test_03_auth_negative_cases",
+    "status": "PASS"
+  },
+  {
+    "id": 6,
+    "criterion": "Auth negative: Unicode/non-ASCII token safe rejection",
+    "test": "test_03_auth_negative_cases",
+    "status": "PASS"
+  },
+  {
+    "id": 7,
+    "criterion": "Auth negative: duplicate Authorization headers rejected",
+    "test": "test_03_auth_negative_cases",
+    "status": "PASS"
+  },
+  {
+    "id": 8,
+    "criterion": "Host header loopback validation",
+    "test": "test_04_host_origin_framing_and_json_validation",
+    "status": "PASS"
+  },
+  {
+    "id": 9,
+    "criterion": "Origin header loopback validation",
+    "test": "test_04_host_origin_framing_and_json_validation",
+    "status": "PASS"
+  },
+  {
+    "id": 10,
+    "criterion": "HTTP framing: Transfer-Encoding rejected",
+    "test": "test_04_host_origin_framing_and_json_validation",
+    "status": "PASS"
+  },
+  {
+    "id": 11,
+    "criterion": "HTTP framing: duplicate Content-Length rejected",
+    "test": "test_04_host_origin_framing_and_json_validation",
+    "status": "PASS"
+  },
+  {
+    "id": 12,
+    "criterion": "JSON duplicate keys rejected",
+    "test": "test_04_host_origin_framing_and_json_validation",
+    "status": "PASS"
+  },
+  {
+    "id": 13,
+    "criterion": "Endpoint allowlist enforcement",
+    "test": "test_05_allowlists_and_body_size",
+    "status": "PASS"
+  },
+  {
+    "id": 14,
+    "criterion": "Model and mode allowlist enforcement",
+    "test": "test_05_allowlists_and_body_size",
+    "status": "PASS"
+  },
+  {
+    "id": 15,
+    "criterion": "Request MAX_BODY=8192 limit enforced",
+    "test": "test_05_allowlists_and_body_size",
+    "status": "PASS"
+  },
+  {
+    "id": 16,
+    "criterion": "Upstream loopback enforcement & proxy disabled",
+    "test": "test_06_ollama_client_network_hardening",
+    "status": "PASS"
+  },
+  {
+    "id": 17,
+    "criterion": "Upstream HTTP redirect rejected",
+    "test": "test_06_ollama_client_network_hardening",
+    "status": "PASS"
+  },
+  {
+    "id": 18,
+    "criterion": "Upstream response size limit enforced",
+    "test": "test_06_ollama_client_network_hardening",
+    "status": "PASS"
+  },
+  {
+    "id": 19,
+    "criterion": "Request read inactivity timeout & deadline (408)",
+    "test": "test_07_request_read_timeout",
+    "status": "PASS"
+  },
+  {
+    "id": 20,
+    "criterion": "Max 1 concurrent inference (429) & bounded profile",
+    "test": "test_08_concurrency_limit_and_error_sanitization",
+    "status": "PASS"
+  },
+  {
+    "id": 21,
+    "criterion": "Upstream error sanitization, unverified_ai_response, HTTPError cleanup",
+    "test": "test_06_ollama_client_network_hardening + test_08_concurrency_limit_and_error_sanitization + test_gateway.py",
+    "status": "PASS"
+  }
+]

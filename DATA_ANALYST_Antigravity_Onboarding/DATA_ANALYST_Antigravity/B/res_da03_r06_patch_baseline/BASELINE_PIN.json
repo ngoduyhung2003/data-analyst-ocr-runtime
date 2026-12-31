@@ -1,0 +1,11 @@
+{
+  "baseline_zip": "DATA_ANALYST_B_FINANCIAL_TABLE_BINDER_R06_CANDIDATE.zip",
+  "baseline_zip_sha256": "636bdb6338ef367e0e3df7ab39493ddf72c2d39f52d28f65aa7f03605000b267",
+  "baseline_binder_sha256": "fea90bebc2d727d149ab947e9944a1e286566cea9bd9db1be792436df7af9b3c",
+  "patched_binder_sha256": "57064393317d2a14f93d7cfee503b18b47fdd05e95b63f50454f370a4279ee49",
+  "changed_source": [
+    "deploy/coordinate_binder.py"
+  ],
+  "schema_version": "b-financial-table-binder-r06-da03-r01-v1",
+  "status": "PASS_ISOLATED_SCOPED_CANDIDATE_ONLY"
+}

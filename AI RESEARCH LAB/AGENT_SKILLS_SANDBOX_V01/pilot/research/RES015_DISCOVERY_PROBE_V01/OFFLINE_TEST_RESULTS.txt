@@ -1,0 +1,7 @@
+Local synthetic checks; Python 3.13.5
+valid: PASS
+invalid_utf8: PASS
+oversize: PASS
+malformed_json: PASS
+disabled draft JSON parse: PASS
+Native runtime: NOT_TESTED

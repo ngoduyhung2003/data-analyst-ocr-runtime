@@ -1,0 +1,75 @@
+{
+  "task": "DA-B3-TRUSTED-CAPTURE-RUNTIME-R01",
+  "observation_date_ict": "2026-12-29, ~19h ICT",
+  "method": "Direct read-only Apps Script and Sheets/Drive UI; manually transcribed observations, no screenshots captured in this ZIP. Source hashes computed from editor clipboard UTF-8 with no source export.",
+  "script_id": "1kX633dtTQOEwzwTE1nvrCFZD49u1x0N14sXjyDFBdBgoYy4dCHmrH4PP",
+  "bound_spreadsheet_id": "1awaIB8ksA-qCaTaMO3zOoFFoSlmSLnl23peRPLsdZ24",
+  "bound_spreadsheet_title": "DATA ANALYST — B INTEGRATION SANDBOX",
+  "project_title": "Dự án không có tiêu đề",
+  "operator_role": "Owner shown on project overview; account identity matched with workbook sharing; email omitted",
+  "effective_execution_principal": "UNVERIFIED; no fresh authorized execution or independently authenticated runtime principal",
+  "project_runtime": "V8",
+  "exception_logging": "STACKDRIVER",
+  "timezone": "Asia/Ho_Chi_Minh",
+  "advanced_service": "Drive v3",
+  "libraries_visible": 0,
+  "oauth_scopes": [
+    "https://www.googleapis.com/auth/script.external_request",
+    "https://www.googleapis.com/auth/spreadsheets.currentonly",
+    "https://www.googleapis.com/auth/drive.file"
+  ],
+  "deployments_active": 0,
+  "deployments_archived_visible": 0,
+  "trigger_count_visible": 0,
+  "executions_checked_twice": true,
+  "execution_history_scope": "Last 7 days, real-time refresh enabled; visible current account only",
+  "executions_2026_12_28_ict": [
+    {
+      "time": "17:08:07",
+      "function": "A2_Preflight",
+      "runtime_s": 2.566
+    },
+    {
+      "time": "17:09:25",
+      "function": "A2_Persist",
+      "runtime_s": 6.645
+    },
+    {
+      "time": "17:11:40",
+      "function": "A2_Resume",
+      "runtime_s": 8.561
+    },
+    {
+      "time": "17:12:29",
+      "function": "A2_Rollback",
+      "runtime_s": 4.082
+    }
+  ],
+  "all_visible_executions": {
+    "status": "Completed",
+    "deployment": "HEAD",
+    "type": "Editor"
+  },
+  "visible_active_or_duplicate_executions": 0,
+  "concurrency_limit": "Does not prove absence of offline jobs, other-account executions or other projects.",
+  "workbook_sharing": "Owner only visible; General access Restricted",
+  "sample_hnx_archive_acl": {
+    "name": "DATA_ANALYST_HNX_VHE_RAW_RESPONSE.bin",
+    "id": "15fHvR2DwdPP8usCIvvzIszMfkQYaiN-0",
+    "observed": "Owner only visible; Restricted",
+    "scope": "One sample file, not audit-wide ACL"
+  },
+  "runtime_source_files": 20,
+  "baseline_matches": 20,
+  "source_hash_note": "OhlcContinuationNov27.gs observed matching visually, hash transcribed from matching baseline; numeric comparison of transcribed records is not a second live editor read.",
+  "script_properties": "NOT_OPENED to avoid viewing secrets",
+  "signing_key_values": "NOT_ACCESSED",
+  "production": "Historical IDs differ from observed SANDBOX; production not accessed",
+  "gas_executions_started": 0,
+  "hnx_gets_started": 0,
+  "source_mutations": 0,
+  "sheet_mutations": 0,
+  "permission_mutations": 0,
+  "historical_test_suites_rerun": 0,
+  "real_root": null
+}

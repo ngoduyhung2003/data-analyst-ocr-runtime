@@ -1,0 +1,13 @@
+﻿pip-audit 2.10.1
+.\B\text_layer_preflight_r01_audit_env\Scripts\pip-audit.exe : WARNING:pip_audit._cli:--no-deps is supported, but 
+users are encouraged to fully hash their pinned dependencies
+At line:4 char:1
++ .\B\text_layer_preflight_r01_audit_env\Scripts\pip-audit.exe -r .\B\t ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (WARNING:pip_aud...ed dependencies:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+WARNING:pip_audit._cli:Consider using a tool like `pip-compile`: 
+https://pip-tools.readthedocs.io/en/latest/#using-hashes
+No known vulnerabilities found
+pip-audit exit code: 0

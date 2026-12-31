@@ -1,0 +1,8 @@
+Command: python -B -m unittest test_sidecar_permit_candidate test_live_publisher_candidate test_windows_sidecar_probe test_cutover_lock_gate -q
+Environment: Linux; Python Python 3.13.5
+----------------------------------------------------------------------
+Ran 44 tests in 3.058s
+
+OK
+Exit code: 0
+19 new tests; 25 regression tests. No real GitHub/AI.

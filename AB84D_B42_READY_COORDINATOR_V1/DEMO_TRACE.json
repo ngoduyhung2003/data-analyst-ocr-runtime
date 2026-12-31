@@ -1,0 +1,190 @@
+{
+  "mode": "SYNTHETIC_ONLY",
+  "plan": {
+    "version": 1,
+    "mode": "FIXTURE_ONLY",
+    "plan_id": "AB84D-FIXTURE-DD4E79F13D8B",
+    "repository": "ngoduyhung2003/ai-agent-bridge-queue",
+    "runtime_sha256": "8055025fd22e45367b9a5b9d188c4c8609399ffddfa10993811cd598c5413d26",
+    "created_at": "2020-01-01T01:00:00Z",
+    "expires_at": "2020-01-01T03:00:00Z",
+    "limits": {
+      "max_tasks": 2,
+      "max_issue_posts": 2,
+      "max_result_posts": 2,
+      "max_dispatches": 2,
+      "max_attempts_per_action": 1
+    },
+    "steps": [
+      {
+        "step": "A",
+        "task_id": "AB7-AB84D-FIXTURE-DD4E79F13D8B-A",
+        "nonce": "f701d74a0980ca1a39138cf6a5ac9c9a",
+        "task_type": "echo_ping",
+        "allowed_scope": [
+          "echo",
+          "write:bridge_outbox"
+        ],
+        "model_preference": "Gemini Flash",
+        "after": "START"
+      },
+      {
+        "step": "B",
+        "task_id": "AB7-AB84D-FIXTURE-DD4E79F13D8B-B",
+        "nonce": "e5d7484cc9600d43d5a50de83b8af844",
+        "task_type": "echo_ping",
+        "allowed_scope": [
+          "echo",
+          "write:bridge_outbox"
+        ],
+        "model_preference": "Gemini Flash",
+        "after": "A_VERIFIED_AND_RELEASED"
+      }
+    ]
+  },
+  "trace": [
+    {
+      "mode": "FIXTURE_INTEGRATION_ONLY",
+      "action": "ISSUE",
+      "reason": "PUBLISHER_CONFIRMED_FIXTURE",
+      "step": "A",
+      "live_authorized": false
+    },
+    {
+      "mode": "FIXTURE_INTEGRATION_ONLY",
+      "action": "DISPATCH",
+      "reason": "ADAPTER_OR_DISPATCH_FIXTURE",
+      "step": "A",
+      "live_authorized": false
+    },
+    {
+      "mode": "FIXTURE_INTEGRATION_ONLY",
+      "action": "RESULT",
+      "reason": "ADAPTER_OR_DISPATCH_FIXTURE",
+      "step": "A",
+      "live_authorized": false
+    },
+    {
+      "mode": "FIXTURE_INTEGRATION_ONLY",
+      "action": "RELEASED",
+      "reason": "ADAPTER_RELEASE_VERIFIED_FIXTURE",
+      "step": "A",
+      "live_authorized": false
+    },
+    {
+      "mode": "FIXTURE_INTEGRATION_ONLY",
+      "action": "ISSUE",
+      "reason": "PUBLISHER_CONFIRMED_FIXTURE",
+      "step": "B",
+      "live_authorized": false
+    },
+    {
+      "mode": "FIXTURE_INTEGRATION_ONLY",
+      "action": "DISPATCH",
+      "reason": "ADAPTER_OR_DISPATCH_FIXTURE",
+      "step": "B",
+      "live_authorized": false
+    },
+    {
+      "mode": "FIXTURE_INTEGRATION_ONLY",
+      "action": "RESULT",
+      "reason": "ADAPTER_OR_DISPATCH_FIXTURE",
+      "step": "B",
+      "live_authorized": false
+    },
+    {
+      "mode": "FIXTURE_INTEGRATION_ONLY",
+      "action": "RELEASED",
+      "reason": "ADAPTER_RELEASE_VERIFIED_FIXTURE",
+      "step": "B",
+      "live_authorized": false
+    },
+    {
+      "mode": "FIXTURE_INTEGRATION_ONLY",
+      "action": "COMPLETE",
+      "reason": "BOTH_FIXTURE_STEPS_VERIFIED",
+      "step": null,
+      "live_authorized": false
+    }
+  ],
+  "after_consumption": {
+    "mode": "FIXTURE_INTEGRATION_ONLY",
+    "action": "HALT",
+    "reason": "AUTHORITY_GATE:Invalid",
+    "step": null,
+    "live_authorized": false
+  },
+  "budget": {
+    "issue": 2,
+    "dispatch": 2,
+    "result": 2,
+    "tasks": 2,
+    "reads": 10,
+    "live_authorized": false
+  },
+  "authority_status": "CONSUMED",
+  "fixture_calls": [
+    [
+      "A",
+      "GET",
+      "https://api.github.com/repos/ngoduyhung2003/ai-agent-bridge-queue/issues?state=all&sort=created&direction=desc&per_page=100&page=1"
+    ],
+    [
+      "A",
+      "POST",
+      "https://api.github.com/repos/ngoduyhung2003/ai-agent-bridge-queue/issues"
+    ],
+    [
+      "A",
+      "GET",
+      "https://api.github.com/repos/ngoduyhung2003/ai-agent-bridge-queue/issues/101"
+    ],
+    [
+      "A",
+      "DISPATCH_FIXTURE",
+      ""
+    ],
+    [
+      "A",
+      "RESULT_FIXTURE",
+      ""
+    ],
+    [
+      "A",
+      "RELEASE_OBSERVATION_FIXTURE",
+      ""
+    ],
+    [
+      "B",
+      "GET",
+      "https://api.github.com/repos/ngoduyhung2003/ai-agent-bridge-queue/issues?state=all&sort=created&direction=desc&per_page=100&page=1"
+    ],
+    [
+      "B",
+      "POST",
+      "https://api.github.com/repos/ngoduyhung2003/ai-agent-bridge-queue/issues"
+    ],
+    [
+      "B",
+      "GET",
+      "https://api.github.com/repos/ngoduyhung2003/ai-agent-bridge-queue/issues/102"
+    ],
+    [
+      "B",
+      "DISPATCH_FIXTURE",
+      ""
+    ],
+    [
+      "B",
+      "RESULT_FIXTURE",
+      ""
+    ],
+    [
+      "B",
+      "RELEASE_OBSERVATION_FIXTURE",
+      ""
+    ]
+  ],
+  "actual_network_writes": 0,
+  "actual_ai_dispatch": 0
+}

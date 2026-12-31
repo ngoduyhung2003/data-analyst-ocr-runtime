@@ -1,0 +1,18 @@
+VEX_GUARD_STATUS=PASS_ISOLATED
+CONTROLS_PASSED=2+14/16
+  [POS_01_image_scan_vex34_with_parity] expected=PASS observed=PASS ok=True counts={'baseline_no_vex': 55, 'active_with_vex': 21, 'suppressed_with_vex': 34, 'expected_suppressed': 34}
+  [POS_02_trivy_native_cdx_vex34_with_parity] expected=PASS observed=PASS ok=True counts={'baseline_no_vex': 55, 'active_with_vex': 21, 'suppressed_with_vex': 34, 'expected_suppressed': 34}
+  [NEG_01_extra_unmatched_statement] expected=FAIL observed=FAIL ok=True counts={'baseline_no_vex': 55, 'active_with_vex': 21, 'suppressed_with_vex': 34, 'expected_suppressed': 34}
+  [NEG_02_extra_suppression_libtiff6_52490] expected=FAIL observed=FAIL ok=True counts={'baseline_no_vex': 55, 'active_with_vex': 20, 'suppressed_with_vex': 35, 'expected_suppressed': 34}
+  [NEG_03_missing_statement_and_suppression] expected=FAIL observed=FAIL ok=True counts={'baseline_no_vex': 55, 'active_with_vex': 22, 'suppressed_with_vex': 33, 'expected_suppressed': 34}
+  [NEG_04_stripped_mandatory_epoch] expected=FAIL observed=FAIL ok=True counts={'baseline_no_vex': 55, 'active_with_vex': 21, 'suppressed_with_vex': 34, 'expected_suppressed': 34}
+  [NEG_05_stripped_mandatory_arch] expected=FAIL observed=FAIL ok=True counts={'baseline_no_vex': 55, 'active_with_vex': 21, 'suppressed_with_vex': 34, 'expected_suppressed': 34}
+  [NEG_06_stripped_mandatory_distro] expected=FAIL observed=FAIL ok=True counts={'baseline_no_vex': 55, 'active_with_vex': 21, 'suppressed_with_vex': 34, 'expected_suppressed': 34}
+  [NEG_07_stripped_mandatory_version] expected=FAIL observed=FAIL ok=True counts={'baseline_no_vex': 55, 'active_with_vex': 21, 'suppressed_with_vex': 34, 'expected_suppressed': 34}
+  [NEG_08_wrong_version] expected=FAIL observed=FAIL ok=True counts={'baseline_no_vex': 55, 'active_with_vex': 22, 'suppressed_with_vex': 33, 'expected_suppressed': 34}
+  [NEG_09_wrong_epoch] expected=FAIL observed=FAIL ok=True counts={'baseline_no_vex': 55, 'active_with_vex': 22, 'suppressed_with_vex': 33, 'expected_suppressed': 34}
+  [NEG_10_wrong_architecture] expected=FAIL observed=FAIL ok=True counts={'baseline_no_vex': 55, 'active_with_vex': 22, 'suppressed_with_vex': 33, 'expected_suppressed': 34}
+  [NEG_11_mutated_artifact_same_pkg_identity] expected=FAIL observed=FAIL ok=True counts={'baseline_no_vex': 55, 'active_with_vex': 21, 'suppressed_with_vex': 34, 'expected_suppressed': 34}
+  [NEG_12_spdx_only_incomplete_binding] expected=FAIL observed=FAIL ok=True counts={'baseline_no_vex': 55, 'active_with_vex': 21, 'suppressed_with_vex': 34, 'expected_suppressed': 34}
+  [NEG_13_corrupted_hash_evidence] expected=FAIL observed=FAIL ok=True counts={'baseline_no_vex': 55, 'active_with_vex': 21, 'suppressed_with_vex': 34, 'expected_suppressed': 34}
+  [NEG_14_missing_binding_and_wrong_tool_ver] expected=FAIL observed=FAIL ok=True counts={'baseline_no_vex': 55, 'active_with_vex': 21, 'suppressed_with_vex': 34, 'expected_suppressed': 34}

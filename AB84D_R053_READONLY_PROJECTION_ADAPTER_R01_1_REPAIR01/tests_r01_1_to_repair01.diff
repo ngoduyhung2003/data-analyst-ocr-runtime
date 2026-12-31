@@ -1,0 +1,91 @@
+--- R01.1/test_synthetic_portable_r01_1.py
++++ R01.1-REPAIR01/test_synthetic_portable_r01_1.py
+@@ -625,6 +625,88 @@
+         self.assertNotIn(r"D:\AI-SYSTEM", src_text)
+         self.assertNotIn(r"C:\Users", src_text)
+ 
++    # 15. Dynamic module loading: sys.modules registration before exec_module, caching & failure cleanup
++    def test_15_dynamic_module_loading_registration_caching_and_failure_cleanup(self) -> None:
++        import sys
++
++        # A. Successful load registers exact module name in sys.modules (Python 3.13 dataclass compatibility)
++        loaded_mod = self.adapter._schema
++        self.assertIn(loaded_mod.__name__, sys.modules)
++        self.assertIs(sys.modules[loaded_mod.__name__], loaded_mod)
++        # Verify dataclass.__module__ resolves to registered module's __dict__ (exact Python 3.13 check)
++        dc_cls = loaded_mod.RegistryLocation
++        self.assertIsNotNone(sys.modules.get(dc_cls.__module__))
++        self.assertIs(sys.modules[dc_cls.__module__], loaded_mod)
++        self.assertIn("RegistryLocation", sys.modules[dc_cls.__module__].__dict__)
++
++        # B. Repeated initialization preserves module caching (reuses exact cached module, no duplicate entries)
++        before_schema_keys = {k for k in sys.modules if k.startswith("_ab84d_registry_schema_v2_ro_")}
++        second_adapter = RuntimeR053RecoveryProjectionAdapter(
++            r053_root=self.synth_r053_root,
++            expected_r053_manifest_sha256=self.synth_r053_sha,
++        )
++        self.assertIs(second_adapter._schema, loaded_mod)
++        after_schema_keys = {k for k in sys.modules if k.startswith("_ab84d_registry_schema_v2_ro_")}
++        self.assertEqual(before_schema_keys, after_schema_keys)
++
++        # C. Simulated Python 3.13 dataclass module-time sys.modules[__name__].__dict__ lookup succeeds
++        py313_probe = self.td / "py313_dataclass_probe.py"
++        py313_probe.write_text(
++            "from __future__ import annotations\n"
++            "import sys\n"
++            "from dataclasses import dataclass\n"
++            "assert sys.modules.get(__name__) is not None\n"
++            "assert hasattr(sys.modules[__name__], '__dict__')\n"
++            "@dataclass(frozen=True)\n"
++            "class ProbeDC:\n"
++            "    value: str\n",
++            encoding="utf-8",
++        )
++        probe_sha = hashlib.sha256(py313_probe.read_bytes()).hexdigest()
++        probe_mod = adapter_mod._load_schema_v2_module(py313_probe, probe_sha)
++        try:
++            self.assertIn(probe_mod.__name__, sys.modules)
++            self.assertEqual(probe_mod.ProbeDC("ok").value, "ok")
++        finally:
++            sys.modules.pop(probe_mod.__name__, None)
++
++        # D. Failed module execution cleans up partially registered module from sys.modules
++        broken_rt = self.td / "broken_runtime_schema.py"
++        broken_rt.write_text(
++            "import sys\n"
++            "PARTIAL_MARKER = True\n"
++            "assert __name__ in sys.modules\n"
++            "raise RuntimeError('simulated exec failure')\n",
++            encoding="utf-8",
++        )
++        broken_rt_sha = hashlib.sha256(broken_rt.read_bytes()).hexdigest()
++        expected_broken_name = (
++            "_ab84d_registry_schema_v2_ro_"
++            + hashlib.sha256(f"{broken_rt.resolve()}|{broken_rt_sha}".encode("utf-8")).hexdigest()[:16]
++        )
++        with self.assertRaises(AdapterIntegrityError) as crt:
++            adapter_mod._load_schema_v2_module(broken_rt, broken_rt_sha)
++        self.assertIn("SCHEMA_V2_EXEC_FAILED:RuntimeError", str(crt.exception))
++        self.assertNotIn(expected_broken_name, sys.modules)
++
++        # E. SyntaxError during module load also fails safely and leaves sys.modules clean
++        broken_syn = self.td / "broken_syntax_schema.py"
++        broken_syn.write_text("def broken(:\n", encoding="utf-8")
++        broken_syn_sha = hashlib.sha256(broken_syn.read_bytes()).hexdigest()
++        expected_syn_name = (
++            "_ab84d_registry_schema_v2_ro_"
++            + hashlib.sha256(f"{broken_syn.resolve()}|{broken_syn_sha}".encode("utf-8")).hexdigest()[:16]
++        )
++        with self.assertRaises(AdapterIntegrityError) as csyn:
++            adapter_mod._load_schema_v2_module(broken_syn, broken_syn_sha)
++        self.assertIn("SCHEMA_V2_EXEC_FAILED:SyntaxError", str(csyn.exception))
++        self.assertNotIn(expected_syn_name, sys.modules)
++
++        # F. SHA-256 mismatch still fails closed before loading
++        with self.assertRaises(AdapterIntegrityError) as cmis:
++            adapter_mod._load_schema_v2_module(py313_probe, "0" * 64)
++        self.assertIn("SCHEMA_V2_SHA256_MISMATCH", str(cmis.exception))
++
+ 
+ if __name__ == "__main__":
+     unittest.main(verbosity=2)

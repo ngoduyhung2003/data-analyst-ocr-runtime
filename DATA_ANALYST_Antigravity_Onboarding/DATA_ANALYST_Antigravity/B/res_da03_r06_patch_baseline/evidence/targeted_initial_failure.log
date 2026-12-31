@@ -1,0 +1,54 @@
+test_01_observed_modern_assets (__main__.PatchTests.test_01_observed_modern_assets) ... ok
+test_02_legacy_profile (__main__.PatchTests.test_02_legacy_profile) ... ok
+test_03_missing_profile (__main__.PatchTests.test_03_missing_profile) ... ok
+test_04_wrong_form_code (__main__.PatchTests.test_04_wrong_form_code) ... ok
+test_05_conflicting_form (__main__.PatchTests.test_05_conflicting_form) ... ok
+test_06_wrong_label (__main__.PatchTests.test_06_wrong_label) ... ok
+test_07_missing_point (__main__.PatchTests.test_07_missing_point) ... ok
+test_08_impossible_date (__main__.PatchTests.test_08_impossible_date) ... ok
+test_09_conflicting_point (__main__.PatchTests.test_09_conflicting_point) ... ok
+test_10_explicit_column_date (__main__.PatchTests.test_10_explicit_column_date) ... ok
+test_11_conflicting_column_date (__main__.PatchTests.test_11_conflicting_column_date) ... ok
+test_12_positive_cf (__main__.PatchTests.test_12_positive_cf) ... ok
+test_13_qualified_cf (__main__.PatchTests.test_13_qualified_cf) ... ok
+test_14_wrapped_cf_qualifier (__main__.PatchTests.test_14_wrapped_cf_qualifier) ... ok
+test_15_quarter_title_only (__main__.PatchTests.test_15_quarter_title_only) ... ok
+test_16_bad_range (__main__.PatchTests.test_16_bad_range) ... ok
+test_17_continuation_retains_point (__main__.PatchTests.test_17_continuation_retains_point) ... ok
+test_18_continuation_conflicting_point (__main__.PatchTests.test_18_continuation_conflicting_point) ... ok
+test_19_no_cross_statement_period_inheritance (__main__.PatchTests.test_19_no_cross_statement_period_inheritance) ... ok
+test_20_low_conf_period (__main__.PatchTests.test_20_low_conf_period) ... ok
+test_21_low_conf_profile (__main__.PatchTests.test_21_low_conf_profile) ... ok
+test_22_ytd_explicit_range (__main__.PatchTests.test_22_ytd_explicit_range) ... FAIL
+test_23_quarter_range_mismatch (__main__.PatchTests.test_23_quarter_range_mismatch) ... ok
+test_24_quarter_explicit_range (__main__.PatchTests.test_24_quarter_explicit_range) ... ok
+test_25_all_six_positive (__main__.PatchTests.test_25_all_six_positive) ... FAIL
+
+======================================================================
+FAIL: test_22_ytd_explicit_range (__main__.PatchTests.test_22_ytd_explicit_range)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/da2cd76e9a04/res_da03/patch_work/patch/tests/test_da03_patch.py", line 135, in test_22_ytd_explicit_range
+    self.ok(r,-4880610655,"YTD")
+  File "/workspace/scratch/da2cd76e9a04/res_da03/patch_work/patch/tests/test_da03_patch.py", line 57, in ok
+    self.assertEqual(r["status"],"PENDING",r)
+AssertionError: 'NEEDS_REVIEW' != 'PENDING'
+- NEEDS_REVIEW
++ PENDING
+ : {'indicator_key': 'OPERATING_CASH_FLOW', 'indicator_name_vi': 'Lưu chuyển tiền thuần từ hoạt động kinh doanh', 'status': 'NEEDS_REVIEW', 'verification_status': 'NOT_PERFORMED', 'provenance_tier': 'UNVERIFIED', 'reasons': ['TARGET_PERIOD_COLUMN_NOT_FOUND', 'PERIOD_ROLE_UNSUPPORTED', 'VALUE_OR_UNIT_INVALID'], 'statement_type': 'CASH_FLOW', 'scope': 'SEPARATE', 'period_type': None, 'column_role': None, 'column_header_text': None, 'period_date': None, 'period_start': None, 'period_basis': None, 'period_evidence': [{'kinds': ['RANGE'], 'page': 1, 'text': 'Kỳ kế toán từ ngày 01/01/2026 đến ngày 30/09/2026', 'token_ids': [12, 13, 14, 15, 16, 17, 18, 19, 20], 'min_conf': 95.0}], 'asset_profile': None, 'row_label_tokens': [{'id': 37, 'text': 'Lưu', 'x': 30, 'y': 400, 'w': 21, 'h': 20, 'conf': 95.0, 'raw_bbox': [30, 400, 21, 20], 'norm_bbox': [30, 400, 21, 20]}, {'id': 38, 'text': 'chuyển', 'x': 55, 'y': 400, 'w': 42, 'h': 20, 'conf': 95.0, 'raw_bbox': [55, 400, 42, 20], 'norm_bbox': [55, 400, 42, 20]}, {'id': 39, 'text': 'tiền', 'x': 101, 'y': 400, 'w': 28, 'h': 20, 'conf': 95.0, 'raw_bbox': [101, 400, 28, 20], 'norm_bbox': [101, 400, 28, 20]}, {'id': 40, 'text': 'thuần', 'x': 133, 'y': 400, 'w': 35, 'h': 20, 'conf': 95.0, 'raw_bbox': [133, 400, 35, 20], 'norm_bbox': [133, 400, 35, 20]}, {'id': 41, 'text': 'từ', 'x': 172, 'y': 400, 'w': 20, 'h': 20, 'conf': 95.0, 'raw_bbox': [172, 400, 20, 20], 'norm_bbox': [172, 400, 20, 20]}, {'id': 42, 'text': 'hoạt', 'x': 196, 'y': 400, 'w': 28, 'h': 20, 'conf': 95.0, 'raw_bbox': [196, 400, 28, 20], 'norm_bbox': [196, 400, 28, 20]}, {'id': 43, 'text': 'động', 'x': 228, 'y': 400, 'w': 28, 'h': 20, 'conf': 95.0, 'raw_bbox': [228, 400, 28, 20], 'norm_bbox': [228, 400, 28, 20]}, {'id': 44, 'text': 'kinh', 'x': 260, 'y': 400, 'w': 28, 'h': 20, 'conf': 95.0, 'raw_bbox': [260, 400, 28, 20], 'norm_bbox': [260, 400, 28, 20]}, {'id': 45, 'text': 'doanh', 'x': 292, 'y': 400, 'w': 35, 'h': 20, 'conf': 95.0, 'raw_bbox': [292, 400, 35, 20], 'norm_bbox': [292, 400, 35, 20]}], 'adjacent_label_tokens': [], 'page': 1, 'continuation_from_page': None, 'row_code': '20', 'row_label': 'Lưu chuyển tiền thuần từ hoạt động kinh doanh', 'raw_value': None, 'parsed_value': None, 'unit_raw': 'Đơn vị tính: VND', 'unit_code': 'VND', 'unit_multiplier': 1, 'normalized_value_vnd': None, 'bbox_raw': None, 'bbox_normalized': None, 'confidence': None}
+
+======================================================================
+FAIL: test_25_all_six_positive (__main__.PatchTests.test_25_all_six_positive)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/da2cd76e9a04/res_da03/patch_work/patch/tests/test_da03_patch.py", line 149, in test_25_all_six_positive
+    self.assertEqual(r["status"],"PENDING",(k,r))
+AssertionError: 'NEEDS_REVIEW' != 'PENDING'
+- NEEDS_REVIEW
++ PENDING
+ : ('NET_REVENUE', {'indicator_key': 'NET_REVENUE', 'indicator_name_vi': 'Doanh thu thuần', 'status': 'NEEDS_REVIEW', 'verification_status': 'NOT_PERFORMED', 'provenance_tier': 'UNVERIFIED', 'reasons': ['TARGET_PERIOD_COLUMN_NOT_FOUND', 'PERIOD_ROLE_UNSUPPORTED', 'VALUE_OR_UNIT_INVALID'], 'statement_type': 'INCOME_STATEMENT', 'scope': 'SEPARATE', 'period_type': None, 'column_role': None, 'column_header_text': None, 'period_date': None, 'period_start': None, 'period_basis': None, 'period_evidence': [{'kinds': ['RANGE'], 'page': 2, 'text': 'Kỳ kế toán từ ngày 01/01/2026 đến ngày 30/09/2026', 'token_ids': [14, 15, 16, 17, 18, 19, 20, 21, 22], 'min_conf': 95.0}], 'asset_profile': None, 'row_label_tokens': [{'id': 39, 'text': 'Doanh', 'x': 30, 'y': 400, 'w': 35, 'h': 20, 'conf': 95.0, 'raw_bbox': [30, 400, 35, 20], 'norm_bbox': [30, 400, 35, 20]}, {'id': 40, 'text': 'thu', 'x': 69, 'y': 400, 'w': 21, 'h': 20, 'conf': 95.0, 'raw_bbox': [69, 400, 21, 20], 'norm_bbox': [69, 400, 21, 20]}, {'id': 41, 'text': 'thuần', 'x': 94, 'y': 400, 'w': 35, 'h': 20, 'conf': 95.0, 'raw_bbox': [94, 400, 35, 20], 'norm_bbox': [94, 400, 35, 20]}], 'adjacent_label_tokens': [], 'page': 2, 'continuation_from_page': None, 'row_code': '10', 'row_label': 'Doanh thu thuần', 'raw_value': None, 'parsed_value': None, 'unit_raw': 'Đơn vị tính: VND', 'unit_code': 'VND', 'unit_multiplier': 1, 'normalized_value_vnd': None, 'bbox_raw': None, 'bbox_normalized': None, 'confidence': None})
+
+----------------------------------------------------------------------
+Ran 25 tests in 0.064s
+
+FAILED (failures=2)

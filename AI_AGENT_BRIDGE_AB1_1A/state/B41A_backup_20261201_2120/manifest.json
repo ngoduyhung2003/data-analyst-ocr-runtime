@@ -1,0 +1,19 @@
+﻿{
+    "task_id":  "AB84D-B41A-LEGACY-ISOLATION-01-CONTINUE",
+    "checkpoint":  "B4.1a",
+    "timestamp":  "2026-12-01T21:21:12.2531866+07:00",
+    "sidecar_backup":  {
+                           "sha256":  "78967a3eb0f4451de8967c6c93821dc4ba0328491d7217ffb4f395844b9300e5",
+                           "evidence_type":  "OWNER_UI_EVIDENCE"
+                       },
+    "scheduler_xml":  {
+                          "sha256":  "a562de235502f1416d21f20b76eedc0a9cf7135f8483c7624852a910628f0b68",
+                          "file":  "AI_AGENT_BRIDGE_RUNTIME_SERVICE.xml"
+                      },
+    "legacy_hashes":  {
+                          "AB84_LOOP_SERVICE_py":  "8055025fd22e45367b9a5b9d188c4c8609399ffddfa10993811cd598c5413d26",
+                          "lifecycle_16_json":  "11c3b8482ff4e9768fa240babbf87847d0d8587fe380485cfdd30bea5a9c1d48",
+                          "halt_json":  "afe095b923a9fae93a734cde9bf4d602a0f34c30eabc69a7ef45ec6fb7ecddc0",
+                          "issue_16_json":  "c90b0958893a9223a58897d38291886268c120a0d81181bde1f449187e5b43f2"
+                      }
+}

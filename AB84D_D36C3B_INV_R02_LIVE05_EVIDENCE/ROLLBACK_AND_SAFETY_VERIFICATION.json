@@ -1,0 +1,28 @@
+{
+  "sidecar_restored_sha256": "fe1a501ede4edd740e91380f8253779fe21678e12f4630dc6606d608095fc80d",
+  "sidecar_original_match": true,
+  "fixture_hooks_removed": true,
+  "locks_state": {
+    "legacy_AB7_slot_recycle.lock": "FREE",
+    "legacy_watch.lock": "FREE",
+    "legacy_admission.fence.lock": "ABSENT (FREE)",
+    "fixture_AB7_slot_recycle.lock": "FREE",
+    "fixture_watch.lock": "FREE",
+    "fixture_admission.fence.lock": "ABSENT (FREE)",
+    "run_01_admission_fence.lock": "FREE",
+    "run_02_admission_fence.lock": "FREE",
+    "run_03_admission_fence.lock": "FREE"
+  },
+  "legacy_halt_sha256": "afe095b923a9fae93a734cde9bf4d602a0f34c30eabc69a7ef45ec6fb7ecddc0",
+  "legacy_halt_intact": true,
+  "fixture_halt_sha256": "fe320b7b548ac755d0626870ff8d8b261b522c7564b2a58c1086a0f514c23b95",
+  "fixture_halt_intact": true,
+  "scheduler_state": "Disabled",
+  "competing_python_processes": 1,
+  "candidate_manifest_verified": "219/219",
+  "preserved_session_dir": "D:\\AI-SYSTEM\\AB84D_B42C_READY_FIXTURE_01\\sessions\\live_inv_r02_05",
+  "preserved_result_file": "D:\\AI-SYSTEM\\AB84D_B42C_READY_FIXTURE_01\\AI_AGENT_BRIDGE_AB1_1A\\outbox\\AB7-SLOT.result.json",
+  "preserved_worker_conversation_id": "f3577eff-1712-4040-a6ac-e697ed927002",
+  "reproducer_pre_dispatch_now_11_55_18Z": "RuntimeError: invalid_result",
+  "reproducer_post_dispatch_now_11_55_32Z": "PASS (task_id=AB7-AB84D-LIVE-D4A8E9F0DDE7C76A-A, status=completed, completed_at=2026-12-21T11:55:23Z)"
+}

@@ -1,0 +1,11 @@
+--- a/r03/src/real_doc_sandbox_adapter.py
++++ b/r03/src/real_doc_sandbox_adapter.py
+@@ -70,7 +70,7 @@
+ 
+ def parse_tsv_words(tsv_text: str) -> list[dict[str, Any]]:
+     out: list[dict[str, Any]] = []
+-    for i, r in enumerate(csv.DictReader(io.StringIO(tsv_text), delimiter="\t"), 2):
++    for i, r in enumerate(csv.DictReader(io.StringIO(tsv_text), delimiter="\t", quoting=csv.QUOTE_NONE), 2):
+         if r.get("level") != "5" or not (r.get("text") or "").strip():
+             continue
+         x, y, w, h = map(int, (r["left"], r["top"], r["width"], r["height"]))

@@ -1,0 +1,72 @@
+{
+  "status": "EXECUTED",
+  "observed_identities": [
+    {
+      "ProcessId": 17928,
+      "ParentProcessId": 24892,
+      "Name": "ollama.exe",
+      "ExecutablePath": "C:\\Users\\Asus-FPT\\AppData\\Local\\Programs\\Ollama\\ollama.exe",
+      "CreationDate": "2026-12-04T13:49:55.2268690Z"
+    },
+    {
+      "ProcessId": 26284,
+      "ParentProcessId": 17928,
+      "Name": "llama-server.exe",
+      "ExecutablePath": "C:\\Users\\Asus-FPT\\AppData\\Local\\Programs\\Ollama\\lib\\ollama\\llama-server.exe",
+      "CreationDate": "2026-12-04T13:49:55.3431120Z"
+    }
+  ],
+  "observations": [
+    {
+      "phase": "startup",
+      "utc": "2026-12-04T13:49:55.234034+00:00",
+      "ok": true,
+      "error": null,
+      "tree_pids": [
+        17928,
+        26284
+      ],
+      "violations": [],
+      "socket_count_total": 292,
+      "socket_count_tree": 1
+    },
+    {
+      "phase": "readiness_probe_1",
+      "utc": "2026-12-04T13:49:56.531254+00:00",
+      "ok": true,
+      "error": null,
+      "tree_pids": [
+        17928,
+        26284
+      ],
+      "violations": [],
+      "socket_count_total": 292,
+      "socket_count_tree": 1
+    },
+    {
+      "phase": "readiness_probe_2",
+      "utc": "2026-12-04T13:50:05.847955+00:00",
+      "ok": true,
+      "error": null,
+      "tree_pids": [
+        17928
+      ],
+      "violations": [],
+      "socket_count_total": 293,
+      "socket_count_tree": 1
+    },
+    {
+      "phase": "post_api",
+      "utc": "2026-12-04T13:50:07.936053+00:00",
+      "ok": true,
+      "error": null,
+      "tree_pids": [
+        17928
+      ],
+      "violations": [],
+      "socket_count_total": 296,
+      "socket_count_tree": 1
+    }
+  ],
+  "network_ok": true
+}

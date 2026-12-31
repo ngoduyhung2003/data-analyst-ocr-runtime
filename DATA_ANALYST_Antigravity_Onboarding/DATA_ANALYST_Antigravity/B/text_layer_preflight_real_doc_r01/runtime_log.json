@@ -1,0 +1,28 @@
+{
+  "run_timestamp_local": "2026-12-19T19:06:42+0700",
+  "python_version": "3.15.2",
+  "platform": "Windows-11-10.0.22000-SP0",
+  "pdf_size_bytes": 7868701,
+  "pdf_sha256_verified": "d1ad7df8fcee42331e9c0381ea568ad729e1d35dd503ebf53cb7f25f64c6a601",
+  "subprocess_wall_seconds": 0.650609,
+  "child_internal_elapsed_seconds": 0.176607,
+  "child_peak_tracemalloc_bytes": 8765435,
+  "child_process_rss_bytes": 41635840,
+  "executed_in_subprocess": true,
+  "status": "OK",
+  "verification_status": "NOT_PERFORMED",
+  "classification": "IMAGE_SCAN",
+  "reasons": [
+    "ALL_PAGES_IMAGE_SCAN"
+  ],
+  "page_count": 30,
+  "page_summary": {
+    "TEXT_CLEAN": 0,
+    "TEXT_GARBLED": 0,
+    "IMAGE_SCAN": 30,
+    "MIXED": 0,
+    "NEEDS_REVIEW": 0
+  },
+  "errors_count": 0,
+  "raw_preflight_output_sha256": "3d80495e56c5462b4532540bbb476922d1b38b09eadbe142ab414e2b93d05019"
+}

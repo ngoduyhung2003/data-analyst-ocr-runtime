@@ -1,0 +1,137 @@
+{
+  "host_platform": "win32",
+  "python_version": "3.15.2",
+  "linux_bash_e2e_check_cleanup": "BLOCKED (BLOCKED_NO_BASH_POSIX_HOST on Windows; requires Linux Bash + POSIX userland)",
+  "source_integrity_check": "SOURCE_INTEGRITY: PASS (20 allowlisted files; 19 file hashes; manifest self excluded)",
+  "allowlist_unchanged_files": "17/20",
+  "allowlist_changed_files": [
+    "SHA256SUMS.txt",
+    "ci/package_evidence.sh",
+    "ci/verify_container_runtime.sh"
+  ],
+  "isolated_engine_cases_passed": "20/20",
+  "any_token_emitted": false,
+  "cases": [
+    {
+      "case": "01_clean_end_to_end",
+      "status": "PASS_ISOLATED",
+      "token_in_output": false,
+      "detail": "scan=0, pkg=0"
+    },
+    {
+      "case": "02_text_leak",
+      "status": "PASS_ISOLATED",
+      "token_in_output": false,
+      "detail": "scan=1, pkg=1"
+    },
+    {
+      "case": "03_binary_nul_leak",
+      "status": "PASS_ISOLATED",
+      "token_in_output": false,
+      "detail": "scan=1, pkg=1"
+    },
+    {
+      "case": "04_utf16le_binary_leak",
+      "status": "PASS_ISOLATED",
+      "token_in_output": false,
+      "detail": "scan=1, pkg=1"
+    },
+    {
+      "case": "05_uppercase_hex_leak",
+      "status": "PASS_ISOLATED",
+      "token_in_output": false,
+      "detail": "scan=1, pkg=1"
+    },
+    {
+      "case": "06_filename_channel_leak",
+      "status": "PASS_ISOLATED",
+      "token_in_output": false,
+      "detail": "scan=1, pkg=1"
+    },
+    {
+      "case": "07_post_scan_added_file",
+      "status": "PASS_ISOLATED",
+      "token_in_output": false,
+      "detail": "scan=0, pkg=1"
+    },
+    {
+      "case": "08_post_scan_modified_file",
+      "status": "PASS_ISOLATED",
+      "token_in_output": false,
+      "detail": "scan=0, pkg=1"
+    },
+    {
+      "case": "09_post_scan_deleted_file",
+      "status": "PASS_ISOLATED",
+      "token_in_output": false,
+      "detail": "scan=0, pkg=1"
+    },
+    {
+      "case": "10_no_runtime_receipt",
+      "status": "PASS_ISOLATED",
+      "token_in_output": false,
+      "detail": "pkg=1"
+    },
+    {
+      "case": "11_forged_receipt",
+      "status": "PASS_ISOLATED",
+      "token_in_output": false,
+      "detail": "scan=0, pkg=1"
+    },
+    {
+      "case": "12_wrong_image_tag_binding",
+      "status": "PASS_ISOLATED",
+      "token_in_output": false,
+      "detail": "scan=0, pkg=1"
+    },
+    {
+      "case": "13_replay_double_package_blocked",
+      "status": "PASS_ISOLATED",
+      "token_in_output": false,
+      "detail": "pkg1=0, pkg2=1"
+    },
+    {
+      "case": "14_forbidden_pdf_type",
+      "status": "PASS_ISOLATED",
+      "token_in_output": false,
+      "detail": "pkg=1"
+    },
+    {
+      "case": "15_forbidden_key_env_tar_pem",
+      "status": "PASS_ISOLATED",
+      "token_in_output": false,
+      "detail": "all_rejected=True"
+    },
+    {
+      "case": "16_named_secret_text_and_binary",
+      "status": "PASS_ISOLATED",
+      "token_in_output": false,
+      "detail": "all_rejected=True"
+    },
+    {
+      "case": "17_hidden_dotfile_and_empty_subdir",
+      "status": "PASS_ISOLATED",
+      "token_in_output": false,
+      "detail": "dot=(1,1), empty=(0,1)"
+    },
+    {
+      "case": "18_post_scan_link_or_junction",
+      "status": "PASS_ISOLATED",
+      "token_in_output": false,
+      "detail": "scan=0, pkg=1"
+    },
+    {
+      "case": "19_hardlink_nlink_gt_1",
+      "status": "PASS_ISOLATED",
+      "token_in_output": false,
+      "detail": "scan=0, pkg=1"
+    },
+    {
+      "case": "20_oversize_10mb_ceiling",
+      "status": "PASS_ISOLATED",
+      "token_in_output": false,
+      "detail": "scan=1, pkg=1"
+    }
+  ]
+}
+SUMMARY_ISOLATED 20 / 20 PASS_ISOLATED

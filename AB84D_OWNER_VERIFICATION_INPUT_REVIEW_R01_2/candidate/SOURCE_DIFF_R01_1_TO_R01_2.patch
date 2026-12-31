@@ -1,0 +1,92 @@
+--- R01.1/run_owner_foreground_verification.py
++++ R01.2/run_owner_foreground_verification.py
+@@ -110,6 +110,25 @@
+         'candidate_sha256': candidate_sha,
+         'authority_db_uuid': manifest['authority_db_uuid'],
+         'task_id': task_id,
++    }
++
++
++
++def normalize_consent_response(response_text: str) -> str:
++    """Remove only permitted terminal/leading ASCII whitespace; preserve all other characters."""
++    return response_text.strip(' \t\r\n')
++
++
++def consent_input_diagnostics(raw_text: str, expected_phrase: str) -> dict:
++    """Return non-sensitive input metadata only; never return or persist raw input."""
++    normalized = normalize_consent_response(raw_text)
++    content = raw_text.rstrip('\r\n')
++    return {
++        'expected_len': len(expected_phrase.encode('utf-8')),
++        'received_len': len(content.encode('utf-8', 'replace')),
++        'has_leading_or_trailing_whitespace': content != content.strip(' \t'),
++        'is_ascii': content.isascii(),
++        'trimmed_match_would_succeed': normalized == expected_phrase,
+     }
+ 
+ 
+@@ -199,10 +218,15 @@
+         f"{ch['phrase']}\n> "
+     )
+     sys.stdout.flush()
+-    response_text = sys.stdin.readline().rstrip('\r\n')
++    raw_response_text = sys.stdin.readline()
++    response_text = normalize_consent_response(raw_response_text)
++    input_diagnostics = consent_input_diagnostics(raw_response_text, ch['phrase'])
+ 
+     try:
+-        receipt = store.consume(ch['challenge_id'], response_text, source)
++        receipt = store.consume(
++            ch['challenge_id'], response_text, source,
++            input_diagnostics=input_diagnostics,
++        )
+     except Exception as exc:
+         err_report = {
+             'status': 'VERIFICATION_REJECTED_OR_FAILED',
+@@ -211,6 +235,8 @@
+             'attempt_consumed': True,
+             'retry_allowed': False,
+         }
++        if str(exc) == 'CONSENT_RESPONSE_MISMATCH':
++            err_report['input_diagnostics'] = input_diagnostics
+         (run_dir / 'VERIFICATION_RESULT.json').write_text(json.dumps(err_report, indent=2), encoding='utf-8')
+         print(json.dumps(err_report, indent=2))
+         return 1
+--- R01.1/owner_verification_adapter.py
++++ R01.2/owner_verification_adapter.py
+@@ -561,7 +561,8 @@
+         if self.global_registry is not None and task_id is not None:
+             self.global_registry.finalize_state(task_id, state, reason)
+ 
+-    def consume(self, challenge_id: str, response_text: str, binding_source: Any) -> dict:
++    def consume(self, challenge_id: str, response_text: str, binding_source: Any,
++                input_diagnostics: dict | None = None) -> dict:
+         now = self.clock.now_utc()
+         reason = None
+         newstate = None
+@@ -592,7 +593,23 @@
+             if reason is not None:
+                 c.execute('UPDATE challenges SET state=?, reason=?, updated_at=? WHERE challenge_id=?',
+                           (newstate, reason, now, challenge_id))
+-                self._journal(c, challenge_id, f'CONSUME_{newstate}', now, reason)
++                journal_detail = reason
++                if reason == 'CONSENT_RESPONSE_MISMATCH' and input_diagnostics is not None:
++                    allowed = {
++                        'expected_len', 'received_len',
++                        'has_leading_or_trailing_whitespace', 'is_ascii',
++                        'trimmed_match_would_succeed',
++                    }
++                    safe_diagnostics = {
++                        key: input_diagnostics[key]
++                        for key in allowed
++                        if key in input_diagnostics and isinstance(input_diagnostics[key], (int, bool))
++                    }
++                    journal_detail = json.dumps(
++                        {'error': reason, 'input_diagnostics': safe_diagnostics},
++                        sort_keys=True, separators=(',', ':'),
++                    )
++                self._journal(c, challenge_id, f'CONSUME_{newstate}', now, journal_detail)
+             else:
+                 consent_id = 'CNS-' + secrets.token_hex(12)
+                 cur = c.execute("UPDATE challenges SET state='CONSUMING', consent_id=?, updated_at=? "

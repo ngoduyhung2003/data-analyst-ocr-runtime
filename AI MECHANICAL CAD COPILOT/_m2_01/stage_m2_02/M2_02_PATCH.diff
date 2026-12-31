@@ -1,0 +1,523 @@
+diff --git a/mechcad/geometric_relationships.py b/mechcad/geometric_relationships.py
+new file mode 100644
+index 0000000..c020dea
+--- /dev/null
++++ b/mechcad/geometric_relationships.py
+@@ -0,0 +1,316 @@
++#!/usr/bin/env python3
++# -*- coding: utf-8 -*-
++"""AI CAD Copilot M2-02: Deterministic 3D geometric relationship detection.
++
++Computes LINE-LINE and CIRCLE-CIRCLE relationships within the same layout.
++Offline, deterministic, read-only; never calls an LLM and never infers engineering function.
++"""
++from __future__ import annotations
++
++import math
++from collections import Counter
++
++
++def _is_finite_vec3(v) -> bool:
++    if not isinstance(v, (list, tuple)) or len(v) != 3:
++        return False
++    return all(isinstance(c, (int, float)) and not isinstance(c, bool) and math.isfinite(c) for c in v)
++
++
++def _sub(a, b):
++    return (a[0] - b[0], a[1] - b[1], a[2] - b[2])
++
++
++def _add(a, b):
++    return (a[0] + b[0], a[1] + b[1], a[2] + b[2])
++
++
++def _scale(v, s: float):
++    return (v[0] * s, v[1] * s, v[2] * s)
++
++
++def _dot(a, b) -> float:
++    return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
++
++
++def _cross(a, b):
++    return (
++        a[1] * b[2] - a[2] * b[1],
++        a[2] * b[0] - a[0] * b[2],
++        a[0] * b[1] - a[1] * b[0],
++    )
++
++
++def _norm(v) -> float:
++    return math.sqrt(_dot(v, v))
++
++
++def _dist(a, b) -> float:
++    return _norm(_sub(a, b))
++
++
++def _unit(v):
++    if not _is_finite_vec3(v):
++        return None
++    m = _norm(v)
++    if m <= 0.0 or not math.isfinite(m):
++        return None
++    return (v[0] / m, v[1] / m, v[2] / m)
++
++
++def _clamp01(x: float) -> float:
++    return 0.0 if x < 0.0 else (1.0 if x > 1.0 else x)
++
++
++def segment_closest_distance_3d(p1, p2, q1, q2):
++    """Exact 3D closest distance between finite segments [p1, p2] and [q1, q2].
++
++    Returns (distance, closest_pt_on_p, closest_pt_on_q).
++    Properly distinguishes intersecting segments from 3D skew lines.
++    """
++    d1 = _sub(p2, p1)
++    d2 = _sub(q2, q1)
++    r = _sub(p1, q1)
++    a = _dot(d1, d1)
++    e = _dot(d2, d2)
++    f = _dot(d2, r)
++    eps_sq = 1e-24
++
++    if a <= eps_sq and e <= eps_sq:
++        return _dist(p1, q1), p1, q1
++    if a <= eps_sq:
++        s = 0.0
++        t = _clamp01(f / e)
++    else:
++        c = _dot(d1, r)
++        if e <= eps_sq:
++            t = 0.0
++            s = _clamp01(-c / a)
++        else:
++            b = _dot(d1, d2)
++            denom = a * e - b * b
++            if denom > 1e-12 * a * e:
++                s = _clamp01((b * f - c * e) / denom)
++            else:
++                s = 0.0
++            t = (b * s + f) / e
++            if t < 0.0:
++                t = 0.0
++                s = _clamp01(-c / a)
++            elif t > 1.0:
++                t = 1.0
++                s = _clamp01((b - c) / a)
++
++    c1 = _add(p1, _scale(d1, s))
++    c2 = _add(q1, _scale(d2, t))
++    return _dist(c1, c2), c1, c2
++
++
++def analyze_layout_relationships(
++    layout_name: str,
++    entities: list[dict],
++    *,
++    dist_tol: float = 1e-4,
++    angle_tol: float = 1e-6,
++) -> dict:
++    """Compute LINE-LINE and CIRCLE-CIRCLE geometric relationships within one layout."""
++    tol_meta = {"dist_tol": dist_tol, "angle_tol": angle_tol}
++    lines = []
++    degenerate_lines = 0
++    circles = []
++    missing_plane_circles = 0
++
++    for ent in entities:
++        if not isinstance(ent, dict):
++            continue
++        etype = str(ent.get("type") or "")
++        handle = str(ent.get("handle") or "")
++        geom = ent.get("geometry") if isinstance(ent.get("geometry"), dict) else {}
++
++        if etype == "LINE":
++            p1, p2 = geom.get("start"), geom.get("end")
++            if not (_is_finite_vec3(p1) and _is_finite_vec3(p2)):
++                degenerate_lines += 1
++                continue
++            seg_len = _dist(p1, p2)
++            if seg_len <= dist_tol:
++                degenerate_lines += 1
++                continue
++            u = _unit(_sub(p2, p1))
++            lines.append((handle, tuple(float(x) for x in p1), tuple(float(x) for x in p2), u))
++        elif etype == "CIRCLE":
++            rad = geom.get("radius")
++            if not (isinstance(rad, (int, float)) and not isinstance(rad, bool) and math.isfinite(rad) and rad > 0):
++                continue
++            c_wcs = geom.get("center_wcs")
++            norm = _unit(geom.get("extrusion"))
++            if not (_is_finite_vec3(c_wcs) and norm is not None):
++                missing_plane_circles += 1
++                continue
++            circles.append((handle, tuple(float(x) for x in c_wcs), float(rad), norm))
++
++    line_rels = []
++    n_l = len(lines)
++    for i in range(n_l):
++        h1, p1, p2, u1 = lines[i]
++        for j in range(i + 1, n_l):
++            h2, q1, q2, u2 = lines[j]
++            handles = sorted([h1, h2])
++            dot_abs = abs(_dot(u1, u2))
++            seg_dist, cp1, cp2 = segment_closest_distance_3d(p1, p2, q1, q2)
++
++            is_parallel = dot_abs >= 1.0 - angle_tol
++            is_perp = dot_abs <= angle_tol
++            is_collinear = False
++            if is_parallel:
++                is_collinear = (
++                    _norm(_cross(_sub(q1, p1), u1)) <= dist_tol
++                    and _norm(_cross(_sub(q2, p1), u1)) <= dist_tol
++                    and _norm(_cross(_sub(p1, q1), u2)) <= dist_tol
++                    and _norm(_cross(_sub(p2, q1), u2)) <= dist_tol
++                )
++
++            if is_collinear:
++                line_rels.append({
++                    "type": "COLLINEAR",
++                    "handles": handles,
++                    "layout": layout_name,
++                    "evidence": {"dot_abs": round(dot_abs, 8), "segment_distance": round(seg_dist, 8)},
++                    "tolerances": tol_meta,
++                    "status": "OBSERVED",
++                })
++            elif is_parallel:
++                line_rels.append({
++                    "type": "PARALLEL",
++                    "handles": handles,
++                    "layout": layout_name,
++                    "evidence": {"dot_abs": round(dot_abs, 8), "segment_distance": round(seg_dist, 8)},
++                    "tolerances": tol_meta,
++                    "status": "OBSERVED",
++                })
++            elif is_perp:
++                line_rels.append({
++                    "type": "PERPENDICULAR",
++                    "handles": handles,
++                    "layout": layout_name,
++                    "evidence": {"dot_abs": round(dot_abs, 8), "segment_distance": round(seg_dist, 8)},
++                    "tolerances": tol_meta,
++                    "status": "OBSERVED",
++                })
++
++            # Endpoint coincidence check
++            shared_pts = []
++            for a_pt in (p1, p2):
++                for b_pt in (q1, q2):
++                    if _dist(a_pt, b_pt) <= dist_tol:
++                        shared_pts.append([round((a_pt[k] + b_pt[k]) * 0.5, 6) for k in range(3)])
++            if shared_pts:
++                line_rels.append({
++                    "type": "SHARED_ENDPOINT",
++                    "handles": handles,
++                    "layout": layout_name,
++                    "evidence": {"shared_points": shared_pts, "segment_distance": round(seg_dist, 8)},
++                    "tolerances": tol_meta,
++                    "status": "OBSERVED",
++                })
++            elif not is_collinear and seg_dist <= dist_tol:
++                mid = [round((cp1[k] + cp2[k]) * 0.5, 6) for k in range(3)]
++                line_rels.append({
++                    "type": "INTERSECTING_SEGMENTS",
++                    "handles": handles,
++                    "layout": layout_name,
++                    "evidence": {"intersection_point": mid, "segment_distance": round(seg_dist, 8)},
++                    "tolerances": tol_meta,
++                    "status": "OBSERVED",
++                })
++
++    circle_rels = []
++    n_c = len(circles)
++    for i in range(n_c):
++        h1, c1, r1, n1 = circles[i]
++        for j in range(i + 1, n_c):
++            h2, c2, r2, n2 = circles[j]
++            if abs(_dot(n1, n2)) < 1.0 - angle_tol:
++                continue  # Different plane orientation
++            plane_offset = abs(_dot(_sub(c2, c1), n1))
++            if plane_offset > dist_tol:
++                continue  # Parallel offset planes
++
++            handles = sorted([h1, h2])
++            d = _dist(c1, c2)
++            r_sum = r1 + r2
++            r_diff = abs(r1 - r2)
++            base_ev = {
++                "center_distance": round(d, 8),
++                "plane_offset": round(plane_offset, 8),
++                "radii": sorted([round(r1, 6), round(r2, 6)]),
++            }
++
++            if d <= dist_tol:
++                circle_rels.append({
++                    "type": "CONCENTRIC",
++                    "handles": handles,
++                    "layout": layout_name,
++                    "evidence": base_ev,
++                    "tolerances": tol_meta,
++                    "status": "OBSERVED",
++                })
++                if r_diff > dist_tol:
++                    outer_h, inner_h = (h1, h2) if r1 > r2 else (h2, h1)
++                    circle_rels.append({
++                        "type": "CONTAINED",
++                        "handles": handles,
++                        "layout": layout_name,
++                        "evidence": {**base_ev, "outer_handle": outer_h, "inner_handle": inner_h},
++                        "tolerances": tol_meta,
++                        "status": "OBSERVED",
++                    })
++            elif abs(d - r_sum) <= dist_tol:
++                circle_rels.append({
++                    "type": "TANGENT_EXTERNAL",
++                    "handles": handles,
++                    "layout": layout_name,
++                    "evidence": base_ev,
++                    "tolerances": tol_meta,
++                    "status": "OBSERVED",
++                })
++            elif r_diff > dist_tol and abs(d - r_diff) <= dist_tol:
++                outer_h, inner_h = (h1, h2) if r1 > r2 else (h2, h1)
++                circle_rels.append({
++                    "type": "TANGENT_INTERNAL",
++                    "handles": handles,
++                    "layout": layout_name,
++                    "evidence": {**base_ev, "outer_handle": outer_h, "inner_handle": inner_h},
++                    "tolerances": tol_meta,
++                    "status": "OBSERVED",
++                })
++            elif r_diff + dist_tol < d < r_sum - dist_tol:
++                circle_rels.append({
++                    "type": "INTERSECTING_CIRCLES",
++                    "handles": handles,
++                    "layout": layout_name,
++                    "evidence": base_ev,
++                    "tolerances": tol_meta,
++                    "status": "OBSERVED",
++                })
++            elif r_diff > dist_tol and d < r_diff - dist_tol:
++                outer_h, inner_h = (h1, h2) if r1 > r2 else (h2, h1)
++                circle_rels.append({
++                    "type": "CONTAINED",
++                    "handles": handles,
++                    "layout": layout_name,
++                    "evidence": {**base_ev, "outer_handle": outer_h, "inner_handle": inner_h},
++                    "tolerances": tol_meta,
++                    "status": "OBSERVED",
++                })
++
++    counts = Counter(r["type"] for r in line_rels + circle_rels)
++    return {
++        "line_relationships": line_rels,
++        "circle_relationships": circle_rels,
++        "skipped": {
++            "degenerate_lines": degenerate_lines,
++            "circles_missing_plane": missing_plane_circles,
++        },
++        "summary_counts": dict(sorted(counts.items())),
++    }
+diff --git a/mechcad/geometry_analyzer.py b/mechcad/geometry_analyzer.py
+index 7b4a2e1..cd3a188 100644
+--- a/mechcad/geometry_analyzer.py
++++ b/mechcad/geometry_analyzer.py
+@@ -15,6 +15,8 @@ import sys
+ from collections import Counter, defaultdict
+ from pathlib import Path
+ 
++from .geometric_relationships import analyze_layout_relationships
++
+ SCHEMA_VERSION = "1.0.0"
+ 
+ # DXF $INSUNITS standard header codes (never assume mm when 0 / unspecified).
+@@ -128,6 +130,10 @@ def analyze_report(
+     concentric_skipped_missing_plane = []
+     lineweight_stats = {}
+     findings = []
++    all_line_rels = []
++    all_circle_rels = []
++    skipped_degenerate_lines = 0
++    skipped_missing_plane_circles = 0
+ 
+     for layout_name in sorted(by_layout.keys()):
+         ents = by_layout[layout_name]
+@@ -299,6 +305,14 @@ def analyze_report(
+             "max_to_min_explicit_ratio": lw_ratio,
+         }
+ 
++        layout_rels = analyze_layout_relationships(
++            layout_name, ents, dist_tol=center_tol, angle_tol=normal_tol
++        )
++        all_line_rels.extend(layout_rels["line_relationships"])
++        all_circle_rels.extend(layout_rels["circle_relationships"])
++        skipped_degenerate_lines += layout_rels["skipped"]["degenerate_lines"]
++        skipped_missing_plane_circles += layout_rels["skipped"]["circles_missing_plane"]
++
+     # Layer-table lineweights summary from Parser M0
+     layer_table_lw = {}
+     for lyr in layers_table:
+@@ -342,12 +356,22 @@ def analyze_report(
+                 "layer_table_lineweights": dict(sorted(layer_table_lw.items())),
+             },
+         },
++        "geometric_relationships": {
++            "line_relationships": all_line_rels,
++            "circle_relationships": all_circle_rels,
++            "skipped": {
++                "degenerate_lines": skipped_degenerate_lines,
++                "circles_missing_plane": skipped_missing_plane_circles,
++            },
++            "summary_counts": dict(sorted(Counter(r["type"] for r in all_line_rels + all_circle_rels).items())),
++        },
+         "findings": findings,
+         "limitations": [
+             "overall_bbox and extent are approximate entity bounds, NOT manufacturing dimensions.",
+             "Model Space and Paper Space layouts are never merged.",
+             "Units are NOT assumed to be millimeters when $INSUNITS is 0 or unspecified.",
+-            "Concentric circle detection requires explicit center_wcs and extrusion; circles lacking plane data are not concluded concentric.",
++            "Concentric circle and circle-circle relationship detection require explicit center_wcs and extrusion; circles lacking plane data are skipped.",
++            "Degenerate zero-length LINE entities are skipped from directional/intersection relationship checks.",
+             "Geometric comparison tolerances are NOT manufacturing tolerances.",
+             "Circles are never inferred to be holes, shafts, or chamfers; layers/colors/linetypes are never used to infer engineering function.",
+             "Lineweight statistics do not declare drawing standard violations.",
+diff --git a/tests/test_geometry_analyzer.py b/tests/test_geometry_analyzer.py
+index 2121e7d..ba7cc41 100644
+--- a/tests/test_geometry_analyzer.py
++++ b/tests/test_geometry_analyzer.py
+@@ -163,6 +163,133 @@ class TestGeometryAnalyzer(unittest.TestCase):
+         sha_after = hashlib.sha256(SAMPLE_DXF.read_bytes()).hexdigest()
+         self.assertEqual(sha_before, sha_after)
+ 
++    def test_06_line_relationships_and_3d_skew_and_degenerate(self):
++        report = {
++            "source": {"units_header": 4},
++            "entities": [
++                # L1: (0,0,0)->(10,0,0)
++                {"handle": "L1", "layout": "Model", "type": "LINE", "layer": "0", "lineweight": 25, "bbox": None,
++                 "geometry": {"start": [0, 0, 0], "end": [10, 0, 0]}},
++                # L2: parallel to L1 at y=5
++                {"handle": "L2", "layout": "Model", "type": "LINE", "layer": "0", "lineweight": 25, "bbox": None,
++                 "geometry": {"start": [0, 5, 0], "end": [10, 5, 0]}},
++                # L3: collinear with L1 at x=12..20
++                {"handle": "L3", "layout": "Model", "type": "LINE", "layer": "0", "lineweight": 25, "bbox": None,
++                 "geometry": {"start": [12, 0, 0], "end": [20, 0, 0]}},
++                # L4: perpendicular to L1 sharing endpoint (0,0,0)
++                {"handle": "L4", "layout": "Model", "type": "LINE", "layer": "0", "lineweight": 25, "bbox": None,
++                 "geometry": {"start": [0, 0, 0], "end": [0, 5, 0]}},
++                # L5: crosses L1 at (5,0,0)
++                {"handle": "L5", "layout": "Model", "type": "LINE", "layer": "0", "lineweight": 25, "bbox": None,
++                 "geometry": {"start": [5, -2, 0], "end": [5, 2, 0]}},
++                # L6: 3D skew to L1 at z=3 (perpendicular in direction, MUST NOT be INTERSECTING_SEGMENTS)
++                {"handle": "L6", "layout": "Model", "type": "LINE", "layer": "0", "lineweight": 25, "bbox": None,
++                 "geometry": {"start": [5, -2, 3], "end": [5, 2, 3]}},
++                # L7: degenerate zero-length line
++                {"handle": "L7", "layout": "Model", "type": "LINE", "layer": "0", "lineweight": 25, "bbox": None,
++                 "geometry": {"start": [1, 1, 1], "end": [1, 1, 1]}},
++                # L8: Paper Space (must never be compared with Model)
++                {"handle": "L8", "layout": "Layout1", "type": "LINE", "layer": "0", "lineweight": 25, "bbox": None,
++                 "geometry": {"start": [0, 0, 0], "end": [10, 0, 0]}},
++            ],
++        }
++        res = ga.analyze_report(report)
++        rels = res["geometric_relationships"]
++        lrels = rels["line_relationships"]
++        by_pair = {}
++        for r in lrels:
++            by_pair.setdefault(tuple(r["handles"]), {})[r["type"]] = r
++
++        self.assertIn("PARALLEL", by_pair[("L1", "L2")])
++        self.assertEqual(by_pair[("L1", "L2")]["PARALLEL"]["evidence"]["segment_distance"], 5.0)
++        self.assertIn("COLLINEAR", by_pair[("L1", "L3")])
++        self.assertEqual(by_pair[("L1", "L3")]["COLLINEAR"]["evidence"]["segment_distance"], 2.0)
++        self.assertIn("PERPENDICULAR", by_pair[("L1", "L4")])
++        self.assertIn("SHARED_ENDPOINT", by_pair[("L1", "L4")])
++        self.assertIn("INTERSECTING_SEGMENTS", by_pair[("L1", "L5")])
++        self.assertEqual(by_pair[("L1", "L5")]["INTERSECTING_SEGMENTS"]["evidence"]["intersection_point"], [5.0, 0.0, 0.0])
++        # 3D skew check: PERPENDICULAR direction with distance=3.0, NO intersection!
++        self.assertIn("PERPENDICULAR", by_pair[("L1", "L6")])
++        self.assertEqual(by_pair[("L1", "L6")]["PERPENDICULAR"]["evidence"]["segment_distance"], 3.0)
++        self.assertNotIn("INTERSECTING_SEGMENTS", by_pair[("L1", "L6")])
++        self.assertEqual(rels["skipped"]["degenerate_lines"], 1)
++        # No cross-layout pairs involving L8
++        self.assertTrue(all("L8" not in r["handles"] for r in lrels))
++
++    def test_07_circle_relationships_and_non_coplanar_and_missing_plane(self):
++        def mk_c(h, c, r, n=(0, 0, 1), layout="Model"):
++            g = {"center": c, "radius": r}
++            if n is not None:
++                g["center_wcs"] = c
++                g["extrusion"] = list(n)
++            return {"handle": h, "layout": layout, "type": "CIRCLE", "layer": "0", "lineweight": 25, "bbox": None, "geometry": g}
++
++        report = {
++            "source": {"units_header": 4},
++            "entities": [
++                mk_c("C0", [0, 0, 0], 10),
++                mk_c("C_EXT", [15, 0, 0], 5),       # d=15 == 10+5 -> TANGENT_EXTERNAL with C0
++                mk_c("C_INT", [5, 0, 0], 5),        # d=5 == 10-5  -> TANGENT_INTERNAL with C0
++                mk_c("C_X", [8, 0, 0], 5),          # 5 < d=8 < 15 -> INTERSECTING_CIRCLES with C0
++                mk_c("C_IN", [2, 0, 0], 3),         # d=2 < 10-3=7 -> CONTAINED in C0
++                mk_c("C_CON", [0, 0, 0], 4),        # d=0          -> CONCENTRIC + CONTAINED with C0
++                mk_c("C_OFF", [0, 0, 5], 10),       # offset plane -> NO relationship with C0
++                mk_c("C_ROT", [0, 0, 0], 10, (1, 0, 0)),  # different normal -> NO relationship with C0
++                mk_c("C_MISS", [0, 0, 0], 5, None), # missing plane -> skipped
++            ],
++        }
++        res = ga.analyze_report(report)
++        rels = res["geometric_relationships"]
++        by_pair = {}
++        for r in rels["circle_relationships"]:
++            by_pair.setdefault(tuple(r["handles"]), {})[r["type"]] = r
++
++        self.assertIn("TANGENT_EXTERNAL", by_pair[("C0", "C_EXT")])
++        self.assertIn("TANGENT_INTERNAL", by_pair[("C0", "C_INT")])
++        self.assertIn("INTERSECTING_CIRCLES", by_pair[("C0", "C_X")])
++        self.assertIn("CONTAINED", by_pair[("C0", "C_IN")])
++        self.assertEqual(by_pair[("C0", "C_IN")]["CONTAINED"]["evidence"]["outer_handle"], "C0")
++        self.assertIn("CONCENTRIC", by_pair[("C0", "C_CON")])
++        self.assertIn("CONTAINED", by_pair[("C0", "C_CON")])
++        self.assertNotIn(("C0", "C_OFF"), by_pair)
++        self.assertNotIn(("C0", "C_ROT"), by_pair)
++        self.assertEqual(rels["skipped"]["circles_missing_plane"], 1)
++
++    def test_08_real_dxf_geometric_relationships_present(self):
++        parsed = parser.analyze(SAMPLE_DXF)
++        res = ga.analyze_report(parsed)
++        rels = res["geometric_relationships"]
++        self.assertIn("line_relationships", rels)
++        self.assertIn("circle_relationships", rels)
++        self.assertGreater(len(rels["line_relationships"]), 0)
++        for r in rels["line_relationships"]:
++            for key in ("type", "handles", "layout", "evidence", "tolerances", "status"):
++                self.assertIn(key, r)
++
++    def test_09_m2_err_02_and_m2_err_03(self):
++        from mechcad.geometric_relationships import segment_closest_distance_3d
++        # M2-ERR-02: small-scale intersecting segments (0.001 length)
++        d, _, _ = segment_closest_distance_3d(
++            (0.0, 0.0, 0.0), (0.001, 0.0, 0.0),
++            (0.0005, -0.0005, 0.0), (0.0005, 0.0005, 0.0),
++        )
++        self.assertAlmostEqual(d, 0.0, places=9)
++
++        # M2-ERR-03: near-parallel segments sharing (0,0,0) with 0.1 offset at x=100 MUST NOT be COLLINEAR
++        report = {
++            "source": {"units_header": 4},
++            "entities": [
++                {"handle": "A", "layout": "Model", "type": "LINE", "layer": "0", "lineweight": 25, "bbox": None,
++                 "geometry": {"start": [0, 0, 0], "end": [100, 0, 0]}},
++                {"handle": "B", "layout": "Model", "type": "LINE", "layer": "0", "lineweight": 25, "bbox": None,
++                 "geometry": {"start": [0, 0, 0], "end": [100, 0.1, 0]}},
++            ],
++        }
++        res = ga.analyze_report(report, center_tol=0.0001)
++        types = [r["type"] for r in res["geometric_relationships"]["line_relationships"]]
++        self.assertNotIn("COLLINEAR", types)
++        self.assertIn("SHARED_ENDPOINT", types)
++
+ 
+ if __name__ == "__main__":
+     unittest.main()

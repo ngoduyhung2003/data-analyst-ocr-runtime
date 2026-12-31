@@ -1,0 +1,16 @@
+R01.1 HISTORICAL REGRESSION RE-RUN — ENVIRONMENT LIMITATION
+
+Attempted:
+python -B -m unittest -v test_owner_verification_r01_1
+
+Result:
+BLOCKED/FAIL in this ChatGPT execution environment because offline_guard_verifier
+detected a preloaded conflicting sitecustomize module:
+CONFLICTING_PRELOADED_SITECUSTOMIZE.
+
+A second attempt with Python -S did not remove the platform-injected module in
+the subprocess and produced 12/13 PASS, 1 environment-related failure.
+
+No guard bypass, source modification, network request, or runtime execution was
+performed to force this historical suite through. The supplied R01.1 Windows
+70/70 report remains a reported historical result, not independently rerun here.

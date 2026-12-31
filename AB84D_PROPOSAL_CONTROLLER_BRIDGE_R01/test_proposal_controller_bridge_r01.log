@@ -1,0 +1,49 @@
+﻿BRIDGE_E2E_SANDBOX: A=RELEASED->B=RELEASED status=COMPLETE GET=24 ISSUE_POST=2 COMMENT_POST=2 ARCHIVES=4
+python.exe : test_01_valid_synthetic_e2e_r04_controller_A_to_B_complete_and_archives (test_proposal_controller_bridge_r
+01.TestProposalControllerBridgeR01.test_01_valid_synthetic_e2e_r04_controller_A_to_B_complete_and_archives) ... ok
+At line:5 char:7
++ $o2 = & python -B -m unittest -v test_proposal_controller_bridge_r01  ...
++       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (test_01_valid_s...rchives) ... ok:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+test_02_historical_orch07_rejected 
+(test_proposal_controller_bridge_r01.TestProposalControllerBridgeR01.test_02_historical_orch07_rejected) ... ok
+test_03_duplicate_proposal_rejected 
+(test_proposal_controller_bridge_r01.TestProposalControllerBridgeR01.test_03_duplicate_proposal_rejected) ... ok
+test_04_duplicate_admission_rejected 
+(test_proposal_controller_bridge_r01.TestProposalControllerBridgeR01.test_04_duplicate_admission_rejected) ... ok
+test_05_duplicate_controller_handoff_rejected 
+(test_proposal_controller_bridge_r01.TestProposalControllerBridgeR01.test_05_duplicate_controller_handoff_rejected) 
+... ok
+test_06_replay_after_process_restart_rejected 
+(test_proposal_controller_bridge_r01.TestProposalControllerBridgeR01.test_06_replay_after_process_restart_rejected) 
+... ok
+test_07_concurrent_handoff_exactly_one_reservation (test_proposal_controller_bridge_r01.TestProposalControllerBridgeR01
+.test_07_concurrent_handoff_exactly_one_reservation) ... ok
+test_08_proposal_mutation_after_admission_rejected (test_proposal_controller_bridge_r01.TestProposalControllerBridgeR01
+.test_08_proposal_mutation_after_admission_rejected) ... ok
+test_09_expiry_between_admission_and_handoff_rejected (test_proposal_controller_bridge_r01.TestProposalControllerBridge
+R01.test_09_expiry_between_admission_and_handoff_rejected) ... ok
+test_10_session_or_plan_binding_mismatch_rejected (test_proposal_controller_bridge_r01.TestProposalControllerBridgeR01.
+test_10_session_or_plan_binding_mismatch_rejected) ... ok
+test_11_synthetic_authority_rejected_in_production_mode (test_proposal_controller_bridge_r01.TestProposalControllerBrid
+geR01.test_11_synthetic_authority_rejected_in_production_mode) ... ok
+test_12_crash_after_durable_handoff_reservation_blocks_retry (test_proposal_controller_bridge_r01.TestProposalControlle
+rBridgeR01.test_12_crash_after_durable_handoff_reservation_blocks_retry) ... ok
+test_13_uncertain_controller_outcome_halts_no_retry (test_proposal_controller_bridge_r01.TestProposalControllerBridgeR0
+1.test_13_uncertain_controller_outcome_halts_no_retry) ... ok
+test_14_archive_integrity_failure_no_reexecution 
+(test_proposal_controller_bridge_r01.TestProposalControllerBridgeR01.test_14_archive_integrity_failure_no_reexecution) 
+... ok
+test_15_result_readback_failure_no_reexecution 
+(test_proposal_controller_bridge_r01.TestProposalControllerBridgeR01.test_15_result_readback_failure_no_reexecution) 
+... ok
+test_16_offline_guard_blocks_real_network_and_agentapi (test_proposal_controller_bridge_r01.TestProposalControllerBridg
+eR01.test_16_offline_guard_blocks_real_network_and_agentapi) ... ok
+
+----------------------------------------------------------------------
+Ran 16 tests in 8.387s
+
+OK
+ACTUAL_EXIT_CODE=0

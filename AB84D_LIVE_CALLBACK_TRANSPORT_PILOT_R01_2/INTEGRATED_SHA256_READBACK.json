@@ -1,0 +1,36 @@
+{
+  "envelope_bytes": 832,
+  "envelope_filename": "SYNTH-LIVE-CBK-PILOT-R01-001.callback.json",
+  "envelope_sha256": "17f1b9c446c4833e84a2817b16c714bc36652fe4d851e5f5b101b3ff3cea54a1",
+  "guard_proof": {
+    "agentapi_blocked": true,
+    "guard_path": "D:\\AI-SYSTEM\\AB84D_LIVE_CALLBACK_TRANSPORT_PILOT_R01_2\\offline_test_guard\\sitecustomize.py",
+    "guard_sha256": "7a1c2b28fc82a4847d9f3b7aacdd417220d8126c672dc37521347a8b203ecab7",
+    "guard_verified": true,
+    "socket_blocked": true
+  },
+  "independent_sha256sum_verify_ok": true,
+  "sha256_ends_with_literal_backslash_n": false,
+  "sha256_ends_with_real_lf": true,
+  "sha256_file_bytes": 109,
+  "sha256_file_sha256": "4a6f744211a3dfd75d931a8019bfc0777a90f8d76678052a4264567ade408911",
+  "sha256_file_text_repr": "'17f1b9c446c4833e84a2817b16c714bc36652fe4d851e5f5b101b3ff3cea54a1  SYNTH-LIVE-CBK-PILOT-R01-001.callback.json\\n'",
+  "sha256_filename": "SYNTH-LIVE-CBK-PILOT-R01-001.sha256",
+  "sha256_last_byte_hex": "0x0A",
+  "summary": {
+    "ack_id": "ACK-2c780a39bda50fde2687aaf1",
+    "callback_id": "CBK-68b0426454b0a87ba3d8a374",
+    "dispatch_authorized": false,
+    "envelope_bytes": 832,
+    "envelope_path": "C:\\Users\\Asus-FPT\\AppData\\Local\\Temp\\tmp5h215c19\\mock_onedrive\\SYNTH-LIVE-CBK-PILOT-R01-001.callback.json",
+    "envelope_sha256": "17f1b9c446c4833e84a2817b16c714bc36652fe4d851e5f5b101b3ff3cea54a1",
+    "idempotent_ack_verified": true,
+    "live_authorized": false,
+    "result_sha256": "151a3cd2b5436ba9b065062f917cb1f50b7f7ff6eeb333ed48f594709753a569",
+    "session_id": "6efbbeea-0b0b-4490-a28f-7f0ab9d39f0c",
+    "sha256_path": "C:\\Users\\Asus-FPT\\AppData\\Local\\Temp\\tmp5h215c19\\mock_onedrive\\SYNTH-LIVE-CBK-PILOT-R01-001.sha256",
+    "task_id": "SYNTH-LIVE-CBK-PILOT-R01-001",
+    "worker_execution_count": 1
+  },
+  "task_id": "SYNTH-LIVE-CBK-PILOT-R01-001"
+}

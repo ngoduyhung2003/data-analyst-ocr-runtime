@@ -1,0 +1,189 @@
+{
+  "schema_version": 1,
+  "task_id": "DA-B3-TC-E02-ANTIGRAVITY-R01",
+  "generated_at": "2026-12-29T20:04:00+07:00",
+  "authorization": "LOCAL_READ_ONLY_DISCOVERY_PLUS_ISOLATED_IMPLEMENTATION_AND_TESTING",
+  "production_authorized": false,
+  "real_root": null,
+  "status_by_scope": {
+    "isolated_tc_e02_capture_sign_verify_and_custody_policy": "PASS_ISOLATED",
+    "historical_r17_63_r01_46_range206_54": "PRESERVED_UNCHANGED_NOT_RERUN",
+    "tc01_tc02_sandbox_runtime": "PARTIAL",
+    "tc03_tc_e02_real_custody_independence": "BLOCKED",
+    "provider_and_queue_admission": "BLOCKED",
+    "production": "HOLD"
+  },
+  "runtime_code_pin_sha256": "4bcd366b020753692c281f764717867a4b562d7bcfda6e8b4b1ae04a2118f1cf",
+  "input_provenance": {
+    "DA_B3_EXCHANGE_DOCUMENT_AUTHORITY_R01_RANGE_206_ISOLATED.zip": {
+      "sha256": "de7f11a4d8e0c5e795a128dcc0611ceb1264a24920e842448f9da7041d6b889c",
+      "manifest_verified": "36/36"
+    },
+    "DA_B3_TRUSTED_CAPTURE_RUNTIME_R01_EVIDENCE.zip": {
+      "sha256": "6624644488683839f94b38a504d6ca82a4beb77d2089f8b23064cc61f09f0bb3",
+      "manifest_verified": "5/5"
+    },
+    "MASTER_HANDOVER_V1.3": "NOT_PRESENT_IN_LOCAL_WORKSPACE",
+    "DATA_ANALYST_CAPABILITY_REGISTRY_V1.3.md": "NOT_PRESENT_IN_LOCAL_WORKSPACE"
+  },
+  "test_summary": {
+    "suite": "test/trusted_capture_authority.test.js",
+    "runtime": "Node v24.24.0 + Python 3.15.2",
+    "passed": 16,
+    "total": 16,
+    "failed": 0,
+    "e2e_16part_range206_bytes": 7868701,
+    "adversarial_classes_verified": 8,
+    "red_team_checks_verified": 4,
+    "live_network_calls": 0,
+    "real_keys_created": 0
+  },
+  "new_additive_files": [
+    "src/gas_handoff_boundary.js",
+    "src/trusted_capture_runtime.js",
+    "src/trusted_capture_verifier.js",
+    "test/trusted_capture_authority.test.js",
+    "TRUST_BOUNDARY_AND_THREAT_MODEL.md",
+    "ARCHITECTURE_DECISION.md",
+    "ROLLBACK.md",
+    "README.md",
+    "evidence/capability_inventory.json",
+    "evidence/tc_e02_adversarial_test.log"
+  ],
+  "deliverable_files": {
+    "ARCHITECTURE_DECISION.md": {
+      "bytes": 3452,
+      "sha256": "2e641e0a35ae09036947cd269c66543f10f7a327bf0a1f868e33495bf61e988a"
+    },
+    "README.md": {
+      "bytes": 2303,
+      "sha256": "522ea8af49096c2568dffd33596a7e0bd1ccfe9f878f8f1ef6cbb93c84aa1200"
+    },
+    "ROLLBACK.md": {
+      "bytes": 1004,
+      "sha256": "7f2ddb1280da1925681d14912f8db0286e867754ab8d0efc7f3103bf25eb0815"
+    },
+    "TRUST_BOUNDARY_AND_THREAT_MODEL.md": {
+      "bytes": 6841,
+      "sha256": "202baf2c1fcf44052db8c2b1fb8d050df684634ceaf0858c570a141556fc9eab"
+    },
+    "evidence/capability_inventory.json": {
+      "bytes": 1672,
+      "sha256": "f977d3bdff0b2a9649267fae861a79dc10c56a6dee8bc08f9fa42d0fb797308e"
+    },
+    "evidence/tc_e02_adversarial_test.log": {
+      "bytes": 1938,
+      "sha256": "3df2347938e9b947c2ae1adf5eca936ed83426005a10feee32aa66444f0c75f3"
+    },
+    "legacy/acq/AcquisitionCoreR01.gs": {
+      "bytes": 11665,
+      "sha256": "039e5af580b2aab00ec4c51c9f3dff7f71baad705dd03e75491ebf659f3b444b"
+    },
+    "legacy/acq/RangeCoreR01.gs": {
+      "bytes": 4421,
+      "sha256": "4bb07e89918437aed129d06aed47d94e80995f19f46c0a5b8a1c55fdd9c440f8"
+    },
+    "legacy/gate/proof_store.js": {
+      "bytes": 5934,
+      "sha256": "7fc8631637b28f8889ea1fa50911aa0ddd9be0158f36c1dbdfe3acce661b3711"
+    },
+    "legacy/gate/provider.js": {
+      "bytes": 4133,
+      "sha256": "4dcd6515a832b6bf69d6dab6ca8eded371c6379bed803c4fbab9f4d7316cacbd"
+    },
+    "legacy/gate/real_archive.js": {
+      "bytes": 1868,
+      "sha256": "b24b1b578d82e7c70b2a262fbe2975ba2003f07b3b8d048c76208fabbcb19281"
+    },
+    "legacy/gate/real_authority_gate.js": {
+      "bytes": 2418,
+      "sha256": "0abc18eb7e1cab22de837ac00ed7369a7d44493449553bfd3177acfbd0f21c84"
+    },
+    "legacy/hnx/HnxChainR02.gs": {
+      "bytes": 4146,
+      "sha256": "687a27a2f505c5be403883234c720dadd3ff59ef80ff061322898e27bcb44b35"
+    },
+    "legacy/hnx/HnxDisclosureChain.gs": {
+      "bytes": 4993,
+      "sha256": "7763bd5f49439274834f1e5bfdf7d547b33d4c5ef56e601825f02758de203c73"
+    },
+    "legacy/hnx/HnxProfileReader.gs": {
+      "bytes": 4719,
+      "sha256": "79602ec42c03ab45a1c05d6e510c65e7c0cc9336cd1711ba0d7065c69b6c245d"
+    },
+    "legacy/hnx/IRRegistryProvider.gs": {
+      "bytes": 8748,
+      "sha256": "742a523af6c7b10ac7adee83342b8f75a90094e1a7958827ea3ee67ef473b78f"
+    },
+    "legacy/queue/queue_admission.js": {
+      "bytes": 3353,
+      "sha256": "da80f804c56a4c32bf149bb7a4dab1a7c91bd48934b04c7f8f12d9448645a1d6"
+    },
+    "legacy/r02/baseline/test/pinned/BIntegrationSandbox.core.gs": {
+      "bytes": 12357,
+      "sha256": "0fd9df013f6e8027be1af6851def334f3e38e91fdf6c071bc2767e24a82928ed"
+    },
+    "legacy/r02/baseline/test/pinned/G2B1Adapter.gs": {
+      "bytes": 41199,
+      "sha256": "2675adb2061c66b8f10fab1c82be4114fe1c7ae89e8702917cd70d7f87418c95"
+    },
+    "legacy/r02/baseline/test/pinned/IRRegistryProvider.gs": {
+      "bytes": 8748,
+      "sha256": "742a523af6c7b10ac7adee83342b8f75a90094e1a7958827ea3ee67ef473b78f"
+    },
+    "legacy/r02/src/registry.js": {
+      "bytes": 9119,
+      "sha256": "b108e38b9e42bd342ad71100ef4b3a935180b74ff0528fc3c490b67af54d78c1"
+    },
+    "legacy/r02/src/registry_r03_reader.js": {
+      "bytes": 9162,
+      "sha256": "7a079869bcaa284d3ccdcd19a2b8d7c5b8308be7ae4e62db4ce957d227a00b68"
+    },
+    "legacy/verifier/authority_replay.py": {
+      "bytes": 8087,
+      "sha256": "5e3611dcd6495fed19c5caf7ee74628a92f234d664a979732c5723171f7560dc"
+    },
+    "legacy/verifier/authority_verifier.py": {
+      "bytes": 16116,
+      "sha256": "dcf6a38f51ba812fd54da5af3cebeb2e0b1295f59f1a702cb53dc16a06b19bf1"
+    },
+    "legacy/verifier/certificate_fields.py": {
+      "bytes": 1375,
+      "sha256": "c070008968905f69100036aad1a49b46e048417da74776184014e91b835399ee"
+    },
+    "src/compare_exchange_directories.py": {
+      "bytes": 769,
+      "sha256": "e29dc1843e233749f87dd76a5690638a2a8b07c52ec0fe7f6a4fb5215f5007cf"
+    },
+    "src/exchange_document_authority.js": {
+      "bytes": 12183,
+      "sha256": "fdbe24ffbe48b981cb2b747cb69a2b801d4d47256c35cf9526d4d0c840805e96"
+    },
+    "src/gas_handoff_boundary.js": {
+      "bytes": 8393,
+      "sha256": "3b3a43ac06ea5df0358658d8bae6bb9269fd24ed88ba5b4bc8601e8f88edbd54"
+    },
+    "src/range_pdf_transport.js": {
+      "bytes": 3982,
+      "sha256": "87009ede6f85da9ef6b30e5bcf98ef33884bd03b634503ec4dd9c50c11eddf11"
+    },
+    "src/trusted_capture_runtime.js": {
+      "bytes": 22741,
+      "sha256": "46e1c0b00e37f3e2f65e7d599c3eb3c24f9df840fd93c233d8a84328fc56518e"
+    },
+    "src/trusted_capture_verifier.js": {
+      "bytes": 11022,
+      "sha256": "53faf89998c83237d3d52a5afcbcdb5450123cf6719bc6f7836e2e02e0470c65"
+    },
+    "test/trusted_capture_authority.test.js": {
+      "bytes": 38133,
+      "sha256": "8c9cabbf62ab5b07ed1eeb91547885b86102e0a0301b62fab0d6c1c93f6a262b"
+    }
+  },
+  "minimum_missing_conditions_for_one_real_bctc": [
+    "Provision an independently governed capture runtime principal separated from SANDBOX Apps Script mutable HEAD, workbook/queue Owner mutability, and local single-user Windows edits, executing a reviewed SHA-256-pinned code image.",
+    "Provision the real Ed25519 keypair strictly inside that independent custody boundary (never synthetic, never single-user DPAPI/CNG/TPM, never blind-signing) and pin REAL_ROOT out-of-band with explicit Owner approval.",
+    "Execute one bounded fresh official HNX/VSDC/profile/article/PDF capture (<=24h) under honest HTTP 200 or HTTP 206 Range 524,288B strong ETag + If-Match with immutable readback.",
+    "After real Exchange Document Authority PASS, separately review and approve a scoped admission bridge preserving Worker lease, row identity, and R17 binding without bypassing provider.js or Issuer Authority."
+  ]
+}

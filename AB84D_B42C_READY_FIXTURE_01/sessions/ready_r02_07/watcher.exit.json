@@ -1,0 +1,16 @@
+{
+  "ai_dispatch": 0,
+  "attempt_id": "33ce010e-70fb-4a63-a10e-b01e1c6026c8",
+  "authority_db_uuid": "73defbc6-7af1-4987-9516-2d64edba5818",
+  "exit_reason": "STOP_FILE_CONSUMED",
+  "exited_at": "2026-12-20T07:26:37Z",
+  "github_requests": 0,
+  "lease_id": "89614709-d4b0-44a4-9423-4c5df88b8ddd",
+  "lease_released": true,
+  "live_authorization": "DISABLED",
+  "nonce": "b479602bda7a22fd7a99b832eb83f9eb",
+  "pid": 41476,
+  "session_id": "4f4f2a2a-337a-49f1-a788-14cfe0203420",
+  "status": "READY_ONLY_WATCHER_EXITED",
+  "stop_file_sha256": "ac283443444f1eb2f2ed405bff684aa2fb37850295874d5b831a9fb49584d95c"
+}

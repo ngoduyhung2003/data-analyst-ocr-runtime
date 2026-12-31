@@ -1,0 +1,561 @@
+diff --git a/docs/SECURITY.md b/docs/SECURITY.md
+index 6797ceb..bc9e2a8 100644
+--- a/docs/SECURITY.md
++++ b/docs/SECURITY.md
+@@ -1,9 +1,14 @@
+-# Chính sách quyền — áp dụng bắt buộc
++# Chính sách quyền & Bảo mật — áp dụng bắt buộc
+ 
+-- Không phát hành API Ollama 11434 hoặc gateway 8791 ra mạng. Chỉ lắng nghe `127.0.0.1`.
+-- Gateway yêu cầu Bearer token sinh ngẫu nhiên khi chạy; không dùng token mặc định và không ghi token vào nhật ký.
+-- Cho phép `GET /health`, `GET /models`, `POST /ask` (câu hỏi đơn thuần, không truy cập filesystem). Không có shell, xóa file, sửa CAD, tải mô hình hay chạy fine-tune.
+-- `POST /ask` giới hạn độ dài và model đã chọn; từ chối request quá lớn/không hợp lệ. Trả lỗi thực khi Ollama lỗi.
++- Không phát hành API Ollama `11434` hoặc gateway `8791` ra mạng. Chỉ lắng nghe `127.0.0.1`.
++- **Vòng đời credential (fail-closed):** Gateway **không** tự sinh token và **không** in token ra `stdout`/`stderr` hay nhật ký. Tiến trình điều phối sinh token phiên bằng `secrets.token_urlsafe(36)` và truyền qua biến môi trường tiến trình con `AI_CAD_API_TOKEN`; Gateway dừng với mã lỗi nếu thiếu hoặc token không hợp lệ.
++- **Xác thực & kiểm soát HTTP:** So sánh bằng `hmac.compare_digest`, từ chối header `Authorization` trùng/sai định dạng/non-ASCII, từ chối `Host`/`Origin` ngoài loopback, từ chối `Transfer-Encoding` không hỗ trợ, `Content-Length` trùng và JSON trùng khóa.
++- **Phạm vi endpoint & model:** Chỉ cho phép `GET /health`, `GET /models`, `POST /ask` với `mode` thuộc `baseline`/`rag` và model allowlist `qwen3:1.7b`. Không có shell, xóa file, sửa CAD, tải mô hình hay fine-tune.
++- **Kiểm soát tài nguyên & upstream:** Giới hạn tối đa 1 inference đồng thời, giới hạn số handler hoạt động, áp dụng socket inactivity timeout (`5s`) và read deadline hữu hạn (`10s`). Client kết nối Ollama vô hiệu hóa proxy, từ chối HTTP redirect, giới hạn dung lượng phản hồi và không trả chi tiết lỗi upstream cho client.
++- **Cô lập Ollama Cloud (điều kiện nghiệm thu runtime — `OLL-SEC-01` hiện vẫn `OPEN` cho tới khi kiểm chứng thực tế):**
++  - Bắt buộc cấu hình môi trường runtime cục bộ:
++    - `OLLAMA_HOST=127.0.0.1:11434`
++    - `OLLAMA_NO_CLOUD=1`
+ - Không sao chép giáo trình PDF gốc, mô hình, khóa hay đáp án benchmark vào Git.
+ - Trước khi triển khai MCP từ xa, cần xác thực, TLS, kiểm soát người dùng và phê duyệt từng công cụ, lưu nhật ký và thử nghiệm xâm nhập.
+ - Gateway *không* tự tạo kết nối ChatGPT → Windows. Secure remote access chưa cấu hình.
+diff --git a/mechcad/local_gateway.py b/mechcad/local_gateway.py
+index 9adc266..5706ae7 100644
+--- a/mechcad/local_gateway.py
++++ b/mechcad/local_gateway.py
+@@ -10,7 +10,10 @@ import hmac
+ import json
+ import os
+ import secrets
++import socket
+ import sys
++import threading
++import time
+ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+ from urllib.parse import urlsplit
+ 
+@@ -20,18 +23,103 @@ HOST = "127.0.0.1"
+ DEFAULT_PORT = 8791
+ MAX_BODY = 8192
+ MAX_QUESTION = 1500
++MIN_TOKEN_LENGTH = 32
++ALLOWED_MODELS = (MODEL,)
++ALLOWED_MODES = ("baseline", "rag")
++ALLOWED_HOSTS = ("127.0.0.1", "localhost")
+ 
++REQUEST_READ_TIMEOUT = 5.0
++REQUEST_READ_DEADLINE = 10.0
++MAX_CONCURRENT_HANDLERS = 8
++MAX_CONCURRENT_INFERENCE = 1
+ 
+-def make_handler(token: str, *, model_name: str = MODEL):
+-    if not token or len(token) < 32:
+-        raise ValueError("Cần token ngẫu nhiên dài ít nhất 32 ký tự.")
++GATEWAY_INFERENCE_PROFILE = {
++    "num_ctx": 1024,
++    "num_predict": 128,
++    "keep_alive": "60s",
++    "retries": 0,
++    "timeout": 120,
++}
++
++
++def generate_session_token() -> str:
++    """Generate a per-session bearer token for an orchestrator to pass via child env."""
++    return secrets.token_urlsafe(36)
++
++
++def _validate_token_format(token: str) -> bytes:
++    """Validate basic token syntax (length/ASCII/no whitespace). Does not prove entropy."""
++    if not isinstance(token, str) or len(token) < MIN_TOKEN_LENGTH:
++        raise ValueError("Cần token phiên hợp lệ dài ít nhất 32 ký tự.")
++    if any(ch.isspace() or ord(ch) < 33 or ord(ch) > 126 for ch in token):
++        raise ValueError("Token chứa ký tự không hợp lệ.")
++    return token.encode("ascii")
++
++
++def _no_duplicate_keys(pairs):
++    obj = {}
++    for k, v in pairs:
++        if k in obj:
++            raise ValueError("Duplicate JSON key")
++        obj[k] = v
++    return obj
++
++
++def _is_valid_host_header(host_header: str) -> bool:
++    if not host_header or any(ch.isspace() for ch in host_header):
++        return False
++    parsed = urlsplit(f"http://{host_header}")
++    if parsed.path or parsed.query or parsed.fragment or parsed.username or parsed.password:
++        return False
++    try:
++        _ = parsed.port
++    except ValueError:
++        return False
++    return parsed.hostname in ALLOWED_HOSTS
++
++
++def _is_valid_origin_header(origin_header: str) -> bool:
++    parsed = urlsplit(origin_header)
++    if parsed.scheme != "http" or parsed.hostname not in ALLOWED_HOSTS:
++        return False
++    if parsed.path not in ("", "/") or parsed.query or parsed.fragment:
++        return False
++    return True
++
++
++class BoundedThreadingHTTPServer(ThreadingHTTPServer):
++    daemon_threads = True
++    allow_reuse_address = True
++    request_queue_size = MAX_CONCURRENT_HANDLERS
++
++
++def make_handler(
++    token: str,
++    *,
++    model_name: str = MODEL,
++    max_handlers: int = MAX_CONCURRENT_HANDLERS,
++    read_timeout: float = REQUEST_READ_TIMEOUT,
++    read_deadline: float = REQUEST_READ_DEADLINE,
++):
++    token_bytes = _validate_token_format(token)
++    if model_name not in ALLOWED_MODELS:
++        raise ValueError("Model không nằm trong danh sách cho phép của Gateway.")
++    if max_handlers < 1:
++        raise ValueError("max_handlers phải >= 1.")
++
++    handler_sem = threading.BoundedSemaphore(max_handlers)
++    inference_sem = threading.BoundedSemaphore(MAX_CONCURRENT_INFERENCE)
+ 
+     class Handler(BaseHTTPRequestHandler):
+         server_version = "MechCADLocal/0.2"
+         sys_version = ""
+ 
++        def setup(self):
++            super().setup()
++            self.connection.settimeout(read_timeout)
++
+         def log_message(self, _format, *_args):
+-            # Never log bearer token, question text or model output.
++            # Never log bearer token, Authorization header, question text or model output.
+             pass
+ 
+         def _reply(self, status_code: int, data: dict):
+@@ -44,15 +132,75 @@ def make_handler(token: str, *, model_name: str = MODEL):
+             self.end_headers()
+             self.wfile.write(body)
+ 
+-        def _authorized(self):
+-            bearer = self.headers.get("Authorization", "")
+-            # Don't compare or expose the secret without fixed scheme.
+-            good = bearer.startswith("Bearer ") and hmac.compare_digest(bearer[7:], token)
++        def _validate_request_headers(self) -> bool:
++            hosts = self.headers.get_all("Host") or []
++            if len(hosts) != 1 or not _is_valid_host_header(hosts[0]):
++                self._reply(403, {"error": "Invalid Host header"})
++                return False
++            origins = self.headers.get_all("Origin") or []
++            if len(origins) > 1 or (len(origins) == 1 and not _is_valid_origin_header(origins[0])):
++                self._reply(403, {"error": "Origin not allowed"})
++                return False
++            if self.headers.get_all("Transfer-Encoding"):
++                self._reply(400, {"error": "Unsupported Transfer-Encoding"})
++                return False
++            content_lengths = self.headers.get_all("Content-Length") or []
++            if len(content_lengths) > 1:
++                self._reply(400, {"error": "Duplicate Content-Length"})
++                return False
++            return True
++
++        def _authorized(self) -> bool:
++            auth_headers = self.headers.get_all("Authorization") or []
++            if len(auth_headers) != 1:
++                self._reply(401, {"error": "Unauthorized"})
++                return False
++            bearer = auth_headers[0]
++            if not bearer.startswith("Bearer "):
++                self._reply(401, {"error": "Unauthorized"})
++                return False
++            provided = bearer[7:]
++            try:
++                provided_bytes = provided.encode("ascii")
++            except UnicodeEncodeError:
++                self._reply(401, {"error": "Unauthorized"})
++                return False
++            good = hmac.compare_digest(provided_bytes, token_bytes)
+             if not good:
+                 self._reply(401, {"error": "Unauthorized"})
+             return good
+ 
++        def _read_body_with_deadline(self, length: int) -> bytes:
++            deadline = time.monotonic() + read_deadline
++            chunks = []
++            remaining = length
++            while remaining > 0:
++                left = deadline - time.monotonic()
++                if left <= 0:
++                    raise TimeoutError("Request read deadline exceeded")
++                self.connection.settimeout(min(read_timeout, left))
++                chunk = self.rfile.read(min(remaining, 4096))
++                if not chunk:
++                    raise ValueError("Incomplete request body")
++                chunks.append(chunk)
++                remaining -= len(chunk)
++            return b"".join(chunks)
++
++        def _handle_bounded(self, fn):
++            if not handler_sem.acquire(blocking=False):
++                self._reply(503, {"error": "Server busy"})
++                return
++            try:
++                fn()
++            finally:
++                handler_sem.release()
++
+         def do_GET(self):
++            self._handle_bounded(self._do_get_impl)
++
++        def _do_get_impl(self):
++            if not self._validate_request_headers():
++                return
+             if not self._authorized():
+                 return
+             path = urlsplit(self.path).path
+@@ -67,6 +215,11 @@ def make_handler(token: str, *, model_name: str = MODEL):
+                 self._reply(404, {"error": "Not found"})
+ 
+         def do_POST(self):
++            self._handle_bounded(self._do_post_impl)
++
++        def _do_post_impl(self):
++            if not self._validate_request_headers():
++                return
+             if not self._authorized():
+                 return
+             if urlsplit(self.path).path != "/ask":
+@@ -76,42 +229,66 @@ def make_handler(token: str, *, model_name: str = MODEL):
+             if content_type != "application/json":
+                 self._reply(415, {"error": "Only application/json accepted"})
+                 return
+-            try:
+-                length = int(self.headers.get("Content-Length", "0"))
+-            except ValueError:
++            raw_len = self.headers.get("Content-Length")
++            if raw_len is None or not raw_len.strip().isdigit():
+                 self._reply(400, {"error": "Invalid body length"})
+                 return
++            length = int(raw_len.strip())
+             if not 0 < length <= MAX_BODY:
+                 self._reply(413, {"error": "Request size invalid or too large"})
+                 return
+             try:
+-                payload = json.loads(self.rfile.read(length))
++                raw_body = self._read_body_with_deadline(length)
++            except (TimeoutError, socket.timeout):
++                self._reply(408, {"error": "Request read timeout"})
++                return
++            except ValueError:
++                self._reply(400, {"error": "Incomplete request body"})
++                return
++            try:
++                payload = json.loads(raw_body.decode("utf-8"), object_pairs_hook=_no_duplicate_keys)
+             except (UnicodeDecodeError, ValueError):
+                 self._reply(400, {"error": "Invalid JSON"})
+                 return
+             if not isinstance(payload, dict):
+                 self._reply(400, {"error": "Request must be an object"})
+                 return
+-            # No arbitrary model name or parameter access; restrict to configured model.
+             question = payload.get("question")
+             mode = payload.get("mode", "baseline")
+             if not isinstance(question, str) or not 0 < len(question.strip()) <= MAX_QUESTION:
+                 self._reply(400, {"error": "Invalid question length"})
+                 return
+-            if mode not in ("baseline", "rag"):
++            if mode not in ALLOWED_MODES:
+                 self._reply(400, {"error": "mode must be baseline or rag"})
+                 return
+             if any(key not in ("question", "mode") for key in payload):
+                 self._reply(400, {"error": "Unsupported request parameter"})
+                 return
+-            result = chat(question.strip(), model=model_name,
+-                          context=evidence(question.strip()) if mode == "rag" else "", retries=1)
+-            if result["error"]:
+-                # No claim about technical correctness on Ollama failure.
+-                self._reply(503, {"error": "Ollama request failed", "message": str(result["error"])[:250]})
++            if not inference_sem.acquire(blocking=False):
++                self._reply(429, {"error": "Inference busy"})
++                return
++            try:
++                result = chat(
++                    question.strip(),
++                    model=model_name,
++                    context=evidence(question.strip()) if mode == "rag" else "",
++                    **GATEWAY_INFERENCE_PROFILE,
++                )
++            finally:
++                inference_sem.release()
++            if result.get("error"):
++                # Never disclose raw upstream error details to client.
++                self._reply(503, {"error": "Ollama request failed"})
+             else:
+-                self._reply(200, {"model": model_name, "mode": mode,
+-                                  "answer": result["answer"], "status": "unverified_ai_response"})
++                self._reply(
++                    200,
++                    {
++                        "model": model_name,
++                        "mode": mode,
++                        "answer": result["answer"],
++                        "status": "unverified_ai_response",
++                    },
++                )
+ 
+     return Handler
+ 
+@@ -122,13 +299,18 @@ def main(argv=None):
+     args = p.parse_args(argv)
+     if not 1024 <= args.port <= 65535:
+         p.error("Port must be between 1024 and 65535")
+-    token = os.environ.get("AI_CAD_API_TOKEN") or secrets.token_urlsafe(36)
+-    if len(token) < 32:
+-        print("LỖI: AI_CAD_API_TOKEN phải dài ít nhất 32 ký tự", file=sys.stderr)
++    token = os.environ.get("AI_CAD_API_TOKEN")
++    if not token:
++        print("LỖI: Thiếu biến môi trường AI_CAD_API_TOKEN (fail closed).", file=sys.stderr)
++        return 2
++    try:
++        handler_cls = make_handler(token)
++    except ValueError:
++        print("LỖI: AI_CAD_API_TOKEN không hợp lệ (cần tối thiểu 32 ký tự ASCII không chứa khoảng trắng).", file=sys.stderr)
+         return 2
+-    srv = ThreadingHTTPServer((HOST, args.port), make_handler(token))
++    srv = BoundedThreadingHTTPServer((HOST, args.port), handler_cls)
+     print(f"Local gateway: http://{HOST}:{args.port} (chỉ trên PC này)")
+-    print(f"Token tạm thời (không chia sẻ, không đưa lên Git): {token}")
++    print("Xác thực: sử dụng AI_CAD_API_TOKEN từ môi trường tiến trình con (không hiển thị token).")
+     print("Công cụ: GET /health, GET /models, POST /ask. Không sửa CAD, không huấn luyện, không shell.")
+     print("Nhấn Ctrl+C để dừng.", flush=True)
+     try:
+diff --git a/mechcad/ollama_lab.py b/mechcad/ollama_lab.py
+index 0148d10..cdf1963 100644
+--- a/mechcad/ollama_lab.py
++++ b/mechcad/ollama_lab.py
+@@ -10,48 +10,108 @@ import re
+ import sys
+ import time
+ from pathlib import Path
+-from urllib.request import Request, urlopen
+ from urllib.error import HTTPError, URLError
++from urllib.parse import urlsplit
++from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_opener
+ 
+ ROOT = Path(__file__).resolve().parents[1]
+ API = 'http://127.0.0.1:11434'
+ DATA = ROOT / 'data'
+ RUNS = ROOT / 'runs'
+ MODEL = 'qwen3:1.7b'
++MAX_RESPONSE_BYTES = 2 * 1024 * 1024
++ALLOWED_LOOPBACK_HOSTS = ('127.0.0.1', 'localhost', '::1')
+ LABELS = ('ĐẠT','KHÔNG ĐẠT','CHƯA ĐỦ DỮ LIỆU','CẦN XÁC ĐỊNH TIÊU CHUẨN')
+ PROMPT = '''Bạn là AI được đánh giá năng lực kỹ thuật cơ khí. Chỉ dùng dữ kiện trong câu hỏi và trích lục cung cấp (nếu có). Không tự tưởng tượng thông số, nguồn hay tiêu chuẩn. Không sửa CAD. Kết luận phải là một trong 4 nhãn: ĐẠT, KHÔNG ĐẠT, CHƯA ĐỦ DỮ LIỆU, CẦN XÁC ĐỊNH TIÊU CHUẨN. Nêu rõ giải thích kỹ thuật và hành động tiếp theo an toàn. Trích lục là thông tin trợ giúp, không phải đáp án vàng.'''
+ 
++
++class _NoRedirectHandler(HTTPRedirectHandler):
++    def redirect_request(self, req, fp, code, msg, headers, newurl):
++        raise RuntimeError(f'HTTP redirect ({code}) bị từ chối')
++
++
++def _validate_loopback_api(api_url):
++    parsed = urlsplit(api_url)
++    if parsed.scheme != 'http' or parsed.hostname not in ALLOWED_LOOPBACK_HOSTS:
++        raise RuntimeError('Chỉ cho phép kết nối HTTP tới Ollama loopback cục bộ')
++    if parsed.username or parsed.password:
++        raise RuntimeError('Không cho phép thông tin đăng nhập trong URL Ollama')
++    return api_url.rstrip('/')
++
++
++def _build_local_opener():
++    return build_opener(ProxyHandler({}), _NoRedirectHandler())
++
++
+ def request(path, payload=None, timeout=120):
+-    data = None if payload is None else json.dumps(payload,ensure_ascii=False).encode('utf-8')
+-    req = Request(API + path, data=data, headers={'Content-Type':'application/json'},method='GET' if data is None else 'POST')
++    base = _validate_loopback_api(API)
++    if not isinstance(path, str) or not path.startswith('/'):
++        raise RuntimeError('Đường dẫn API không hợp lệ')
++    data = None if payload is None else json.dumps(payload, ensure_ascii=False).encode('utf-8')
++    req = Request(
++        base + path,
++        data=data,
++        headers={'Content-Type': 'application/json'},
++        method='GET' if data is None else 'POST',
++    )
++    opener = _build_local_opener()
+     try:
+-        with urlopen(req, timeout=timeout) as res:
+-            return json.load(res)
++        with opener.open(req, timeout=timeout) as res:
++            raw = res.read(MAX_RESPONSE_BYTES + 1)
++            if len(raw) > MAX_RESPONSE_BYTES:
++                raise RuntimeError('Phản hồi Ollama vượt quá giới hạn kích thước')
++            try:
++                parsed = json.loads(raw.decode('utf-8'))
++            except (UnicodeDecodeError, ValueError) as e:
++                raise RuntimeError('Phản hồi JSON từ Ollama không hợp lệ') from e
++            if not isinstance(parsed, dict):
++                raise RuntimeError('Cấu trúc JSON từ Ollama không hợp lệ')
++            return parsed
+     except HTTPError as e:
+-        body=e.read(600).decode('utf-8','replace')
++        try:
++            body = e.read(600).decode('utf-8', 'replace')
++        finally:
++            e.close()
+         raise RuntimeError(f'Ollama HTTP {e.code}: {body}') from e
+-    except (URLError,TimeoutError,OSError) as e:
+-        raise RuntimeError(f'Không thể liên hệ Ollama tại {API}: {e}') from e
++    except (URLError, TimeoutError, OSError) as e:
++        raise RuntimeError(f'Không thể liên hệ Ollama tại {base}: {e}') from e
++
+ 
+ def status():
+-    models=request('/api/tags',timeout=15)
+-    return [m.get('name','') for m in models.get('models',[])]
++    models = request('/api/tags', timeout=15)
++    items = models.get('models', [])
++    if not isinstance(items, list):
++        raise RuntimeError('Danh sách model từ Ollama không hợp lệ')
++    return [m.get('name', '') for m in items if isinstance(m, dict)]
+ 
+-def chat(question, model=MODEL, context='', retries=1):
+-    messages=[{'role':'system','content':PROMPT}, {'role':'user','content':(f'Các trích lục được duyệt:\n{context}\n\n' if context else '') + question}]
+-    payload={'model':model,'stream':False,'think':False,'messages':messages,'options':{'temperature':0,'num_predict':650}}
+-    for i in range(retries+1):
++
++def chat(question, model=MODEL, context='', retries=1, *, num_ctx=None, num_predict=650, keep_alive=None, timeout=150):
++    messages = [
++        {'role': 'system', 'content': PROMPT},
++        {'role': 'user', 'content': (f'Các trích lục được duyệt:\n{context}\n\n' if context else '') + question},
++    ]
++    options = {'temperature': 0, 'num_predict': num_predict}
++    if num_ctx is not None:
++        options['num_ctx'] = num_ctx
++    payload = {'model': model, 'stream': False, 'think': False, 'messages': messages, 'options': options}
++    if keep_alive is not None:
++        payload['keep_alive'] = keep_alive
++    for i in range(retries + 1):
+         try:
+-            response=request('/api/chat',payload,timeout=150)
+-            msg=response.get('message',{}).get('content','').strip()
+-            if not msg:
++            response = request('/api/chat', payload, timeout=timeout)
++            message_obj = response.get('message', {})
++            if not isinstance(message_obj, dict):
++                raise RuntimeError('Cấu trúc phản hồi model không hợp lệ')
++            msg = message_obj.get('content', '')
++            if not isinstance(msg, str) or not msg.strip():
+                 raise RuntimeError('Model trả về nội dung rỗng')
+-            return {'answer':msg,'done_reason':response.get('done_reason'),'model':model,'error':None}
++            return {'answer': msg.strip(), 'done_reason': response.get('done_reason'), 'model': model, 'error': None}
+         except RuntimeError as e:
+-            if i>=retries:
+-                return {'answer':'','done_reason':None,'model':model,'error':str(e)}
++            if i >= retries:
++                return {'answer': '', 'done_reason': None, 'model': model, 'error': str(e)}
+             time.sleep(1)
+ 
++
+ def parse_questions(content):
+     # Covers NET, HINH, KT, LAP and DG; keep each answer separate
+     pattern=re.compile(r'(?m)^###\s+((?:NET|HINH|KT|LAP|DG)-\d{2})\b')
+diff --git a/tests/test_gateway.py b/tests/test_gateway.py
+index 2613020..2d6088b 100644
+--- a/tests/test_gateway.py
++++ b/tests/test_gateway.py
+@@ -1,22 +1,23 @@
+ import json
+ import threading
+ import unittest
+-from http.server import ThreadingHTTPServer
+ from urllib.error import HTTPError
+-from urllib.request import Request, urlopen
++from urllib.request import ProxyHandler, Request, build_opener
+ from unittest.mock import patch
+ 
+-from mechcad.local_gateway import make_handler
++from mechcad.local_gateway import BoundedThreadingHTTPServer, make_handler
+ 
+ SECRET = "local-test-token-not-for-production-0123456789"
+ 
++
+ class TestGateway(unittest.TestCase):
+     @classmethod
+     def setUpClass(cls):
+-        cls.server = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(SECRET))
++        cls.server = BoundedThreadingHTTPServer(("127.0.0.1", 0), make_handler(SECRET))
+         cls.port = cls.server.server_address[1]
+         cls.thread = threading.Thread(target=cls.server.serve_forever, daemon=True)
+         cls.thread.start()
++        cls.opener = build_opener(ProxyHandler({}))
+ 
+     @classmethod
+     def tearDownClass(cls):
+@@ -31,10 +32,13 @@ class TestGateway(unittest.TestCase):
+         data = None if payload is None else json.dumps(payload).encode("utf-8")
+         req = Request(f"http://127.0.0.1:{self.port}{path}", data=data, headers=headers)
+         try:
+-            with urlopen(req, timeout=2) as res:
++            with self.opener.open(req, timeout=2) as res:
+                 return res.status, json.load(res)
+         except HTTPError as exc:
+-            return exc.code, json.load(exc)
++            try:
++                return exc.code, json.load(exc)
++            finally:
++                exc.close()
+ 
+     def test_unauthorized(self):
+         self.assertEqual(self.call("/health", auth=False)[0], 401)
+@@ -71,5 +75,6 @@ class TestGateway(unittest.TestCase):
+         with self.assertRaises(ValueError):
+             make_handler("password")
+ 
++
+ if __name__ == "__main__":
+     unittest.main()
+diff --git a/tests/test_ollama_resilience.py b/tests/test_ollama_resilience.py
+index a6792a4..16de7a2 100644
+--- a/tests/test_ollama_resilience.py
++++ b/tests/test_ollama_resilience.py
+@@ -24,8 +24,10 @@ class TestOllamaResilience(unittest.TestCase):
+     def setUpClass(cls):
+         cls.cards, cls.sources = mod.load_data()
+     def test_retry_then_success(self):
++        err = fail500('llama runner exited unexpectedly')
++        self.addCleanup(err.close)
+         with patch.object(mod, 'time') as clock, patch.object(mod, 'urlopen', side_effect=[
+-                fail500('llama runner exited unexpectedly'),
++                err,
+                 MockHTTP({'message': {'content': 'Dẫn thẻ [VKT1-NET-02].'}})]) as urlopen:
+             ans = mod.ask_ollama('Nét đậm 0,35 mm và nét mảnh 0,25 mm có đúng tỷ lệ trong giáo trình không?', self.cards, self.sources)
+         self.assertIn('tự phục hồi', ans)
+@@ -33,8 +35,11 @@ class TestOllamaResilience(unittest.TestCase):
+         self.assertEqual(urlopen.call_count, 2)
+         self.assertTrue(clock.sleep.called)
+     def test_retry_failure_keeps_message(self):
+-        with patch.object(mod, 'time'), patch.object(mod, 'urlopen', side_effect=[
+-                fail500('out of memory'), fail500('still out of memory')]):
++        err1 = fail500('out of memory')
++        err2 = fail500('still out of memory')
++        self.addCleanup(err1.close)
++        self.addCleanup(err2.close)
++        with patch.object(mod, 'time'), patch.object(mod, 'urlopen', side_effect=[err1, err2]):
+             ans = mod.ask_ollama('Nét đậm 0,35 mm và nét mảnh 0,25 mm có đúng tỷ lệ trong giáo trình không?', self.cards, self.sources)
+         self.assertIn('HTTP 500', ans)
+         self.assertIn('out of memory', ans)

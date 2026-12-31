@@ -1,0 +1,21 @@
+{
+  "archiveSha256": "e04bbf4c751137a84d4336c8993d14675a38e30a32c590baae7a372d572ec7fd",
+  "manifestMatched": 18,
+  "crc": "PASS",
+  "scope": "HISTORICAL_REAL_TRANSPORT_ONLY",
+  "status": "PASS_ISOLATED_TRANSPORT_REPLAY",
+  "responseStatus": 206,
+  "parts": 16,
+  "etag": "\"6ae46102-78111d\"",
+  "bytes": 7868701,
+  "assemblySha256": "d1ad7df8fcee42331e9c0381ea568ad729e1d35dd503ebf53cb7f25f64c6a601",
+  "spanMs": 112003148,
+  "exceedsAuthorityWindow": true,
+  "liveTrustedCapture": false,
+  "independentSignature": false,
+  "providerReady": false,
+  "queueAdmission": "BLOCKED",
+  "financialVerification": "PENDING",
+  "network": 0,
+  "productionWrites": 0
+}

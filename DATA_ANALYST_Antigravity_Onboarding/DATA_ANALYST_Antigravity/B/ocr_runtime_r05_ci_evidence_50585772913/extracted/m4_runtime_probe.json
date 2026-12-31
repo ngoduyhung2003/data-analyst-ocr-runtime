@@ -1,0 +1,210 @@
+{
+  "after": {
+    "nnp": 1,
+    "uid": [
+      10001,
+      10001,
+      10001,
+      10001
+    ]
+  },
+  "app_function_sqlite_mapped": [],
+  "before": {
+    "nnp": 0,
+    "uid": [
+      10001,
+      10001,
+      10001,
+      10001
+    ]
+  },
+  "dumpable_after": 0,
+  "dumpable_before": 1,
+  "fstab": {
+    "malformed_entries": 0,
+    "risky_entries": 0
+  },
+  "fstab_present": false,
+  "ghostscript_present": false,
+  "nnp_child_exec": {
+    "cap_eff": "0000000000000000",
+    "cap_prm": "0000000000000000",
+    "nnp": 1,
+    "prctl_nnp": 1,
+    "uid": [
+      10001,
+      10001,
+      10001,
+      10001
+    ]
+  },
+  "page_processes": {
+    "page_ocr": {
+      "samples": 37,
+      "sqlite_mapped": [],
+      "status": "OBSERVED",
+      "uid_nnp_ok": true
+    },
+    "tesseract_ocr": {
+      "samples": 23,
+      "sqlite_mapped": [],
+      "status": "OBSERVED",
+      "uid_nnp_ok": true
+    }
+  },
+  "pdfium_binary": {
+    "bytes": 8271176,
+    "sha256": "c76dc0f7839644bfa7c3e3107a6068df714e339c861bb7d4519907b821d427f9"
+  },
+  "pdfium_dist_provenance": {
+    "note": "Wheel RECORD matches installed file bytes; version.json hash=null still does not prove Chromium source-to-binary identity.",
+    "pypdfium2": {
+      "present": true,
+      "record_libpdfium_path": "pypdfium2_raw/libpdfium.so",
+      "record_libpdfium_sha256_matches_disk": true,
+      "version": "5.15.2"
+    },
+    "pypdfium2_raw": {
+      "present": false
+    }
+  },
+  "pdfium_version_metadata": {
+    "build": 8149,
+    "flags": [],
+    "hash": null,
+    "major": 159,
+    "minor": 0,
+    "n_commits": 0,
+    "origin": "sourcebuild-toolchained",
+    "patch": 0
+  },
+  "pillow_libs": [
+    {
+      "bytes": 2100545,
+      "name": "libXau-154567c4.so.6.0.0",
+      "sha256": "8b5a93469805d3550471766696d4755f05bc6ca0587f22c03037ca7d12545c8b"
+    },
+    {
+      "bytes": 4918457,
+      "name": "libavif-c6062d5f.so.16.4.2",
+      "sha256": "d12ec0b696860b292114b130ecac6082fc75c198c1b4fa57b26089e9b0a7eb6a"
+    },
+    {
+      "bytes": 146089,
+      "name": "libbrotlicommon-53534446.so.1.2.0",
+      "sha256": "72c1ab487e4bd44c906336747bf1926cbf5f164f9d05e0b4fd18b7d8d113b7fe"
+    },
+    {
+      "bytes": 68105,
+      "name": "libbrotlidec-7e5462ba.so.1.2.0",
+      "sha256": "1b497acc3d8d8e1fc286088f0c288be7c0c54bf5a8fa94b12b23e54de205d48c"
+    },
+    {
+      "bytes": 1179825,
+      "name": "libfreetype-57f805ba.so.6.20.6",
+      "sha256": "5be086dea47fd1c3fadd431ee79fe0b5e5a0c6c38e78f1db55cf2dad17dea430"
+    },
+    {
+      "bytes": 1529553,
+      "name": "libharfbuzz-fb49c9fc.so.0.61450.0",
+      "sha256": "4a30b9e3a12a72691b70b14945f3e8adaa8c2bc191bd8b706aae6ed0f0fa9fc0"
+    },
+    {
+      "bytes": 859489,
+      "name": "libjpeg-6dc8d115.so.62.4.0",
+      "sha256": "cc04bc42fd6296e81d24d13955fb95bd829624f6c74105eaf4a7fcf2ce42e048"
+    },
+    {
+      "bytes": 422689,
+      "name": "liblcms2-88eaba2f.so.2.0.19",
+      "sha256": "4cf9f69016c7804bcb4fa56f5bbc55640cb1b7196ac7b93ba29ed9df9bd9ff4d"
+    },
+    {
+      "bytes": 202625,
+      "name": "liblzma-de26b416.so.5.8.4",
+      "sha256": "ab4d2f260d6777088cc4bd96ce4997a5199d20b94e146a764b02c37d42477ce9"
+    },
+    {
+      "bytes": 476905,
+      "name": "libopenjp2-e530e1bf.so.2.5.4",
+      "sha256": "eea7a2058e0f2084d41ba88c561bddc866bd38e74f76b5ca4fccb965e2fb1c24"
+    },
+    {
+      "bytes": 226481,
+      "name": "libpng16-1d1ba958.so.16.58.0",
+      "sha256": "38d5a01026f61afba1bb94698846722840067fc87b2ee9003fe8dcccf1bc155f"
+    },
+    {
+      "bytes": 47841,
+      "name": "libsharpyuv-0066295b.so.0.1.2",
+      "sha256": "8abd5c39ee3b26330288b2e833d4d9b5d4b5ed4c881649057354df17326b6996"
+    },
+    {
+      "bytes": 617449,
+      "name": "libtiff-20b7e810.so.6.3.0",
+      "sha256": "729883f61144533eb3215d405e4daad528a68f89e9a1fccf51e9862819f30020"
+    },
+    {
+      "bytes": 745233,
+      "name": "libwebp-51b0b3f7.so.7.2.0",
+      "sha256": "6a97159a7c36acacb112618eb74720c97bbab4ecc499a8bfeb495dd726285259"
+    },
+    {
+      "bytes": 35985,
+      "name": "libwebpdemux-9fe2abcc.so.2.0.17",
+      "sha256": "5d728787db553c48c74dccd93d2763ec88234850a5f2f821df11483c8d28d2a7"
+    },
+    {
+      "bytes": 65921,
+      "name": "libwebpmux-8fb1c9f6.so.3.1.2",
+      "sha256": "6bdb41f738f088e7420374d67a4a6523cc4786f340d355d2bf4f124dcf3d5820"
+    },
+    {
+      "bytes": 228569,
+      "name": "libxcb-9065bb12.so.1.1.0",
+      "sha256": "f3707868b0b2e78dbdac0994d2977b0ec4303c9c6250f03576b1bd93c42cad63"
+    },
+    {
+      "bytes": 815025,
+      "name": "libzstd-40ad5e7e.so.1.5.7",
+      "sha256": "95a5af7845018639470635243c36b428f90af32b728804af6d951e7fcb08bbea"
+    }
+  ],
+  "pillow_sboms": [
+    {
+      "files": [
+        {
+          "bytes": 1358,
+          "name": "auditwheel.cdx.json",
+          "sha256": "8267ecfe860ec140d65b7dad60c7951cc139a425de158b14f90a3adadec4eb32"
+        },
+        {
+          "bytes": 21892,
+          "name": "pillow-13.0.0.cdx.json",
+          "sha256": "fe1ca6e3a4f73e7018a3805a75a19377453f342d203712f37387ad6ee853fd44"
+        }
+      ],
+      "root": "pillow-13.0.0.dist-info"
+    }
+  ],
+  "scope": "CI_SYNTHETIC_APP_FUNCTION_AND_REAL_PAGE_EXEC_NOT_RENDER",
+  "setid_build_record": "BUILD_ROOTFS_SETID_REGULAR_FILES=0",
+  "sqlite_compile_options_separate_process": {
+    "ENABLE_FTS5": true,
+    "ENABLE_SESSION": true,
+    "positive_control_sqlite_mapped": [
+      "libsqlite3.so.3.55.0"
+    ],
+    "version": "3.55.0"
+  },
+  "stage": "complete",
+  "static_app": {
+    "files_read": 3,
+    "matches": []
+  },
+  "static_site_packages": {
+    "files_read": 500,
+    "matches": []
+  },
+  "status": "PASS_PROBE_SCOPE_ONLY"
+}

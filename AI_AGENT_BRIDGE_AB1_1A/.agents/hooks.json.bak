@@ -1,0 +1,11 @@
+{
+  "ab74-lifecycle-probe-stop": {
+    "Stop": [
+      {
+        "type": "command",
+        "command": "\"C:/Users/Asus-FPT/AppData/Local/Python/pythoncore-3.15-64/python.exe\" \"D:/AI-SYSTEM/AB74_LIFECYCLE_PROBE.py\" hook",
+        "timeout": 15
+      }
+    ]
+  }
+}

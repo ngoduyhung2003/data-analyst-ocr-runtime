@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Data Analyst | Bảng điều khiển cá nhân</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/gmail.js" defer></script>
+</head>
+<body>
+  <header>
+    <a class="brand" href="/">Data Analyst</a>
+    <nav aria-label="Điều hướng">
+      <a href="#ocr">Kết quả OCR</a>
+      <a href="#sources">Nguồn công bố</a>
+      <a href="#digest">Bản tin</a>
+    </nav>
+  </header>
+  <main>
+    <section class="intro" aria-labelledby="overview">
+      <div>
+        <p class="eyebrow">DATA ANALYST CÁ NHÂN</p>
+        <h1 id="overview">Bảng điều khiển của tôi</h1>
+        <p>Rà soát chỉ tiêu tài chính và mở nguồn công bố chính thức tại một nơi.</p>
+      </div>
+      <a class="button" href="#ocr">Rà soát báo cáo FPT ↓</a>
+    </section>
+    <section id="ocr" class="results" aria-labelledby="ocr-title">
+      <div class="section-heading">
+        <div>
+          <h2 id="ocr-title">FPT · Quý III 2026</h2>
+          <p>Báo cáo hợp nhất · Dữ liệu mẫu R17.3b · Đơn vị VND</p>
+        </div>
+        <a href="https://fpt.com/api/media/20261028_FPT_BCTC_hop_nhat_Quy_3_nam_2026_5cc2369cdd.pdf">Báo cáo gốc ↗</a>
+      </div>
+      <dl class="stats">
+        <div><dt>Chờ xác minh</dt><dd>3</dd></div>
+        <div><dt>Cần rà soát</dt><dd>3</dd></div>
+        <div><dt>Đã xác minh</dt><dd>0</dd></div>
+      </dl>
+      <fieldset class="filters">
+        <legend>Lọc chỉ tiêu theo trạng thái</legend>
+        <input id="filter-all" name="status" type="radio" checked><label for="filter-all">Tất cả</label>
+        <input id="filter-pending" name="status" type="radio"><label for="filter-pending">Chờ xác minh</label>
+        <input id="filter-review" name="status" type="radio"><label for="filter-review">Cần rà soát</label>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th scope="col">Chỉ tiêu</th><th scope="col">Giá trị</th><th scope="col">Trạng thái</th></tr></thead>
+          <tbody>
+            <tr data-status="review"><th scope="row">Tổng tài sản</th><td>—</td><td><span class="review">Cần rà soát</span></td></tr>
+            <tr data-status="review"><th scope="row">Tổng nợ phải trả</th><td>—</td><td><span class="review">Cần rà soát</span></td></tr>
+            <tr data-status="pending"><th scope="row">Vốn chủ sở hữu</th><td>44.039.381.339.841</td><td><span class="pending">Chờ xác minh</span></td></tr>
+            <tr data-status="pending"><th scope="row">Doanh thu thuần</th><td>40.022.659.671.369</td><td><span class="pending">Chờ xác minh</span></td></tr>
+            <tr data-status="review"><th scope="row">Lợi nhuận sau thuế</th><td>—</td><td><span class="review">Cần rà soát</span></td></tr>
+            <tr data-status="pending"><th scope="row">Lưu chuyển tiền thuần từ hoạt động kinh doanh</th><td>951.977.889.614</td><td><span class="pending">Chờ xác minh</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+      </fieldset>
+    </section>
+    <section class="lower-grid" aria-label="Nguồn và bản tin">
+      <section class="results" id="sources">
+        <h2>Nguồn công bố</h2>
+        <ul class="source-list">
+          <li><a href="https://www.hsx.vn/">HOSE <span>↗</span></a></li>
+          <li><a href="https://www.hnx.vn/">HNX <span>↗</span></a></li>
+          <li><a href="https://www.upcom.hnx.vn/vi-vn/thong-tin-cong-bo-up-hnx.html">Công bố UPCoM <span>↗</span></a></li>
+        </ul>
+      </section>
+      <section class="results" id="digest">
+        <h2>Bản tin buổi tối</h2>
+        <dl class="schedule">
+          <div><dt>Lịch đã thiết lập</dt><dd>20:00 hằng ngày · Giờ Việt Nam</dd></div>
+          <div><dt>Kênh nhận</dt><dd>Thông báo ChatGPT</dd></div>
+        </dl>
+        <p>Kết quả các lượt chạy xem trong mục Scheduled của ChatGPT.</p>
+        <div class="links">
+          <a href="https://chatgpt.com/schedules">Mở lịch ChatGPT ↗</a>
+          <a href="/ban-tin-mau.txt">Xem bản tin mẫu</a>
+        </div>
+        <div class="gmail-action">
+          <label for="gmail-message">Nội dung tin nhắn</label>
+          <textarea id="gmail-message" rows="4" maxlength="2000" placeholder="Để trống để gửi bản tin mẫu"></textarea>
+          <button type="button" class="button" id="send-gmail">Gửi Gmail ngay</button>
+          <p id="gmail-status" role="status">Người nhận: dangngoquanghungcuc@gmail.com</p>
+        </div>
+      </section>
+    </section>
+  </main>
+</body>
+</html>

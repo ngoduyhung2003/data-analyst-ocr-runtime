@@ -1,0 +1,13 @@
+model: all-in seconds per symbol charged at OHLC fetch; +1s per auth/directory; no admission-validation overhead
+1000 {"interruptSeq":57} => TEST_P4_AFTER_STAGING_READBA | COMPLETE | status COMPLETE | committed 192 | P4 true
+1000 {"interruptSeq":null,"interruptAfterMs":150000} => TEST_P4_AFTER_STAGING_READBA | COMPLETE | status COMPLETE | committed 192 | P4 true
+1000 {"interruptSeq":null,"interruptAfterMs":120000} => TEST_P4_AFTER_STAGING_READBA | COMPLETE | status COMPLETE | committed 192 | P4 true
+1500 {"interruptSeq":57} => TEST_P4_AFTER_STAGING_READBA | BUDGET_TIME | status RUNNING | committed 187 | P4 true
+1500 {"interruptSeq":null,"interruptAfterMs":150000} => TEST_P4_AFTER_STAGING_READBA | COMPLETE | status COMPLETE | committed 192 | P4 true
+1500 {"interruptSeq":null,"interruptAfterMs":120000} => TEST_P4_AFTER_STAGING_READBA | COMPLETE | status COMPLETE | committed 192 | P4 true
+2000 {"interruptSeq":57} => TEST_P4_AFTER_STAGING_READBA | BUDGET_TIME | status RUNNING | committed 154 | P4 true
+2000 {"interruptSeq":null,"interruptAfterMs":150000} => TEST_P4_AFTER_STAGING_READBA | BUDGET_TIME | status RUNNING | committed 169 | P4 true
+2000 {"interruptSeq":null,"interruptAfterMs":120000} => TEST_P4_AFTER_STAGING_READBA | BUDGET_TIME | status RUNNING | committed 154 | P4 true
+2500 {"interruptSeq":57} => TEST_P4_AFTER_STAGING_READBA | BUDGET_TIME | status RUNNING | committed 135 | P4 true
+2500 {"interruptSeq":null,"interruptAfterMs":150000} => TEST_P4_AFTER_STAGING_READBA | BUDGET_TIME | status RUNNING | committed 136 | P4 true
+2500 {"interruptSeq":null,"interruptAfterMs":120000} => TEST_P4_AFTER_STAGING_READBA | BUDGET_TIME | status RUNNING | committed 124 | P4 true

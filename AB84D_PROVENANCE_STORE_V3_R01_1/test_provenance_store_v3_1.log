@@ -1,0 +1,12 @@
+﻿test_v3_01_missing_archive_fails_closed_uncertain (test_provenance_store_v3_1.TestProvenanceStoreV3_1Findings.test_v3_01_missing_archive_fails_closed_uncertain) ... ok
+test_v3_01_modified_archive_fails_closed_uncertain (test_provenance_store_v3_1.TestProvenanceStoreV3_1Findings.test_v3_01_modified_archive_fails_closed_uncertain) ... ok
+test_v3_01_substituted_duplicated_archive_fails_closed_uncertain (test_provenance_store_v3_1.TestProvenanceStoreV3_1Findings.test_v3_01_substituted_duplicated_archive_fails_closed_uncertain) ... ok
+test_v3_01_traversal_and_ntfs_junction_archive_dir_fail_closed_uncertain (test_provenance_store_v3_1.TestProvenanceStoreV3_1Findings.test_v3_01_traversal_and_ntfs_junction_archive_dir_fail_closed_uncertain) ... ok
+test_v3_01_valid_archives_complete_and_authority_readonly (test_provenance_store_v3_1.TestProvenanceStoreV3_1Findings.test_v3_01_valid_archives_complete_and_authority_readonly) ... ok
+test_v3_02_all_six_initialization_crash_points_and_recovery (test_provenance_store_v3_1.TestProvenanceStoreV3_1Findings.test_v3_02_all_six_initialization_crash_points_and_recovery) ... ok
+System.Management.Automation.RemoteException
+----------------------------------------------------------------------
+Ran 6 tests in 0.927s
+System.Management.Automation.RemoteException
+OK
+ACTUAL_EXIT_CODE=0

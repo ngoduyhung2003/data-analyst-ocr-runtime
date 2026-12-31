@@ -1,0 +1,29 @@
+{
+  "executable": "D:\\AI-SYSTEM\\DATA_ANALYST_Antigravity_Onboarding\\DATA_ANALYST_Antigravity\\B\\text_layer_preflight_r01_env\\Scripts\\python.exe",
+  "python_version": "3.15.2",
+  "sys_prefix": "D:\\AI-SYSTEM\\DATA_ANALYST_Antigravity_Onboarding\\DATA_ANALYST_Antigravity\\B\\text_layer_preflight_r01_env",
+  "sys_base_prefix": "C:\\Users\\Asus-FPT\\AppData\\Local\\Python\\pythoncore-3.15-64",
+  "isolated_mode": true,
+  "no_user_site": true,
+  "site_enable_user_site": false,
+  "cwd": "C:\\Users\\Asus-FPT\\AppData\\Local\\Temp\\da-r02-origin-f35gcrx5",
+  "pypdf_version": "7.4.2",
+  "pypdf_origin": "D:\\AI-SYSTEM\\DATA_ANALYST_Antigravity_Onboarding\\DATA_ANALYST_Antigravity\\B\\text_layer_preflight_r01_env\\Lib\\site-packages\\pypdf\\__init__.py",
+  "package_origin": "D:\\AI-SYSTEM\\DATA_ANALYST_Antigravity_Onboarding\\DATA_ANALYST_Antigravity\\B\\text_layer_preflight_r02\\src\\pdf_text_layer_preflight\\__init__.py",
+  "sys_path": [
+    "C:\\Users\\Asus-FPT\\AppData\\Local\\Python\\pythoncore-3.15-64\\python315.zip",
+    "C:\\Users\\Asus-FPT\\AppData\\Local\\Python\\pythoncore-3.15-64\\DLLs",
+    "C:\\Users\\Asus-FPT\\AppData\\Local\\Python\\pythoncore-3.15-64\\Lib",
+    "C:\\Users\\Asus-FPT\\AppData\\Local\\Python\\pythoncore-3.15-64",
+    "D:\\AI-SYSTEM\\DATA_ANALYST_Antigravity_Onboarding\\DATA_ANALYST_Antigravity\\B\\text_layer_preflight_r01_env",
+    "D:\\AI-SYSTEM\\DATA_ANALYST_Antigravity_Onboarding\\DATA_ANALYST_Antigravity\\B\\text_layer_preflight_r01_env\\Lib\\site-packages",
+    "D:\\AI-SYSTEM\\DATA_ANALYST_Antigravity_Onboarding\\DATA_ANALYST_Antigravity\\B\\text_layer_preflight_r02\\src"
+  ],
+  "inherited_python_env_keys": [
+    "PYTHONDONTWRITEBYTECODE",
+    "PYTHONNOUSERSITE",
+    "PYTHONUTF8"
+  ],
+  "verified": true,
+  "failures": []
+}

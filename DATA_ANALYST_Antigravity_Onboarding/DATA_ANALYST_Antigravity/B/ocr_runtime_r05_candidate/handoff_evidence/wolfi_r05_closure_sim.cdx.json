@@ -1,0 +1,1348 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.5",
+  "version": 1,
+  "metadata": {
+    "component": {
+      "bom-ref": "wolfi-r05-candidate",
+      "type": "container",
+      "name": "ocr-sandbox:r05-wolfi-closure-sim",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:SchemaVersion",
+          "value": "2"
+        }
+      ]
+    }
+  },
+  "components": [
+    {
+      "bom-ref": "wolfi-os",
+      "type": "operating-system",
+      "name": "wolfi",
+      "version": "20230201"
+    },
+    {
+      "bom-ref": "pkg:apk/wolfi/PQC-MLDSA@1-r0?arch=x86_64&distro=wolfi-20230201",
+      "type": "library",
+      "name": "PQC-MLDSA",
+      "version": "1-r0",
+      "purl": "pkg:apk/wolfi/PQC-MLDSA@1-r0?arch=x86_64&distro=wolfi-20230201",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "wolfi"
+        },
+        {
+          "name": "aquasecurity:trivy:SrcName",
+          "value": "PQC-MLDSA"
+        },
+        {
+          "name": "aquasecurity:trivy:SrcVersion",
+          "value": "1-r0"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:apk/wolfi/PQC-MLKEM@1-r0?arch=x86_64&distro=wolfi-20230201",
+      "type": "library",
+      "name": "PQC-MLKEM",
+      "version": "1-r0",
+      "purl": "pkg:apk/wolfi/PQC-MLKEM@1-r0?arch=x86_64&distro=wolfi-20230201",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "wolfi"
+        },
+        {
+          "name": "aquasecurity:trivy:SrcName",
+          "value": "PQC-MLKEM"
+        },
+        {
+          "name": "aquasecurity:trivy:SrcVersion",
+          "value": "1-r0"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:apk/wolfi/PQC-RFC-10024@1-r0?arch=x86_64&distro=wolfi-20230201",
+      "type": "library",
+      "name": "PQC-RFC-10024",
+      "version": "1-r0",
+      "purl": "pkg:apk/wolfi/PQC-RFC-10024@1-r0?arch=x86_64&distro=wolfi-20230201",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "wolfi"
+        },
+        {
+          "name": "aquasecurity:trivy:SrcName",
+          "value": "PQC-RFC-10024"
+        },
+        {
+          "name": "aquasecurity:trivy:SrcVersion",
+          "value": "1-r0"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:apk/wolfi/PQC-SLHDSA@1-r0?arch=x86_64&distro=wolfi-20230201",
+      "type": "library",
+      "name": "PQC-SLHDSA",
+      "version": "1-r0",
+      "purl": "pkg:apk/wolfi/PQC-SLHDSA@1-r0?arch=x86_64&distro=wolfi-20230201",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "wolfi"
+        },
+        {
+          "name": "aquasecurity:trivy:SrcName",
+          "value": "PQC-SLHDSA"
+        },
+        {
+          "name": "aquasecurity:trivy:SrcVersion",
+          "value": "1-r0"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:apk/wolfi/apk-tools@2.14.13-r1?arch=x86_64&distro=wolfi-20230201",
+      "type": "library",
+      "name": "apk-tools",
+      "version": "2.14.13-r1",
+      "purl": "pkg:apk/wolfi/apk-tools@2.14.13-r1?arch=x86_64&distro=wolfi-20230201",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "wolfi"
+        },
+        {
+          "name": "aquasecurity:trivy:SrcName",
+          "value": "apk-tools"
+        },
+        {
+          "name": "aquasecurity:trivy:SrcVersion",
+          "value": "2.14.13-r1"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:apk/wolfi/bash@5.3-r15?arch=x86_64&distro=wolfi-20230201",
+      "type": "library",
+      "name": "bash",
+      "version": "5.3-r15",
+      "purl": "pkg:apk/wolfi/bash@5.3-r15?arch=x86_64&distro=wolfi-20230201",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "wolfi"
+        },
+        {
+          "name": "aquasecurity:trivy:SrcName",
+          "value": "bash"
+        },
+        {
+          "name": "aquasecurity:trivy:SrcVersion",
+          "value": "5.3-r15"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:apk/wolfi/busybox@1.38.0-r4?arch=x86_64&distro=wolfi-20230201",
+      "type": "library",
+      "name": "busybox",
+      "version": "1.38.0-r4",
+      "purl": "pkg:apk/wolfi/busybox@1.38.0-r4?arch=x86_64&distro=wolfi-20230201",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "wolfi"
+        },
+        {
+          "name": "aquasecurity:trivy:SrcName",
+          "value": "busybox"
+        },
+        {
+          "name": "aquasecurity:trivy:SrcVersion",
+          "value": "1.38.0-r4"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:apk/wolfi/ca-certificates-bundle@20261118-r0?arch=x86_64&distro=wolfi-20230201",
+      "type": "library",
+      "name": "ca-certificates-bundle",
+      "version": "20261118-r0",
+      "purl": "pkg:apk/wolfi/ca-certificates-bundle@20261118-r0?arch=x86_64&distro=wolfi-20230201",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "wolfi"
+        },
+        {
+          "name": "aquasecurity:trivy:SrcName",
+          "value": "ca-certificates"
+        },
+        {
+          "name": "aquasecurity:trivy:SrcVersion",
+          "value": "20261118-r0"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:apk/wolfi/gdbm@1.26-r10?arch=x86_64&distro=wolfi-20230201",
+      "type": "library",
+      "name": "gdbm",
+      "version": "1.26-r10",
+      "purl": "pkg:apk/wolfi/gdbm@1.26-r10?arch=x86_64&distro=wolfi-20230201",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "wolfi"
+        },
+        {
+          "name": "aquasecurity:trivy:SrcName",
+          "value": "gdbm"
+        },
+        {
+          "name": "aquasecurity:trivy:SrcVersion",
+          "value": "1.26-r10"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:apk/wolfi/giflib@6.1.3-r5?arch=x86_64&distro=wolfi-20230201",
+      "type": "library",
+      "name": "giflib",
+      "version": "6.1.3-r5",
+      "purl": "pkg:apk/wolfi/giflib@6.1.3-r5?arch=x86_64&distro=wolfi-20230201",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "wolfi"
+        },
+        {
+          "name": "aquasecurity:trivy:SrcName",
+          "value": "giflib"
+        },
+        {
+          "name": "aquasecurity:trivy:SrcVersion",
+          "value": "6.1.3-r5"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:apk/wolfi/glibc-2.44@2.44-r38?arch=x86_64&distro=wolfi-20230201",
+      "type": "library",
+      "name": "glibc-2.44",
+      "version": "2.44-r38",
+      "purl": "pkg:apk/wolfi/glibc-2.44@2.44-r38?arch=x86_64&distro=wolfi-20230201",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "wolfi"
+        },
+        {
+          "name": "aquasecurity:trivy:SrcName",
+          "value": "glibc-2.44"
+        },
+        {
+          "name": "aquasecurity:trivy:SrcVersion",
+          "value": "2.44-r38"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:apk/wolfi/glibc-2.44-locale-posix@2.44-r38?arch=x86_64&distro=wolfi-20230201",
+      "type": "library",
+      "name": "glibc-2.44-locale-posix",
+      "version": "2.44-r38",
+      "purl": "pkg:apk/wolfi/glibc-2.44-locale-posix@2.44-r38?arch=x86_64&distro=wolfi-20230201",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "wolfi"
+        },
+        {
+          "name": "aquasecurity:trivy:SrcName",
+          "value": "glibc-2.44"
+        },
+        {
+          "name": "aquasecurity:trivy:SrcVersion",
+          "value": "2.44-r38"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:apk/wolfi/ld-linux-2.44@2.44-r38?arch=x86_64&distro=wolfi-20230201",
+      "type": "library",
+      "name": "ld-linux-2.44",
+      "version": "2.44-r38",
+      "purl": "pkg:apk/wolfi/ld-linux-2.44@2.44-r38?arch=x86_64&distro=wolfi-20230201",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "wolfi"
+        },
+        {
+          "name": "aquasecurity:trivy:SrcName",
+          "value": "glibc-2.44"
+        },
+        {
+          "name": "aquasecurity:trivy:SrcVersion",
+          "value": "2.44-r38"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:apk/wolfi/libbrotlicommon1@1.2.1-r4?arch=x86_64&distro=wolfi-20230201",
+      "type": "library",
+      "name": "libbrotlicommon1",
+      "version": "1.2.1-r4",
+      "purl": "pkg:apk/wolfi/libbrotlicommon1@1.2.1-r4?arch=x86_64&distro=wolfi-20230201",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "wolfi"
+        },
+        {
+          "name": "aquasecurity:trivy:SrcName",
+          "value": "brotli"
+        },
+        {
+          "name": "aquasecurity:trivy:SrcVersion",
+          "value": "1.2.1-r4"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:apk/wolfi/libbrotlidec1@1.2.1-r4?arch=x86_64&distro=wolfi-20230201",
+      "type": "library",
+      "name": "libbrotlidec1",
+      "version": "1.2.1-r4",
+      "purl": "pkg:apk/wolfi/libbrotlidec1@1.2.1-r4?arch=x86_64&distro=wolfi-20230201",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "wolfi"
+        },
+        {
+          "name": "aquasecurity:trivy:SrcName",
+          "value": "brotli"
+        },
+        {
+          "name": "aquasecurity:trivy:SrcVersion",
+          "value": "1.2.1-r4"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:apk/wolfi/libbrotlienc1@1.2.1-r4?arch=x86_64&distro=wolfi-20230201",
+      "type": "library",
+      "name": "libbrotlienc1",
+      "version": "1.2.1-r4",
+      "purl": "pkg:apk/wolfi/libbrotlienc1@1.2.1-r4?arch=x86_64&distro=wolfi-20230201",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "wolfi"
+        },
+        {
+          "name": "aquasecurity:trivy:SrcName",
+          "value": "brotli"
+        },
+        {
+          "name": "aquasecurity:trivy:SrcVersion",
+          "value": "1.2.1-r4"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:apk/wolfi/libbz2-1@1.0.8-r31?arch=x86_64&distro=wolfi-20230201",
+      "type": "library",
+      "name": "libbz2-1",
+      "version": "1.0.8-r31",
+      "purl": "pkg:apk/wolfi/libbz2-1@1.0.8-r31?arch=x86_64&distro=wolfi-20230201",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "wolfi"
+        },
+        {
+          "name": "aquasecurity:trivy:SrcName",
+          "value": "bzip2"
+        },
+        {
+          "name": "aquasecurity:trivy:SrcVersion",
+          "value": "1.0.8-r31"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:apk/wolfi/libcrypt1-2.44@2.44-r38?arch=x86_64&distro=wolfi-20230201",
+      "type": "library",
+      "name": "libcrypt1-2.44",
+      "version": "2.44-r38",
+      "purl": "pkg:apk/wolfi/libcrypt1-2.44@2.44-r38?arch=x86_64&distro=wolfi-20230201",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "wolfi"
+        },
+        {
+          "name": "aquasecurity:trivy:SrcName",
+          "value": "glibc-2.44"
+        },
+        {
+          "name": "aquasecurity:trivy:SrcVersion",
+          "value": "2.44-r38"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:apk/wolfi/libexpat1@2.11.0-r0?arch=x86_64&distro=wolfi-20230201",
+      "type": "library",
+      "name": "libexpat1",
+      "version": "2.11.0-r0",
+      "purl": "pkg:apk/wolfi/libexpat1@2.11.0-r0?arch=x86_64&distro=wolfi-20230201",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "wolfi"
+        },
+        {
+          "name": "aquasecurity:trivy:SrcName",
+          "value": "expat"
+        },
+        {
+          "name": "aquasecurity:trivy:SrcVersion",
+          "value": "2.11.0-r0"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:apk/wolfi/libffi@3.8.3-r0?arch=x86_64&distro=wolfi-20230201",
+      "type": "library",
+      "name": "libffi",
+      "version": "3.8.3-r0",
+      "purl": "pkg:apk/wolfi/libffi@3.8.3-r0?arch=x86_64&distro=wolfi-20230201",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "wolfi"
+        },
+        {
+          "name": "aquasecurity:trivy:SrcName",
+          "value": "libffi"
+        },
+        {
+          "name": "aquasecurity:trivy:SrcVersion",
+          "value": "3.8.3-r0"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:apk/wolfi/libgcc@16.2.0-r5?arch=x86_64&distro=wolfi-20230201",
+      "type": "library",
+      "name": "libgcc",
+      "version": "16.2.0-r5",
+      "purl": "pkg:apk/wolfi/libgcc@16.2.0-r5?arch=x86_64&distro=wolfi-20230201",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "wolfi"
+        },
+        {
+          "name": "aquasecurity:trivy:SrcName",
+          "value": "gcc"
+        },
+        {
+          "name": "aquasecurity:trivy:SrcVersion",
+          "value": "16.2.0-r5"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:apk/wolfi/libgomp@16.2.0-r5?arch=x86_64&distro=wolfi-20230201",
+      "type": "library",
+      "name": "libgomp",
+      "version": "16.2.0-r5",
+      "purl": "pkg:apk/wolfi/libgomp@16.2.0-r5?arch=x86_64&distro=wolfi-20230201",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "wolfi"
+        },
+        {
+          "name": "aquasecurity:trivy:SrcName",
+          "value": "gcc"
+        },
+        {
+          "name": "aquasecurity:trivy:SrcVersion",
+          "value": "16.2.0-r5"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:apk/wolfi/libjpeg-turbo@3.2.2-r0?arch=x86_64&distro=wolfi-20230201",
+      "type": "library",
+      "name": "libjpeg-turbo",
+      "version": "3.2.2-r0",
+      "purl": "pkg:apk/wolfi/libjpeg-turbo@3.2.2-r0?arch=x86_64&distro=wolfi-20230201",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "wolfi"
+        },
+        {
+          "name": "aquasecurity:trivy:SrcName",
+          "value": "libjpeg-turbo"
+        },
+        {
+          "name": "aquasecurity:trivy:SrcVersion",
+          "value": "3.2.2-r0"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:apk/wolfi/libpng16-16@1.6.59-r3?arch=x86_64&distro=wolfi-20230201",
+      "type": "library",
+      "name": "libpng16-16",
+      "version": "1.6.59-r3",
+      "purl": "pkg:apk/wolfi/libpng16-16@1.6.59-r3?arch=x86_64&distro=wolfi-20230201",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "wolfi"
+        },
+        {
+          "name": "aquasecurity:trivy:SrcName",
+          "value": "libpng"
+        },
+        {
+          "name": "aquasecurity:trivy:SrcVersion",
+          "value": "1.6.59-r3"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:apk/wolfi/libstdc++@16.2.0-r5?arch=x86_64&distro=wolfi-20230201",
+      "type": "library",
+      "name": "libstdc++",
+      "version": "16.2.0-r5",
+      "purl": "pkg:apk/wolfi/libstdc++@16.2.0-r5?arch=x86_64&distro=wolfi-20230201",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "wolfi"
+        },
+        {
+          "name": "aquasecurity:trivy:SrcName",
+          "value": "gcc"
+        },
+        {
+          "name": "aquasecurity:trivy:SrcVersion",
+          "value": "16.2.0-r5"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:apk/wolfi/libuuid@2.42.4-r4?arch=x86_64&distro=wolfi-20230201",
+      "type": "library",
+      "name": "libuuid",
+      "version": "2.42.4-r4",
+      "purl": "pkg:apk/wolfi/libuuid@2.42.4-r4?arch=x86_64&distro=wolfi-20230201",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "wolfi"
+        },
+        {
+          "name": "aquasecurity:trivy:SrcName",
+          "value": "util-linux"
+        },
+        {
+          "name": "aquasecurity:trivy:SrcVersion",
+          "value": "2.42.4-r4"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:apk/wolfi/libwebp@1.6.0-r8?arch=x86_64&distro=wolfi-20230201",
+      "type": "library",
+      "name": "libwebp",
+      "version": "1.6.0-r8",
+      "purl": "pkg:apk/wolfi/libwebp@1.6.0-r8?arch=x86_64&distro=wolfi-20230201",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "wolfi"
+        },
+        {
+          "name": "aquasecurity:trivy:SrcName",
+          "value": "libwebp"
+        },
+        {
+          "name": "aquasecurity:trivy:SrcVersion",
+          "value": "1.6.0-r8"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:apk/wolfi/libxcrypt@4.5.2-r8?arch=x86_64&distro=wolfi-20230201",
+      "type": "library",
+      "name": "libxcrypt",
+      "version": "4.5.2-r8",
+      "purl": "pkg:apk/wolfi/libxcrypt@4.5.2-r8?arch=x86_64&distro=wolfi-20230201",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "wolfi"
+        },
+        {
+          "name": "aquasecurity:trivy:SrcName",
+          "value": "libxcrypt"
+        },
+        {
+          "name": "aquasecurity:trivy:SrcVersion",
+          "value": "4.5.2-r8"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:apk/wolfi/libzstd1@1.6.0-r0?arch=x86_64&distro=wolfi-20230201",
+      "type": "library",
+      "name": "libzstd1",
+      "version": "1.6.0-r0",
+      "purl": "pkg:apk/wolfi/libzstd1@1.6.0-r0?arch=x86_64&distro=wolfi-20230201",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "wolfi"
+        },
+        {
+          "name": "aquasecurity:trivy:SrcName",
+          "value": "zstd"
+        },
+        {
+          "name": "aquasecurity:trivy:SrcVersion",
+          "value": "1.6.0-r0"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:apk/wolfi/mpdecimal@4.0.1-r7?arch=x86_64&distro=wolfi-20230201",
+      "type": "library",
+      "name": "mpdecimal",
+      "version": "4.0.1-r7",
+      "purl": "pkg:apk/wolfi/mpdecimal@4.0.1-r7?arch=x86_64&distro=wolfi-20230201",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "wolfi"
+        },
+        {
+          "name": "aquasecurity:trivy:SrcName",
+          "value": "mpdecimal"
+        },
+        {
+          "name": "aquasecurity:trivy:SrcVersion",
+          "value": "4.0.1-r7"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:apk/wolfi/ncurses@6.6.20261212-r0?arch=x86_64&distro=wolfi-20230201",
+      "type": "library",
+      "name": "ncurses",
+      "version": "6.6.20261212-r0",
+      "purl": "pkg:apk/wolfi/ncurses@6.6.20261212-r0?arch=x86_64&distro=wolfi-20230201",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "wolfi"
+        },
+        {
+          "name": "aquasecurity:trivy:SrcName",
+          "value": "ncurses"
+        },
+        {
+          "name": "aquasecurity:trivy:SrcVersion",
+          "value": "6.6.20261212-r0"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:apk/wolfi/ncurses-terminfo-base@6.6.20261212-r0?arch=x86_64&distro=wolfi-20230201",
+      "type": "library",
+      "name": "ncurses-terminfo-base",
+      "version": "6.6.20261212-r0",
+      "purl": "pkg:apk/wolfi/ncurses-terminfo-base@6.6.20261212-r0?arch=x86_64&distro=wolfi-20230201",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "wolfi"
+        },
+        {
+          "name": "aquasecurity:trivy:SrcName",
+          "value": "ncurses"
+        },
+        {
+          "name": "aquasecurity:trivy:SrcVersion",
+          "value": "6.6.20261212-r0"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:apk/wolfi/openjpeg@2.5.4-r5?arch=x86_64&distro=wolfi-20230201",
+      "type": "library",
+      "name": "openjpeg",
+      "version": "2.5.4-r5",
+      "purl": "pkg:apk/wolfi/openjpeg@2.5.4-r5?arch=x86_64&distro=wolfi-20230201",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "wolfi"
+        },
+        {
+          "name": "aquasecurity:trivy:SrcName",
+          "value": "openjpeg"
+        },
+        {
+          "name": "aquasecurity:trivy:SrcVersion",
+          "value": "2.5.4-r5"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:apk/wolfi/openssl-4.0-libcrypto@4.0.4-r6?arch=x86_64&distro=wolfi-20230201",
+      "type": "library",
+      "name": "openssl-4.0-libcrypto",
+      "version": "4.0.4-r6",
+      "purl": "pkg:apk/wolfi/openssl-4.0-libcrypto@4.0.4-r6?arch=x86_64&distro=wolfi-20230201",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "wolfi"
+        },
+        {
+          "name": "aquasecurity:trivy:SrcName",
+          "value": "openssl-4.0"
+        },
+        {
+          "name": "aquasecurity:trivy:SrcVersion",
+          "value": "4.0.4-r6"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:apk/wolfi/openssl-4.0-libssl@4.0.4-r6?arch=x86_64&distro=wolfi-20230201",
+      "type": "library",
+      "name": "openssl-4.0-libssl",
+      "version": "4.0.4-r6",
+      "purl": "pkg:apk/wolfi/openssl-4.0-libssl@4.0.4-r6?arch=x86_64&distro=wolfi-20230201",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "wolfi"
+        },
+        {
+          "name": "aquasecurity:trivy:SrcName",
+          "value": "openssl-4.0"
+        },
+        {
+          "name": "aquasecurity:trivy:SrcVersion",
+          "value": "4.0.4-r6"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:apk/wolfi/openssl-provider-legacy-allowed@4.1.1-r1?arch=x86_64&distro=wolfi-20230201",
+      "type": "library",
+      "name": "openssl-provider-legacy-allowed",
+      "version": "4.1.1-r1",
+      "purl": "pkg:apk/wolfi/openssl-provider-legacy-allowed@4.1.1-r1?arch=x86_64&distro=wolfi-20230201",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "wolfi"
+        },
+        {
+          "name": "aquasecurity:trivy:SrcName",
+          "value": "openssl-provider-legacy-allowed"
+        },
+        {
+          "name": "aquasecurity:trivy:SrcVersion",
+          "value": "4.1.1-r1"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:apk/wolfi/posix-libc-utils-2.44@2.44-r38?arch=x86_64&distro=wolfi-20230201",
+      "type": "library",
+      "name": "posix-libc-utils-2.44",
+      "version": "2.44-r38",
+      "purl": "pkg:apk/wolfi/posix-libc-utils-2.44@2.44-r38?arch=x86_64&distro=wolfi-20230201",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "wolfi"
+        },
+        {
+          "name": "aquasecurity:trivy:SrcName",
+          "value": "glibc-2.44"
+        },
+        {
+          "name": "aquasecurity:trivy:SrcVersion",
+          "value": "2.44-r38"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:apk/wolfi/posix-libc-utils-bin@2.43-r13?arch=x86_64&distro=wolfi-20230201",
+      "type": "library",
+      "name": "posix-libc-utils-bin",
+      "version": "2.43-r13",
+      "purl": "pkg:apk/wolfi/posix-libc-utils-bin@2.43-r13?arch=x86_64&distro=wolfi-20230201",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "wolfi"
+        },
+        {
+          "name": "aquasecurity:trivy:SrcName",
+          "value": "glibc"
+        },
+        {
+          "name": "aquasecurity:trivy:SrcVersion",
+          "value": "2.43-r13"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:apk/wolfi/py3-pip-wheel@26.3.1-r0?arch=x86_64&distro=wolfi-20230201",
+      "type": "library",
+      "name": "py3-pip-wheel",
+      "version": "26.3.1-r0",
+      "purl": "pkg:apk/wolfi/py3-pip-wheel@26.3.1-r0?arch=x86_64&distro=wolfi-20230201",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "wolfi"
+        },
+        {
+          "name": "aquasecurity:trivy:SrcName",
+          "value": "py3-pip"
+        },
+        {
+          "name": "aquasecurity:trivy:SrcVersion",
+          "value": "26.3.1-r0"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:apk/wolfi/python-3.13@3.13.18_git20261215-r0?arch=x86_64&distro=wolfi-20230201",
+      "type": "library",
+      "name": "python-3.13",
+      "version": "3.13.18_git20261215-r0",
+      "purl": "pkg:apk/wolfi/python-3.13@3.13.18_git20261215-r0?arch=x86_64&distro=wolfi-20230201",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "wolfi"
+        },
+        {
+          "name": "aquasecurity:trivy:SrcName",
+          "value": "python-3.13"
+        },
+        {
+          "name": "aquasecurity:trivy:SrcVersion",
+          "value": "3.13.18_git20261215-r0"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:apk/wolfi/python-3.13-base@3.13.18_git20261215-r0?arch=x86_64&distro=wolfi-20230201",
+      "type": "library",
+      "name": "python-3.13-base",
+      "version": "3.13.18_git20261215-r0",
+      "purl": "pkg:apk/wolfi/python-3.13-base@3.13.18_git20261215-r0?arch=x86_64&distro=wolfi-20230201",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "wolfi"
+        },
+        {
+          "name": "aquasecurity:trivy:SrcName",
+          "value": "python-3.13"
+        },
+        {
+          "name": "aquasecurity:trivy:SrcVersion",
+          "value": "3.13.18_git20261215-r0"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:apk/wolfi/readline@8.3-r4?arch=x86_64&distro=wolfi-20230201",
+      "type": "library",
+      "name": "readline",
+      "version": "8.3-r4",
+      "purl": "pkg:apk/wolfi/readline@8.3-r4?arch=x86_64&distro=wolfi-20230201",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "wolfi"
+        },
+        {
+          "name": "aquasecurity:trivy:SrcName",
+          "value": "readline"
+        },
+        {
+          "name": "aquasecurity:trivy:SrcVersion",
+          "value": "8.3-r4"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:apk/wolfi/sqlite-libs@3.55.0-r0?arch=x86_64&distro=wolfi-20230201",
+      "type": "library",
+      "name": "sqlite-libs",
+      "version": "3.55.0-r0",
+      "purl": "pkg:apk/wolfi/sqlite-libs@3.55.0-r0?arch=x86_64&distro=wolfi-20230201",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "wolfi"
+        },
+        {
+          "name": "aquasecurity:trivy:SrcName",
+          "value": "sqlite"
+        },
+        {
+          "name": "aquasecurity:trivy:SrcVersion",
+          "value": "3.55.0-r0"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:apk/wolfi/tiff@4.7.2-r6?arch=x86_64&distro=wolfi-20230201",
+      "type": "library",
+      "name": "tiff",
+      "version": "4.7.2-r6",
+      "purl": "pkg:apk/wolfi/tiff@4.7.2-r6?arch=x86_64&distro=wolfi-20230201",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "wolfi"
+        },
+        {
+          "name": "aquasecurity:trivy:SrcName",
+          "value": "tiff"
+        },
+        {
+          "name": "aquasecurity:trivy:SrcVersion",
+          "value": "4.7.2-r6"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:apk/wolfi/wolfi-base@1-r8?arch=x86_64&distro=wolfi-20230201",
+      "type": "library",
+      "name": "wolfi-base",
+      "version": "1-r8",
+      "purl": "pkg:apk/wolfi/wolfi-base@1-r8?arch=x86_64&distro=wolfi-20230201",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "wolfi"
+        },
+        {
+          "name": "aquasecurity:trivy:SrcName",
+          "value": "wolfi-base"
+        },
+        {
+          "name": "aquasecurity:trivy:SrcVersion",
+          "value": "1-r8"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:apk/wolfi/wolfi-baselayout@20230201-r31?arch=x86_64&distro=wolfi-20230201",
+      "type": "library",
+      "name": "wolfi-baselayout",
+      "version": "20230201-r31",
+      "purl": "pkg:apk/wolfi/wolfi-baselayout@20230201-r31?arch=x86_64&distro=wolfi-20230201",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "wolfi"
+        },
+        {
+          "name": "aquasecurity:trivy:SrcName",
+          "value": "wolfi-baselayout"
+        },
+        {
+          "name": "aquasecurity:trivy:SrcVersion",
+          "value": "20230201-r31"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:apk/wolfi/wolfi-keys@1-r15?arch=x86_64&distro=wolfi-20230201",
+      "type": "library",
+      "name": "wolfi-keys",
+      "version": "1-r15",
+      "purl": "pkg:apk/wolfi/wolfi-keys@1-r15?arch=x86_64&distro=wolfi-20230201",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "wolfi"
+        },
+        {
+          "name": "aquasecurity:trivy:SrcName",
+          "value": "wolfi-keys"
+        },
+        {
+          "name": "aquasecurity:trivy:SrcVersion",
+          "value": "1-r15"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:apk/wolfi/wolfi-openssl-cbom@1-r0?arch=x86_64&distro=wolfi-20230201",
+      "type": "library",
+      "name": "wolfi-openssl-cbom",
+      "version": "1-r0",
+      "purl": "pkg:apk/wolfi/wolfi-openssl-cbom@1-r0?arch=x86_64&distro=wolfi-20230201",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "wolfi"
+        },
+        {
+          "name": "aquasecurity:trivy:SrcName",
+          "value": "wolfi-openssl-cbom"
+        },
+        {
+          "name": "aquasecurity:trivy:SrcVersion",
+          "value": "1-r0"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:apk/wolfi/xz@5.8.5-r0?arch=x86_64&distro=wolfi-20230201",
+      "type": "library",
+      "name": "xz",
+      "version": "5.8.5-r0",
+      "purl": "pkg:apk/wolfi/xz@5.8.5-r0?arch=x86_64&distro=wolfi-20230201",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "wolfi"
+        },
+        {
+          "name": "aquasecurity:trivy:SrcName",
+          "value": "xz"
+        },
+        {
+          "name": "aquasecurity:trivy:SrcVersion",
+          "value": "5.8.5-r0"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:apk/wolfi/zlib@1.4-r1?arch=x86_64&distro=wolfi-20230201",
+      "type": "library",
+      "name": "zlib",
+      "version": "1.4-r1",
+      "purl": "pkg:apk/wolfi/zlib@1.4-r1?arch=x86_64&distro=wolfi-20230201",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "wolfi"
+        },
+        {
+          "name": "aquasecurity:trivy:SrcName",
+          "value": "zlib"
+        },
+        {
+          "name": "aquasecurity:trivy:SrcVersion",
+          "value": "1.4-r1"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:pypi/annotated-doc@0.0.7",
+      "type": "library",
+      "name": "annotated_doc",
+      "version": "0.0.7",
+      "purl": "pkg:pypi/annotated-doc@0.0.7",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "python-pkg"
+        },
+        {
+          "name": "aquasecurity:trivy:FilePath",
+          "value": "opt/venv/lib/python3.13/site-packages/annotated_doc-0.0.7.dist-info/METADATA"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:pypi/annotated-types@0.8.0",
+      "type": "library",
+      "name": "annotated_types",
+      "version": "0.8.0",
+      "purl": "pkg:pypi/annotated-types@0.8.0",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "python-pkg"
+        },
+        {
+          "name": "aquasecurity:trivy:FilePath",
+          "value": "opt/venv/lib/python3.13/site-packages/annotated_types-0.8.0.dist-info/METADATA"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:pypi/anyio@4.16.0",
+      "type": "library",
+      "name": "anyio",
+      "version": "4.16.0",
+      "purl": "pkg:pypi/anyio@4.16.0",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "python-pkg"
+        },
+        {
+          "name": "aquasecurity:trivy:FilePath",
+          "value": "opt/venv/lib/python3.13/site-packages/anyio-4.16.0.dist-info/METADATA"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:pypi/click@8.5.1",
+      "type": "library",
+      "name": "click",
+      "version": "8.5.1",
+      "purl": "pkg:pypi/click@8.5.1",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "python-pkg"
+        },
+        {
+          "name": "aquasecurity:trivy:FilePath",
+          "value": "opt/venv/lib/python3.13/site-packages/click-8.5.1.dist-info/METADATA"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:pypi/fastapi@0.163.2",
+      "type": "library",
+      "name": "fastapi",
+      "version": "0.163.2",
+      "purl": "pkg:pypi/fastapi@0.163.2",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "python-pkg"
+        },
+        {
+          "name": "aquasecurity:trivy:FilePath",
+          "value": "opt/venv/lib/python3.13/site-packages/fastapi-0.163.2.dist-info/METADATA"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:pypi/h11@0.16.0",
+      "type": "library",
+      "name": "h11",
+      "version": "0.16.0",
+      "purl": "pkg:pypi/h11@0.16.0",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "python-pkg"
+        },
+        {
+          "name": "aquasecurity:trivy:FilePath",
+          "value": "opt/venv/lib/python3.13/site-packages/h11-0.16.0.dist-info/METADATA"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:pypi/idna@3.20",
+      "type": "library",
+      "name": "idna",
+      "version": "3.20",
+      "purl": "pkg:pypi/idna@3.20",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "python-pkg"
+        },
+        {
+          "name": "aquasecurity:trivy:FilePath",
+          "value": "opt/venv/lib/python3.13/site-packages/idna-3.20.dist-info/METADATA"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:pypi/opentelemetry-api@1.45.2",
+      "type": "library",
+      "name": "opentelemetry_api",
+      "version": "1.45.2",
+      "purl": "pkg:pypi/opentelemetry-api@1.45.2",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "python-pkg"
+        },
+        {
+          "name": "aquasecurity:trivy:FilePath",
+          "value": "opt/venv/lib/python3.13/site-packages/opentelemetry_api-1.45.2.dist-info/METADATA"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:pypi/pillow@13.0.0",
+      "type": "library",
+      "name": "pillow",
+      "version": "13.0.0",
+      "purl": "pkg:pypi/pillow@13.0.0",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "python-pkg"
+        },
+        {
+          "name": "aquasecurity:trivy:FilePath",
+          "value": "opt/venv/lib/python3.13/site-packages/pillow-13.0.0.dist-info/METADATA"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:pypi/pydantic@2.14.4",
+      "type": "library",
+      "name": "pydantic",
+      "version": "2.14.4",
+      "purl": "pkg:pypi/pydantic@2.14.4",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "python-pkg"
+        },
+        {
+          "name": "aquasecurity:trivy:FilePath",
+          "value": "opt/venv/lib/python3.13/site-packages/pydantic-2.14.4.dist-info/METADATA"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:pypi/pydantic-core@2.50.5",
+      "type": "library",
+      "name": "pydantic_core",
+      "version": "2.50.5",
+      "purl": "pkg:pypi/pydantic-core@2.50.5",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "python-pkg"
+        },
+        {
+          "name": "aquasecurity:trivy:FilePath",
+          "value": "opt/venv/lib/python3.13/site-packages/pydantic_core-2.50.5.dist-info/METADATA"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:pypi/pypdfium2@5.15.2",
+      "type": "library",
+      "name": "pypdfium2",
+      "version": "5.15.2",
+      "purl": "pkg:pypi/pypdfium2@5.15.2",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "python-pkg"
+        },
+        {
+          "name": "aquasecurity:trivy:FilePath",
+          "value": "opt/venv/lib/python3.13/site-packages/pypdfium2-5.15.2.dist-info/METADATA"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:pypi/starlette@1.10.0",
+      "type": "library",
+      "name": "starlette",
+      "version": "1.10.0",
+      "purl": "pkg:pypi/starlette@1.10.0",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "python-pkg"
+        },
+        {
+          "name": "aquasecurity:trivy:FilePath",
+          "value": "opt/venv/lib/python3.13/site-packages/starlette-1.10.0.dist-info/METADATA"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:pypi/typing-extensions@4.16.0",
+      "type": "library",
+      "name": "typing_extensions",
+      "version": "4.16.0",
+      "purl": "pkg:pypi/typing-extensions@4.16.0",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "python-pkg"
+        },
+        {
+          "name": "aquasecurity:trivy:FilePath",
+          "value": "opt/venv/lib/python3.13/site-packages/typing_extensions-4.16.0.dist-info/METADATA"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:pypi/typing-inspection@0.4.5",
+      "type": "library",
+      "name": "typing_inspection",
+      "version": "0.4.5",
+      "purl": "pkg:pypi/typing-inspection@0.4.5",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "python-pkg"
+        },
+        {
+          "name": "aquasecurity:trivy:FilePath",
+          "value": "opt/venv/lib/python3.13/site-packages/typing_inspection-0.4.5.dist-info/METADATA"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:pypi/uvicorn@0.48.0",
+      "type": "library",
+      "name": "uvicorn",
+      "version": "0.48.0",
+      "purl": "pkg:pypi/uvicorn@0.48.0",
+      "properties": [
+        {
+          "name": "aquasecurity:trivy:PkgType",
+          "value": "python-pkg"
+        },
+        {
+          "name": "aquasecurity:trivy:FilePath",
+          "value": "opt/venv/lib/python3.13/site-packages/uvicorn-0.48.0.dist-info/METADATA"
+        }
+      ]
+    }
+  ]
+}

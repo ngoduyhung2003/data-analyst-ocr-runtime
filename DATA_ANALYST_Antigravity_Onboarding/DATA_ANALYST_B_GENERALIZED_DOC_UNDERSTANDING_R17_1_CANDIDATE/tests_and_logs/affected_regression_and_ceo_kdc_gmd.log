@@ -1,0 +1,117 @@
+=== DA03_PATCH (rc=0) ===
+test_01_observed_modern_assets (test_da03_patch.PatchTests.test_01_observed_modern_assets) ... ok
+test_02_legacy_profile (test_da03_patch.PatchTests.test_02_legacy_profile) ... ok
+test_03_missing_profile (test_da03_patch.PatchTests.test_03_missing_profile) ... ok
+test_04_wrong_form_code (test_da03_patch.PatchTests.test_04_wrong_form_code) ... ok
+test_05_conflicting_form (test_da03_patch.PatchTests.test_05_conflicting_form) ... ok
+test_06_wrong_label (test_da03_patch.PatchTests.test_06_wrong_label) ... ok
+test_07_missing_point (test_da03_patch.PatchTests.test_07_missing_point) ... ok
+test_08_impossible_date (test_da03_patch.PatchTests.test_08_impossible_date) ... ok
+test_09_conflicting_point (test_da03_patch.PatchTests.test_09_conflicting_point) ... ok
+test_10_explicit_column_date (test_da03_patch.PatchTests.test_10_explicit_column_date) ... ok
+test_11_conflicting_column_date (test_da03_patch.PatchTests.test_11_conflicting_column_date) ... ok
+test_12_positive_cf (test_da03_patch.PatchTests.test_12_positive_cf) ... ok
+test_13_qualified_cf (test_da03_patch.PatchTests.test_13_qualified_cf) ... ok
+test_14_wrapped_cf_qualifier (test_da03_patch.PatchTests.test_14_wrapped_cf_qualifier) ... ok
+test_15_quarter_title_only (test_da03_patch.PatchTests.test_15_quarter_title_only) ... ok
+test_16_bad_range (test_da03_patch.PatchTests.test_16_bad_range) ... ok
+test_17_continuation_retains_point (test_da03_patch.PatchTests.test_17_continuation_retains_point) ... ok
+test_18_continuation_conflicting_point (test_da03_patch.PatchTests.test_18_continuation_conflicting_point) ... ok
+test_19_no_cross_statement_period_inheritance (test_da03_patch.PatchTests.test_19_no_cross_statement_period_inheritance) ... ok
+test_20_low_conf_period (test_da03_patch.PatchTests.test_20_low_conf_period) ... ok
+test_21_low_conf_profile (test_da03_patch.PatchTests.test_21_low_conf_profile) ... ok
+test_22_ytd_explicit_range (test_da03_patch.PatchTests.test_22_ytd_explicit_range) ... ok
+test_23_quarter_range_mismatch (test_da03_patch.PatchTests.test_23_quarter_range_mismatch) ... ok
+test_24_quarter_explicit_range (test_da03_patch.PatchTests.test_24_quarter_explicit_range) ... ok
+test_25_all_six_positive (test_da03_patch.PatchTests.test_25_all_six_positive) ... ok
+test_26_cumulative_parent_not_balance_leaf (test_da03_patch.PatchTests.test_26_cumulative_parent_not_balance_leaf) ... ok
+test_27_conflicting_statement_family (test_da03_patch.PatchTests.test_27_conflicting_statement_family) ... ok
+test_28_ambiguous_cumulative_parent (test_da03_patch.PatchTests.test_28_ambiguous_cumulative_parent) ... ok
+test_29_low_conf_column_header (test_da03_patch.PatchTests.test_29_low_conf_column_header) ... ok
+test_30_unknown_observed_profile (test_da03_patch.PatchTests.test_30_unknown_observed_profile) ... ok
+
+----------------------------------------------------------------------
+Ran 30 tests in 0.313s
+
+OK
+
+
+=== R07_RECOVERY (rc=0) ===
+test_01_multisignal_merged_header_with_body_corroboration_passes (test_r07_recovery.R07RecoveryTests.test_01_multisignal_merged_header_with_body_corroboration_passes) ... ok
+test_02_single_signal_merged_header_without_body_rejected_fail_closed (test_r07_recovery.R07RecoveryTests.test_02_single_signal_merged_header_without_body_rejected_fail_closed) ... ok
+test_03_multisignal_ocr_code_anchor_misi_corroborated_passes (test_r07_recovery.R07RecoveryTests.test_03_multisignal_ocr_code_anchor_misi_corroborated_passes) ... ok
+test_04_single_signal_misi_without_aligned_codes_rejected (test_r07_recovery.R07RecoveryTests.test_04_single_signal_misi_without_aligned_codes_rejected) ... ok
+test_05_stacked_ma_dollar0_without_body_rejected_and_with_body_passes (test_r07_recovery.R07RecoveryTests.test_05_stacked_ma_dollar0_without_body_rejected_and_with_body_passes) ... ok
+test_06_lay_ke_alone_without_tu_dau_nam_cannot_confirm_ytd (test_r07_recovery.R07RecoveryTests.test_06_lay_ke_alone_without_tu_dau_nam_cannot_confirm_ytd) ... ok
+test_07_low_conf_ytd_parent_livy_fails_da03_f02_period_header_check (test_r07_recovery.R07RecoveryTests.test_07_low_conf_ytd_parent_livy_fails_da03_f02_period_header_check) ... ok
+test_08_cover_page_scope_inherited_when_unambiguous_and_high_conf (test_r07_recovery.R07RecoveryTests.test_08_cover_page_scope_inherited_when_unambiguous_and_high_conf) ... ok
+test_09_cover_page_scope_low_conf_rejected (test_r07_recovery.R07RecoveryTests.test_09_cover_page_scope_low_conf_rejected) ... ok
+test_10_cover_scope_conflict_with_statement_fails_closed (test_r07_recovery.R07RecoveryTests.test_10_cover_scope_conflict_with_statement_fails_closed) ... ok
+test_11_contiguous_repeated_header_same_statement_inherits_point_date (test_r07_recovery.R07RecoveryTests.test_11_contiguous_repeated_header_same_statement_inherits_point_date) ... ok
+test_12_repeated_header_conflicting_year_fails_closed (test_r07_recovery.R07RecoveryTests.test_12_repeated_header_conflicting_year_fails_closed) ... ok
+test_13_low_conf_core_header_token_still_blocked_da03_f02 (test_r07_recovery.R07RecoveryTests.test_13_low_conf_core_header_token_still_blocked_da03_f02) ... ok
+test_14_independent_cell_allows_clean_close_when_open_low_conf (test_r07_recovery.R07RecoveryTests.test_14_independent_cell_allows_clean_close_when_open_low_conf) ... ok
+test_15_low_conf_target_cell_never_passes_and_emits_diagnostic (test_r07_recovery.R07RecoveryTests.test_15_low_conf_target_cell_never_passes_and_emits_diagnostic) ... ok
+test_16_low_conf_row_code_anchor_still_blocks_even_if_target_cell_clean (test_r07_recovery.R07RecoveryTests.test_16_low_conf_row_code_anchor_still_blocks_even_if_target_cell_clean) ... ok
+test_17_notes_page_never_pollutes_statement_scope_unit_or_tables (test_r07_recovery.R07RecoveryTests.test_17_notes_page_never_pollutes_statement_scope_unit_or_tables) ... ok
+test_18_mild_scan_skew_recovers_wide_row_without_mutating_bboxes (test_r07_recovery.R07RecoveryTests.test_18_mild_scan_skew_recovers_wide_row_without_mutating_bboxes) ... ok
+test_19_code_only_never_matches_indicator_without_label (test_r07_recovery.R07RecoveryTests.test_19_code_only_never_matches_indicator_without_label) ... ok
+test_20_raw_tokens_never_mutated_by_bind_document (test_r07_recovery.R07RecoveryTests.test_20_raw_tokens_never_mutated_by_bind_document) ... ok
+test_21_sandbox_adapter_schema_compatibility (test_r07_recovery.R07RecoveryTests.test_21_sandbox_adapter_schema_compatibility) ... ok
+test_22_never_emits_verified_on_all_six_positive (test_r07_recovery.R07RecoveryTests.test_22_never_emits_verified_on_all_six_positive) ... ok
+
+----------------------------------------------------------------------
+Ran 22 tests in 0.363s
+
+OK
+
+
+=== R16_GENERALIZED (rc=0) ===
+test_01_date (test_r16_generalized.R15CompatibilityTests.test_01_date) ... ok
+test_02_duration (test_r16_generalized.R15CompatibilityTests.test_02_duration) ... ok
+test_03_quarter (test_r16_generalized.R15CompatibilityTests.test_03_quarter) ... ok
+test_04_missing_period (test_r16_generalized.R15CompatibilityTests.test_04_missing_period) ... ok
+test_05_no_partial_month (test_r16_generalized.R15CompatibilityTests.test_05_no_partial_month) ... ok
+test_06_qualifier (test_r16_generalized.R15CompatibilityTests.test_06_qualifier) ... ok
+test_07_formula (test_r16_generalized.R15CompatibilityTests.test_07_formula) ... ok
+test_08_punctuation (test_r16_generalized.R15CompatibilityTests.test_08_punctuation) ... ok
+test_09_merge (test_r16_generalized.R15CompatibilityTests.test_09_merge) ... ok
+test_10_conflict (test_r16_generalized.R15CompatibilityTests.test_10_conflict) ... ok
+test_11_existing (test_r16_generalized.R15CompatibilityTests.test_11_existing) ... ok
+test_12_reject_corruption (test_r16_generalized.R15CompatibilityTests.test_12_reject_corruption) ... ok
+test_13_scope_conflict (test_r16_generalized.R15CompatibilityTests.test_13_scope_conflict) ... ok
+test_14_existing_page_gate (test_r16_generalized.R15CompatibilityTests.test_14_existing_page_gate) ... ok
+test_15_hash_mismatch (test_r16_generalized.R15CompatibilityTests.test_15_hash_mismatch) ... ok
+test_16_tsv_quote_none_does_not_swallow_rows (test_r16_generalized.R16GeneralizedExtractionTests.test_16_tsv_quote_none_does_not_swallow_rows) ... ok
+test_17_borderless_right_aligned_narrow_header_wide_numbers (test_r16_generalized.R16GeneralizedExtractionTests.test_17_borderless_right_aligned_narrow_header_wide_numbers)
+Narrow right-aligned 'Số cuối kỳ' above wide 14-digit right-aligned values must NOT clip. ... ok
+test_18_asymmetric_split_protects_wider_continuation_numbers (test_r16_generalized.R16GeneralizedExtractionTests.test_18_asymmetric_split_protects_wider_continuation_numbers)
+Page 1 has narrow OPEN numbers; Page 2 continuation has wide OPEN numbers — must NOT collide! ... ok
+test_19_outer_border_glyph_excluded_but_qualifier_preserved (test_r16_generalized.R16GeneralizedExtractionTests.test_19_outer_border_glyph_excluded_but_qualifier_preserved)
+Isolated stray '—' (c=30%) at code-column edge is excluded; real text qualifier stays blocked! ... ok
+test_20_corrupted_low_conf_label_never_promoted (test_r16_generalized.R16GeneralizedExtractionTests.test_20_corrupted_low_conf_label_never_promoted)
+OCR-corrupted 'PHẢÁI' (c=44.5%) must stay NEEDS_REVIEW with candidate_label_diagnostics. ... ok
+test_21_consolidated_hn_asset_profile_da03_f01_strict (test_r16_generalized.R16GeneralizedExtractionTests.test_21_consolidated_hn_asset_profile_da03_f01_strict)
+B01a-DN/HN works ONLY when paired with explicit circular; omitted circular stays blocked! ... ok
+test_22_unseen_layout_1_borderless_annual_tt200_million_vnd (test_r16_generalized.R16GeneralizedExtractionTests.test_22_unseen_layout_1_borderless_annual_tt200_million_vnd)
+Unseen Layout 1: Borderless Annual Consolidated TT200 (code 270, Triệu đồng, 6/6 PENDING). ... ok
+test_23_unseen_layout_2_bordered_pure_tsv_semiannual_no_pixel_render (test_r16_generalized.R16GeneralizedExtractionTests.test_23_unseen_layout_2_bordered_pure_tsv_semiannual_no_pixel_render)
+Unseen Layout 2: Bordered pure-TSV semi-annual table with '|' bars and multi-line explicit date/duration headers. ... ok
+test_24_unseen_layout_3_rotated_90_borderless (test_r16_generalized.R16GeneralizedExtractionTests.test_24_unseen_layout_3_rotated_90_borderless)
+Unseen Layout 3: 90-degree rotated borderless right-aligned table restores upright and binds cleanly. ... ok
+test_25_negative_overlapping_numeric_clusters_fail_closed (test_r16_generalized.R16GeneralizedExtractionTests.test_25_negative_overlapping_numeric_clusters_fail_closed)
+Overlapping right-aligned numeric clusters MUST fail closed (GEOMETRY_UNSUPPORTED / default fallback). ... ok
+test_26_negative_mixed_separator_never_repaired (test_r16_generalized.R16GeneralizedExtractionTests.test_26_negative_mixed_separator_never_repaired)
+Mixed comma+dot OCR amount (e.g., 1,627.238.759.397) MUST be rejected by strict parse(). ... ok
+test_27_r08_period_link_positive_and_negative_controls (test_r16_generalized.R16GeneralizedExtractionTests.test_27_r08_period_link_positive_and_negative_controls)
+Verify R08 cross-statement YTD period link works in R16 and fails closed without attestation. ... ok
+
+----------------------------------------------------------------------
+Ran 27 tests in 0.140s
+
+OK
+
+
+=== CEO_KDC_GMD_REPLAY (rc=0) ===
+REGRESSION CEO/KDC/GMD (STORED_TSV_REPLAY, 0 new OCR): CEO=5/6, KDC=5/6, GMD=1/6 => TOTAL=11/18 PENDING, 0 VERIFIED
+

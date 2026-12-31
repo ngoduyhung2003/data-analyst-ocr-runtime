@@ -1,0 +1,18 @@
+{
+  "actual_entrypoint": "final_runtime_entrypoints.run_operational_controller",
+  "gate_failure_dispatches": 0,
+  "provenance_durable_before_first_wire_call": {
+    "admission": {
+      "permit_id": "PRM-ENTPT000000001",
+      "state": "HANDOFF_RESERVED"
+    },
+    "handoff": {
+      "permit_id": "PRM-ENTPT000000001",
+      "state": "EXECUTING"
+    },
+    "proposal": {
+      "state": "ADMITTED"
+    }
+  },
+  "valid_gate_reached_mocked_dispatch": true
+}

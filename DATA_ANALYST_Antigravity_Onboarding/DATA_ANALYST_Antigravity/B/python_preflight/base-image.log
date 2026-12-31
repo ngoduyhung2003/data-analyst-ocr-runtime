@@ -1,0 +1,7 @@
+sha256:f0fa218d5b06f9b9235024fa061cde2cb141f726de52134471053d2d9b5324a3
+['sha256:1284ed9f6807edb3fb05db99bce501971395b964ea445bc6d19d4eb5712ffeb6']
+Source: Docker Hub tag API, library/python:3.13-slim-bookworm.
+First digest is index. Second is linux/amd64 manifest.
+Candidate Dockerfile uses mutable tag and apt-get without version pinning.
+Debian Security Tracker: bookworm tesseract 5.3.0-2, known open CVEs.
+The local regression ran on Debian 13 with Tesseract 5.5.0. No candidate image was built. Full target OS package inventory and CVE scan remain open.

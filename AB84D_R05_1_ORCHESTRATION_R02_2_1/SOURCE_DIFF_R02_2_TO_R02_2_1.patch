@@ -1,0 +1,435 @@
+--- a/R02_2/sidecar_session_binding.py
++++ b/R02_2_1/sidecar_session_binding.py
+@@ -1,12 +1,12 @@
+-"""Minimal R02.2 Orchestration Support (`sidecar_session_binding.py`).
+-
+-Provides:
+-1. Trusted-root historical-session quiescence verification (preserves terminal historical
+-   sessions such as `live_r05_1_pilot_01` immutable while rejecting active/duplicate sessions).
+-2. Atomic backup, operational watcher binding, and verified SHA-256 restoration of
+-   `C:\\Users\\Asus-FPT\\.gemini\\config\\sidecars\\ab84d-ready-probe-once\\sidecar.json`.
+-3. Clean `watcher.stop` signaling so Watcher exits its poll loop and releases `watch.lock`
+-   without killing unrelated OS processes.
++"""Minimal R02.2.1 Orchestration & Strict Cleanup Verification (`sidecar_session_binding.py`).
++
++Extends R02.2 with fail-closed `verify_cleanup_and_restore()` (`verify-cleanup`):
++- Signals `watcher.stop`.
++- Polls up to `timeout_seconds` until:
++  1. `authority.db` (`mode=ro`) confirms BOTH `leases.watcher` and `leases.controller` are inactive/None,
++  2. Physical locks (`AB7_slot_recycle.lock` and `watch.lock`) are BOTH `'FREE'`.
++- Restores `sidecar.json` atomically from backup and verifies byte-for-byte SHA-256 equality.
++- Fails closed (exit code 2) if ANY cleanup verification fails.
+ """
+ from __future__ import annotations
+ 
+@@ -17,6 +17,7 @@
+ import os
+ import sqlite3
+ import sys
++import time
+ from pathlib import Path
+ from typing import Any
+ 
+@@ -24,24 +25,34 @@
+ if str(DEFAULT_R05_1_DIR) not in sys.path:
+     sys.path.insert(0, str(DEFAULT_R05_1_DIR))
+ 
++from owner_permit_issuer import _probe_physical_lock_busy
+ from plan_protocol import Invalid, need
+ from provenance_anchor import ProvenanceAnchorError, verify_canonical_path
++from unified_live_candidate import canonical_role_lock_path
+ 
+ TERMINAL_HIST_STATUSES = frozenset({'COMPLETE', 'ABANDONED', 'HALT_RECONCILE_REQUIRED', 'HALTED'})
+ 
+ 
+ def _sha256_bytes(data: bytes) -> str:
+     return hashlib.sha256(data).hexdigest()
++
++
++def _read_authority_ro(authority_db: Path) -> dict[str, Any]:
++    conn = sqlite3.connect(f'file:{authority_db.as_posix()}?mode=ro', uri=True, timeout=5.0)
++    try:
++        conn.execute('PRAGMA query_only = ON;')
++        row = conn.execute('SELECT record FROM meta WHERE id = 1;').fetchone()
++    finally:
++        conn.close()
++    need(row is not None and bool(row[0]), 'AUTHORITY_RECORD_MISSING')
++    raw = row[0].decode('utf-8') if isinstance(row[0], (bytes, bytearray)) else str(row[0])
++    return json.loads(raw)
+ 
+ 
+ def verify_trusted_root_and_historical_sessions(
+     trusted_root: Path | str,
+     target_session_name: str,
+ ) -> dict[str, Any]:
+-    """Verify `trusted_root` is canonical and non-reparse, `target_session_name` does not exist,
+-    and every existing historical session directory inside `trusted_root` is terminal with
+-    inactive leases and no active reservation (preserving historical evidence immutable).
+-    """
+     need(
+         isinstance(target_session_name, str)
+         and bool(target_session_name.strip())
+@@ -60,14 +71,7 @@
+         need(not child.is_symlink(), f'HISTORICAL_ENTRY_SYMLINK_FORBIDDEN:{child.name}')
+         need(child.is_dir(), f'UNEXPECTED_FILE_IN_TRUSTED_ROOT:{child.name}')
+         auth_db = verify_canonical_path(child / 'authority.db', must_exist=True, is_dir=False)
+-        conn = sqlite3.connect(f'file:{auth_db.as_posix()}?mode=ro', uri=True, timeout=5.0)
+-        try:
+-            conn.execute('PRAGMA query_only = ON;')
+-            row = conn.execute('SELECT record FROM meta WHERE id = 1;').fetchone()
+-        finally:
+-            conn.close()
+-        need(row is not None and bool(row[0]), f'HISTORICAL_AUTHORITY_MISSING:{child.name}')
+-        rec = json.loads(row[0].decode('utf-8') if isinstance(row[0], (bytes, bytearray)) else str(row[0]))
++        rec = _read_authority_ro(auth_db)
+         status = rec.get('status')
+         need(status in TERMINAL_HIST_STATUSES, f'COMPETING_NON_TERMINAL_SESSION:{child.name}:{status}')
+         need(rec.get('active_reservation') is None, f'COMPETING_ACTIVE_RESERVATION:{child.name}')
+@@ -99,10 +103,6 @@
+     session_dir: Path | str,
+     allow_live_dispatch: bool = True,
+ ) -> dict[str, Any]:
+-    """Back up existing `sidecar.json` exclusively and atomically bind it to
+-    `launch_operational_watcher.py <session_dir> [--allow-live-dispatch]` while
+-    preserving `restart_policy: "never"`, `display_name`, `description`, and `agent_permissions`.
+-    """
+     sp = verify_canonical_path(sidecar_path, must_exist=True, is_dir=False)
+     bp = Path(backup_path)
+     need(bp.is_absolute() and '..' not in bp.parts and not bp.is_symlink(), 'BACKUP_PATH_INVALID')
+@@ -113,7 +113,6 @@
+     orig_obj = json.loads(orig_bytes.decode('utf-8'))
+     need(isinstance(orig_obj, dict) and orig_obj.get('restart_policy') == 'never', 'SIDECAR_BASELINE_INVALID')
+ 
+-    # Exclusive backup write
+     with bp.open('xb') as fh:
+         fh.write(orig_bytes)
+         fh.flush()
+@@ -180,8 +179,79 @@
+     return stop_path
+ 
+ 
++def verify_cleanup_and_restore(
++    *,
++    session_dir: Path | str,
++    sidecar_path: Path | str,
++    backup_path: Path | str,
++    expected_baseline_sha256: str,
++    timeout_seconds: float = 10.0,
++    poll_interval: float = 0.1,
++) -> dict[str, Any]:
++    """Fail-closed post-run cleanup & verification:
++    1. Signals `watcher.stop`.
++    2. Waits up to `timeout_seconds` for BOTH leases (`controller`, `watcher`) to be inactive in
++       `authority.db` (`mode=ro`) AND BOTH physical locks (`AB7_slot_recycle.lock`, `watch.lock`)
++       to be `'FREE'`.
++    3. Restores `sidecar.json` from backup and verifies exact byte-for-byte SHA-256 match.
++    """
++    sdir = verify_canonical_path(session_dir, must_exist=True, is_dir=True)
++    auth_db = verify_canonical_path(sdir / 'authority.db', must_exist=True, is_dir=False)
++    stop_path = signal_watcher_stop(sdir)
++
++    # Always attempt sidecar restoration even if lock/lease verification later fails
++    sidecar_restore_err: Exception | None = None
++    restored_info: dict[str, Any] | None = None
++    try:
++        restored_info = restore_sidecar_from_backup(
++            sidecar_path=sidecar_path,
++            backup_path=backup_path,
++            expected_baseline_sha256=expected_baseline_sha256,
++        )
++    except Exception as exc:
++        sidecar_restore_err = exc
++
++    rec = _read_authority_ro(auth_db)
++    ws = Path(rec['workspace_path'])
++    ctrl_lock = canonical_role_lock_path(ws, 'controller')
++    watch_lock = canonical_role_lock_path(ws, 'watcher')
++
++    deadline = time.monotonic() + float(timeout_seconds)
++    leases_ok = False
++    locks_ok = False
++    while True:
++        rec = _read_authority_ro(auth_db)
++        leases = rec.get('leases') or {}
++        c_act = isinstance(leases.get('controller'), dict) and leases['controller'].get('active') is True
++        w_act = isinstance(leases.get('watcher'), dict) and leases['watcher'].get('active') is True
++        leases_ok = (not c_act) and (not w_act)
++        locks_ok = (
++            _probe_physical_lock_busy(ctrl_lock) == 'FREE'
++            and _probe_physical_lock_busy(watch_lock) == 'FREE'
++        )
++        if leases_ok and locks_ok:
++            break
++        if time.monotonic() >= deadline:
++            break
++        time.sleep(poll_interval)
++
++    if sidecar_restore_err is not None:
++        raise sidecar_restore_err
++    need(leases_ok and locks_ok, f'CLEANUP_STOP_OR_LOCKS_NOT_FREE:leases_ok={leases_ok}:locks_ok={locks_ok}')
++
++    return {
++        'status': 'CLEANUP_VERIFIED',
++        'stop_path': str(stop_path),
++        'controller_lease_released': True,
++        'watcher_lease_released': True,
++        'both_locks_free': True,
++        'sidecar_restored_verified': True,
++        'restored_sha256': restored_info['restored_sha256'] if restored_info else None,
++    }
++
++
+ def main(argv: list[str] | None = None) -> int:
+-    p = argparse.ArgumentParser(description='R02.2 Trusted-Root & Sidecar Binding Helper.')
++    p = argparse.ArgumentParser(description='R02.2.1 Orchestration & Strict Cleanup Verification Helper.')
+     sub = p.add_subparsers(dest='cmd', required=True)
+ 
+     c1 = sub.add_parser('verify-root')
+@@ -202,6 +272,13 @@
+ 
+     c4 = sub.add_parser('signal-stop')
+     c4.add_argument('--session-dir', required=True)
++
++    c5 = sub.add_parser('verify-cleanup')
++    c5.add_argument('--session-dir', required=True)
++    c5.add_argument('--sidecar-path', required=True)
++    c5.add_argument('--backup-path', required=True)
++    c5.add_argument('--expected-baseline-sha256', required=True)
++    c5.add_argument('--timeout-seconds', type=float, default=10.0)
+ 
+     args = p.parse_args(argv)
+     try:
+@@ -222,9 +299,17 @@
+                 backup_path=args.backup_path,
+                 expected_baseline_sha256=args.expected_baseline_sha256,
+             )
+-        else:
++        elif args.cmd == 'signal-stop':
+             sp = signal_watcher_stop(args.session_dir)
+             res = {'status': 'WATCHER_STOP_SIGNALED', 'stop_path': str(sp)}
++        else:
++            res = verify_cleanup_and_restore(
++                session_dir=args.session_dir,
++                sidecar_path=args.sidecar_path,
++                backup_path=args.backup_path,
++                expected_baseline_sha256=args.expected_baseline_sha256,
++                timeout_seconds=args.timeout_seconds,
++            )
+     except (Invalid, ProvenanceAnchorError) as exc:
+         print(f'ORCH_HELPER_BLOCKED:{exc}', file=sys.stderr)
+         return 2
+--- a/R02_2/run_r05_1_pilot_foreground_r02_2.ps1
++++ b/R02_2_1/run_r05_1_pilot_foreground_r02_2_1.ps1
+@@ -1,11 +1,11 @@
+-<#
++﻿<#
+ .SYNOPSIS
+-  Continuous foreground orchestration script R02.2 for AB84D R05.1 Integrated Bounded LIVE Pilot.
+-  Fixes missing Watcher launch by binding Antigravity sidecar `ab84d-ready-probe-once`
+-  (`language_server.exe` host) to `launch_operational_watcher.py <SessionDir> --allow-live-dispatch`
+-  with guaranteed `watcher.stop` signaling, byte-verified `sidecar.json` restoration, and PAT cleanup
+-  in `finally`. Preserves terminal historical sessions (e.g. `live_r05_1_pilot_01`) immutable.
+-  DO NOT RETRY CONSUMED SESSIONS. Requires fresh Proposal Issue, TASK_ID, SessionName, and PermitId.
++  Continuous foreground orchestration script R02.2.1 for AB84D R05.1 Integrated Bounded LIVE Pilot 02.
++  - Enforces fail-closed Owner visual verification of Antigravity Dashboard Sidecar reload
++    (`SIDECAR_VISIBLY_BOUND`) BEFORE launching Controller and starting the 15s READY countdown.
++  - Enforces strict exit-code & semantic verification of `verify-cleanup` in `finally`
++    (watcher.stop + released leases + BOTH locks FREE + byte-verified sidecar.json restoration).
++  - Never silences cleanup errors; never reports success if any cleanup verification fails.
+ #>
+ [CmdletBinding()]
+ param(
+@@ -13,9 +13,6 @@
+     [switch]$OwnerAuthorizedLiveExecution,
+ 
+     [Parameter(Mandatory = $true)]
+-    [string]$TaskId,
+-
+-    [Parameter(Mandatory = $true)]
+     [int]$IssueNumber,
+ 
+     [Parameter(Mandatory = $true)]
+@@ -24,11 +21,14 @@
+     [Parameter(Mandatory = $true)]
+     [string]$ExpectedBodyJson,
+ 
+-    [Parameter(Mandatory = $true)]
+-    [string]$SessionName,
+-
+-    [Parameter(Mandatory = $true)]
+-    [string]$PermitId,
++    [Parameter(Mandatory = $false)]
++    [string]$TaskId = 'AB84D-R05-1-INTEGRATED-PILOT-R02',
++
++    [Parameter(Mandatory = $false)]
++    [string]$SessionName = 'live_r05_1_pilot_02',
++
++    [Parameter(Mandatory = $false)]
++    [string]$PermitId = 'PRM-R051PILOT002',
+ 
+     [Parameter(Mandatory = $false)]
+     [string]$OwnerAccount = 'Asus-FPT',
+@@ -36,8 +36,8 @@
+     [Parameter(Mandatory = $false)]
+     [int]$ProposalTtlMinutes = 30,
+ 
+-    [Parameter(Mandatory = $true)]
+-    [string]$OutboxDir,
++    [Parameter(Mandatory = $false)]
++    [string]$OutboxDir = 'C:\Users\Asus-FPT\OneDrive\AB84D_CALLBACK_LIVE_02',
+ 
+     [Parameter(Mandatory = $false)]
+     [switch]$AllowOneDriveOutbox
+@@ -58,7 +58,7 @@
+ $PrepAdapter    = 'D:\AI-SYSTEM\AB84D_R05_1_SESSION_PREP_R01\prepare_proposal_bound_r05_session.py'
+ $CutoverGen     = 'D:\AI-SYSTEM\AB84D_R05_1_CUTOVER_CLOSURE_R02_1\generate_cutover_evidence.py'
+ $PostCtrl       = 'D:\AI-SYSTEM\AB84D_R05_1_CUTOVER_CLOSURE_R02\run_post_controller_completion.py'
+-$OrchHelper     = 'D:\AI-SYSTEM\AB84D_R05_1_FOREGROUND_ORCHESTRATION_R02_2\sidecar_session_binding.py'
++$OrchHelper     = 'D:\AI-SYSTEM\AB84D_R05_1_ORCHESTRATION_R02_2_1\sidecar_session_binding.py'
+ $WatcherScript  = Join-Path $R05Dir 'launch_operational_watcher.py'
+ $SidecarPath    = 'C:\Users\Asus-FPT\.gemini\config\sidecars\ab84d-ready-probe-once\sidecar.json'
+ $TrustedRoot    = 'D:\AI-SYSTEM\AB84D_OPERATIONAL_SESSIONS'
+@@ -76,7 +76,6 @@
+     throw "BLOCKED: COMPETING_PYTHON_PROCESSES_DETECTED:$($pyProcs.Count)"
+ }
+ 
+-# Verify trusted root preserves terminal historical sessions & target session does not exist
+ $rootOut = & $PythonExe -B $OrchHelper verify-root `
+     --trusted-root $TrustedRoot `
+     --target-session-name $SessionName
+@@ -84,7 +83,6 @@
+ $rootJson = ($rootOut -join "`n") | ConvertFrom-Json
+ if ($rootJson.target_absent -ne $true) { throw 'STEP1_TARGET_SESSION_EXISTS' }
+ 
+-# Verify canonical DB/Anchor/Pin & uniqueness of TaskId, IssueId, IssueNumber, PermitId
+ $preflightCode = @'
+ import hashlib, sqlite3, sys
+ from pathlib import Path
+@@ -110,7 +108,6 @@
+ $pfOut = $preflightCode | & $PythonExe -B - $TaskId $IssueId $IssueNumber $PermitId $ExpectedPinSha $ExpectedAncSha
+ if ($LASTEXITCODE -ne 0) { throw "STEP1_CANONICAL_PREFLIGHT_FAILED:$LASTEXITCODE" }
+ 
+-# Pre-registration cutover gate (must PASS BEFORE canonical registration)
+ $preCutOut = & $PythonExe -B $CutoverGen `
+     --pre-registration-check `
+     --expected-candidate-manifest-sha256 $ManifestSha `
+@@ -175,7 +172,7 @@
+     throw 'STEP6_CUTOVER_SEMANTIC_FAILED'
+ }
+ 
+-Write-Host '=== STEP 7 & 8: SIDECAR BINDING, HIDDEN PAT & DUAL-PROCESS CONTROLLER-WATCHER LAUNCH ==='
++Write-Host '=== STEP 7: SIDECAR BINDING & OWNER PRE-LAUNCH VISUAL VERIFICATION ==='
+ $bindOut = & $PythonExe -B $OrchHelper bind-sidecar `
+     --sidecar-path $SidecarPath `
+     --backup-path $SidecarBackup `
+@@ -186,23 +183,37 @@
+ $bindJson = ($bindOut -join "`n") | ConvertFrom-Json
+ $baselineSidecarSha = $bindJson.baseline_sha256
+ 
+-$sec = Read-Host -Prompt 'Enter operational GitHub PAT (hidden)' -AsSecureString
++$sec = $null
+ $bstr = [IntPtr]::Zero
+ $launchExit = 1
++$cleanupVerified = $false
++$cleanupFailureReason = ''
++
+ try {
++    Write-Host ''
++    Write-Host '========================================================================='
++    Write-Host '[PRE-LAUNCH OWNER VISUAL GATE — DO NOT ACTIVATE SIDECAR YET]'
++    Write-Host '  1. Open/refresh Antigravity Dashboard -> Automations -> AB84D Ready Probe Once.'
++    Write-Host "  2. Visually confirm args show: launch_operational_watcher.py AND $SessionName"
++    Write-Host '     (MUST NOT show disposable_watcher_entrypoint.py or run_03!).'
++    Write-Host '  3. Confirm toggle is still PAUSED (and all other 4 Automations remain PAUSED).'
++    Write-Host '  4. Position your cursor over the top-right toggle so you can activate it within'
++    Write-Host '     15 seconds as soon as CONTROLLER_WAITING_FOR_READY_15S appears.'
++    Write-Host '========================================================================='
++    $visConfirm = Read-Host -Prompt 'Type exact phrase SIDECAR_VISIBLY_BOUND to proceed (anything else aborts & restores)'
++    if ($visConfirm -ne 'SIDECAR_VISIBLY_BOUND') {
++        throw 'BLOCKED: OWNER_ABORTED_OR_SIDECAR_NOT_VISIBLY_RELOADED'
++    }
++
++    Write-Host '=== STEP 8: FOREGROUND HIDDEN PAT & CONTROLLER LAUNCH ==='
++    $sec = Read-Host -Prompt 'Enter operational GitHub PAT (hidden)' -AsSecureString
+     $bstr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($sec)
+     $plain = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($bstr)
+     if ([string]::IsNullOrWhiteSpace($plain)) { throw 'BLOCKED: EMPTY_OPERATIONAL_PAT' }
+     $env:AB84D_GITHUB_TOKEN = $plain
+     $plain = $null
+ 
+-    Write-Host ''
+-    Write-Host '[OWNER ACTION REQUIRED WITHIN 15 SECONDS OF CONTROLLER_WAITING_FOR_READY_15S]'
+-    Write-Host '  1. As soon as CONTROLLER_WAITING_FOR_READY_15S appears below, start sidecar'
+-    Write-Host '     "ab84d-ready-probe-once" in the Antigravity Dashboard.'
+-    Write-Host '  2. Then click back into this console window to complete interactive Owner consent.'
+-    Write-Host ''
+-
++    Write-Host '[READY] Waiting for CONTROLLER_WAITING_FOR_READY_15S -> then toggle AB84D Ready Probe Once ON!'
+     & $PythonExe -B (Join-Path $R05Dir 'launch_operational_controller.py') `
+         $SessionDir $CutoverPath $OwnerAccount $PermitId $TaskId $ManifestSha
+     $launchExit = $LASTEXITCODE
+@@ -213,18 +224,42 @@
+     if ($sec) { $sec.Dispose() }
+     [GC]::Collect()
+ 
+-    # 2. Signal Watcher clean STOP via watcher.stop (never kill unrelated processes)
+-    if (Test-Path -LiteralPath $SessionDir) {
+-        & $PythonExe -B $OrchHelper signal-stop --session-dir $SessionDir | Out-Null
+-    }
+-
+-    # 3. Always restore sidecar.json byte-for-byte from backup
+-    if (Test-Path -LiteralPath $SidecarBackup) {
+-        & $PythonExe -B $OrchHelper restore-sidecar `
++    # 2. Strict fail-closed cleanup: signal STOP, verify released leases + FREE locks + restored sidecar.json
++    if ((Test-Path -LiteralPath $SessionDir) -and (Test-Path -LiteralPath $SidecarBackup)) {
++        $cleanOut = & $PythonExe -B $OrchHelper verify-cleanup `
++            --session-dir $SessionDir `
+             --sidecar-path $SidecarPath `
+             --backup-path $SidecarBackup `
+-            --expected-baseline-sha256 $baselineSidecarSha | Out-Null
++            --expected-baseline-sha256 $baselineSidecarSha `
++            --timeout-seconds 10.0
++        $cleanExit = $LASTEXITCODE
++        if ($cleanExit -ne 0) {
++            $cleanupFailureReason = "VERIFY_CLEANUP_EXIT:$cleanExit"
++        } else {
++            try {
++                $cleanJson = ($cleanOut -join "`n") | ConvertFrom-Json
++                if (
++                    $cleanJson.status -eq 'CLEANUP_VERIFIED' -and
++                    $cleanJson.watcher_lease_released -eq $true -and
++                    $cleanJson.controller_lease_released -eq $true -and
++                    $cleanJson.both_locks_free -eq $true -and
++                    $cleanJson.sidecar_restored_verified -eq $true
++                ) {
++                    $cleanupVerified = $true
++                } else {
++                    $cleanupFailureReason = 'VERIFY_CLEANUP_SEMANTIC_MISMATCH'
++                }
++            } catch {
++                $cleanupFailureReason = "VERIFY_CLEANUP_JSON_PARSE_ERROR:$($_.Exception.Message)"
++            }
++        }
++    } else {
++        $cleanupFailureReason = 'CLEANUP_PREREQ_MISSING_BACKUP_OR_SESSION'
+     }
++}
++
++if (-not $cleanupVerified) {
++    throw "CLEANUP_VERIFICATION_FAILED:$cleanupFailureReason"
+ }
+ if ($launchExit -ne 0) { throw "STEP8_LAUNCH_FAILED:$launchExit" }
+ 
+@@ -244,10 +279,11 @@
+     throw 'STEP9_POST_CONTROLLER_SEMANTIC_FAILED'
+ }
+ 
+-Write-Host '=== STEP 10: FINAL QUIESCENCE CHECK ==='
++Write-Host '=== STEP 10: FINAL QUIESCENCE & OWNER SIDECAR PAUSED REMINDER ==='
+ if (Test-Path Env:\AB84D_GITHUB_TOKEN) { throw 'STEP10_PAT_ENV_NOT_CLEARED' }
+ $lingering = Get-Process python* -ErrorAction SilentlyContinue
+ if ($lingering) { throw "STEP10_LINGERING_PYTHON_PROCESSES:$($lingering.Count)" }
+ 
++Write-Host '[POST-RUN OWNER CHECK] Confirm AB84D Ready Probe Once toggle is back to PAUSED in Antigravity Dashboard.'
+ Write-Host "PILOT_COMPLETE_VERIFIED: session_id=$($postJson.session_id) ack_id=$($postJson.publication.ack_id) envelope_sha256=$($postJson.publication.envelope_sha256)"
+ exit 0

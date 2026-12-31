@@ -1,0 +1,29 @@
+{
+  "anchor_binding_verified": true,
+  "anchor_path": "D:\\AI-SYSTEM\\AB84D_PROVENANCE_CANONICAL\\PROVENANCE_ANCHOR.json",
+  "canonical_anchor_sha256": "4cbbcf36656f8d102611214a41a2cff93b45fbc4cbadb7acc74afc9c81018cd0",
+  "canonical_db_sha256": "31cc4d7a74c2328759a82a8b4c9c59c333b5a4b782e980262d546c822b4e97c5",
+  "db_path": "D:\\AI-SYSTEM\\AB84D_PROVENANCE_CANONICAL\\provenance.db",
+  "foreign_key_check_count": 0,
+  "integrity_check": "ok",
+  "journal_mode": "wal",
+  "provenance_meta": {
+    "canonical_db_path": "D:\\AI-SYSTEM\\AB84D_PROVENANCE_CANONICAL\\provenance.db",
+    "domain": "AB84D/CANONICAL_PROVENANCE_STORE/v3",
+    "id": 1,
+    "initialized_at": "2026-12-24T16:00:54Z",
+    "provenance_db_uuid": "8fab56b6-8dde-4bd6-8a0d-b8723f386ff1",
+    "repository_id": 1507366094,
+    "schema_version": "3.0"
+  },
+  "r04_immutable": true,
+  "shm_sidecar_exists": true,
+  "table_row_counts": {
+    "admissions": 0,
+    "handoff_sessions": 0,
+    "proposals": 0,
+    "provenance_journal": 0
+  },
+  "trusted_pin_status": "PIN_PENDING_OWNER_ACCEPTANCE",
+  "wal_sidecar_exists": true
+}
